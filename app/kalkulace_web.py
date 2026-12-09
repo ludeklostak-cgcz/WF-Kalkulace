@@ -1,0 +1,200 @@
+"""Stránky parametrů poptávky a kalkulací."""
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
+
+from . import auth, cenik, db, import_matice
+from . import kalkulace as kk
+from . import poptavky as pp
+from .engine.krov import NABIDKA
+from .engine.krov_parametry import PARAMETRY, SKUPINY
+
+router = APIRouter()
+
+PRACE = ("obchodnik", "technik")        # parametry, spuštění kalkulace, texty nabídky, nová verze
+KOREKCE = ("technik",)                  # ruční korekce řádků a koeficientů, schválení (+ administrátor)
+CTENI = PRACE + ("ctenar",)
+MAX_SOUBOR = 15 * 1024 * 1024
+
+
+def _zpet(cislo, verze=None, zprava=""):
+    from urllib.parse import urlencode
+    url = f"/poptavky/{cislo}" + (f"/kalkulace/{verze}" if verze else "")
+    return RedirectResponse(url + ("?" + urlencode({"zprava": zprava}) if zprava else "")
+                            + ("" if verze else "#kalkulace"), status_code=303)
+
+
+def _cislo_nebo_prazdno(text, popis):
+    v = cenik.precti_cislo(text, popis)
+    return None if v is None else float(v)
+
+
+# --- parametry
+
+@router.post("/poptavky/{cislo}/parametry")
+async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    hodnoty = {}
+    for klic, par in PARAMETRY.items():
+        if par.typ == "anone":
+            hodnoty[klic] = "1" if form.get(klic) == "1" else ("0" if form.get(f"{klic}__zobrazeno") else "")
+        else:
+            v = str(form.get(klic, "")).strip()
+            if v and par.typ == "cislo":
+                cenik.precti_cislo(v, par.popis)          # kontrola čísla
+                v = v.replace(" ", "").replace(" ", "").replace(",", ".")
+            hodnoty[klic] = v
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        zmeny = kk.uloz_parametry(conn, u["email"], p, hodnoty, "technik")
+    return _zpet(cislo, zprava=f"Uloženo {len(zmeny)} změn parametrů" if zmeny else "Parametry beze změny")
+
+
+@router.post("/poptavky/{cislo}/matice")
+async def matice_import(cislo: str, soubor: UploadFile = File(...), u=Depends(auth.vyzaduje(*PRACE))):
+    obsah = await soubor.read(MAX_SOUBOR + 1)
+    if len(obsah) > MAX_SOUBOR:
+        raise HTTPException(status_code=400, detail="Soubor je větší než 15 MB.")
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        if p["produkt"] != "krov":
+            raise HTTPException(status_code=400, detail="Import matice je zatím jen pro krovy.")
+        param, material, prace, _ = kk.ciselniky(conn, p["produkt"])
+        pars, korekce, koef, nab, porovnani = import_matice.nacti(obsah, soubor.filename or "", param, material, prace)
+        kk.uloz_parametry(conn, u["email"], p, {k: h for k, (h, _) in pars.items()},
+                          {k: z for k, (_, z) in pars.items()}, popis_zdroje=f"import matice {soubor.filename}")
+        k = kk.zaloz_verzi(conn, u["email"], pp.poptavka(conn, cislo), korekce, koef, nab, porovnani,
+                           poznamka=f"import z matice {soubor.filename}")
+    return _zpet(cislo, k["verze"], f"Načteno {len(pars)} parametrů a {len(korekce)} ručních korekcí z matice")
+
+
+# --- kalkulace
+
+@router.post("/poptavky/{cislo}/kalkulace")
+def kalkulace_nova(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        posledni = conn.execute("SELECT * FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC LIMIT 1",
+                                (p["id"],)).fetchone()
+        k = kk.nova_verze(conn, u["email"], p, posledni) if posledni else kk.zaloz_verzi(conn, u["email"], p)
+    return _zpet(cislo, k["verze"], "Kalkulace spočítána")
+
+
+@router.get("/poptavky/{cislo}/kalkulace/{verze}")
+def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+    from .main import stranka
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        z = pp.zakaznik(conn, p["zakaznik_id"])
+        k = kk.kalkulace(conn, p, verze)
+        verze_vse = kk.seznam(conn, p["id"])
+        jmena = {r["email"]: r["jmeno"] for r in conn.execute(
+            "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
+    v = k["vysledek"]
+    upravitelna = k["stav"] in kk.UPRAVITELNE
+    return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
+                   STAVY_K=kk.STAVY, upravitelna=upravitelna,
+                   muze_pracovat=auth.ma_roli(u, *PRACE) and upravitelna,
+                   muze_korigovat=auth.ma_roli(u, *KOREKCE) and upravitelna,
+                   muze_schvalit=auth.ma_roli(u, *KOREKCE) and upravitelna,
+                   muze_novou=auth.ma_roli(u, *PRACE))
+
+
+def _korekce_z_formulare(form, k):
+    radky = {r["kod"]: r for r in k["vysledek"]["polozky"]}
+    korekce = {}
+    for kod, r in radky.items():
+        if form.get(f"x_{kod}") == "1":
+            continue
+        puvodni = dict(k["korekce"].get(kod, {}))
+        nova = {key: puvodni[key] for key in ("cenik_id", "mj") if key in puvodni}
+        m = _cislo_nebo_prazdno(form.get(f"m_{kod}"), f"{kod} množství")
+        c = _cislo_nebo_prazdno(form.get(f"c_{kod}"), f"{kod} cena")
+        pr = _cislo_nebo_prazdno(form.get(f"p_{kod}"), f"{kod} prořez")
+        nazev = str(form.get(f"n_{kod}", "")).strip()
+        duvod = str(form.get(f"d_{kod}", "")).strip()
+        if m is not None:
+            nova["mnozstvi"] = m
+        if c is not None:
+            nova["cena"] = c
+        if pr is not None and abs(pr / 100 - r["prorez_auto"]) > 1e-9:
+            nova["prorez"] = pr / 100
+        if nazev and nazev != r["nazev_auto"]:
+            nova["nazev"] = nazev
+        if nova and duvod:
+            nova["duvod"] = duvod
+        if nova:
+            korekce[kod] = nova
+    koeficienty = {}
+    for pismeno, s in k["vysledek"]["sekce"].items():
+        hodnota = _cislo_nebo_prazdno(form.get(f"koef_{pismeno}"), f"koeficient {pismeno}")
+        if hodnota is not None and abs(hodnota - s["koef_auto"]) > 1e-9:
+            koeficienty[pismeno] = hodnota
+    return korekce, koeficienty
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/korekce")
+async def kalkulace_korekce(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+    form = await request.form()
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.kalkulace(conn, p, verze)
+        korekce, koeficienty = _korekce_z_formulare(form, k)
+        v = kk.prepocitej(conn, u["email"], p, k, korekce, koeficienty, duvod=str(form.get("duvod", "")))
+    return _zpet(cislo, verze, f"Přepočteno: {round(v['vystup']['cena_bez_dph']):,} Kč bez DPH".replace(",", " "))
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/nabidka")
+async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.kalkulace(conn, p, verze)
+        nab = {}
+        for r in k["vysledek"]["nabidka"]:
+            c = r["cislo"]
+            puvodni_nazev = next(n for (cc, n, _, _) in NABIDKA if cc == c)
+            nazev = str(form.get(f"nn_{c}", "")).strip()
+            popis = str(form.get(f"np_{c}", "")).strip().replace("\r\n", "\n")
+            zahrnout = str(form.get(f"nz_{c}", ""))
+            kor = {}
+            if nazev and nazev != puvodni_nazev:
+                kor["nazev"] = nazev
+            if popis and popis != r["popis_auto"]:
+                kor["popis"] = popis
+            if zahrnout in ("ano", "ne"):
+                kor["zahrnout"] = zahrnout == "ano"
+            if kor:
+                nab[str(c)] = kor
+        kk.prepocitej(conn, u["email"], p, k, nabidka_korekce=nab)
+    return _zpet(cislo, verze, "Texty nabídky uloženy")
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/prepocitat")
+def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        v = kk.prepocitej(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, verze, f"Přepočteno s aktuálními parametry a ceníkem: "
+                               f"{round(v['vystup']['cena_bez_dph']):,} Kč".replace(",", " "))
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/schvalit")
+def kalkulace_schvalit(cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.schval(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, verze, "Kalkulace schválena")
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/nova")
+def kalkulace_nova_verze(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.nova_verze(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, k["verze"], f"Založena verze V{k['verze']}")
+
+
+def kontext_poptavky(conn, p):
+    """Data pro sekci Kalkulace na detailu poptávky."""
+    return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": SKUPINY, "kalkulace_seznam": kk.seznam(conn, p["id"]),
+            "STAVY_K": kk.STAVY, "ma_engine": p["produkt"] in kk.ENGINY, "zdroj_popis": kk.zdroj_popis}

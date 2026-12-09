@@ -1,0 +1,207 @@
+import io
+import json
+from pathlib import Path
+
+import openpyxl
+import psycopg
+import pytest
+
+from app import cenik, db
+from app.engine import krov
+from conftest import URL, prihlas
+
+PRIPAD = json.loads((Path(__file__).parent / "data" / "krov_owf_26_0058.json").read_text(encoding="utf-8"))
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@pytest.fixture
+def cenik_krovu(admin):
+    """Ceník, pracnost a parametry z testovacího případu uložené do databáze jako verze ceníku."""
+    zmeny = []
+    for cid, c in PRIPAD["cenik"].items():
+        z = cenik.normalizuj(cenik.MATERIAL, {"id": cid, "nazev": f"Položka {cid}", "mj": c["mj"] or "ks",
+                                              "cena_nj": c["cena_mj"], "mnozstvi_nj": 1, "klic_volby": c["klic_volby"]})
+        zmeny.append(cenik.Zmena(cenik.MATERIAL, (cid,), z))
+    for i, (klic, h) in enumerate(PRIPAD["prace"].items()):
+        z = cenik.normalizuj(cenik.PRACE, {"id": f"PR-{i:03d}", "klic": klic, "nazev": klic, "hodnota": h,
+                                           "produkty": "krov"})
+        zmeny.append(cenik.Zmena(cenik.PRACE, (z["id"],), z))
+    for klic, h in PRIPAD["param"].items():
+        cislo = isinstance(h, (int, float))
+        z = cenik.normalizuj(cenik.PARAMETR, {"produkt": "krov", "klic": klic, "hodnota": h if cislo else None,
+                                              "hodnota_text": None if cislo else h})
+        zmeny.append(cenik.Zmena(cenik.PARAMETR, ("krov", klic), z))
+    with db.spojeni() as conn:
+        cenik.uloz(conn, "test", zmeny, zdroj="test")
+    return admin
+
+
+@pytest.fixture
+def technik(admin, novy_klient):
+    admin.post("/uzivatele/pozvat", data={"email": "technik@comfort-group.cz", "jmeno": "Pavel Technik",
+                                          "role": ["technik"]})
+    k = novy_klient()
+    prihlas(k, "technik@comfort-group.cz")
+    return k
+
+
+@pytest.fixture
+def obchodnik(admin, novy_klient):
+    admin.post("/uzivatele/pozvat", data={"email": "petra@comfort-group.cz", "role": ["obchodnik"]})
+    k = novy_klient()
+    prihlas(k, "petra@comfort-group.cz")
+    return k
+
+
+def poptavka_krovu(k, produkt="krov"):
+    r = k.post("/zakaznici/novy", data={"typ": "osoba", "nazev": "Testovací Petr", "email": "petr@example.cz"},
+               follow_redirects=False)
+    zid = int(r.headers["location"].split("/zakaznici/")[1].split("?")[0])
+    r = k.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": produkt, "zdroj": "email"}, follow_redirects=False)
+    return r.headers["location"].split("/poptavky/")[1].split("?")[0]
+
+
+def formular_parametru(vstupy):
+    from app.engine.krov_parametry import PARAMETRY
+    data = {}
+    for klic, par in PARAMETRY.items():
+        h = vstupy.get(klic)
+        if par.typ == "anone":
+            data[f"{klic}__zobrazeno"] = "1"
+            if h:
+                data[klic] = "1"
+        elif h not in (None, ""):
+            data[klic] = str(int(h)) if isinstance(h, float) and h.is_integer() else str(h)
+    return data
+
+
+def test_parametry_kalkulace_a_shoda_s_enginem(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    r = technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]), follow_redirects=False)
+    assert r.status_code == 303 and "zm%C4%9Bn" in r.headers["location"]
+    detail = technik.get(f"/poptavky/{cislo}").text
+    assert "Parametry krovu" in detail and "ručně" in detail and "Valbová" in detail
+    assert "Parametry: Tvar střechy: — → Valbová" in detail             # historie poptávky
+    r = technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/poptavky/{cislo}/kalkulace/1")
+    ocek = krov.spocitej(PRIPAD["vstupy"], PRIPAD["param"], PRIPAD["cenik"], PRIPAD["prace"])
+    with psycopg.connect(URL) as c:
+        cena, stav, cv = c.execute("SELECT cena, stav, cenik_verze FROM kalkulace").fetchone()
+        stav_poptavky = c.execute("SELECT stav FROM poptavka").fetchone()[0]
+    assert float(cena) == ocek["vystup"]["cena_bez_dph"]
+    assert stav == "ke_kontrole"                    # výpočet řeziva se liší od PD > 25 %
+    assert cv == 1 and stav_poptavky == "v_reseni"
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Nabídka pro klienta" in t and "Kontrola technikem" in t and "Montáž krovu na stavbě" in t
+    assert "Uložit korekce a přepočítat" in t
+
+
+def test_korekce_prepocet_nova_verze_schvaleni(cenik_krovu, technik, obchodnik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    r = technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce",
+                     data={"m_A01": "8,29", "c_A01": "18396", "d_A01": "dle výpisu PD", "koef_H": "1,4",
+                           "n_A04": "Stropnice plochého středu"}, follow_redirects=False)
+    assert r.status_code == 303
+    with psycopg.connect(URL) as c:
+        korekce, koef = c.execute("SELECT korekce, koeficienty FROM kalkulace WHERE verze = 1").fetchone()
+    assert korekce["A01"] == {"mnozstvi": 8.29, "cena": 18396.0, "duvod": "dle výpisu PD"}
+    assert korekce["A04"] == {"nazev": "Stropnice plochého středu"}
+    assert koef == {"H": 1.4}
+    ocek = krov.spocitej(PRIPAD["vstupy"], PRIPAD["param"], PRIPAD["cenik"], PRIPAD["prace"],
+                         korekce=korekce, koeficienty=koef)
+    with psycopg.connect(URL) as c:
+        assert float(c.execute("SELECT cena FROM kalkulace WHERE verze = 1").fetchone()[0]) == ocek["vystup"]["cena_bez_dph"]
+    # obchodník korekce nedělá a neschvaluje, ale texty nabídky ano
+    assert obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={}).status_code == 403
+    assert obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit").status_code == 403
+    obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/nabidka", data={"np_13": "Autojeřáb na 1 den.", "nz_3": "ne"})
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Autojeřáb na 1 den." in t and "upravený text" in t
+    # schválení uzavře verzi
+    r = technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit", follow_redirects=False)
+    assert r.status_code == 303
+    assert technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"m_A01": "1"}).status_code == 409
+    assert "Kalkulace V1 schválena" in technik.get(f"/poptavky/{cislo}").text
+    # nová verze převezme korekce
+    r = technik.post(f"/poptavky/{cislo}/kalkulace/1/nova", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/poptavky/{cislo}/kalkulace/2")
+    with psycopg.connect(URL) as c:
+        k2 = c.execute("SELECT korekce, koeficienty, nabidka_korekce, stav FROM kalkulace WHERE verze = 2").fetchone()
+    assert k2[0]["A01"]["mnozstvi"] == 8.29 and k2[1] == {"H": 1.4} and k2[2]["13"]["popis"] == "Autojeřáb na 1 den."
+    assert k2[3] in ("koncept", "ke_kontrole")
+    # zrušení korekce
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/korekce", data={"x_A01": "1", "m_A01": "8,29", "koef_H": "1,4"})
+    with psycopg.connect(URL) as c:
+        assert "A01" not in c.execute("SELECT korekce FROM kalkulace WHERE verze = 2").fetchone()[0]
+
+
+def test_bez_rozmeru_nelze_pocitat(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    r = technik.post(f"/poptavky/{cislo}/kalkulace")
+    assert r.status_code == 400 and "délku a šířku" in r.text
+
+
+def test_produkt_bez_enginu(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik, "pergola")
+    assert "zatím kalkulace v aplikaci není" in technik.get(f"/poptavky/{cislo}").text
+    assert technik.post(f"/poptavky/{cislo}/kalkulace").status_code == 400
+
+
+def test_chybejici_parametry_produktu(technik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data={"delka_mm": "10000", "sirka_mm": "8000"})
+    r = technik.post(f"/poptavky/{cislo}/kalkulace")
+    assert r.status_code == 400 and "Chybí parametry produktu" in r.text
+
+
+def matice_xlsx():
+    """Malá syntetická matice ve formátu šablony (bez osobních údajů)."""
+    wb = openpyxl.Workbook()
+    vs = wb.active
+    vs.title = "Vstupy"
+    for _ in range(4):
+        vs.append([])
+    for klic, h in PRIPAD["vstupy"].items():
+        rucne = h if klic in ("montazniku", "najezd_km", "reziva_m3_pd") else None
+        vs.append([klic, klic, h, rucne, None if rucne is not None else h, None, None, None])
+    vs.append(["komin_ks", "(interní)", 2, None, None, None, None, 2])           # z příloh (AI)
+    ks = wb.create_sheet("Kalkulace")
+    for _ in range(4):
+        ks.append([])
+    ks.append(["A01", "A", "Krokve a nárožní krokve", "DR-001", 9.1, 8.29, "m³", 0.12, 18396, 18396])
+    ks.append(["N03", "N", "EPDM hydroizolace plochých částí", "KR-010", 0, 100, "m²", 0.1, None, 823.7])
+    ks.append(["D01", "D", "Kontralatě", "LT-001", 402, 218, None, None, None, 28.34])
+    ks.append([None, None, "Mezisoučet D – Střešní plášť", None, None, None, None, None, None, None, 1, 1.4, 1.4])
+    ks["M122"] = 1857091.397
+    ns = wb.create_sheet("Nabídka")
+    for _ in range(4):
+        ns.append([])
+    ns.append([4, "Dřevěná konstrukce krovu", "Krov dle PD klienta.", 1, "kpl", 473170])
+    ns.append([13, "Vedlejší práce a zařízení staveniště", "Zajištění: autojeřáb pro montáž.", 1, "kpl", 16800])
+    ns["B21"], ns["F21"] = "CELKEM BEZ DPH", 2478780
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_import_matice(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    r = technik.post(f"/poptavky/{cislo}/matice", files={"soubor": ("OWF-26-0058 – Kalkulace V2.xlsx", matice_xlsx(), XLSX)},
+                     follow_redirects=False)
+    assert r.status_code == 303, r.text
+    with psycopg.connect(URL) as c:
+        pars = dict(c.execute("SELECT klic, zdroj FROM poptavka_parametr").fetchall())
+        korekce, koef, nab, por = c.execute("SELECT korekce, koeficienty, nabidka_korekce, porovnani FROM kalkulace").fetchone()
+    assert pars["tvar_strechy"] == "formular" and pars["najezd_km"] == "technik" and pars["komin_ks"] == "ai"
+    assert korekce["A01"] == {"mnozstvi": 8.29, "cena": 18396.0}
+    assert korekce["N03"]["cenik_id"] == "KR-010" and korekce["N03"]["nazev"].startswith("EPDM")
+    assert korekce["D01"]["prorez"] == 0.0                      # prořez v matici smazaný
+    assert koef == {"D": 1.4}
+    assert nab["4"] == {"popis": "Krov dle PD klienta."} and "13" not in nab   # automatický text se nepřebírá
+    assert por["cena"] == 2478780
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Porovnání s maticí" in t and "2\xa0478\xa0780" in t
+    r = technik.post(f"/poptavky/{cislo}/matice", files={"soubor": ("x.xlsx", b"nesmysl", XLSX)})
+    assert r.status_code == 400

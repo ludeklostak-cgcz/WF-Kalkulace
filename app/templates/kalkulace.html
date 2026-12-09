@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block titulek %}Kalkulace V{{ k.verze }} – {{ p.cislo }}{% endblock %}
+{% block obsah %}
+{% set vy = v.vystup %}{% set s = v.souhrn %}{% set x = v.vypocet %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
+<h1>Kalkulace V{{ k.verze }} – {{ PRODUKTY[p.produkt] }}</h1>
+<p class="podnadpis">
+  <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+  · ceník verze <a href="/cenik/verze/{{ k.cenik_verze }}">{{ k.cenik_verze }}</a>
+  · spočítal {{ jmena.get(k.vytvoril, k.vytvoril) }} {{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
+  {% if k.prepocteno > k.vytvoreno %}· přepočteno {{ k.prepocteno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
+  {% if k.schvalil %}· schválil {{ jmena.get(k.schvalil, k.schvalil) }} {{ k.schvaleno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
+  {% if k.poznamka %}· {{ k.poznamka }}{% endif %}
+  {% if verze_vse | length > 1 %} · verze: {% for o in verze_vse | reverse %}<a href="/poptavky/{{ p.cislo }}/kalkulace/{{ o.verze }}" {% if o.verze == k.verze %}style="font-weight:700"{% endif %}>V{{ o.verze }}</a> {% endfor %}{% endif %}
+</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if vy.kontrola_nutna %}<p class="hlaska warn"><strong>Kontrola technikem:</strong> {{ vy.kontrola_duvod }}</p>{% endif %}
+
+<div class="moduly cisla">
+  <div class="modul"><div class="napoveda">Cena bez DPH</div><div class="velke">{{ KC(vy.cena_bez_dph) }} Kč</div>
+    <div class="napoveda">{{ KC(vy.cena_m2_bez_dph) }} Kč/m² střechy · DPH {{ vy.dph_sazba | cislo }} %</div></div>
+  <div class="modul"><div class="napoveda">Pořizovací náklady</div><div class="velke">{{ KC(s.naklady) }} Kč</div>
+    <div class="napoveda">hrubý zisk {{ KC(vy.hruby_zisk) }} Kč ({{ (vy.hruby_zisk_pct * 100) | cislo(1) }} %)</div></div>
+  <div class="modul"><div class="napoveda">Střecha</div><div class="velke">{{ x.plocha_st | cislo(1) }} m²</div>
+    <div class="napoveda">{{ vy.konstrukce_vypocet }}, řezivo {{ x.m3_celkem | cislo(2) }} m³{% if x.m3_pd %} (z PD){% endif %}</div></div>
+  <div class="modul"><div class="napoveda">Montáž</div><div class="velke">{{ vy.montaz_dny | cislo }} dní</div>
+    <div class="napoveda">{{ vy.montaznici | cislo }}členná četa · krov {{ x.dny_krov | cislo }}, zateplení {{ x.dny_zatepleni | cislo }}, krytina {{ x.dny_krytina | cislo }}</div></div>
+</div>
+
+{% if k.porovnani and k.porovnani.cena %}
+{% set rozdil = vy.cena_bez_dph - k.porovnani.cena %}
+<div class="karta">
+  <h2>Porovnání s maticí</h2>
+  <p>Matice <em>{{ k.porovnani.soubor }}</em>: <strong>{{ KC(k.porovnani.cena) }} Kč</strong>, aplikace:
+    <strong>{{ KC(vy.cena_bez_dph) }} Kč</strong> –
+    {% if rozdil | abs < 1 %}<span class="stitek ok">shoda</span>
+    {% else %}rozdíl <strong>{{ '+' if rozdil > 0 else '' }}{{ KC(rozdil) }} Kč</strong> ({{ (rozdil / k.porovnani.cena * 100) | cislo(1) }} %){% endif %}</p>
+  {% if rozdil | abs >= 1 %}
+  <details><summary class="napoveda">Rozdíly po sekcích (pořizovací náklady)</summary>
+  <table>
+    <tr><th>Sekce</th><th class="cislo">Matice</th><th class="cislo">Aplikace</th><th class="cislo">Rozdíl</th></tr>
+    {% for pismeno, m in k.porovnani.sekce.items() %}{% set a = v.sekce[pismeno].naklad %}
+    {% if (a - (m.naklad or 0)) | abs >= 1 %}
+    <tr><td>{{ pismeno }} – {{ v.sekce[pismeno].nazev }}</td><td class="cislo">{{ KC(m.naklad or 0) }}</td>
+      <td class="cislo">{{ KC(a) }}</td><td class="cislo">{{ KC(a - (m.naklad or 0)) }}</td></tr>
+    {% endif %}{% endfor %}
+  </table>
+  <p class="napoveda">Rozdíl vzniká hlavně tam, kde se ceny v aktuálním ceníku liší od kopie ceníku v matici.</p>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="radek" style="margin:6px 0 4px">
+  {% if muze_pracovat %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prepocitat"><button class="btn sedy">Přepočítat s aktuálními parametry a ceníkem</button></form>
+  {% endif %}
+  {% if muze_schvalit %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
+    <button class="btn">Schválit kalkulaci</button></form>
+  {% endif %}
+  {% if muze_novou %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
+  {% endif %}
+</div>
+
+<div class="karta tabulka">
+  <h2>Nabídka pro klienta</h2>
+  {% if muze_pracovat %}<form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka">{% endif %}
+  <table class="nabidka">
+    <tr><th>Č.</th><th>Položka a popis</th><th class="cislo">Cena bez DPH</th><th>Zahrnout</th></tr>
+    {% for r in v.nabidka %}
+    <tr class="{{ '' if r.zahrnout else 'vypnuto' }}">
+      <td>{{ r.cislo }}</td>
+      <td>{% if muze_pracovat %}
+          <input type="text" name="nn_{{ r.cislo }}" value="{{ r.nazev }}" class="tucne">
+          <textarea name="np_{{ r.cislo }}" rows="{{ 2 if r.popis | length < 160 else 4 }}">{{ r.popis }}</textarea>
+          {% if r.popis != r.popis_auto %}<div class="napoveda">upravený text · automatický: {{ r.popis_auto | truncate(120) }}</div>{% endif %}
+        {% else %}<strong>{{ r.nazev }}</strong><br><span class="napoveda">{{ r.popis }}</span>{% endif %}</td>
+      <td class="cislo"><strong>{{ KC(r.cena) }}</strong><br><span class="napoveda">{{ r.zdroj }}</span></td>
+      <td>{% if muze_pracovat %}
+        <select name="nz_{{ r.cislo }}">
+          <option value="">auto ({{ 'ano' if r.cena > 0 else 'ne' }})</option>
+          <option value="ano" {% if k.nabidka_korekce.get(r.cislo|string, {}).get('zahrnout') == true %}selected{% endif %}>ano</option>
+          <option value="ne" {% if k.nabidka_korekce.get(r.cislo|string, {}).get('zahrnout') == false %}selected{% endif %}>ne</option>
+        </select>{% else %}{{ 'ano' if r.zahrnout else 'ne' }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    <tr class="soucet"><td></td><td><strong>Celkem bez DPH</strong></td><td class="cislo"><strong>{{ KC(vy.cena_bez_dph) }} Kč</strong></td><td></td></tr>
+  </table>
+  {% if muze_pracovat %}<p><button class="btn maly">Uložit texty nabídky</button></p></form>{% endif %}
+</div>
+
+<div class="karta tabulka">
+  <div class="radek" style="justify-content:space-between">
+    <h2 style="margin:0">Kalkulace (interní)</h2>
+    <label class="volba-parametru napoveda"><input type="checkbox" onchange="document.getElementById('tab-kalk').classList.toggle('skryt-nulove', !this.checked)">zobrazit nulové řádky</label>
+  </div>
+  {% if muze_korigovat %}<form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/korekce">{% endif %}
+  <table id="tab-kalk" class="kalk skryt-nulove">
+    <tr><th>Kód</th><th>Položka</th><th>Ceník</th><th class="cislo">Množství</th><th>MJ</th><th class="cislo">Prořez</th>
+      <th class="cislo">Jedn. cena</th><th class="cislo">Náklad</th>{% if muze_korigovat %}<th>Důvod korekce</th>{% endif %}</tr>
+    {% for pismeno, sek in v.sekce.items() %}
+    <tr class="skupina"><td colspan="{{ 9 if muze_korigovat else 8 }}">{{ pismeno }} – {{ sek.nazev }}</td></tr>
+    {% for r in v.polozky if r.sekce == pismeno %}
+    <tr class="{{ 'nulovy' if r.naklad == 0 and not r.rucne else '' }} {{ 'rucne' if r.rucne else '' }}">
+      <td>{{ r.kod }}</td>
+      <td>{% if muze_korigovat %}<input type="text" name="n_{{ r.kod }}" value="{{ r.nazev }}">{% else %}{{ r.nazev }}{% endif %}
+        {% if r.rucne %}<span class="stitek warn" title="ruční korekce">ručně</span>{% endif %}</td>
+      <td class="napoveda">{{ r.cenik_id or '' }}</td>
+      <td class="cislo">{% if muze_korigovat %}<input type="text" name="m_{{ r.kod }}" value="{{ r.mnozstvi_rucne | vstup }}" placeholder="{{ r.mnozstvi_auto | cislo(2) }}" inputmode="decimal" class="maly-vstup">
+        {% else %}{{ r.mnozstvi | cislo(2) }}{% endif %}
+        {% if r.mnozstvi_rucne is not none %}<div class="napoveda">auto {{ r.mnozstvi_auto | cislo(2) }}</div>{% endif %}</td>
+      <td>{{ r.mj }}</td>
+      <td class="cislo">{% if muze_korigovat %}<input type="text" name="p_{{ r.kod }}" value="{{ (r.prorez * 100) | vstup if r.prorez != r.prorez_auto else '' }}" placeholder="{{ (r.prorez_auto * 100) | cislo(1) }}" inputmode="decimal" class="mini-vstup"> %
+        {% else %}{{ (r.prorez * 100) | cislo(1) }} %{% endif %}</td>
+      <td class="cislo">{% if muze_korigovat %}<input type="text" name="c_{{ r.kod }}" value="{{ r.cena_rucne | vstup }}" placeholder="{{ r.cena_auto | cislo(2) }}" inputmode="decimal" class="maly-vstup">
+        {% else %}{{ r.cena | cislo(2) }}{% endif %}
+        {% if r.cena_rucne is not none %}<div class="napoveda">auto {{ r.cena_auto | cislo(2) }}</div>{% endif %}</td>
+      <td class="cislo">{{ KC(r.naklad) }}</td>
+      {% if muze_korigovat %}<td><input type="text" name="d_{{ r.kod }}" value="{{ r.duvod }}" class="maly-vstup" placeholder="{{ 'důvod' if r.rucne else '' }}">
+        {% if r.rucne %}<label class="volba-parametru napoveda"><input type="checkbox" name="x_{{ r.kod }}" value="1">zrušit korekci</label>{% endif %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+    <tr class="mezisoucet"><td></td><td colspan="6">Mezisoučet {{ pismeno }} · koeficient zisku
+      {% if muze_korigovat %}<input type="text" name="koef_{{ pismeno }}" value="{{ sek.koef | vstup if sek.koef != sek.koef_auto else '' }}" placeholder="{{ sek.koef_auto | cislo(2) }}" class="mini-vstup" inputmode="decimal">
+      {% else %}{{ sek.koef | cislo(2) }}{% endif %} → cena {{ KC(sek.cena) }} Kč</td>
+      <td class="cislo"><strong>{{ KC(sek.naklad) }}</strong></td>{% if muze_korigovat %}<td></td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  {% if muze_korigovat %}
+  <p><button class="btn">Uložit korekce a přepočítat</button>
+    <span class="napoveda">Prázdné pole = automatika. Ruční hodnoty přežijí přepočet i novou verzi.</span></p>
+  </form>
+  {% endif %}
+  {% if s.navyseni > 0 %}<p class="hlaska">Malá zakázka: minimální zisk {{ (s.min_zisk * 100) | cislo(1) }} % – položky navýšeny o {{ KC(s.navyseni) }} Kč.</p>{% endif %}
+</div>
+
+<details class="karta">
+  <summary><strong>Výpočet – výměry a veličiny</strong></summary>
+  {% set popisky = [('pudorys_st','Půdorys střechy vč. přesahů','m²'),('plocha_st','Plocha střechy','m²'),('plocha_vnitrni','Plocha nad objektem','m²'),
+     ('sklon','Sklon','°'),('okap_bm','Okapové hrany','bm'),('hreben_bm','Hřeben','bm'),('naroz_bm','Nároží','bm'),
+     ('krok_ks','Krokve','ks'),('roztec','Rozteč krokví','m'),('nvaz','Střední vaznice – linií','ks'),('sloupky_ks','Sloupky','ks'),
+     ('hamb_ks','Hambalky – párů','ks'),('m3_vypocet','Řezivo – vypočteno','m³'),('m3_pd','Řezivo z PD','m³'),('m3_celkem','Řezivo – použito','m³'),
+     ('pd_odchylka','Odchylka výpočtu od PD','×'),('povrch_m2','Povrch k impregnaci','m²'),('kontralate_bm','Kontralatě','bm'),
+     ('nadkrok_m2','Nadkrokevní izolace','m²'),('izol_m2','Izolace mezi krokve','m²'),('zlab_bm','Žlab','bm'),('svody_ks','Svody','ks'),
+     ('osob','Montážníků','os.'),('mont_h','Práce na stavbě','h'),('mont_dny','Práce na stavbě','dny')] %}
+  <div class="mrizka">
+  {% for kl, popis, j in popisky %}<div class="veliciny"><span class="napoveda">{{ popis }}</span> <strong>{{ x[kl] | cislo(2) }}</strong> {{ j }}</div>{% endfor %}
+  </div>
+</details>
+{% endblock %}

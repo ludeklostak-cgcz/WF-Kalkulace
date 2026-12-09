@@ -1,0 +1,86 @@
+<div class="karta" id="kalkulace">
+  <h2>Kalkulace</h2>
+  {% if not ma_engine %}
+  <p class="napoveda">Pro produkt {{ PRODUKTY[p.produkt] }} zatím kalkulace v aplikaci není – počítá se v matici.</p>
+  {% else %}
+  {% if kalkulace_seznam %}
+  <table>
+    <tr><th>Verze</th><th>Stav</th><th class="cislo">Cena bez DPH</th><th>Spočítáno</th></tr>
+    {% for k in kalkulace_seznam %}
+    <tr>
+      <td><a href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}"><strong>V{{ k.verze }}</strong></a>
+        {% if k.varianta %}<span class="napoveda">{{ k.varianta }}</span>{% endif %}</td>
+      <td><span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span></td>
+      <td class="cislo"><strong>{{ KC(k.cena) }} Kč</strong></td>
+      <td class="napoveda">{{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ jmena.get(k.vytvoril, k.vytvoril) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="napoveda">Zatím žádná kalkulace. Vyplňte parametry krovu níže a spusťte výpočet, nebo načtěte existující matici.</p>
+  {% endif %}
+  {% if muze_pracovat %}
+  <div class="radek" style="margin-top:12px">
+    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace"><button class="btn">{{ 'Nová verze kalkulace' if kalkulace_seznam else 'Spočítat kalkulaci' }}</button></form>
+    <details><summary class="napoveda">Načíst z kalkulační matice (.xlsx)</summary>
+      <form method="post" action="/poptavky/{{ p.cislo }}/matice" enctype="multipart/form-data" class="radek" style="margin-top:6px">
+        <input type="file" name="soubor" accept=".xlsx" required>
+        <button class="btn sedy maly">Načíst</button>
+      </form>
+      <p class="napoveda">Matici stáhněte v Google Sheets přes Soubor → Stáhnout → Microsoft Excel. Převezmou se parametry
+        (se zdrojem), ruční korekce technika a texty nabídky; cena matice se uloží k porovnání.</p>
+    </details>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+
+{% if ma_engine %}
+<div class="karta" id="parametry">
+  <h2>Parametry krovu</h2>
+  {% if muze_pracovat %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/parametry">
+  {% endif %}
+  {% for nazev_skupiny, pars in SKUPINY_PAR %}
+  <details class="skupina-parametru" {% if loop.first %}open{% endif %}>
+    <summary><strong>{{ nazev_skupiny }}</strong>
+      <span class="napoveda">({{ pars | selectattr('klic', 'in', parametry) | list | length }}/{{ pars | length }})</span></summary>
+    <div class="mrizka">
+    {% for par in pars %}
+      {% set ulozeny = parametry.get(par.klic) %}
+      {% set hodnota = ulozeny.hodnota if ulozeny else '' %}
+      <div>
+        {% if par.typ == 'anone' %}
+          <label class="volba-parametru">
+            {% if muze_pracovat %}<input type="hidden" name="{{ par.klic }}__zobrazeno" value="1">
+            <input type="checkbox" name="{{ par.klic }}" value="1" {% if hodnota in ('1', '1.0') %}checked{% endif %}>
+            {% else %}{{ '☑' if hodnota in ('1', '1.0') else '☐' }}{% endif %}
+            {{ par.popis }}</label>
+        {% else %}
+          <label>{{ par.popis }}{% if par.jednotka %} <span class="napoveda">({{ par.jednotka }})</span>{% endif %}</label>
+          {% if not muze_pracovat %}
+            <div>{{ hodnota or '—' }}</div>
+          {% elif par.typ == 'volba' %}
+            <select name="{{ par.klic }}">
+              <option value="">—</option>
+              {% for o in par.volby %}<option {% if hodnota == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+              {% if hodnota and hodnota not in par.volby %}<option selected>{{ hodnota }}</option>{% endif %}
+            </select>
+          {% else %}
+            <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}>
+          {% endif %}
+        {% endif %}
+        <div class="napoveda">{% if ulozeny %}<span class="zdroj zdroj-{{ ulozeny.zdroj }}">{{ zdroj_popis(ulozeny.zdroj) }}</span>{% endif %}
+          {% if par.napoveda and par.typ != 'anone' %} {{ par.napoveda }}{% endif %}</div>
+      </div>
+    {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  {% if muze_pracovat %}
+  <p><button class="btn">Uložit parametry</button>
+    <span class="napoveda">Ručně zadaná hodnota má přednost před formulářem i přílohami.</span></p>
+  </form>
+  {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,196 @@
+"""Kalkulace poptávek: parametry poptávky, výpočet enginem nad aktuálním ceníkem, verze, korekce, schválení.
+
+Pravidla:
+- Kalkulace se ukládá jako verze s přesnými vstupy, korekcemi, číslem verze ceníku a celým výsledkem.
+- Koncept (a „ke kontrole“) lze upravovat a přepočítat; schválená verze je uzavřená – změny = nová verze.
+- Ruční korekce (množství, cena, prořez, název, koeficient sekce, texty nabídky) přežijí přepočet i novou verzi,
+  dokud je technik nesmaže.
+"""
+from fastapi import HTTPException
+from psycopg.types.json import Jsonb
+
+from . import audit, cenik
+from . import poptavky as pp
+from .engine import krov
+from .engine.krov_parametry import PARAMETRY, ZDROJE, na_vstupy
+
+ENGINY = {"krov": krov}
+STAVY = {"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno", "odeslano": "Odesláno",
+         "prijato": "Přijato"}
+UPRAVITELNE = ("koncept", "ke_kontrole")
+
+
+def engine_pro(produkt):
+    e = ENGINY.get(produkt)
+    if e is None:
+        raise HTTPException(status_code=400, detail=f"Pro produkt „{pp.PRODUKTY.get(produkt, produkt)}“ zatím "
+                                                    "kalkulace v aplikaci není.")
+    return e
+
+
+# --- číselníky pro engine
+
+def ciselniky(conn, produkt):
+    """Aktuální parametry, materiál a práce ve tvaru pro engine + číslo verze ceníku."""
+    param = {}
+    for r in conn.execute("SELECT klic, hodnota, hodnota_text FROM parametr WHERE do_verze IS NULL "
+                          "AND produkt IN (%s, '*') ORDER BY produkt = '*' DESC", (produkt,)):
+        param[r["klic"]] = float(r["hodnota"]) if r["hodnota"] is not None else r["hodnota_text"]
+    if not param:
+        raise HTTPException(status_code=400, detail=f"Chybí parametry produktu {produkt} – naimportujte list Parametry "
+                                                    "šablony (Číselníky → Import).")
+    material = {}
+    for r in cenik.seznam(conn, cenik.MATERIAL):
+        material[r["id"]] = {"cena_mj": float(r["cena_mj"]), "mj": r["mj"], "klic_volby": r["klic_volby"]}
+    prace, nahradni = {}, {}
+    for r in cenik.seznam(conn, cenik.PRACE):
+        pouziti = (r["produkty"] or "").lower()
+        hodi_se = not pouziti or "všechny" in pouziti or produkt in pouziti
+        cil = prace if hodi_se else nahradni
+        cil.setdefault(r["klic"], float(r["hodnota"]))
+    for k, v in nahradni.items():
+        prace.setdefault(k, v)
+    if not material or not prace:
+        raise HTTPException(status_code=400, detail="Ceník materiálu nebo pracnost je prázdná – naimportujte DB.")
+    return param, material, prace, cenik.aktualni_verze(conn)
+
+
+# --- parametry poptávky
+
+def parametry(conn, pid):
+    return {r["klic"]: r for r in conn.execute(
+        "SELECT * FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = 1", (pid,))}
+
+
+def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None):
+    """hodnoty: klíč → text (prázdné = smazat). Vrací seznam změn."""
+    stare = parametry(conn, p["id"])
+    zmeny = []
+    for klic, hodnota in hodnoty.items():
+        if klic not in PARAMETRY:
+            continue
+        hodnota = (hodnota or "").strip()
+        z = zdroj[klic] if isinstance(zdroj, dict) else zdroj
+        puvodni = stare.get(klic)
+        if not hodnota:
+            if puvodni:
+                conn.execute("DELETE FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = 1 AND klic = %s",
+                             (p["id"], klic))
+                zmeny.append((klic, puvodni["hodnota"], ""))
+            continue
+        if puvodni and puvodni["hodnota"] == hodnota and puvodni["zdroj"] == z:
+            continue
+        conn.execute(
+            "INSERT INTO poptavka_parametr (poptavka_id, klic, hodnota, zdroj, autor) VALUES (%s, %s, %s, %s, %s) "
+            "ON CONFLICT (poptavka_id, cast_strechy, klic) DO UPDATE SET hodnota = EXCLUDED.hodnota, "
+            "zdroj = EXCLUDED.zdroj, autor = EXCLUDED.autor, zmeneno = now()", (p["id"], klic, hodnota, z, kdo))
+        if not puvodni or puvodni["hodnota"] != hodnota:
+            zmeny.append((klic, puvodni["hodnota"] if puvodni else "", hodnota))
+    if zmeny:
+        text = "Parametry" + (f" ({popis_zdroje})" if popis_zdroje else "") + ": " + "; ".join(
+            f"{PARAMETRY[k].popis}: {a or '—'} → {b or '—'}" for k, a, b in zmeny[:15])
+        if len(zmeny) > 15:
+            text += f" … a dalších {len(zmeny) - 15}"
+        pp.udalost(conn, p["id"], kdo, "zmena", text)
+        audit.zapis(conn, kdo, "poptavka", p["cislo"], "zmena", {"parametry": {k: a for k, a, _ in zmeny}},
+                    {"parametry": {k: b for k, _, b in zmeny}})
+        conn.execute("UPDATE poptavka SET zmeneno = now() WHERE id = %s", (p["id"],))
+    return zmeny
+
+
+# --- výpočet a verze
+
+def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
+    eng = engine_pro(p["produkt"])
+    param, material, prace, cv = ciselniky(conn, p["produkt"])
+    vstupy = na_vstupy({k: r["hodnota"] for k, r in parametry(conn, p["id"]).items()})
+    if not vstupy.get("delka_mm") or not vstupy.get("sirka_mm"):
+        raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
+    vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
+                            nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()})
+    return vstupy, vysledek, cv
+
+
+def _stav_po_vypoctu(vysledek):
+    return "ke_kontrole" if vysledek["vystup"]["kontrola_nutna"] else "koncept"
+
+
+def zaloz_verzi(conn, kdo, p, korekce=None, koeficienty=None, nabidka_korekce=None, porovnani=None,
+                poznamka="", varianta=""):
+    korekce, koeficienty, nabidka_korekce = korekce or {}, koeficienty or {}, nabidka_korekce or {}
+    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce)
+    conn.execute("SELECT pg_advisory_xact_lock(4711_0002, %s)", (p["id"],))
+    cislo = conn.execute("SELECT coalesce(max(verze), 0) + 1 AS n FROM kalkulace WHERE poptavka_id = %s",
+                         (p["id"],)).fetchone()["n"]
+    k = conn.execute(
+        "INSERT INTO kalkulace (poptavka_id, verze, varianta, produkt, stav, cenik_verze, vstupy, korekce, koeficienty, "
+        "nabidka_korekce, vysledek, cena, naklady, kontrola, porovnani, poznamka, vytvoril) VALUES "
+        "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+        (p["id"], cislo, varianta, p["produkt"], _stav_po_vypoctu(v), cv, Jsonb(vstupy), Jsonb(korekce),
+         Jsonb(koeficienty), Jsonb(nabidka_korekce), Jsonb(v), v["vystup"]["cena_bez_dph"],
+         round(v["souhrn"]["naklady"], 2), v["vystup"]["kontrola_duvod"], Jsonb(porovnani) if porovnani else None,
+         poznamka, kdo)).fetchone()
+    pp.udalost(conn, p["id"], kdo, "zmena",
+               f"Kalkulace V{cislo}: {round(v['vystup']['cena_bez_dph']):,} Kč bez DPH (ceník verze {cv})".replace(",", " ")
+               + (f" – {poznamka}" if poznamka else ""))
+    if p["stav"] == "nova":
+        pp.poptavka_stav(conn, kdo, p["cislo"], "v_reseni")
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{cislo}", "zalozeni", None,
+                {"cena": v["vystup"]["cena_bez_dph"], "cenik_verze": cv, "korekci": len(korekce)})
+    return k
+
+
+def kalkulace(conn, p, verze):
+    k = conn.execute("SELECT * FROM kalkulace WHERE poptavka_id = %s AND verze = %s", (p["id"], verze)).fetchone()
+    if k is None:
+        raise HTTPException(status_code=404, detail="Verze kalkulace nenalezena.")
+    return k
+
+
+def seznam(conn, pid):
+    return conn.execute("SELECT id, verze, varianta, stav, cena, naklady, kontrola, cenik_verze, vytvoril, vytvoreno, "
+                        "schvalil, schvaleno FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC", (pid,)).fetchall()
+
+
+def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod=""):
+    """Přepočítá koncept s aktuálními parametry a ceníkem (a případně novými korekcemi)."""
+    if k["stav"] not in UPRAVITELNE:
+        raise HTTPException(status_code=409, detail="Schválenou kalkulaci nelze měnit – založte novou verzi.")
+    korekce = k["korekce"] if korekce is None else korekce
+    koeficienty = k["koeficienty"] if koeficienty is None else koeficienty
+    nabidka_korekce = k["nabidka_korekce"] if nabidka_korekce is None else nabidka_korekce
+    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce)
+    conn.execute(
+        "UPDATE kalkulace SET vstupy = %s, korekce = %s, koeficienty = %s, nabidka_korekce = %s, vysledek = %s, "
+        "cena = %s, naklady = %s, kontrola = %s, cenik_verze = %s, stav = %s, prepocteno = now() WHERE id = %s",
+        (Jsonb(vstupy), Jsonb(korekce), Jsonb(koeficienty), Jsonb(nabidka_korekce), Jsonb(v),
+         v["vystup"]["cena_bez_dph"], round(v["souhrn"]["naklady"], 2), v["vystup"]["kontrola_duvod"], cv,
+         _stav_po_vypoctu(v), k["id"]))
+    if float(k["cena"]) != v["vystup"]["cena_bez_dph"] or k["korekce"] != korekce:
+        audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena",
+                    {"cena": float(k["cena"]), "korekce": k["korekce"]},
+                    {"cena": v["vystup"]["cena_bez_dph"], "korekce": korekce, "duvod": duvod})
+    return v
+
+
+def schval(conn, kdo, p, k):
+    if k["stav"] not in UPRAVITELNE:
+        raise HTTPException(status_code=409, detail="Tuto verzi už nelze schválit.")
+    prepocitej(conn, kdo, p, k)          # schvaluje se vždy čerstvý výpočet
+    k = kalkulace(conn, p, k["verze"])
+    conn.execute("UPDATE kalkulace SET stav = 'schvaleno', schvalil = %s, schvaleno = now() WHERE id = %s",
+                 (kdo, k["id"]))
+    pp.udalost(conn, p["id"], kdo, "stav",
+               f"Kalkulace V{k['verze']} schválena: {round(float(k['cena'])):,} Kč bez DPH".replace(",", " "))
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": k["stav"]},
+                {"stav": "schvaleno"})
+
+
+def nova_verze(conn, kdo, p, k, poznamka=""):
+    """Nová verze z existující: stejné ruční korekce, aktuální parametry a ceník."""
+    return zaloz_verzi(conn, kdo, p, k["korekce"], k["koeficienty"], k["nabidka_korekce"],
+                       poznamka=poznamka or f"z verze V{k['verze']}", varianta=k["varianta"])
+
+
+def zdroj_popis(z):
+    return ZDROJE.get(z, z)

@@ -74,3 +74,22 @@ details>summary{cursor:pointer;margin:2px 0}
 .karta th{font-weight:600;color:var(--quiet);font-size:13px}
 .udalost-poznamka{border-left-color:var(--accent)}.udalost-stav{border-left-color:var(--ok)}
 .btn{white-space:nowrap}
+.cisla .modul{min-height:0}.cisla .velke{font-size:22px;margin:2px 0}
+.skryt-nulove tr.nulovy{display:none}
+table.kalk td{padding:4px 6px;font-size:14px;vertical-align:middle}
+table.kalk input[type=text]{height:32px;padding:4px 7px;font-size:14px;max-width:none}
+tr.rucne td{background:#fff8ec}
+.maly-vstup{width:110px!important}.mini-vstup{width:62px!important;display:inline-block!important}
+tr.mezisoucet td{background:#faf8f4;font-size:13px;color:var(--quiet);border-bottom:2px solid var(--line)}
+table.nabidka td{vertical-align:top}
+table.nabidka textarea{margin-top:4px;font-size:14px}
+table.nabidka input.tucne{font-weight:600;max-width:none}
+tr.vypnuto td{opacity:.5}
+tr.soucet td{border-top:2px solid var(--ink);font-size:16px}
+.zdroj{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:8px;background:#eee;color:var(--quiet)}
+.zdroj-technik{background:#e6f0e6;color:var(--ok)}.zdroj-ai{background:#fff0d9;color:var(--warn)}
+.zdroj-formular,.zdroj-email{background:#e8eef8;color:#2f5d9a}.zdroj-pd{background:#efe6f5;color:#6a3d8f}
+label.volba-parametru{display:flex;align-items:center;font-weight:400;margin:10px 0 2px}
+details.skupina-parametru{border-top:1px solid var(--line);padding:8px 0}
+details.skupina-parametru:first-of-type{border-top:0}
+.veliciny{padding:4px 0;border-bottom:1px dotted var(--line)}

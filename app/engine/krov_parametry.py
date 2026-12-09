@@ -1,0 +1,103 @@
+"""Parametry poptávky krovu (průvodce zadáním). Klíče odpovídají listu Vstupy matice a formuláři Tally."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Par:
+    klic: str
+    popis: str
+    typ: str = "cislo"          # cislo | text | volba | anone
+    jednotka: str = ""
+    volby: tuple = ()
+    napoveda: str = ""
+
+
+TVARY = ("Sedlová", "Valbová", "Polovalbová", "Pultová", "Stanová", "Mansardová", "Sedlová s vikýři", "Atypická")
+
+SKUPINY = [
+    ("Střecha a rozměry", [
+        Par("tvar_strechy", "Tvar střechy", "volba", volby=TVARY),
+        Par("delka_mm", "Délka objektu", jednotka="mm", napoveda="Vnější rozměr objektu podél hřebene"),
+        Par("sirka_mm", "Šířka objektu", jednotka="mm", napoveda="Vnější rozměr objektu (rozpětí krovu)"),
+        Par("sklon_st", "Sklon střechy", jednotka="°", napoveda="Prázdné = výchozí sklon z parametrů"),
+        Par("presah_okap_mm", "Přesah u okapu", jednotka="mm", napoveda="Prázdné = výchozí z parametrů"),
+        Par("presah_stit_mm", "Přesah u štítu", jednotka="mm", napoveda="Prázdné = výchozí z parametrů"),
+        Par("zed_mm", "Síla obvodové zdi", jednotka="mm", napoveda="Informativní"),
+        Par("nadezdivka_mm", "Výška nadezdívky", jednotka="mm", napoveda="Informativní"),
+        Par("vikyre_ks", "Počet vikýřů", jednotka="ks"),
+        Par("stresni_okna_ks", "Počet střešních oken", jednotka="ks", napoveda="Výměny v krovu; okna nejsou v ceně"),
+        Par("komin_ks", "Počet komínů", jednotka="ks", napoveda="Výměny a lemování"),
+    ]),
+    ("Konstrukce a provedení", [
+        Par("typ_konstrukce", "Typ konstrukce", "volba",
+            volby=("Klasický krov", "Příhradové vazníky", "Kombinace v krovu", "Nevím – navrhněte")),
+        Par("projektova_dok", "Projektová dokumentace", "volba",
+            volby=("Mám PD včetně výkresu krovu", "Mám jen studii / půdorysy", "Nemám – potřebuji projekt a statiku")),
+        Par("typ_stavby", "Typ stavby", "volba",
+            volby=("Novostavba RD", "Rekonstrukce – výměna krovu", "Bytový dům", "Hospodářská / komerční stavba", "Srub")),
+        Par("vyuziti", "Využití podkroví", "volba", volby=("Obytné podkroví", "Neobytná půda")),
+        Par("material", "Materiál krovu", "volba",
+            volby=("KVH hranoly", "BSH lepené hranoly", "Sušené řezivo SM", "Nevím – navrhněte")),
+        Par("provedeni", "Provedení krovu", "volba",
+            volby=("Nepohledový (zakrytý sádrokartonem / podhledem)", "Pohledový – hoblované prvky se sraženými hranami",
+                   "Pohledový s podbitím (palubky na krokvích)", "Nevím")),
+        Par("zatepleni", "Způsob zateplení", "volba",
+            volby=("Mezi krokve (+ případně pod krokve)", "Nad krokve (nadkrokevní izolace)", "Na strop (neobytná půda)",
+                   "Bez zateplení", "Nevím")),
+        Par("profil_krokvi", "Profil krokví", "text", "mm", napoveda="Např. 120 × 200 – přepíše výchozí dimenzi"),
+        Par("roztec_mm", "Rozteč krokví", jednotka="mm", napoveda="Osová vzdálenost; prázdné = výchozí"),
+        Par("reziva_m3_pd", "Řezivo z výpisu v PD", jednotka="m³",
+            napoveda="Má přednost před výpočtem (nadřazené pravidlo PD)"),
+    ]),
+    ("Krytina a rozsah dodávky", [
+        Par("krytina", "Typ krytiny", "volba",
+            volby=("Betonová taška", "Pálená taška", "Plechová tašková", "Plechová falcovaná", "Břidlice",
+                   "Asfaltový šindel", "Vegetační střecha", "Zatím nevím")),
+        Par("r_konstrukce", "Krov – konstrukční prvky", "anone"),
+        Par("r_impregnace", "Ochranný nátěr / impregnace", "anone"),
+        Par("r_montaz", "Montáž krovu", "anone"),
+        Par("r_bedneni", "Bednění / palubky podhledu", "anone"),
+        Par("r_latovani", "Kontralatě a laťování", "anone"),
+        Par("r_folie", "Pojistná hydroizolace", "anone"),
+        Par("r_izolace", "Tepelná izolace", "anone"),
+        Par("r_krytina", "Krytina vč. pokládky", "anone"),
+        Par("r_klempir", "Klempířské prvky", "anone"),
+    ]),
+    ("Technologie na střeše", [
+        Par("t_fve", "Fotovoltaika", "anone"),
+        Par("t_solar", "Solární ohřev", "anone"),
+        Par("t_tc", "Tepelné čerpadlo", "anone"),
+        Par("t_klima", "Klimatizace", "anone"),
+    ]),
+    ("Montáž a doprava", [
+        Par("montazniku", "Počet montážníků", jednotka="os.", napoveda="Prázdné = podle plochy střechy"),
+        Par("najezd_km", "Celkový nájezd čety", jednotka="km", napoveda="Prázdné = dny montáže × km na den"),
+        Par("ubytovani", "Ubytování čety", "anone"),
+        Par("ai_leseni", "Lešení zajišťujeme my", "anone"),
+        Par("ai_demontaz", "Demontáž stávajícího krovu", "anone"),
+    ]),
+]
+
+PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
+
+ZDROJE = {"technik": "ručně", "formular": "formulář", "email": "e-mail", "pd": "projektová dokumentace",
+          "ai": "přílohy (AI)", "model": "odhad modelu", "matice": "import z matice"}
+
+
+def na_vstupy(radky):
+    """Uložené parametry (klíč → text) → vstupy enginu (čísla, 1/0, texty)."""
+    v = {}
+    for klic, hodnota in radky.items():
+        p = PARAMETRY.get(klic)
+        if p is None or hodnota in (None, ""):
+            continue
+        if p.typ == "cislo":
+            try:
+                v[klic] = float(str(hodnota).replace(",", ".").replace(" ", "").replace(" ", ""))
+            except ValueError:
+                continue
+        elif p.typ == "anone":
+            v[klic] = 1 if str(hodnota).lower() in ("1", "1.0", "ano", "true") else 0
+        else:
+            v[klic] = str(hodnota)
+    return v

@@ -141,8 +141,10 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
         technici = pp.lide_s_rolemi(conn, "technik")
         jmena = {r["email"]: r["jmeno"] for r in conn.execute(
             "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
+        from . import kalkulace_web
+        kalk = kalkulace_web.kontext_poptavky(conn, p)
     return _stranka(request, "poptavka.html", u, p=p, z=z, kontakty=kontakty, historie=historie, zprava=zprava,
-                    obchodnici=obchodnici, technici=technici, jmena=jmena)
+                    obchodnici=obchodnici, technici=technici, jmena=jmena, **kalk)
 
 
 @router.post("/poptavky/{cislo}")

@@ -1,0 +1,146 @@
+"""Import vyplněné kalkulační matice (Google Sheets → .xlsx) do poptávky.
+
+Z listu Vstupy načte parametry se zdrojem (ručně v matici → technik, formulář, přílohy AI). Z listu Kalkulace
+převezme ruční korekce technika: ručně zadané množství a cenu (sloupce F, J) a rozdíly proti automatice enginu
+(název řádku, jiná položka ceníku, prořez, koeficient sekce). Z listu Nabídka převezme ručně přepsané texty.
+Výsledek matice (cena, náklady po sekcích) uloží k porovnání.
+"""
+import io
+
+from fastapi import HTTPException
+
+from .engine import krov
+from .engine.krov_parametry import PARAMETRY
+
+INTERNI_CISLA = {"montazniku", "najezd_km"}      # automatika – převzít jen ručně zadanou hodnotu
+
+
+def _sesity(obsah):
+    import openpyxl
+    try:
+        return (openpyxl.load_workbook(io.BytesIO(obsah)), openpyxl.load_workbook(io.BytesIO(obsah), data_only=True))
+    except Exception:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail="Soubor se nepodařilo otevřít – nahrajte matici uloženou jako .xlsx.")
+
+
+def _prazdne(v):
+    return v is None or (isinstance(v, str) and not v.strip())
+
+
+def _je_vzorec(v):
+    return hasattr(v, "text") or (isinstance(v, str) and v.startswith("="))
+
+
+def _text(v):
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return str(v).strip()
+
+
+def nacti_vstupy(mv):
+    """Vstupy!A:key, C použitá, D ručně, E formulář, H přílohy → {klíč: (hodnota, zdroj)}."""
+    if "Vstupy" not in mv.sheetnames or "Kalkulace" not in mv.sheetnames:
+        raise HTTPException(status_code=400, detail="Soubor nevypadá jako kalkulační matice krovu (chybí list Vstupy / Kalkulace).")
+    ws = mv["Vstupy"]
+    vysledek = {}
+    for r in range(5, 120):
+        klic = ws.cell(r, 1).value
+        if klic not in PARAMETRY:
+            continue
+        c, d, e, h = (ws.cell(r, i).value for i in (3, 4, 5, 8))
+        par = PARAMETRY[klic]
+        if not _prazdne(d):
+            zdroj = "technik"
+        elif klic in INTERNI_CISLA:
+            continue
+        elif not _prazdne(e) and not (par.typ == "cislo" and e in (0, "0")):
+            zdroj = "formular"
+        elif not _prazdne(h):
+            zdroj = "ai"
+        elif par.typ == "anone" and c in (0, 1):
+            zdroj = "formular"
+        else:
+            continue
+        if _prazdne(c) or (par.typ == "cislo" and c == 0 and zdroj != "technik"):
+            continue
+        vysledek[klic] = (_text(c), zdroj)
+    return vysledek
+
+
+def korekce_z_matice(mf, mv, auto):
+    """Porovná řádky Kalkulace s automatikou enginu (auto = výsledek bez korekcí)."""
+    radky = {r["kod"]: r for r in auto["polozky"]}
+    kf, kv = mf["Kalkulace"], mv["Kalkulace"]
+    korekce, koeficienty, porovnani_sekce = {}, {}, {}
+    for r in range(5, 160):
+        kod = kv.cell(r, 1).value
+        nazev = kv.cell(r, 3).value
+        if isinstance(nazev, str) and nazev.startswith("Mezisoučet "):
+            pismeno = nazev.split()[1]
+            koef = kv.cell(r, 12).value
+            if pismeno in auto["sekce"]:
+                porovnani_sekce[pismeno] = {"naklad": kv.cell(r, 11).value, "cena": kv.cell(r, 13).value}
+                if isinstance(koef, (int, float)) and abs(koef - auto["sekce"][pismeno]["koef_auto"]) > 1e-9:
+                    koeficienty[pismeno] = float(koef)
+            continue
+        if kod not in radky:
+            continue
+        a = radky[kod]
+        k = {}
+        f, j = kv.cell(r, 6).value, kv.cell(r, 10).value
+        if isinstance(f, (int, float)):
+            k["mnozstvi"] = float(f)
+        if isinstance(j, (int, float)):
+            k["cena"] = float(j)
+        if isinstance(nazev, str) and nazev.strip() and nazev.strip() != a["nazev_auto"]:
+            k["nazev"] = nazev.strip()
+        d_vzorec, d = kf.cell(r, 4).value, kv.cell(r, 4).value
+        if d and not _je_vzorec(d_vzorec) and d != a["cenik_id"]:
+            k["cenik_id"] = d
+            g = kv.cell(r, 7).value
+            if g:
+                k["mj"] = g
+        h = kv.cell(r, 8).value
+        h = float(h) if isinstance(h, (int, float)) else 0.0
+        if abs(h - a["prorez_auto"]) > 1e-9:
+            k["prorez"] = h
+        if k:
+            korekce[kod] = k
+    return korekce, koeficienty, porovnani_sekce
+
+
+def nabidka_z_matice(mv, auto):
+    ws = mv["Nabídka"]
+    popisy = {r["cislo"]: r for r in auto["nabidka"]}
+    korekce, ceny = {}, {}
+    for r in range(5, 30):
+        cislo = ws.cell(r, 1).value
+        if not isinstance(cislo, (int, float)) or int(cislo) not in popisy:
+            continue
+        cislo = int(cislo)
+        ceny[str(cislo)] = ws.cell(r, 6).value
+        k = {}
+        nazev, popis = ws.cell(r, 2).value, ws.cell(r, 3).value
+        if isinstance(popis, str) and popis.strip() != popisy[cislo]["popis_auto"]:
+            k["popis"] = popis.strip()
+        if isinstance(nazev, str) and nazev.strip() != popisy[cislo]["nazev"]:
+            k["nazev"] = nazev.strip()
+        if k:
+            korekce[str(cislo)] = k
+    celkem = next((ws.cell(r, 6).value for r in range(15, 30) if ws.cell(r, 2).value == "CELKEM BEZ DPH"), None)
+    return korekce, ceny, celkem
+
+
+def nacti(obsah, nazev_souboru, param, material, prace):
+    """Vrací (parametry {klíč: (hodnota, zdroj)}, korekce, koeficienty, nabidka_korekce, porovnani)."""
+    from .engine.krov_parametry import na_vstupy
+    mf, mv = _sesity(obsah)
+    pars = nacti_vstupy(mv)
+    vstupy = na_vstupy({k: h for k, (h, _) in pars.items()})
+    auto = krov.spocitej(vstupy, param, material, prace)
+    korekce, koeficienty, sekce = korekce_z_matice(mf, mv, auto)
+    s_korekcemi = krov.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)
+    nab_korekce, ceny, celkem = nabidka_z_matice(mv, s_korekcemi)
+    naklady = mv["Kalkulace"]["M122"].value
+    porovnani = {"soubor": nazev_souboru, "cena": celkem, "naklady": naklady, "sekce": sekce, "nabidka": ceny}
+    return pars, korekce, koeficienty, nab_korekce, porovnani

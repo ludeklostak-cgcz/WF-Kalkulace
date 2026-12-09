@@ -5,7 +5,23 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 
 **Stav:** etapa 0 hotová (přihlášení, role, uživatelé, audit, nasazení). Etapa 1 rozpracovaná:
 **číselníky s verzemi (v0.2.0)** – materiál, práce a sazby, parametry a koeficienty produktů, import z Google Sheets;
-**zákazníci a poptávky (v0.3.0)**.
+**zákazníci a poptávky (v0.3.0)**; **kalkulační engine krovu (v0.4.0)**.
+
+## Kalkulace krovu
+
+- **Engine** (`app/engine/krov.py`) je přepis matice „WF_Sablona_Kalkulace_Krov (v2)“: listy Výpočet (geometrie a výkaz),
+  Kalkulace (16 sekcí, 70 řádků, koeficienty zisku, minimální zisk malých zakázek), Nabídka (15 položek s popisy)
+  a Výstup. Každá veličina má v komentáři buňku šablony.
+- **Shoda s maticí** hlídají testy `tests/test_engine_krov.py` nad reálnými poptávkami v `tests/data/krov_*.json`
+  (OWF-26-0058 Kopecký: 141 veličin, 68 řádků, 15 položek a cena 2 478 780 Kč na korunu). Další případ přidáte:
+  `python nastaveni/test_z_matice.py MATICE.xlsx SABLONA.xlsx tests/data/krov_NAZEV.json`.
+- **Parametry poptávky** (průvodce u poptávky) se ukládají se zdrojem: ručně, formulář, e-mail, PD, přílohy (AI).
+- **Verze kalkulace** uloží vstupy, korekce, číslo verze ceníku a celý výsledek. Koncept / „ke kontrole“ lze přepočítat
+  a korigovat; schválená verze je uzavřená, změny = nová verze. Ruční korekce (množství, cena, prořez, název,
+  koeficient sekce, texty nabídky) přežijí přepočet i novou verzi.
+- **Import z matice** (.xlsx) převezme parametry, ruční korekce technika i přepsané texty a uloží cenu matice k porovnání.
+- **Kdo co smí:** parametry, výpočet, texty nabídky a nové verze obchodník i technik; korekce řádků, koeficienty
+  a schválení technik (a administrátor).
 
 ## Zákazníci a poptávky (`/zakaznici`, `/poptavky`)
 
@@ -112,6 +128,11 @@ app/
   ciselniky_web.py stránky číselníků
   poptavky.py     zákazníci, kontaktní osoby, poptávky, ARES
   poptavky_web.py stránky zákazníků a poptávek
+  engine/krov.py  kalkulační engine krovu (čistá funkce, bez databáze)
+  engine/krov_parametry.py parametry poptávky krovu (průvodce)
+  kalkulace.py    parametry poptávky, verze kalkulace, přepočet, schválení
+  import_matice.py import vyplněné matice do poptávky
+  kalkulace_web.py stránky kalkulace
   db.py           připojení k PostgreSQL, migrace
   nastaveni.py    proměnné prostředí
   templates/      stránky

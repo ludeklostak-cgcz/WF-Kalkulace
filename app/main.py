@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import VERZE, audit, auth, cenik, ciselniky_web, db, formaty, nastaveni, poptavky, poptavky_web, uzivatele
+from . import VERZE, audit, auth, cenik, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
 from .role import ROLE, moduly_pro, nazev
 
 KOREN = Path(__file__).resolve().parent
@@ -43,7 +43,7 @@ app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
 sablony = Jinja2Templates(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum)
-sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
+sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
                            odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,
                            TABULKY=cenik.TABULKY, CTENI_CENIKU=ciselniky_web.CTENI, ma_roli=auth.ma_roli,
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
@@ -53,6 +53,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
 
 app.include_router(ciselniky_web.router)
 app.include_router(poptavky_web.router)
+app.include_router(kalkulace_web.router)
 
 
 @app.middleware("http")
