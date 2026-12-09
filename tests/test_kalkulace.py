@@ -328,3 +328,30 @@ def test_strecha_po_castech(cenik_krovu, technik, novy_klient, admin):
     assert "Smazána část střechy Garáž" in technik.get(f"/poptavky/{cislo}").text
     with psycopg.connect(URL) as c:
         assert c.execute("SELECT count(*) FROM poptavka_parametr WHERE cast_strechy = 2").fetchone()[0] == 0
+
+
+def test_vypnuti_radku(cenik_krovu, technik, obchodnik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert 'name="z_A04"' in t and "Zahrnout" in t
+    assert 'name="z_A04"' not in obchodnik.get(f"/poptavky/{cislo}/kalkulace/1").text   # obchodník jen čte
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"z_A04": "0", "d_A04": "klient bez hambalků",
+                                                                  "z_A01": "1"})
+    with psycopg.connect(URL) as c:
+        korekce, vysledek = c.execute("SELECT korekce, vysledek FROM kalkulace WHERE verze = 1").fetchone()
+    assert korekce == {"A04": {"vypnuto": True, "duvod": "klient bez hambalků"}}
+    a04 = next(r for r in vysledek["polozky"] if r["kod"] == "A04")
+    assert a04["naklad"] == 0 and a04["zahrnout"] is False
+    # úprava jiného řádku vypnutí nezruší (pole z_A04 ve formuláři chybí)
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"m_A02": "1,5"})
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT korekce FROM kalkulace WHERE verze = 1").fetchone()[0]["A04"]["vypnuto"] is True
+    # nová verze vypnutí převezme, porovnání ho ukáže
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/nova")
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT korekce FROM kalkulace WHERE verze = 2").fetchone()[0]["A04"]["vypnuto"] is True
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/korekce", data={"z_A04": "1"})
+    t = technik.get(f"/poptavky/{cislo}/porovnani?a=1&b=2").text
+    assert "znovu zahrnuto" in t

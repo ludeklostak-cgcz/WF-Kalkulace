@@ -145,13 +145,18 @@
   </div>
   {% if muze_korigovat %}<form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/korekce">{% endif %}
   <table id="tab-kalk" class="kalk skryt-nulove">
-    <tr><th>Kód</th><th>Položka</th><th>Ceník</th><th class="cislo">Množství</th><th>MJ</th><th class="cislo">Prořez</th>
+    <tr><th>Kód</th><th>Zahrnout</th><th>Položka</th><th>Ceník</th><th class="cislo">Množství</th><th>MJ</th><th class="cislo">Prořez</th>
       <th class="cislo">Jedn. cena</th><th class="cislo">Náklad</th>{% if muze_korigovat %}<th>Důvod korekce</th>{% endif %}</tr>
     {% for pismeno, sek in v.sekce.items() %}
-    <tr class="skupina"><td colspan="{{ 9 if muze_korigovat else 8 }}">{{ pismeno }} – {{ sek.nazev }}</td></tr>
+    <tr class="skupina"><td colspan="{{ 10 if muze_korigovat else 9 }}">{{ pismeno }} – {{ sek.nazev }}</td></tr>
     {% for r in v.polozky if r.sekce == pismeno %}
-    <tr class="{{ 'nulovy' if r.naklad == 0 and not r.rucne else '' }} {{ 'rucne' if r.rucne else '' }}">
+    {% set zahrnuto = r.zahrnout is not defined or r.zahrnout %}
+    <tr class="{{ 'nulovy' if r.naklad == 0 and not r.rucne else '' }} {{ 'rucne' if r.rucne else '' }} {{ '' if zahrnuto else 'vypnuto' }}">
       <td>{{ r.kod }}</td>
+      <td>{% if muze_korigovat %}<select name="z_{{ r.kod }}" class="mini-vstup" onchange="this.closest('tr').classList.toggle('vypnuto', this.value === '0')">
+          <option value="1" {% if zahrnuto %}selected{% endif %}>Ano</option>
+          <option value="0" {% if not zahrnuto %}selected{% endif %}>Ne</option></select>
+        {% else %}{{ 'Ano' if zahrnuto else 'Ne' }}{% endif %}</td>
       <td>{% if muze_korigovat %}<input type="text" name="n_{{ r.kod }}" value="{{ r.nazev }}">{% else %}{{ r.nazev }}{% endif %}
         {% if r.rucne %}<span class="stitek warn" title="ruční korekce">ručně</span>{% endif %}</td>
       <td class="napoveda">{{ r.cenik_id or '' }}</td>
@@ -164,12 +169,12 @@
       <td class="cislo">{% if muze_korigovat %}<input type="text" name="c_{{ r.kod }}" value="{{ r.cena_rucne | vstup }}" placeholder="{{ r.cena_auto | cislo(2) }}" inputmode="decimal" class="maly-vstup">
         {% else %}{{ r.cena | cislo(2) }}{% endif %}
         {% if r.cena_rucne is not none %}<div class="napoveda">auto {{ r.cena_auto | cislo(2) }}</div>{% endif %}</td>
-      <td class="cislo">{{ KC(r.naklad) }}</td>
+      <td class="cislo">{% if zahrnuto %}{{ KC(r.naklad) }}{% else %}<span class="stitek sedy">vypnuto</span>{% endif %}</td>
       {% if muze_korigovat %}<td><input type="text" name="d_{{ r.kod }}" value="{{ r.duvod }}" class="maly-vstup" placeholder="{{ 'důvod' if r.rucne else '' }}">
         {% if r.rucne %}<label class="volba-parametru napoveda"><input type="checkbox" name="x_{{ r.kod }}" value="1">zrušit korekci</label>{% endif %}</td>{% endif %}
     </tr>
     {% endfor %}
-    <tr class="mezisoucet"><td></td><td colspan="6">Mezisoučet {{ pismeno }} · koeficient zisku
+    <tr class="mezisoucet"><td></td><td colspan="7">Mezisoučet {{ pismeno }} · koeficient zisku
       {% if muze_korigovat %}<input type="text" name="koef_{{ pismeno }}" value="{{ sek.koef | vstup if sek.koef != sek.koef_auto else '' }}" placeholder="{{ sek.koef_auto | cislo(2) }}" class="mini-vstup" inputmode="decimal">
       {% else %}{{ sek.koef | cislo(2) }}{% endif %} → cena {{ KC(sek.cena) }} Kč</td>
       <td class="cislo"><strong>{{ KC(sek.naklad) }}</strong></td>{% if muze_korigovat %}<td></td>{% endif %}</tr>
@@ -177,7 +182,9 @@
   </table>
   {% if muze_korigovat %}
   <p><button class="btn">Uložit korekce a přepočítat</button>
-    <span class="napoveda">Prázdné pole = automatika. Ruční hodnoty přežijí přepočet i novou verzi.</span></p>
+    <span class="napoveda">Prázdné pole = automatika. Zahrnout „Ne“ = položka se do kalkulace nepočítá (např. klient
+      nechce hambalky); vypnuté řezivo se odečte i z výroby, dopravy a obalu. Ruční hodnoty i vypnutí přežijí přepočet
+      i novou verzi.</span></p>
   </form>
   {% endif %}
   {% if s.navyseni > 0 %}<p class="hlaska">Malá zakázka: minimální zisk {{ (s.min_zisk * 100) | cislo(1) }} % – položky navýšeny o {{ KC(s.navyseni) }} Kč.</p>{% endif %}

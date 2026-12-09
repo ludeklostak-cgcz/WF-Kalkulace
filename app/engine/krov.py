@@ -623,6 +623,51 @@ def _radky(v, x, d):
     return radky
 
 
+# Vypnuté řádky (korekce „vypnuto“): které veličiny popisu nabídky se tím ruší
+TEXT_VYPNUTO = {
+    "A04": ["hamb_ks"], "A05": ["vikyre"], "A06": ["okna", "kominy"],
+    "B03": ["vruty_ks"], "B04": ["svorniky_ks"], "B05": ["vruty_krytina"],
+    "D01": ["kontralate_bm"], "D02": ["podklad_m2"], "D03": ["folie_m2"], "D04": ["krytina_m2"], "D05": ["hreb_naroz_bm"],
+    "N01": ["izol_m2"], "N02": ["parozab_m2"], "N03": ["podhled_m2"], "N04": ["podbiti_m2"], "N05": ["izol_strop_m2"],
+    "N06": ["nadkrok_m2", "zaklop_m2"], "N07": ["zaklop_m2"],
+    "O01": ["zlab_bm"], "O05": ["zavetrna_bm"], "O06": ["okapnice_bm"], "O07": ["uzlabi_kl"], "O08": ["komin_kl"],
+    "O09": ["vikyr_kl"], "O10": ["prostupy_ks"],
+    "H04": ["h_podbiti"], "R01": ["h_latovani"], "R02": ["h_folie"], "R03": ["h_krytina"], "R04": ["h_izolace"],
+    "R05": ["h_podhled"], "R06": ["h_klempir"], "R07": ["h_nadkrok"], "R08": ["h_prostupy"],
+    "M01": ["jerab_dny"], "M02": ["leseni"],
+}
+
+
+def vypnute_radky(korekce):
+    return {kod for kod, k in (korekce or {}).items() if k.get("vypnuto")}
+
+
+def bez_vypnutych(v, x, d, vypnute):
+    """Veličiny po vypnutí řádků: vypnuté řezivo (A01–A06) se odečte z objemu krovu, takže klesne i CNC výroba,
+    pohledová úprava, impregnace, doprava a obal; vypnuté hambalky ruší i své svorníky."""
+    if not vypnute:
+        return x
+    x = dict(x)
+    m3_vyp = sum(r[4] for r in _radky(v, x, d) if r[0] in vypnute and r[1] == "A" and r[0] != "A07")
+    if m3_vyp:
+        x["m3_celkem"] = max(0.0, x["m3_celkem"] - m3_vyp)
+        x["m3_pohled"] = x["pohled"] * x["m3_celkem"]
+        x["povrch_m2"] = x["impregnace"] * x["m3_celkem"] * d.p("m2_na_m3")
+    if "A04" in vypnute:
+        x["svorniky_ks"] = max(0.0, x["svorniky_ks"] - x["rk"] * x["hamb_ks"] * d.p("svorn_hamb"))
+    return x
+
+
+def _x_pro_texty(x, vypnute):
+    if not vypnute:
+        return x
+    x = dict(x)
+    for kod in vypnute:
+        for klic in TEXT_VYPNUTO.get(kod, []):
+            x[klic] = 0
+    return x
+
+
 def _je(v):
     return v is not None and v != ""
 
@@ -644,13 +689,14 @@ def kalkulace(v, x, d, korekce=None, koeficienty=None):
         prorez_pouzity = n(k["prorez"]) if _je(k.get("prorez")) else prorez
         mnozstvi = m_rucne if m_rucne is not None else mnoz
         jedn = c_rucne if c_rucne is not None else cena_auto
+        zahrnout = not k.get("vypnuto")
         polozky.append({
             "kod": kod, "sekce": sekce, "nazev": k.get("nazev") or nazev, "nazev_auto": nazev,
             "cenik_id": cid_pouzite, "mj": k.get("mj") or mj_auto,
             "mnozstvi_auto": mnoz, "mnozstvi_rucne": m_rucne, "mnozstvi": mnozstvi,
             "prorez": prorez_pouzity, "prorez_auto": prorez,
             "cena_auto": cena_auto, "cena_rucne": c_rucne, "cena": jedn,
-            "naklad": mnozstvi * (1 + prorez_pouzity) * jedn,
+            "naklad": mnozstvi * (1 + prorez_pouzity) * jedn if zahrnout else 0.0, "zahrnout": zahrnout,
             "duvod": k.get("duvod", ""), "rucne": bool(k),
         })
     sekce = {}
@@ -862,10 +908,10 @@ NABIDKA = [
 ]
 
 
-def nabidka(v, x, d, polozky, sekce, souhrn, korekce=None):
+def nabidka(v, x, d, polozky, sekce, souhrn, korekce=None, vypnute=None):
     korekce = korekce or {}
     zaokr = d.p("zaokrouhleni") or 1
-    popisy = _popisy(v, x, d, polozky)
+    popisy = _popisy(v, _x_pro_texty(x, vypnute), d, polozky)
     radek_cena = {r["kod"]: r["naklad"] * sekce[r["sekce"]]["koef"] for r in polozky}
     vysledek = []
     for cislo, nazev, (druh, zdroj), navysit in NABIDKA:
@@ -890,8 +936,10 @@ def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidk
     casti = [c for c in (vstupy.get("casti") or []) if c]
     v = priprav_vstupy({k: h for k, h in vstupy.items() if k != "casti"}, d)
     x = vypocet_casti(v, casti, d) if casti else vypocet(v, d)
+    vypnute = vypnute_radky(korekce)
+    x = bez_vypnutych(v, x, d, vypnute)
     polozky, sekce, souhrn = kalkulace(v, x, d, korekce, koeficienty)
-    nab = nabidka(v, x, d, polozky, sekce, souhrn, nabidka_korekce)
+    nab = nabidka(v, x, d, polozky, sekce, souhrn, nabidka_korekce, vypnute)
     celkem = sum(r["cena"] for r in nab if r["zahrnout"])
     duvody = []
     if x["kontrola_auto"] == 1:

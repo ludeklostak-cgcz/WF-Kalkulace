@@ -287,6 +287,11 @@ def _rozdil(a, b):
     return (b or 0) - (a or 0)
 
 
+def _duvod_zahrnuti(a, b):
+    za, zb = a.get("zahrnout", True), b.get("zahrnout", True)
+    return "" if za == zb else ("vypnuto z kalkulace" if za else "znovu zahrnuto")
+
+
 def porovnej(ka, kb):
     """Porovnání dvou verzí kalkulace: parametry, položky nabídky, sekce (náklady, cena, marže) a řádky."""
     va, vb = ka["vysledek"], kb["vysledek"]
@@ -337,7 +342,8 @@ def porovnej(ka, kb):
                           "mnozstvi_a": a["mnozstvi"], "mnozstvi_b": b["mnozstvi"], "cena_a": a["cena"],
                           "cena_b": b["cena"], "naklad_a": a["naklad"], "naklad_b": b["naklad"],
                           "rozdil": b["naklad"] - a["naklad"],
-                          "duvod": duvod or b.get("duvod") or ("ruční korekce" if b["rucne"] and not a["rucne"] else "")})
+                          "duvod": duvod or _duvod_zahrnuti(a, b) or b.get("duvod")
+                          or ("ruční korekce" if b["rucne"] and not a["rucne"] else "")})
     sa, sb = va["souhrn"], vb["souhrn"]
     ca, cb = va["vystup"]["cena_bez_dph"], vb["vystup"]["cena_bez_dph"]
     souhrn = {"cena_a": ca, "cena_b": cb, "rozdil": cb - ca, "rozdil_pct": (cb - ca) / ca if ca else 0,

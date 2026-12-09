@@ -148,7 +148,7 @@ def _korekce_z_formulare(form, k):
     korekce = {}
     for kod, r in radky.items():
         puvodni = dict(k["korekce"].get(kod, {}))
-        if not any(f"{pfx}_{kod}" in form for pfx in ("m", "c", "p", "n", "d", "x")):
+        if not any(f"{pfx}_{kod}" in form for pfx in ("m", "c", "p", "n", "d", "x", "z")):
             if puvodni:                                # řádek ve formuláři není → korekce beze změny
                 korekce[kod] = puvodni
             continue
@@ -168,6 +168,9 @@ def _korekce_z_formulare(form, k):
             nova["prorez"] = pr / 100
         if nazev and nazev != r["nazev_auto"]:
             nova["nazev"] = nazev
+        zahrnout = form.get(f"z_{kod}")
+        if zahrnout == "0" or (zahrnout is None and puvodni.get("vypnuto")):
+            nova["vypnuto"] = True
         if nova and duvod:
             nova["duvod"] = duvod
         if nova:

@@ -108,3 +108,28 @@ def test_cast_bez_krytiny_ma_krytinu_hlavni_strechy(jedna):
 def test_chybejici_rozmery_casti_jdou_do_kontroly():
     vys = spocitej(vstupy(casti=[{"nazev_casti": "Přístavek", "tvar_strechy": "Pultová"}]))
     assert "chybí rozměry části Přístavek" in vys["vystup"]["kontrola_duvod"]
+
+
+def test_vypnute_hambalky(jedna):
+    vys = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"], korekce={"A04": {"vypnuto": True}})
+    r1, r2 = radky(jedna), radky(vys)
+    assert r1["A04"]["naklad"] > 0 and r2["A04"]["naklad"] == 0 and r2["A04"]["zahrnout"] is False
+    assert r2["A04"]["mnozstvi"] == r1["A04"]["mnozstvi"]                      # množství zůstává vidět
+    m3_hamb = r1["A04"]["mnozstvi"]
+    assert vys["vypocet"]["m3_celkem"] == pytest.approx(jedna["vypocet"]["m3_celkem"] - m3_hamb)
+    # navazující řádky z objemu řeziva klesnou, svorníky hambalků zmizí
+    for kod in ("G01", "J01"):
+        assert r2[kod]["mnozstvi"] < r1[kod]["mnozstvi"], kod
+    assert r2["B04"]["mnozstvi"] < r1["B04"]["mnozstvi"]
+    assert "hambalky" in jedna["nabidka"][3]["popis"] and "hambalky" not in vys["nabidka"][3]["popis"]
+    assert vys["vystup"]["cena_bez_dph"] < jedna["vystup"]["cena_bez_dph"]
+    # ostatní řádky beze změny
+    assert r2["A01"]["naklad"] == r1["A01"]["naklad"] and r2["D04"]["naklad"] == r1["D04"]["naklad"]
+
+
+def test_vypnuta_krytina_zmizi_z_textu(jedna):
+    vys = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"],
+                        korekce={"D04": {"vypnuto": True}, "R03": {"vypnuto": True}})
+    assert "krytina Pálená" in jedna["nabidka"][7]["popis"] and "krytina Pálená" not in vys["nabidka"][7]["popis"]
+    assert "pokládka krytiny" not in vys["nabidka"][11]["popis"]
+    assert radky(vys)["D04"]["naklad"] == 0 and radky(vys)["R03"]["naklad"] == 0
