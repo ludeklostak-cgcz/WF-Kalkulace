@@ -74,7 +74,7 @@
       {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">mimo Raynet</span>{% endif %}</td>
     <td>{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
         <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
-        <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
+        <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
       {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
     <td class="napoveda sl-resi">{% if p.obchodnik %}<span title="obchodník">{{ ikona('zakaznik', 13) }} {{ p.obchodnik_jmeno }}</span>{% endif %}
       {% if p.technik %}<br><span title="technik">{{ ikona('parametry', 13) }} {{ p.technik_jmeno }}</span>{% endif %}

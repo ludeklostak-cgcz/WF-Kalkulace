@@ -12,7 +12,7 @@
     <td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>V{{ k.verze }}</strong></a>
       {% if k.varianta %}<span class="stitek sedy">{{ k.varianta }}</span>{% endif %}
       {% if k.verzi > 1 %}<br><span class="napoveda">{{ k.verzi }} verzí</span>{% endif %}</td>
-    <td><span class="stitek {{ 'ok' if k.stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+    <td><span class="stitek {{ 'ok' if k.stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
       {% if k.schvalil_jmeno and k.stav != 'koncept' %}<br><span class="napoveda">{{ k.schvalil_jmeno }}</span>{% endif %}</td>
     <td class="cislo"><strong>{{ KC(k.cena) }} Kč</strong></td>
     <td class="cislo {{ 'plus' if zisk < 0.2 else '' }}">{{ (zisk * 100) | cislo(1) }} %</td>

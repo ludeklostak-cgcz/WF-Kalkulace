@@ -10,7 +10,7 @@
     <tr>
       <td><a href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}"><strong>V{{ k.verze }}</strong></a>
         {% if k.varianta %}<span class="stitek sedy">{{ k.varianta }}</span>{% endif %}</td>
-      <td><span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span></td>
+      <td><span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('pozor' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span></td>
       <td class="cislo"><strong>{{ KC(k.cena) }} Kč</strong></td>
       <td class="napoveda">{{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ jmena.get(k.vytvoril, k.vytvoril) }}</td>
     </tr>

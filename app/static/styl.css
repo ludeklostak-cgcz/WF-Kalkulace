@@ -38,6 +38,9 @@ input[type=checkbox]{width:16px;height:16px;margin:0 6px 0 0;accent-color:var(--
 .stitek.bad{color:var(--bad);border-color:var(--bad)}.stitek.sedy{color:var(--quiet);border-color:var(--line)}
 .hlaska{padding:10px 14px;border-radius:8px;margin:10px 0;background:var(--accent-soft);border:1px solid #b9d3ea}
 .hlaska.warn{background:#fff4e2;border-color:#efcf97}
+.hlaska.pozor{background:#fdecec;border-color:#f2b8b8;color:#8e1c1c}.hlaska.pozor strong{color:var(--bad)}
+.stitek.pozor{color:#fff;background:var(--bad);border-color:var(--bad)}
+.stitek.pozor::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin:0 5px 1px 0;vertical-align:middle}
 .napoveda{color:var(--quiet);font-size:13px;font-weight:400}
 pre.json{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:360px}
 footer{max-width:1100px;margin:auto;padding:0 16px 30px;color:var(--quiet);font-size:12px}
@@ -248,3 +251,6 @@ td a.cislo-poptavky,.cislo-poptavky strong{white-space:nowrap}
 .hlaska.s-ikonou{display:flex;gap:8px;align-items:center}
 @media(max-width:600px){.jen-siroke{display:none}}
 .btn.nahravam{opacity:.6;pointer-events:none}
+
+.modul.modul-pozor{border-color:#f2b8b8;box-shadow:inset 4px 0 0 var(--bad)}
+.modul-cislo.cervene strong,.modul-cislo.cervene .napoveda{color:var(--bad)}

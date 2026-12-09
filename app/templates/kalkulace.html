@@ -5,7 +5,7 @@
 <p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
 <h1>Kalkulace V{{ k.verze }}{% if k.varianta %} – varianta {{ k.varianta }}{% endif %} – {{ PRODUKTY[p.produkt] }}</h1>
 <p class="podnadpis">
-  <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+  <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('pozor' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
   · ceník verze <a href="/cenik/verze/{{ k.cenik_verze }}">{{ k.cenik_verze }}</a>
   · spočítal {{ jmena.get(k.vytvoril, k.vytvoril) }} {{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
   {% if k.prepocteno > k.vytvoreno %}· přepočteno {{ k.prepocteno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
@@ -16,7 +16,7 @@
   {% if verze_vse | length > 1 %} · verze: {% for o in verze_vse | reverse %}<a href="/poptavky/{{ p.cislo }}/kalkulace/{{ o.verze }}" {% if o.verze == k.verze %}style="font-weight:700"{% endif %}>V{{ o.verze }}</a> {% endfor %}{% endif %}
 </p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
-{% if vy.kontrola_nutna %}<p class="hlaska warn"><strong>Kontrola technikem:</strong> {{ vy.kontrola_duvod }}</p>{% endif %}
+{% if vy.kontrola_nutna %}<p class="hlaska pozor"><strong>Kontrola technikem:</strong> {{ vy.kontrola_duvod }}</p>{% endif %}
 
 <div class="moduly cisla">
   <div class="modul"><div class="napoveda">Cena bez DPH</div><div class="velke">{{ KC(vy.cena_bez_dph) }} Kč</div>

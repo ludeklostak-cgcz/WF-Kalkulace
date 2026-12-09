@@ -10,7 +10,7 @@
   ('schvaleno', 'Schváleno – čeká na odeslání', 'Po přenosu do Raynetu (kód OP) obchodník odešle nabídku klientovi a označí ji jako odeslanou.')] %}
 {% for klic, nazev, popis in skupiny %}
 <div class="karta tabulka">
-  <h2>{{ nazev }} <span class="stitek {{ 'warn' if klic == 'ke_kontrole' else ('ok' if klic == 'schvaleno' else 'sedy') }}">{{ fronta[klic] | length }}</span></h2>
+  <h2>{{ nazev }} <span class="stitek {{ 'pozor' if klic == 'ke_kontrole' else ('ok' if klic == 'schvaleno' else 'sedy') }}">{{ fronta[klic] | length }}</span></h2>
   <p class="napoveda">{{ popis }}</p>
   {% set seznam = fronta[klic] %}
   {% if seznam %}{% include "_kalkulace_radky.html" %}{% else %}<p class="napoveda">Nic nečeká.</p>{% endif %}

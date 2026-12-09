@@ -43,6 +43,7 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - **Foto ze zaměření** – tlačítko „Vyfotit“ v hlavičce poptávky otevře na tabletu/telefonu fotoaparát; fotky se
   uloží do Příloh jako druh „Foto ze zaměření“. `static/fotky.js` je před odesláním zmenší (max. 2560 px, JPEG),
   takže projde i série fotek přes mobilní data a limit Cloud Run (32 MB). Pro Clauda se fotky dál zmenšují na 2000 px.
+- Upozornění „čeká na technika“, „zkontrolovat a schválit“, štítek „Ke kontrole“ a hláška „Kontrola technikem“ jsou červeně (v0.18.1).
 - Responzivita ověřena na 1280 / 820 (tablet) / 390 px; méně důležité sloupce gridu se na úzkém displeji skryjí.
 
 ## Nabídky dodavatelů – B2B ceny (v0.17.0)
