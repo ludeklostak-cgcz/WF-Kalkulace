@@ -16,7 +16,7 @@
       <td>{{ h.tvar_strechy or '—' }}</td>
       <td class="cislo">{% if c.uplna %}{{ h.delka_mm | cislo }} × {{ h.sirka_mm | cislo }} mm{% else %}<span class="stitek warn">chybí rozměry</span>{% endif %}</td>
       <td class="cislo">{{ (h.sklon_st | cislo) ~ '°' if h.sklon_st else '—' }}</td>
-      <td>{{ h.krytina or ('EPDM (plochá)' if h.tvar_strechy == 'Plochá' else 'jako hlavní') }}</td>
+      <td>{{ h.krytina or ('—' if h.tvar_strechy == 'Plochá' else 'jako hlavní') }}</td>
       <td class="napoveda">{% for k in ('presah_okap_mm', 'presah_stit_mm', 'vikyre_ks', 'stresni_okna_ks', 'komin_ks') if h[k] %}{{ POLE_CASTI[k].popis }} {{ h[k] | cislo }}{{ ' ' ~ POLE_CASTI[k].jednotka if POLE_CASTI[k].jednotka }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
       <td class="cislo"><span class="stitek {{ 'ok' if c.jistota >= 0.85 else ('warn' if c.jistota >= 0.6 else 'bad') }}">{{ (c.jistota * 100) | round | int }} %</span></td>
       <td>{{ {'email': 'e-mail', 'pd': 'PD / výkres', 'foto': 'fotky'}[c.zdroj] }}</td>

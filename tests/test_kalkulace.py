@@ -355,3 +355,18 @@ def test_vypnuti_radku(cenik_krovu, technik, obchodnik):
     technik.post(f"/poptavky/{cislo}/kalkulace/2/korekce", data={"z_A04": "1"})
     t = technik.get(f"/poptavky/{cislo}/porovnani?a=1&b=2").text
     assert "znovu zahrnuto" in t
+
+
+def test_upraveny_text_hlida_obsah(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/nabidka", data={"np_4": "Krov včetně hambalků a kleštin."})
+    with psycopg.connect(URL) as c:
+        nab = c.execute("SELECT nabidka_korekce FROM kalkulace WHERE verze = 1").fetchone()[0]
+    assert nab["4"]["popis"] == "Krov včetně hambalků a kleštin." and "hambalky" in nab["4"]["popis_zaklad"]
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"z_A04": "0"})
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Text přepsán podle" in t and "Krov včetně hambalků a kleštin." in t
+    pdf = technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf")
+    assert pdf.status_code == 200

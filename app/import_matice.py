@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from .engine import krov
 from .engine.krov_parametry import PARAMETRY
 
-INTERNI_CISLA = {"montazniku", "najezd_km"}      # automatika – převzít jen ručně zadanou hodnotu
+INTERNI_CISLA = {"montazniku", "najezd_km"}      # automatika matice – převzít spočtenou hodnotu (zdroj matice)
 
 
 def _sesity(obsah):
@@ -52,7 +52,7 @@ def nacti_vstupy(mv):
         if not _prazdne(d):
             zdroj = "technik"
         elif klic in INTERNI_CISLA:
-            continue
+            zdroj = "matice"                   # matice dopočítala automaticky; v aplikaci prázdné = bez montáže/dopravy
         elif not _prazdne(e) and not (par.typ == "cislo" and e in (0, "0")):
             zdroj = "formular"
         elif not _prazdne(h):

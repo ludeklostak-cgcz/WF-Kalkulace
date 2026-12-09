@@ -53,7 +53,9 @@ SKUPINY = [
             napoveda="Má přednost před výpočtem (nadřazené pravidlo PD)"),
     ]),
     ("Krytina a rozsah dodávky", [
-        Par("krytina", "Typ krytiny", "volba", volby=KRYTINY),
+        Par("krytina", "Typ krytiny", "volba", volby=KRYTINY,
+            napoveda="Počítá se jen konkrétní typ a jen se zaškrtnutou „Krytina vč. pokládky“; prázdné nebo "
+                     "„Zatím nevím“ = krytina, podklad a pokládka se nepočítají"),
         Par("r_konstrukce", "Krov – konstrukční prvky", "anone"),
         Par("r_impregnace", "Ochranný nátěr / impregnace", "anone"),
         Par("r_montaz", "Montáž krovu", "anone"),
@@ -71,8 +73,10 @@ SKUPINY = [
         Par("t_klima", "Klimatizace", "anone"),
     ]),
     ("Montáž a doprava", [
-        Par("montazniku", "Počet montážníků", jednotka="os.", napoveda="Prázdné = podle plochy střechy"),
-        Par("najezd_km", "Celkový nájezd čety", jednotka="km", napoveda="Prázdné = dny montáže × km na den"),
+        Par("montazniku", "Počet montážníků", jednotka="os.",
+            napoveda="Vyplňuje technik. Prázdné = bez montáže na stavbě (montáž, jeřáb, lešení, demontáž, četa)"),
+        Par("najezd_km", "Celkový nájezd čety", jednotka="km",
+            napoveda="Vyplňuje technik. Prázdné = doprava čety se nepočítá"),
         Par("ubytovani", "Ubytování čety", "anone"),
         Par("ai_leseni", "Lešení zajišťujeme my", "anone"),
         Par("ai_demontaz", "Demontáž stávajícího krovu", "anone"),
@@ -80,6 +84,8 @@ SKUPINY = [
 ]
 
 PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
+# Hodnoty, které určuje jen technik (Claude ani formulář je nevyplňují; prázdné = položka se nepočítá)
+JEN_TECHNIK = ("montazniku", "najezd_km")
 
 # Další části střechy (část 1 = hlavní střecha se všemi parametry). Část přebírá konstrukci, materiál, rozsah
 # a montáž z hlavní střechy; vlastní má jen geometrii a krytinu.

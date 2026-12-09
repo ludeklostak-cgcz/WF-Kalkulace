@@ -30,6 +30,22 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Kalkulace jen z toho, co klient poptává (v0.11.0)
+
+- **Prázdný počet montážníků = bez montáže na stavbě**: montáž krovu a pláště (H, R), jeřáb, lešení, demontáž
+  a odvoz, stravné, ubytování a doprava čety se nepočítají; DPH základní (dodávka bez montáže). Materiál a výroba
+  zůstávají. Kontrola napíše „počet montážníků nevyplněn … (návrh N os.)“, návrh je i v poli formuláře.
+- **Prázdný nájezd km = doprava čety se nepočítá** (kontrola s návrhem km).
+- **Krytina jen konkrétní**: prázdná nebo „Zatím nevím“ = krytina, podklad pod ni, hřebenáče, pokládka a doprava
+  krytiny se nepočítají (kontralatě a fólie podle rozsahu zůstávají). Souhrn částí ukazuje krytinu jen když je
+  v dodávce. Plochá část bez zvolené krytiny nemá krytinu (dřív EPDM).
+- Import matice převezme automatické hodnoty montážníků a km z matice (zdroj „import z matice“).
+- **Claude** vyplňuje jen poptávaný rozsah: z PD bere rozměry a konstrukci, ale typ krytiny jen když klient krytinu
+  poptává (kontroluje i server – bez r_krytina = 1 se krytina z podkladů neuloží); montážníky a km nevyplňuje.
+- **Texty nabídky podle skutečného obsahu**: popis se skládá jen ze zahrnutých řádků (vypnutá vaznice / kleštiny,
+  pozednice, hambalky, krytina… z textu zmizí). Ručně upravený text si pamatuje, z jakého automatického vznikl;
+  změní-li se obsah položky, platí znovu automatický text a technik vidí upozornění s původní úpravou.
+
 ## Chat s Claudem (v0.10.0)
 
 - Tlačítko **Claude** vpravo dole na detailu poptávky a kalkulace otevře panel chatu. Konverzace patří k poptávce

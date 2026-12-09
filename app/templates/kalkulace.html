@@ -36,7 +36,8 @@
     {% for c in x.casti %}
     <tr><td><strong>{{ c.nazev }}</strong></td><td>{{ c.tvar }}</td><td class="cislo">{{ c.sklon | cislo }}°</td>
       <td class="cislo">{{ c.delka_mm | cislo }} × {{ c.sirka_mm | cislo }} mm</td>
-      <td class="cislo">{{ c.plocha_st | cislo(1) }} m²</td><td>{{ c.krytina }}</td>
+      <td class="cislo">{{ c.plocha_st | cislo(1) }} m²</td>
+      <td>{% if c.krytina %}{{ c.krytina }}{% elif c.krytina_v_dodavce is defined and not c.krytina_v_dodavce %}<span class="napoveda">není v dodávce</span>{% else %}<span class="napoveda">neurčena – nepočítá se</span>{% endif %}</td>
       <td class="cislo">{{ c.m3 | cislo(2) }} m³</td><td class="cislo">{{ c.h_montaz | cislo(0) }} h</td></tr>
     {% endfor %}
     <tr><td><strong>Celkem</strong></td><td></td><td></td><td></td><td class="cislo"><strong>{{ x.plocha_st | cislo(1) }} m²</strong></td>
@@ -109,7 +110,10 @@
       <td>{% if muze_pracovat %}
           <input type="text" name="nn_{{ r.cislo }}" value="{{ r.nazev }}" class="tucne">
           <textarea name="np_{{ r.cislo }}" rows="{{ 2 if r.popis | length < 160 else 4 }}">{{ r.popis }}</textarea>
-          {% if r.popis != r.popis_auto %}<div class="napoveda">upravený text · automatický: {{ r.popis_auto | truncate(120) }}</div>{% endif %}
+          {% if r.popis_zastaraly %}<div class="hlaska warn" style="margin:4px 0 0;font-size:13px"><strong>Text přepsán podle
+            aktuální kalkulace</strong> – obsah položky se změnil (vypnutý řádek, množství, parametry), proto platí znovu
+            automatický text. Vaše dřívější úprava: <em>{{ r.popis_zastaraly }}</em></div>
+          {% elif r.popis != r.popis_auto %}<div class="napoveda">upravený text · automatický: {{ r.popis_auto | truncate(120) }}</div>{% endif %}
         {% else %}<strong>{{ r.nazev }}</strong><br><span class="napoveda">{{ r.popis }}</span>{% endif %}</td>
       <td class="cislo"><strong>{{ KC(r.cena) }}</strong><br><span class="napoveda">{{ r.zdroj }}</span></td>
       <td>{% if muze_pracovat %}

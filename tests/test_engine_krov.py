@@ -121,8 +121,46 @@ def test_mala_zakazka_navysi_cenu():
     assert v["vypocet"]["plocha_st"] < 80
     assert v["souhrn"]["min_zisk"] > 0.3
     assert v["souhrn"]["koef_navyseni"] >= 1
-    assert v["vystup"]["montaznici"] == 3                    # malá střecha → 3členná četa
-    assert v["vstupy"]["najezd_km"] == v["vypocet"]["mont_dny"] * d["prace"]["najezd_km_den"]
+    # bez montážníků a km: montáž na stavbě ani doprava čety se nepočítá, kontrola nabídne návrh
+    assert v["vystup"]["montaznici"] == 0 and v["vypocet"]["mont_dny"] == 0
+    assert v["vypocet"]["osob_navrh"] == 3                   # malá střecha → návrh 3členné čety
+    assert "počet montážníků nevyplněn" in v["vystup"]["kontrola_duvod"] and "(návrh 3 os.)" in v["vystup"]["kontrola_duvod"]
+
+
+def test_bez_montazniku_a_km():
+    d = json.loads(PRIPADY[0].read_text(encoding="utf-8"))
+    plna = krov.spocitej(d["vstupy"], d["param"], d["cenik"], d["prace"])
+    bez = krov.spocitej({**d["vstupy"], "montazniku": None}, d["param"], d["cenik"], d["prace"])
+    r1 = {r["kod"]: r for r in plna["polozky"]}
+    r2 = {r["kod"]: r for r in bez["polozky"]}
+    for kod in ("H01", "R01", "R03", "M01", "L01", "L02"):
+        assert r1[kod]["naklad"] > 0 and r2[kod]["naklad"] == 0, kod
+    for kod in ("A01", "D01", "D04", "N06", "O01", "G01", "I01"):          # dodávka materiálu a výroba zůstává
+        assert r2[kod]["naklad"] == r1[kod]["naklad"], kod
+    assert bez["vystup"]["dph_sazba"] == d["param"]["dph_zakladni"]       # dodávka bez montáže = základní DPH
+    assert bez["vystup"]["s_montazi"] == 0
+    assert "(návrh 5 os.)" in bez["vystup"]["kontrola_duvod"]
+    # četa ano, km ne → jen doprava čety se nepočítá
+    bez_km = krov.spocitej({**d["vstupy"], "najezd_km": None}, d["param"], d["cenik"], d["prace"])
+    r3 = {r["kod"]: r for r in bez_km["polozky"]}
+    assert r3["L01"]["naklad"] == 0 and r3["L02"]["naklad"] == r1["L02"]["naklad"]
+    assert "nájezd čety nevyplněn" in bez_km["vystup"]["kontrola_duvod"]
+
+
+def test_krytina_jen_konkretni():
+    d = json.loads(PRIPADY[0].read_text(encoding="utf-8"))
+    plna = {r["kod"]: r for r in krov.spocitej(d["vstupy"], d["param"], d["cenik"], d["prace"])["polozky"]}
+    for krytina in ("", "Zatím nevím", None):
+        v = krov.spocitej({**d["vstupy"], "krytina": krytina, "krytina_klic": None}, d["param"], d["cenik"],
+                          d["prace"])
+        r = {x["kod"]: x for x in v["polozky"]}
+        for kod in ("D02", "D04", "D05", "R03", "I03"):
+            assert r[kod]["naklad"] == 0, (krytina, kod)
+        for kod in ("D01", "D03", "R01", "R02"):                          # kontralatě a fólie zůstávají
+            assert r[kod]["naklad"] == plna[kod]["naklad"], (krytina, kod)
+        assert "krytina neurčena" in v["vystup"]["kontrola_duvod"]
+        assert "krytina" not in v["nabidka"][7]["popis"].split("Dodávka:")[1].split(",")[-1] or \
+            "krytina Pálená" not in v["nabidka"][7]["popis"]
 
 
 def test_vazniky():

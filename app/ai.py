@@ -9,7 +9,7 @@ import os
 
 from fastapi import HTTPException
 
-from .engine.krov_parametry import CAST_KLICE, KRYTINY, PARAMETRY, TVARY
+from .engine.krov_parametry import CAST_KLICE, JEN_TECHNIK, KRYTINY, PARAMETRY, TVARY
 from .poptavky import PRODUKTY
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
@@ -29,6 +29,14 @@ Postup:
   a vypiš kusovník. Projekt klienta má přednost před odhadem.
 - Každé hodnotě dej jistotu 0–1: 0,9+ údaj je výslovně uveden; 0,6–0,9 odvozeno z výkresu; pod 0,6 odhad.
 - Nic si nevymýšlej. Co v podkladech není, nevyplňuj a uveď to v seznamu „chybí“.
+- Vyplňuj jen to, co klient POPTÁVÁ. Rozsah dodávky (r_…) urči z požadavku klienta (e-mail, formulář, poznámka),
+  ne z toho, co obsahuje projekt – projekt popisuje celou stavbu. Z PD ber rozměry, tvar, sklon, konstrukci
+  a výpis prvků pro to, co má WOOD FORTE dodat.
+- Parametry položek mimo poptávaný rozsah nevyplňuj (typ krytiny, když klient krytinu nepoptává; zateplení, když
+  nepoptává izolaci; klempířské prvky…). Co o nich projekt uvádí, napiš jen do poznámky.
+- Typ krytiny vyplň jen když klient krytinu poptává A typ je v podkladech konkrétně určen (jinak nech prázdné).
+  Totéž u krytiny částí střechy.
+- Počet montážníků a nájezd čety (montazniku, najezd_km) nevyplňuj – určuje je technik.
 - U voleb použij přesně jeden z povolených textů. Ano/ne parametry vyplň „1“ nebo „0“.
 - Rozpory mezi podklady (např. jiný průřez ve výkresu a ve statice, jiné rozměry v e-mailu) popiš v poznámce.
 - Střecha po částech: má-li objekt víc střešních ploch s jiným tvarem, sklonem, výškou nebo krytinou (garáž, zádveří,
@@ -47,6 +55,8 @@ def zapnuto():
 def _popis_parametru():
     radky = []
     for klic, p in PARAMETRY.items():
+        if klic in JEN_TECHNIK:
+            continue
         r = f"- {klic}: {p.popis}"
         if p.jednotka:
             r += f" [{p.jednotka}]"
@@ -217,7 +227,7 @@ def _ocisti(data):
     for p in data.get("parametry") or []:
         par = PARAMETRY.get(p.get("klic"))
         hodnota = str(p.get("hodnota", "")).strip()
-        if par is None or not hodnota:
+        if par is None or not hodnota or par.klic in JEN_TECHNIK:
             continue
         if par.typ == "volba" and hodnota not in par.volby:
             continue

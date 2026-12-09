@@ -19,14 +19,14 @@
           <div>{{ hodnota or '—' }}</div>
         {% elif par.typ == 'volba' %}
           <select name="{{ par.klic }}">
-            <option value="">{{ 'jako hlavní střecha' if par.klic == 'krytina' else '—' }}</option>
+            <option value="">{{ 'jako hlavní střecha / bez krytiny' if par.klic == 'krytina' else '—' }}</option>
             {% for o in par.volby %}<option {% if hodnota == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
             {% if hodnota and hodnota not in par.volby %}<option selected>{{ hodnota }}</option>{% endif %}
           </select>
         {% else %}
           <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}>
         {% endif %}
-        {% if par.klic == 'krytina' %}<div class="napoveda">Plochá střecha bez volby = EPDM</div>
+        {% if par.klic == 'krytina' %}<div class="napoveda">Prázdné = jako hlavní střecha (plochá: bez krytiny)</div>
         {% elif par.klic == 'sklon_st' %}<div class="napoveda">Prázdné = výchozí (plochá 3°)</div>{% endif %}
       </div>
     {% endfor %}

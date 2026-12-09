@@ -17,6 +17,8 @@ ODPOVED_EMAIL = {
         {"klic": "material", "hodnota": "Dubové trámy", "jistota": 0.5, "zdroj": "email"},     # neplatná volba
         {"klic": "neznamy", "hodnota": "x", "jistota": 1, "zdroj": "email"},                   # neznámý klíč
         {"klic": "r_izolace", "hodnota": "ano", "jistota": 0.8, "zdroj": "email"},
+        {"klic": "krytina", "hodnota": "Pálená taška", "jistota": 0.9, "zdroj": "pd"},
+        {"klic": "montazniku", "hodnota": "4", "jistota": 0.9, "zdroj": "email"},           # jen technik
     ],
     "casti_strechy": [
         {"nazev_casti": "Plochá střecha dvorní části", "tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": "4500",
@@ -204,7 +206,7 @@ def test_z_emailu_navrhne_casti_strechy(obchodnik, claude):
             "SELECT klic, hodnota, zdroj, jistota FROM poptavka_parametr WHERE cast_strechy = 2").fetchall()}
         assert c.execute("SELECT count(DISTINCT cast_strechy) FROM poptavka_parametr").fetchone()[0] == 2
     assert cast["tvar_strechy"] == ("Plochá", "pd", 0.85) and cast["delka_mm"][0] == "6000"
-    assert cast["krytina"][0] == "EPDM / plochá fólie" and "sklon_st" not in cast     # bez sklonu hlavní střechy
+    assert "krytina" not in cast and "sklon_st" not in cast    # krytinu klient nepoptává; bez sklonu hlavní střechy
     detail = obchodnik.get(f"/poptavky/{cislo}").text
     assert "Parametry části Plochá střecha dvorní části (Claude z e-mailu)" in detail
 
@@ -233,3 +235,26 @@ def test_prilohy_doplni_existujici_cast(obchodnik, claude):
     assert cast2["delka_mm"] == "6200" and zdroje2["delka_mm"] == "technik"      # ruční hodnota zůstala
     assert cast2["sirka_mm"] == "4500" and zdroje2["sirka_mm"] == "pd"
     assert garaz == {"nazev_casti": "Garáž", "tvar_strechy": "Plochá"}
+
+
+def test_krytina_jen_kdyz_ji_klient_poptava(obchodnik, claude):
+    navrh = ai._ocisti({**ODPOVED_EMAIL})
+    assert "montazniku" not in [x["klic"] for x in navrh["parametry"]]       # počet montážníků určuje technik
+    assert "montazniku" not in ai._popis_parametru() and "Vyplňuj jen to, co klient POPTÁVÁ" in ai.SYSTEM
+    r = obchodnik.post("/poptavky/z-emailu", data={"text": "krov"}, follow_redirects=False)
+    r = obchodnik.post(r.headers["location"], data={
+        "zakaznik_volba": "novy", "typ": "osoba", "nazev": "Bez krytiny", "produkt": "krov",
+        "par": ["tvar_strechy", "krytina"], "cast": ["0"]}, follow_redirects=False)
+    cislo = r.headers["location"].split("/poptavky/")[1].split("?")[0]
+    with psycopg.connect(URL) as c:
+        klice = {k for (k,) in c.execute("SELECT klic FROM poptavka_parametr")}
+    assert "krytina" not in klice and "tvar_strechy" in klice
+    # klient krytinu poptává (r_krytina u poptávky) → z příloh se krytina převezme, i u části
+    obchodnik.post(f"/poptavky/{cislo}/parametry", data={"r_krytina": "1", "r_krytina__zobrazeno": "1",
+                                                        "tvar_strechy": "Mansardová"})
+    r = obchodnik.post(f"/poptavky/{cislo}/prilohy", files=[("soubory", ("pd.pdf", b"%PDF", "application/pdf"))],
+                       follow_redirects=False)
+    obchodnik.post(r.headers["location"], data={"par": ["krytina"], "cast": ["0"]})
+    with psycopg.connect(URL) as c:
+        hodnoty = dict(c.execute("SELECT cast_strechy::text || klic, hodnota FROM poptavka_parametr").fetchall())
+    assert hodnoty["1krytina"] == "Pálená taška" and hodnoty["2krytina"] == "EPDM / plochá fólie"

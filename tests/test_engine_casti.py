@@ -13,7 +13,7 @@ DATA = json.loads((Path(__file__).parent / "data" / "krov_owf_26_0058.json").rea
 
 def vstupy(**zmeny):
     v = dict(DATA["vstupy"])
-    for k in ("reziva_m3_pd", "montazniku", "najezd_km"):     # ať se počítají z celé střechy
+    for k in ("reziva_m3_pd", "najezd_km"):                   # ať se počítají z celé střechy
         v.pop(k, None)
     v.update(zmeny)
     return v
@@ -65,7 +65,8 @@ def test_dve_stejne_casti_se_sectou(jedna):
 
 
 def test_plocha_cast_s_epdm(jedna):
-    garaz = {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000}
+    garaz = {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000,
+             "krytina": "EPDM / plochá fólie"}
     vys = spocitej(vstupy(casti=[garaz]))
     x, r = vys["vypocet"], radky(vys)
     g = x["casti"][1]
@@ -91,7 +92,7 @@ def test_rezivo_z_pd_plati_pro_celou_strechu():
 
 
 def test_korekce_rozdeleneho_radku():
-    garaz = {"tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000}
+    garaz = {"tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000, "krytina": "EPDM / plochá fólie"}
     vys = krov.spocitej(vstupy(casti=[garaz]), DATA["param"], DATA["cenik"], DATA["prace"],
                         korekce={"D04.2": {"cena": 900}})
     r = radky(vys)["D04.2"]
@@ -133,3 +134,50 @@ def test_vypnuta_krytina_zmizi_z_textu(jedna):
     assert "krytina Pálená" in jedna["nabidka"][7]["popis"] and "krytina Pálená" not in vys["nabidka"][7]["popis"]
     assert "pokládka krytiny" not in vys["nabidka"][11]["popis"]
     assert radky(vys)["D04"]["naklad"] == 0 and radky(vys)["R03"]["naklad"] == 0
+
+
+def test_plocha_cast_bez_krytiny_nema_krytinu(jedna):
+    garaz = {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000}
+    vys = spocitej(vstupy(casti=[garaz]))
+    assert vys["vypocet"]["casti"][1]["krytina"] == "" and "D04.2" not in radky(vys)
+    assert radky(vys)["D04"]["mnozstvi"] == pytest.approx(radky(jedna)["D04"]["mnozstvi"])
+
+
+def test_krytina_mimo_rozsah_se_v_souhrnu_neukazuje():
+    vys = spocitej(vstupy(r_krytina=0, casti=[{"nazev_casti": "Západ", "tvar_strechy": "Pultová",
+                                                "delka_mm": 5000, "sirka_mm": 3000,
+                                                "krytina": "Plechová falcovaná"}]))
+    assert [c["krytina"] for c in vys["vypocet"]["casti"]] == ["", ""]
+    assert not any(c["krytina_v_dodavce"] for c in vys["vypocet"]["casti"])
+    assert all(r["naklad"] == 0 for r in vys["polozky"] if r["kod"].startswith(("D04", "D05", "R03")))
+
+
+def test_bez_montazniku_cela_strecha():
+    vys = spocitej(vstupy(montazniku=None, casti=[{"tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": 4000}]))
+    assert vys["vypocet"]["mont_h"] == 0 and vys["vypocet"]["osob"] == 0
+    assert vys["vystup"]["kontrola_duvod"].count("počet montážníků nevyplněn") == 1
+
+
+def test_text_nabidky_jen_ze_zahrnutych_radku(jedna):
+    assert "kleštinami" in jedna["nabidka"][3]["popis"] and "pozednice" in jedna["nabidka"][3]["popis"]
+    vys = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"],
+                        korekce={"A03": {"vypnuto": True}, "A02": {"vypnuto": True}})
+    t = vys["nabidka"][3]["popis"]
+    assert "kleštinami" not in t and "vaznice" not in t and "pozednice" not in t and "krokve" in t
+
+
+def test_rucni_text_se_po_zmene_obsahu_prepise(jedna):
+    auto = jedna["nabidka"][3]["popis_auto"]
+    nab = {4: {"popis": "Krov dle PD vč. hambalků.", "popis_zaklad": auto}}
+    beze_zmeny = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"], nabidka_korekce=nab)
+    assert beze_zmeny["nabidka"][3]["popis"] == "Krov dle PD vč. hambalků."
+    assert beze_zmeny["nabidka"][3]["popis_zastaraly"] is None
+    vypnute = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"], nabidka_korekce=nab,
+                            korekce={"A04": {"vypnuto": True}})
+    r = vypnute["nabidka"][3]
+    assert r["popis"] == r["popis_auto"] and "hambalky" not in r["popis"]
+    assert r["popis_zastaraly"] == "Krov dle PD vč. hambalků."
+    # starší ruční text bez základu (import z matice) zůstává
+    stary = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"],
+                          nabidka_korekce={4: {"popis": "Text z matice."}}, korekce={"A04": {"vypnuto": True}})
+    assert stary["nabidka"][3]["popis"] == "Text z matice."

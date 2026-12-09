@@ -38,7 +38,8 @@
               {% if hodnota and hodnota not in par.volby %}<option selected>{{ hodnota }}</option>{% endif %}
             </select>
           {% else %}
-            <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}>
+            <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}
+                   {% if navrh_hodnot and navrh_hodnot.get(par.klic) %}placeholder="{{ navrh_hodnot[par.klic] }}"{% endif %}>
           {% endif %}
         {% endif %}
         <div class="napoveda">{% if ulozeny %}<span class="zdroj zdroj-{{ ulozeny.zdroj }}">{{ zdroj_popis(ulozeny.zdroj) }}</span>{% endif %}

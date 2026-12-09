@@ -219,6 +219,7 @@ async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(
                 kor["nazev"] = nazev
             if popis and popis != r["popis_auto"]:
                 kor["popis"] = popis
+                kor["popis_zaklad"] = r["popis_auto"]          # z jakého automatického textu úprava vznikla
             if zahrnout in ("ano", "ne"):
                 kor["zahrnout"] = zahrnout == "ano"
             if kor:
@@ -278,10 +279,25 @@ def porovnani(request: Request, cislo: str, a: int, b: int, vse: str = "", u=Dep
                    STAVY_K=kk.STAVY)
 
 
+def _navrh_hodnot(conn, p):
+    """Návrhy pro pole, která vyplňuje technik (z poslední kalkulace): počet montážníků a nájezd km."""
+    r = conn.execute("SELECT vysledek->'vypocet'->>'osob_navrh' AS osob, vysledek->'vypocet'->>'najezd_navrh' AS km, "
+                     "vysledek->'vypocet'->>'ceta' AS ceta FROM kalkulace WHERE poptavka_id = %s "
+                     "ORDER BY verze DESC LIMIT 1", (p["id"],)).fetchone()
+    if not r or r["osob"] is None:
+        return {}
+    from .formaty import cislo
+    navrh = {"montazniku": f"návrh {cislo(round(float(r['osob'])), 0)}"}
+    if r["ceta"] not in (None, "0") and r["km"] is not None:
+        navrh["najezd_km"] = f"návrh {cislo(round(float(r['km'])), 0)}"
+    return navrh
+
+
 def kontext_poptavky(conn, p):
     """Data pro sekci Kalkulace na detailu poptávky."""
     return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": SKUPINY, "kalkulace_seznam": kk.seznam(conn, p["id"]),
             "casti": kk.casti(conn, p["id"]), "POLE_CASTI": list(kk.POLE_CASTI.values()),
+            "navrh_hodnot": _navrh_hodnot(conn, p),
             "STAVY_K": kk.STAVY, "ma_engine": p["produkt"] in kk.ENGINY, "zdroj_popis": kk.zdroj_popis}
 
 

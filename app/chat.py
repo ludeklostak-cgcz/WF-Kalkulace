@@ -35,6 +35,11 @@ Jak pracuješ:
   (množství, jednotková cena, vypnutí / zapnutí řádku – Zahrnout Ano/Ne, s důvodem), koeficient zisku sekce,
   text položky nabídky. Korekce, koeficienty a texty se týkají verze kalkulace v kontextu (jen neschválené verze).
 - Ruční hodnoty technika (zdroj „ručně“) měň jen na výslovné přání.
+- Pravidla kalkulace: prázdný počet montážníků = žádná montáž na stavbě (montáž, jeřáb, lešení, demontáž, četa);
+  prázdný nájezd km = doprava čety se nepočítá; krytina se počítá jen při konkrétním typu a zaškrtnuté „Krytina
+  vč. pokládky“. Návrh čety a km najdeš ve veličinách (osob_navrh, najezd_navrh) a v kontrolních důvodech.
+- Do kalkulace patří jen to, co klient poptává. Když projekt obsahuje víc (např. krytinu), neber to jako zadání.
+- Texty nabídky se skládají jen ze zahrnutých řádků; vypnutý řádek z popisu zmizí sám.
 - Když něco nevíš nebo to v datech není, řekni to. Nic si nevymýšlej (ceny, rozměry, normy).
 - Parametry a jejich povolené hodnoty:
 {parametry}"""
@@ -100,7 +105,8 @@ def kontext(conn, p, k):
             "lze_upravit": k["stav"] in kk.UPRAVITELNE, "cenik_verze": k["cenik_verze"],
             "vystup": v["vystup"],
             "veliciny": {kl: x.get(kl) for kl in ("plocha_st", "pudorys_st", "sklon", "m3_celkem", "m3_pd", "krok_ks",
-                                                   "roztec", "hamb_ks", "nvaz", "osob", "mont_h", "mont_dny")},
+                                                   "roztec", "hamb_ks", "nvaz", "osob", "osob_navrh", "najezd_navrh",
+                                                   "mont_h", "mont_dny", "krytina_urcena")},
             "casti": x.get("casti"),
             "sekce": {s: {"nazev": d["nazev"], "naklad": round(d["naklad"]), "koeficient": d["koef"],
                           "koeficient_auto": d["koef_auto"], "cena": round(d["cena"])} for s, d in v["sekce"].items()},
@@ -354,7 +360,8 @@ def _proved(conn, u, p, n):
         kk.prepocitej(conn, kdo, p, k, koeficienty=koef, duvod=f"chat: {duvod}")
     elif n["druh"] == "text_nabidky":
         nab = dict(k["nabidka_korekce"])
-        nab[str(n["cislo"])] = {**nab.get(str(n["cislo"]), {}), "popis": n["text"]}
+        auto = next(r["popis_auto"] for r in k["vysledek"]["nabidka"] if r["cislo"] == n["cislo"])
+        nab[str(n["cislo"])] = {**nab.get(str(n["cislo"]), {}), "popis": n["text"], "popis_zaklad": auto}
         kk.prepocitej(conn, kdo, p, k, nabidka_korekce=nab, duvod=f"chat: {duvod}")
     pp.udalost(conn, p["id"], kdo, "zmena", f"Chat s Claudem – provedeno: {n['popis']}"
                + (f" ({n['duvod']})" if n.get("duvod") else ""))

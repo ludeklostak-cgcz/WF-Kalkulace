@@ -27,15 +27,31 @@ def _casti_navrhu(v, stavajici_casti=None):
             for i, c in enumerate(v.get("casti_strechy") or [])]
 
 
+def _bez_krytiny_mimo_rozsah(conn, p, pars):
+    """Typ krytiny z podkladů se převezme jen tehdy, když klient krytinu poptává (r_krytina = 1 v návrhu nebo
+    u poptávky). Projekt může krytinu popisovat, i když ji od nás klient nechce."""
+    r = next((x["hodnota"] for x in pars if x["klic"] == "r_krytina"), None)
+    if r is None:
+        ulozeny = kk.parametry(conn, p["id"]).get("r_krytina")
+        r = ulozeny["hodnota"] if ulozeny else "0"
+    if r in ("1", "1.0"):
+        return pars, False
+    return [x for x in pars if x["klic"] != "krytina"], any(x["klic"] == "krytina" for x in pars)
+
+
 def _uloz_casti(conn, kdo, p, v, form, popis_zdroje):
     """Uloží zaškrtnuté navržené části (jen u produktu s výpočtem po částech). Vrací počet."""
     if p["produkt"] not in kk.ENGINY:
         return 0
     navrh = v.get("casti_strechy") or []
     vybrane = sorted({int(i) for i in form.getlist("cast") if str(i).isdigit() and int(i) < len(navrh)})
+    r_krytina = (kk.parametry(conn, p["id"]).get("r_krytina") or {}).get("hodnota")
     for i in vybrane:
         c = navrh[i]
-        kk.uloz_cast_z_navrhu(conn, kdo, p, c["hodnoty"], ZDROJ_PARAMETRU[c["zdroj"]], c["jistota"], popis_zdroje)
+        hodnoty = dict(c["hodnoty"])
+        if r_krytina not in ("1", "1.0"):
+            hodnoty.pop("krytina", None)                      # krytinu klient nepoptává
+        kk.uloz_cast_z_navrhu(conn, kdo, p, hodnoty, ZDROJ_PARAMETRU[c["zdroj"]], c["jistota"], popis_zdroje)
     return len(vybrane)
 
 
@@ -129,7 +145,7 @@ async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(
                 "zdroj": "email", "kontakt_id": kontakt_id}
         p = pp.poptavka_zaloz(conn, u["email"], zid, pp.poptavka_data(conn, data, zid))
         vybrane = set(form.getlist("par"))
-        pars = [x for x in v["parametry"] if x["klic"] in vybrane]
+        pars, _ = _bez_krytiny_mimo_rozsah(conn, p, [x for x in v["parametry"] if x["klic"] in vybrane])
         if pars:
             kk.uloz_parametry(conn, u["email"], p, {x["klic"]: x["hodnota"] for x in pars},
                               {x["klic"]: ZDROJ_PARAMETRU[x["zdroj"]] for x in pars}, popis_zdroje="Claude z e-mailu",
@@ -197,7 +213,7 @@ async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(aut
         if n["poptavka_id"] != p["id"]:
             raise HTTPException(status_code=404, detail="Návrh nepatří k této poptávce.")
         vybrane = set(form.getlist("par"))
-        pars = [x for x in n["vysledek"]["parametry"] if x["klic"] in vybrane]
+        pars, _ = _bez_krytiny_mimo_rozsah(conn, p, [x for x in n["vysledek"]["parametry"] if x["klic"] in vybrane])
         zmeny = kk.uloz_parametry(conn, u["email"], p, {x["klic"]: x["hodnota"] for x in pars},
                                   {x["klic"]: ZDROJ_PARAMETRU[x["zdroj"]] for x in pars},
                                   popis_zdroje="Claude z příloh " + ", ".join(n["vstup"].get("soubory", [])),
