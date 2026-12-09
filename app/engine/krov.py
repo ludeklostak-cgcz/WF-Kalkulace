@@ -548,8 +548,10 @@ def _radky(v, x, d):
                                                                       v.get("projektova_dok") != "Mám PD včetně výkresu krovu") else 0)),
         ("A01", "A", "Krokve a nárožní krokve", *volba(rez, (x["m3_krok"] + x["m3_naroz"]) * k_z * sk * rk, drevo)),
         ("A02", "A", "Pozednice", *volba(rez, x["m3_pozed"] * k_z * sk * rk, drevo)),
-        ("A03", "A", "Střední vaznice, sloupky, kleštiny, pásky",
-         *volba(rez, (x["m3_vaz"] + x["m3_sloupky"] + x["m3_klest"] + x["m3_pasky"]) * k_z * sk * rk, drevo)),
+        ("A03", "A", "Střední vaznice", *volba(rez, x["m3_vaz"] * k_z * sk * rk, drevo)),
+        ("A08", "A", "Sloupky", *volba(rez, x["m3_sloupky"] * k_z * sk * rk, drevo)),
+        ("A09", "A", "Kleštiny", *volba(rez, x["m3_klest"] * k_z * sk * rk, drevo)),
+        ("A10", "A", "Pásky", *volba(rez, x["m3_pasky"] * k_z * sk * rk, drevo)),
         ("A04", "A", "Hambalky", *volba(rez, x["m3_hamb"] * k_z * sk * rk, drevo)),
         ("A05", "A", "Konstrukce vikýřů", *volba(rez, x["m3_vikyre"] * k_z * sk * rk, drevo)),
         ("A06", "A", "Výměny pro okna a komíny", *volba(rez, x["m3_vymeny"] * k_z * sk * rk, drevo)),
@@ -640,7 +642,7 @@ def _radky(v, x, d):
 
 # Vypnuté řádky (korekce „vypnuto“): které veličiny popisu nabídky se tím ruší
 TEXT_VYPNUTO = {
-    "A03": ["nvaz"], "A04": ["hamb_ks"], "A05": ["vikyre"], "A06": ["okna", "kominy"], "V01": ["vaz_ks"],
+    "A04": ["hamb_ks"], "A05": ["vikyre"], "A06": ["okna", "kominy"], "V01": ["vaz_ks"],
     "B03": ["vruty_ks"], "B04": ["svorniky_ks"], "B05": ["vruty_krytina"],
     "D01": ["kontralate_bm"], "D02": ["podklad_m2"], "D03": ["folie_m2"], "D04": ["krytina_m2"], "D05": ["hreb_naroz_bm"],
     "N01": ["izol_m2"], "N02": ["parozab_m2"], "N03": ["podhled_m2"], "N04": ["podbiti_m2"], "N05": ["izol_strop_m2"],
@@ -651,6 +653,35 @@ TEXT_VYPNUTO = {
     "R05": ["h_podhled"], "R06": ["h_klempir"], "R07": ["h_nadkrok"], "R08": ["h_prostupy"],
     "M01": ["jerab_dny"], "M02": ["leseni"],
 }
+
+
+# Řádek A03 „Střední vaznice, sloupky, kleštiny, pásky“ byl rozdělen (v0.12.0) na A03 vaznice, A08 sloupky,
+# A09 kleštiny, A10 pásky. Starší korekce A03 se převedou tak, aby výsledek zůstal stejný.
+A03_PUVODNI = "Střední vaznice, sloupky, kleštiny, pásky"
+A03_DELENI = ("A08", "A09", "A10")
+
+
+def prevod_korekci(korekce):
+    korekce = dict(korekce or {})
+    a03 = korekce.get("A03")
+    if not a03 or any(k in korekce for k in A03_DELENI):
+        return korekce
+    a03 = dict(a03)
+    for kod in A03_DELENI:
+        nova = {}
+        if a03.get("vypnuto"):
+            nova["vypnuto"] = True
+        if _je(a03.get("mnozstvi")):
+            nova["mnozstvi"] = 0.0                 # ruční množství A03 už obsahuje i tyto prvky
+        elif _je(a03.get("cena")):
+            nova["cena"] = a03["cena"]
+        if nova:
+            nova["duvod"] = a03.get("duvod") or "převzato z dřívějšího společného řádku A03"
+            korekce[kod] = nova
+    if _je(a03.get("mnozstvi")) and not a03.get("nazev"):
+        a03["nazev"] = A03_PUVODNI                 # ruční množství platí pro celý původní řádek
+    korekce["A03"] = a03
+    return korekce
 
 
 def vypnute_radky(korekce):
@@ -681,6 +712,20 @@ def _x_pro_texty(x, vypnute):
         for klic in TEXT_VYPNUTO.get(kod, []):
             x[klic] = 0
     return x
+
+
+def _prvky_vaznic(x, vyp):
+    """Text střední vaznice se sloupky, kleštinami a pásky – jen ze zahrnutých řádků A03, A08, A09, A10."""
+    doplnky = [(kod, sedmy, prvni) for kod, sedmy, prvni in (("A08", "sloupky", "sloupky"),
+                                                            ("A09", "kleštinami", "kleštiny"),
+                                                            ("A10", "pásky", "pásky")) if kod not in vyp]
+    if "A03" in vyp:
+        return [prvni for _, _, prvni in doplnky]
+    text = f"{text0(x['nvaz'])} ks střední vaznice"
+    if doplnky:
+        slova = [sedmy for _, sedmy, _ in doplnky]
+        text += " se " + (", ".join(slova[:-1]) + " a " + slova[-1] if len(slova) > 1 else slova[0])
+    return [text]
 
 
 def _je(v):
@@ -772,8 +817,8 @@ def _popisy(v, x, d, polozky):
             prvky += ["krokve"] + (["nárožní krokve"] if x["naroz_bm"] > 0 else [])
         if "A02" not in vyp:
             prvky.append("pozednice")
-        if x["nvaz"] > 0 and "A03" not in vyp:
-            prvky.append(f"{text0(x['nvaz'])} ks střední vaznice se sloupky, kleštinami a pásky")
+        if x["nvaz"] > 0:
+            prvky += _prvky_vaznic(x, vyp)
         if x["hamb_ks"] > 0:
             prvky.append("hambalky")
         if x["vikyre"] > 0:
@@ -969,6 +1014,7 @@ def nabidka(v, x, d, polozky, sekce, souhrn, korekce=None, vypnute=None):
 def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidka_korekce=None,
              ai_doplneno=0, ai_rozpory=0):
     d = Data(param, cenik, prace)
+    korekce = prevod_korekci(korekce)
     casti = [c for c in (vstupy.get("casti") or []) if c]
     v = priprav_vstupy({k: h for k, h in vstupy.items() if k != "casti"}, d)
     x = vypocet_casti(v, casti, d) if casti else vypocet(v, d)

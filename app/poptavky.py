@@ -118,7 +118,7 @@ def duplicity(conn, d, krome_id=None):
         arg.append(d["raynet_id"])
     if not podminky:
         return []
-    sql = "SELECT * FROM zakaznik z WHERE (" + ") OR (".join(podminky) + ")"
+    sql = "SELECT * FROM zakaznik z WHERE ((" + ") OR (".join(podminky) + "))"
     if krome_id:
         sql += " AND z.id <> %s"
         arg.append(krome_id)
@@ -139,6 +139,52 @@ def zakaznik_zaloz(conn, kdo, d, prestoze_email=False):
         "%(poznamka)s, %(kdo)s) RETURNING *", {**d, "kdo": kdo}).fetchone()
     audit.zapis(conn, kdo, "zakaznik", z["id"], "zalozeni", None, {k: v for k, v in d.items() if v})
     return z, []
+
+
+NAZEV_DOPLNIT = "– doplňte"
+
+
+def zakaznik_podle_klice(conn, kdo, klic):
+    """Nová poptávka: zákazník podle IČO nebo e-mailu. Nenalezený se založí automaticky (IČO s údaji z ARES).
+
+    Vrací (zákazník | None, nově_založen, kandidáti, zpráva). Více shod e-mailu = kandidáti k výběru."""
+    klic = re.sub(r"\s", "", _text(klic))
+    if re.fullmatch(r"\d{6,8}", klic):
+        ico = klic.zfill(8)
+        if not ico_platne(ico):
+            raise HTTPException(status_code=400, detail=f"IČO {ico} není platné (8 číslic s kontrolní číslicí).")
+        z = conn.execute("SELECT * FROM zakaznik WHERE ico = %s", (ico,)).fetchone()
+        if z:
+            return z, False, [], f"Zákazník nalezen podle IČO: {z['nazev']}"
+        try:
+            a = ares(ico)
+            d = {"typ": "firma", "nazev": a["nazev"] or f"IČO {ico} {NAZEV_DOPLNIT} název", "ico": ico,
+                 "dic": (a["dic"] or "").upper() or None, "adresa": a["adresa"], "email": None, "telefon": "",
+                 "raynet_id": None, "poznamka": ""}
+            zprava = "Zákazník založen podle ARES" + (" – POZOR, subjekt je podle ARES zaniklý" if a["zanikla"] else "")
+        except ValueError as e:
+            d = {"typ": "firma", "nazev": f"IČO {ico} {NAZEV_DOPLNIT} název", "ico": ico, "dic": None, "adresa": "",
+                 "email": None, "telefon": "", "raynet_id": None, "poznamka": ""}
+            zprava = f"Zákazník založen bez údajů z ARES ({e})"
+        z, _ = zakaznik_zaloz(conn, kdo, d, prestoze_email=True)
+        return z, True, [], zprava
+    if "@" in klic:
+        email = _email(klic)
+        dup = duplicity(conn, {"email": email})
+        if len(dup) == 1:
+            return dup[0], False, [], f"Zákazník nalezen podle e-mailu: {dup[0]['nazev']}"
+        if len(dup) > 1:
+            return None, False, dup, f"E-mail {email} má víc zákazníků – vyberte správného"
+        z, _ = zakaznik_zaloz(conn, kdo, {"typ": "osoba", "nazev": email, "ico": None, "dic": None, "adresa": "",
+                                          "email": email, "telefon": "", "raynet_id": None, "poznamka": ""})
+        return z, True, [], "Zákazník založen podle e-mailu"
+    raise HTTPException(status_code=400, detail="Zadejte IČO (8 číslic) nebo e-mail. Podle jména hledejte níže.")
+
+
+def zakaznik_neuplny(z):
+    """Chybí zákazníkovi údaje potřebné pro nabídku (jméno, kontakt)?"""
+    return (NAZEV_DOPLNIT in (z["nazev"] or "") or (z["email"] and z["nazev"] == z["email"])
+            or not (z["email"] or z["telefon"]))
 
 
 def zakaznik_uprav(conn, kdo, zid, d):
@@ -353,8 +399,12 @@ def historie(conn, pid):
                         (pid,)).fetchall()
 
 
-def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_id=None, limit=300):
+def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_id=None, limit=300, raynet=""):
     podminky, arg = [], {}
+    if raynet == "ano":
+        podminky.append("(p.raynet_op_id IS NOT NULL OR p.kod_op IS NOT NULL)")
+    elif raynet == "ne":
+        podminky.append("(p.raynet_op_id IS NULL AND p.kod_op IS NULL)")
     if stav == "otevrene":
         podminky.append("p.stav = ANY(%(otevrene)s)")
         arg["otevrene"] = list(OTEVRENE)
@@ -380,8 +430,15 @@ def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_
     where = ("WHERE " + " AND ".join(podminky)) if podminky else ""
     arg["l"] = limit
     return conn.execute(
-        "SELECT p.*, z.nazev AS zakaznik_nazev, z.typ AS zakaznik_typ, k.jmeno AS kontakt_jmeno "
+        "SELECT p.*, z.nazev AS zakaznik_nazev, z.typ AS zakaznik_typ, k.jmeno AS kontakt_jmeno, "
+        "coalesce(nullif(uo.jmeno, ''), p.obchodnik) AS obchodnik_jmeno, "
+        "coalesce(nullif(ut.jmeno, ''), p.technik) AS technik_jmeno, "
+        "kal.verze AS kalk_verze, kal.varianta AS kalk_varianta, kal.cena AS kalk_cena, kal.stav AS kalk_stav, "
+        "(SELECT count(*) FROM kalkulace kk WHERE kk.poptavka_id = p.id) AS kalk_pocet "
         "FROM poptavka p JOIN zakaznik z ON z.id = p.zakaznik_id LEFT JOIN kontakt k ON k.id = p.kontakt_id "
+        "LEFT JOIN uzivatel uo ON uo.email = p.obchodnik LEFT JOIN uzivatel ut ON ut.email = p.technik "
+        "LEFT JOIN LATERAL (SELECT verze, varianta, cena, stav FROM kalkulace WHERE poptavka_id = p.id "
+        "ORDER BY verze DESC LIMIT 1) kal ON true "
         f"{where} ORDER BY p.zmeneno DESC LIMIT %(l)s", arg).fetchall()
 
 

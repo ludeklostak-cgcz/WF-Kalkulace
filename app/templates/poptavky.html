@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Poptávky{% endblock %}
 {% block obsah %}
+{% from "_ikony.html" import ikona %}
 <h1>Poptávky</h1>
 <form method="get" class="radek" style="margin:8px 0 4px">
   <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, kód OP, zákazník, IČO, e-mail, místo…"></div>
@@ -15,6 +16,12 @@
       <option value="">vše</option>
       {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
     </select></div>
+  <div style="flex:0 1 170px"><label>Raynet</label>
+    <select name="raynet" onchange="this.form.submit()">
+      <option value="">vše</option>
+      <option value="ano" {% if raynet == 'ano' %}selected{% endif %}>propojené</option>
+      <option value="ne" {% if raynet == 'ne' %}selected{% endif %}>nepropojené</option>
+    </select></div>
   <div style="flex:0 0 auto;align-self:center;margin-top:24px"><label style="margin:0"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
   {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn sedy" href="/poptavky/z-emailu">Z e-mailu (Claude)</a>
@@ -23,19 +30,27 @@
 <p class="napoveda">{{ seznam | length }} poptávek</p>
 <div class="karta tabulka">
 <table class="seznam">
-  <tr><th>Číslo</th><th>Zákazník</th><th>Produkt</th><th>Místo</th><th>Stav</th><th>Změna</th></tr>
+  <tr><th>Číslo</th><th>Zákazník</th><th>Raynet</th><th>Kalkulace</th><th>Řeší</th><th>Termín</th><th>Stav</th><th>Změna</th></tr>
   {% for p in seznam %}
   <tr>
-    <td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a>{% if p.kod_op %}<br><span class="napoveda">{{ p.kod_op }}</span>{% endif %}</td>
+    <td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></td>
     <td><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
       {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>
-    <td>{{ PRODUKTY[p.produkt] }}</td>
-    <td>{{ p.misto }}</td>
+    <td>{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok" title="propojeno s obchodním případem v Raynetu">{{ p.kod_op or 'propojeno' }}</span>
+      {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">nepropojeno</span>{% endif %}</td>
+    <td>{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
+        <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
+        <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
+      {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
+    <td class="napoveda">{% if p.obchodnik %}{{ ikona('zakaznik', 14) }} {{ p.obchodnik_jmeno }}{% endif %}
+      {% if p.technik %}<br>{{ ikona('parametry', 14) }} {{ p.technik_jmeno }}{% endif %}
+      {% if not p.obchodnik and not p.technik %}<span class="stitek warn">nepřiděleno</span>{% endif %}</td>
+    <td class="napoveda">{{ p.termin or '—' }}</td>
     <td>{% include "_stav.html" %}</td>
     <td class="napoveda">{{ p.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
   </tr>
   {% else %}
-  <tr><td colspan="6" class="napoveda">Nic nenalezeno.</td></tr>
+  <tr><td colspan="8" class="napoveda">Nic nenalezeno.</td></tr>
   {% endfor %}
 </table>
 </div>

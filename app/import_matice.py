@@ -92,7 +92,7 @@ def korekce_z_matice(mf, mv, auto):
             k["mnozstvi"] = float(f)
         if isinstance(j, (int, float)):
             k["cena"] = float(j)
-        if isinstance(nazev, str) and nazev.strip() and nazev.strip() != a["nazev_auto"]:
+        if isinstance(nazev, str) and nazev.strip() and nazev.strip() not in (a["nazev_auto"], krov.A03_PUVODNI):
             k["nazev"] = nazev.strip()
         d_vzorec, d = kf.cell(r, 4).value, kv.cell(r, 4).value
         if d and not _je_vzorec(d_vzorec) and d != a["cenik_id"]:

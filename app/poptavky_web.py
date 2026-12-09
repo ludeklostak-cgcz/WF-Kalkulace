@@ -96,14 +96,17 @@ def kontakt_smazat(zid: int, kid: int, u=Depends(auth.vyzaduje(*PRACE))):
 
 @router.get("/poptavky")
 def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str = "", moje: str = "",
-             u=Depends(auth.vyzaduje(*CTENI))):
+             raynet: str = "", u=Depends(auth.vyzaduje(*CTENI))):
     with db.spojeni() as conn:
-        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "")
-    return _stranka(request, "poptavky.html", u, seznam=seznam, q=q, stav=stav, produkt=produkt, moje=moje)
+        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet)
+    from .kalkulace import STAVY as STAVY_K
+    return _stranka(request, "poptavky.html", u, seznam=seznam, q=q, stav=stav, produkt=produkt, moje=moje,
+                    raynet=raynet, STAVY_K=STAVY_K)
 
 
 @router.get("/poptavky/nova")
-def poptavka_nova(request: Request, zakaznik: int | None = None, q: str = "", u=Depends(auth.vyzaduje(*PRACE))):
+def poptavka_nova(request: Request, zakaznik: int | None = None, q: str = "", novy: str = "", zprava: str = "",
+                  u=Depends(auth.vyzaduje(*PRACE))):
     with db.spojeni() as conn:
         if zakaznik is None:
             nalezeni = pp.zakaznici_hledej(conn, q, limit=30) if q else []
@@ -115,7 +118,28 @@ def poptavka_nova(request: Request, zakaznik: int | None = None, q: str = "", u=
     vychozi = {"obchodnik": u["email"] if "obchodnik" in u["role"] else None,
                "technik": u["email"] if "technik" in u["role"] else None, "zdroj": "email"}
     return _stranka(request, "poptavka_nova.html", u, z=z, kontakty=kontakty, p=vychozi,
-                    obchodnici=obchodnici, technici=technici)
+                    obchodnici=obchodnici, technici=technici, novy=bool(novy), zprava=zprava,
+                    doplnit=bool(novy) or pp.zakaznik_neuplny(z), z_form=_z_formular(z))
+
+
+def _z_formular(z):
+    """Údaje zákazníka do formuláře; zástupný název (e-mail, „doplňte“) se vyprázdní, ať ho uživatel vyplní."""
+    z = dict(z)
+    if pp.NAZEV_DOPLNIT in (z["nazev"] or "") or (z["email"] and z["nazev"] == z["email"]):
+        z["nazev"] = ""
+    return z
+
+
+@router.post("/poptavky/nova/zakaznik")
+def poptavka_nova_zakaznik(request: Request, klic: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+    """Krok 1 nové poptávky: zákazník podle IČO nebo e-mailu (nenalezený se založí automaticky)."""
+    from urllib.parse import urlencode
+    with db.spojeni() as conn:
+        z, novy, kandidati, zprava = pp.zakaznik_podle_klice(conn, u["email"], klic)
+    if z is None:
+        return _stranka(request, "poptavka_vyber.html", u, q="", nalezeni=kandidati, klic=klic, zprava=zprava)
+    return RedirectResponse("/poptavky/nova?" + urlencode({"zakaznik": z["id"], "novy": "1" if novy else "",
+                                                           "zprava": zprava}), status_code=303)
 
 
 @router.post("/poptavky/nova")
@@ -126,7 +150,17 @@ async def poptavka_nova_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE)
     except ValueError:
         raise HTTPException(status_code=400, detail="Chybí zákazník.")
     with db.spojeni() as conn:
-        p = pp.poptavka_zaloz(conn, u["email"], zid, pp.poptavka_data(conn, form, zid))
+        data = dict(form)
+        if form.get("doplnit_zakaznika"):                   # doplnění údajů (automaticky) založeného zákazníka
+            d = pp.zakaznik_data(form)
+            if pp.NAZEV_DOPLNIT in d["nazev"] or (d["email"] and d["nazev"] == d["email"]):
+                raise HTTPException(status_code=400, detail="Doplňte jméno zákazníka (Příjmení Jméno) nebo název firmy.")
+            pp.zakaznik_uprav(conn, u["email"], zid, d)
+            if pp._text(form.get("kontakt_jmeno")):
+                data["kontakt_id"] = str(pp.kontakt_uloz(conn, u["email"], zid, pp.kontakt_data(
+                    {"jmeno": form.get("kontakt_jmeno"), "email": form.get("kontakt_email") or None,
+                     "telefon": form.get("kontakt_telefon") or ""})))
+        p = pp.poptavka_zaloz(conn, u["email"], zid, pp.poptavka_data(conn, data, zid))
     return _zpet(f"/poptavky/{p['cislo']}", zprava=f"Poptávka {p['cislo']} založena")
 
 

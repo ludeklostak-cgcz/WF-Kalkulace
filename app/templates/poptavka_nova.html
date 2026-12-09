@@ -6,9 +6,29 @@
 <p class="podnadpis">Zákazník: <a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
   {% if z.ico %} · IČO {{ z.ico }}{% endif %}{% if z.email %} · {{ z.email }}{% endif %}
   · <a href="/poptavky/nova">změnit</a></p>
-<form method="post" action="/poptavky/nova" class="karta" style="max-width:900px">
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="post" action="/poptavky/nova" style="max-width:900px">
   <input type="hidden" name="zakaznik_id" value="{{ z.id }}">
-  {% include "_poptavka_form.html" %}
-  <p><button class="btn">Založit poptávku</button></p>
+  {% if doplnit %}
+  <div class="karta" style="border-color:#efcf97">
+    <h2>{{ 'Doplňte údaje nového zákazníka' if novy else 'Doplňte údaje zákazníka' }}</h2>
+    <p class="napoveda">{{ 'Zákazník byl založen automaticky' if novy else 'Zákazníkovi chybí údaje' }} – zkontrolujte
+      a doplňte jméno nebo název, e-mail a telefon. Uloží se spolu s poptávkou.</p>
+    <input type="hidden" name="doplnit_zakaznika" value="1">
+    {% set z = z_form %}
+    {% include "_zakaznik_form.html" %}
+    <h3 style="margin:16px 0 0;font-size:15px">Kontaktní osoba <span class="napoveda">(nepovinné, hlavně u firmy)</span></h3>
+    <div class="mrizka">
+      <div><label>Jméno</label><input type="text" name="kontakt_jmeno"></div>
+      <div><label>E-mail</label><input type="email" name="kontakt_email"></div>
+      <div><label>Telefon</label><input type="tel" name="kontakt_telefon"></div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="karta">
+    <h2>Poptávka</h2>
+    {% include "_poptavka_form.html" %}
+    <p><button class="btn">Založit poptávku</button></p>
+  </div>
 </form>
 {% endblock %}

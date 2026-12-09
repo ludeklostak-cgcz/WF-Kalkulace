@@ -30,6 +30,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Řádky vaznic, seznam poptávek, nová poptávka (v0.12.0)
+
+- Řádek A03 je rozdělený: **A03 střední vaznice, A08 sloupky, A09 kleštiny, A10 pásky** – každý jde vypnout zvlášť
+  a text nabídky se podle toho poskládá. Starší korekce A03 se převádějí automaticky (vypnutí platí pro všechny čtyři,
+  ruční množství A03 zůstává na A03 a ostatní mají 0). Shoda s maticí: součet A03 + A08–A10 = A03 matice.
+- **Seznam poptávek**: místo sloupce Místo je Raynet (kód OP / nepropojeno, filtr propojené / nepropojené),
+  poslední kalkulace (cena, verze, stav), kdo poptávku řeší (obchodník, technik; „nepřiděleno“) a požadovaný termín.
+- **Nová poptávka podle IČO nebo e-mailu**: nalezený zákazník se rovnou vybere; nenalezené IČO se založí jako firma
+  s údaji z ARES, nenalezený e-mail jako osoba. Formulář poptávky pak vyzve k doplnění údajů (jméno / název, e-mail,
+  telefon, kontaktní osoba), uloží se spolu s poptávkou. Hledání podle jména zůstává jako druhá možnost.
+- Opraveno: úprava zákazníka s IČO i e-mailem hlásila duplicitu se sebou samým (závorky v dotazu).
+
 ## Kalkulace jen z toho, co klient poptává (v0.11.0)
 
 - **Prázdný počet montážníků = bez montáže na stavbě**: montáž krovu a pláště (H, R), jeřáb, lešení, demontáž

@@ -177,3 +177,88 @@ def test_novy_zakaznik_z_poptavky_se_vrati_do_poptavky(obchod):
 def test_prehled_odkazuje_na_poptavky(obchod):
     t = obchod.get("/").text
     assert 'href="/poptavky"' in t and "Zákazníci a poptávky" in t
+
+
+def test_nova_poptavka_podle_emailu_zalozi_zakaznika(obchod):
+    r = obchod.post("/poptavky/nova/zakaznik", data={"klic": " Jan.Novak@Example.cz "}, follow_redirects=False)
+    assert r.status_code == 303 and "novy=1" in r.headers["location"]
+    t = obchod.get(r.headers["location"]).text
+    assert "Doplňte údaje nového zákazníka" in t and 'name="doplnit_zakaznika"' in t
+    assert 'id="nazev" value=""' in t                                  # zástupné jméno (e-mail) je vyprázdněné
+    with psycopg.connect(URL) as c:
+        zid, nazev, email = c.execute("SELECT id, nazev, email FROM zakaznik").fetchone()
+    assert (nazev, email) == ("jan.novak@example.cz", "jan.novak@example.cz")
+    zaklad = {"zakaznik_id": zid, "produkt": "krov", "zdroj": "email", "doplnit_zakaznika": "1", "typ": "osoba",
+              "email": "jan.novak@example.cz"}
+    assert obchod.post("/poptavky/nova", data={**zaklad, "nazev": "jan.novak@example.cz"}).status_code == 400
+    r = obchod.post("/poptavky/nova", data={**zaklad, "nazev": "Novák Jan", "telefon": "777 123 456"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT nazev, telefon FROM zakaznik").fetchone() == ("Novák Jan", "777 123 456")
+        assert c.execute("SELECT count(*) FROM poptavka").fetchone()[0] == 1
+    # podruhé se zákazník najde (i podle e-mailu kontaktní osoby)
+    r = obchod.post("/poptavky/nova/zakaznik", data={"klic": "jan.novak@example.cz"}, follow_redirects=False)
+    assert f"zakaznik={zid}" in r.headers["location"] and "novy=1" not in r.headers["location"]
+    assert "Doplňte údaje" not in obchod.get(r.headers["location"]).text      # úplný zákazník
+
+
+def test_nova_poptavka_podle_ico_z_ares(obchod, monkeypatch):
+    monkeypatch.setattr(pp, "ares", lambda ico: {"ico": ico, "nazev": "Dřevostavby Test s.r.o.", "dic": "cz27082440",
+                                                 "adresa": "Brno", "zanikla": False})
+    r = obchod.post("/poptavky/nova/zakaznik", data={"klic": "270 82 440"}, follow_redirects=False)
+    assert "novy=1" in r.headers["location"]
+    t = obchod.get(r.headers["location"]).text
+    assert "Zákazník založen podle ARES" in t and "Dřevostavby Test s.r.o." in t and 'name="kontakt_jmeno"' in t
+    with psycopg.connect(URL) as c:
+        zid, typ, dic = c.execute("SELECT id, typ, dic FROM zakaznik WHERE ico = '27082440'").fetchone()
+    assert (typ, dic) == ("firma", "CZ27082440")
+    r = obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "krov", "zdroj": "email",
+                                            "doplnit_zakaznika": "1", "typ": "firma", "ico": "27082440",
+                                            "nazev": "Dřevostavby Test s.r.o.", "email": "info@test.cz",
+                                            "kontakt_jmeno": "Ing. Petr Malý", "kontakt_email": "maly@test.cz"},
+                    follow_redirects=False)
+    cislo = r.headers["location"].split("/poptavky/")[1].split("?")[0]
+    with psycopg.connect(URL) as c:
+        kontakt = c.execute("SELECT k.jmeno FROM poptavka p JOIN kontakt k ON k.id = p.kontakt_id").fetchone()[0]
+    assert kontakt == "Ing. Petr Malý"
+    assert "Dřevostavby Test s.r.o." in obchod.get(f"/poptavky/{cislo}").text
+    # podruhé nalezen, ARES se nevolá
+    monkeypatch.setattr(pp, "ares", lambda ico: (_ for _ in ()).throw(AssertionError("nevolat")))
+    r = obchod.post("/poptavky/nova/zakaznik", data={"klic": "27082440"}, follow_redirects=False)
+    assert f"zakaznik={zid}" in r.headers["location"]
+
+
+def test_nova_poptavka_ico_bez_ares_a_chyby(obchod, monkeypatch):
+    def nedostupny(ico):
+        raise ValueError("ARES neodpověděl")
+    monkeypatch.setattr(pp, "ares", nedostupny)
+    r = obchod.post("/poptavky/nova/zakaznik", data={"klic": "25596641"}, follow_redirects=False)
+    t = obchod.get(r.headers["location"]).text
+    assert "bez údajů z ARES" in t and "Doplňte údaje" in t
+    assert obchod.post("/poptavky/nova/zakaznik", data={"klic": "12345678"}).status_code == 400   # kontrolní číslice
+    assert obchod.post("/poptavky/nova/zakaznik", data={"klic": "Novák"}).status_code == 400
+    # e-mail u dvou zákazníků → výběr
+    zaloz_zakaznika(obchod, nazev="A", email="spolecny@example.cz")
+    zaloz_zakaznika(obchod, nazev="B", email="spolecny@example.cz", prestoze="1")
+    t = obchod.post("/poptavky/nova/zakaznik", data={"klic": "spolecny@example.cz"}).text
+    assert "má víc zákazníků" in t and t.count(">Vybrat</a>") == 2
+
+
+def test_seznam_poptavek_raynet_a_kalkulace(obchod):
+    zid = zid_z(zaloz_zakaznika(obchod, nazev="Seznam Test", email="s@example.cz"))
+    obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "krov", "zdroj": "email",
+                                        "kod_op": "OWF-26-0099"})
+    obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "pergola", "zdroj": "email"})
+    t = obchod.get("/poptavky").text
+    assert "<th>Raynet</th>" in t and "<th>Místo</th>" not in t
+    assert "OWF-26-0099" in t and "nepropojeno" in t and "bez kalkulace" in t
+    assert "OWF-26-0099" in obchod.get("/poptavky?raynet=ano").text
+    assert "OWF-26-0099" not in obchod.get("/poptavky?raynet=ne").text
+
+
+def test_uprava_firmy_s_ico_i_emailem_neni_duplicita_sama_se_sebou(obchod):
+    zid = zid_z(zaloz_zakaznika(obchod, typ="firma", nazev="Firma", ico="27082440", email="f@example.cz"))
+    r = obchod.post(f"/zakaznici/{zid}", data={"typ": "firma", "nazev": "Firma s.r.o.", "ico": "27082440",
+                                               "email": "f@example.cz"}, follow_redirects=False)
+    assert r.status_code == 303

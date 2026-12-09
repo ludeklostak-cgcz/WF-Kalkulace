@@ -181,3 +181,32 @@ def test_rucni_text_se_po_zmene_obsahu_prepise(jedna):
     stary = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"],
                           nabidka_korekce={4: {"popis": "Text z matice."}}, korekce={"A04": {"vypnuto": True}})
     assert stary["nabidka"][3]["popis"] == "Text z matice."
+
+
+def test_a03_rozdeleny_na_ctyri_radky(jedna):
+    r = radky(jedna)
+    assert [r[k]["nazev"] for k in ("A03", "A08", "A09", "A10")] == ["Střední vaznice", "Sloupky", "Kleštiny", "Pásky"]
+    x = jedna["vypocet"]
+    assert r["A09"]["mnozstvi"] == pytest.approx(x["m3_klest"] * x["k_zatizeni"] * x["sk"])
+    poradi = [p["kod"] for p in jedna["polozky"]]
+    assert poradi.index("A08") == poradi.index("A03") + 1
+    # jen kleštiny vypnuté
+    vys = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"], korekce={"A09": {"vypnuto": True}})
+    t = vys["nabidka"][3]["popis"]
+    assert "střední vaznice se sloupky a pásky" in t and "kleštin" not in t
+    assert vys["vypocet"]["m3_celkem"] == pytest.approx(x["m3_celkem"] - r["A09"]["mnozstvi"])
+    # vaznice vypnuté, zbytek ano
+    vys = krov.spocitej(vstupy(), DATA["param"], DATA["cenik"], DATA["prace"], korekce={"A03": {"vypnuto": True},
+                                                                                        "A08": {}})
+    assert "sloupky, kleštiny, pásky" in vys["nabidka"][3]["popis"] and "vaznice" not in vys["nabidka"][3]["popis"]
+
+
+def test_prevod_starych_korekci_a03():
+    k = krov.prevod_korekci({"A03": {"vypnuto": True, "duvod": "bez vaznic"}})
+    assert all(k[c] == {"vypnuto": True, "duvod": "bez vaznic"} for c in ("A08", "A09", "A10"))
+    k = krov.prevod_korekci({"A03": {"mnozstvi": 2.18, "cena": 18396.0}})
+    assert k["A03"]["nazev"] == krov.A03_PUVODNI and all(k[c]["mnozstvi"] == 0 for c in ("A08", "A09", "A10"))
+    k = krov.prevod_korekci({"A03": {"cena": 17000}})
+    assert all(k[c]["cena"] == 17000 for c in ("A08", "A09", "A10"))
+    nove = {"A03": {"vypnuto": True}, "A09": {"mnozstvi": 1}}
+    assert krov.prevod_korekci(nove) == nove                         # už rozdělené se nemění

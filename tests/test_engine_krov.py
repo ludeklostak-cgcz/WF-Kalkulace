@@ -49,6 +49,11 @@ def test_radky_kalkulace_shoda(pripad):
     d, v = pripad
     radky = {r["kod"]: r for r in v["polozky"]}
     rozdily = []
+    # A03 je v aplikaci rozdělený na A03 + A08 + A09 + A10 (vaznice, sloupky, kleštiny, pásky)
+    a03 = dict(radky["A03"])
+    for k in ("mnozstvi_auto", "naklad"):
+        a03[k] = sum(radky[c][k] for c in ("A03", "A08", "A09", "A10"))
+    radky["A03"] = a03
     for kod, ocek in d["ocekavano"]["radky"].items():
         r = radky.get(kod)
         if r is None:
