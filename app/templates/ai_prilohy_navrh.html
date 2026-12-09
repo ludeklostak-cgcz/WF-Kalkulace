@@ -23,6 +23,7 @@
   </table>
 </div>
 {% endif %}
-<p><button class="btn">Převzít vybrané parametry</button> <a class="btn sedy" href="/poptavky/{{ p.cislo }}">Zahodit</a></p>
+{% include "_ai_casti.html" %}
+<p><button class="btn">Převzít vybrané</button> <a class="btn sedy" href="/poptavky/{{ p.cislo }}">Zahodit</a></p>
 </form>
 {% endblock %}

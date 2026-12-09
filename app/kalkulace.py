@@ -78,17 +78,33 @@ def nazev_casti(cislo, radky):
     return r["hodnota"] if r else (NAZEV_HLAVNI if cislo == 1 else f"Část {cislo}")
 
 
-def pridej_cast(conn, kdo, p, nazev=""):
+def pridej_cast(conn, kdo, p, nazev="", predvyplnit=True):
     conn.execute("SELECT pg_advisory_xact_lock(4711_0003, %s)", (p["id"],))
     cislo = conn.execute("SELECT greatest(coalesce(max(cast_strechy), 1), 1) + 1 AS n FROM poptavka_parametr "
                          "WHERE poptavka_id = %s", (p["id"],)).fetchone()["n"]
     hlavni = parametry(conn, p["id"])
     hodnoty = {"nazev_casti": nazev or f"Část {cislo}"}
-    for klic in ("sklon_st",):                                 # rozumný začátek: sklon jako hlavní (krytina prázdná = jako hlavní)
-        if klic in hlavni:
-            hodnoty[klic] = hlavni[klic]["hodnota"]
+    if predvyplnit and "sklon_st" in hlavni:                   # rozumný začátek: sklon jako hlavní (krytina prázdná = jako hlavní)
+        hodnoty["sklon_st"] = hlavni["sklon_st"]["hodnota"]
     uloz_parametry(conn, kdo, p, hodnoty, cast=cislo)
     return cislo
+
+
+def uloz_cast_z_navrhu(conn, kdo, p, hodnoty, zdroj, jistota, popis_zdroje):
+    """Část střechy navržená z podkladů: část se stejným názvem doplní (ruční hodnoty technika nepřepíše),
+    jinak založí novou. Vrací (číslo části, nová?)."""
+    nazev = hodnoty["nazev_casti"].strip()
+    cislo = next((n for n, radky in casti(conn, p["id"]).items()
+                  if nazev_casti(n, radky).strip().lower() == nazev.lower()), None)
+    nova = cislo is None
+    if nova:
+        cislo = pridej_cast(conn, kdo, p, nazev, predvyplnit=False)
+    stare = parametry(conn, p["id"], cislo)
+    k_ulozeni = {k: h for k, h in hodnoty.items()
+                 if k != "nazev_casti" and not (k in stare and stare[k]["zdroj"] == "technik")}
+    uloz_parametry(conn, kdo, p, k_ulozeni, zdroj, popis_zdroje=popis_zdroje,
+                   jistota={k: jistota for k in k_ulozeni}, cast=cislo)
+    return cislo, nova
 
 
 def smaz_cast(conn, kdo, p, cislo):

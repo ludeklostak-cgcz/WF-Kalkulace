@@ -1,6 +1,6 @@
 """Claude: vytěžení poptávky z e-mailu a parametrů z příloh (PD, výkresy, fotky).
 
-Claude nic neukládá sám – vrací návrh, který uživatel zkontroluje a potvrdí. Odpověď je vynucená přes nástroj
+Claude nic neukládá sám – vrací návrh, který uživatel zkontroluje a potvrdí. Odpověď přichází přes nástroj
 (tool use) se schématem, takže je to vždy platný JSON. Pravidla odpovídají standardu AI analýzy příloh v maticích:
 číst výkresy, uvádět jistotu 0–1, nic nevymýšlet, volby psát přesně jako ve formuláři.
 """
@@ -9,14 +9,14 @@ import os
 
 from fastapi import HTTPException
 
-from .engine.krov_parametry import PARAMETRY
+from .engine.krov_parametry import CAST_KLICE, KRYTINY, PARAMETRY, TVARY
 from .poptavky import PRODUKTY
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 POVOLENE_TYPY = {"application/pdf": "document", "image/jpeg": "image", "image/png": "image", "image/webp": "image",
                  "image/gif": "image"}
 MAX_SOUBOR = 15 * 1024 * 1024
-MAX_CELKEM = 28 * 1024 * 1024
+MAX_CELKEM = 22 * 1024 * 1024        # base64 +33 % → pod limitem API 32 MB na požadavek
 
 SYSTEM = """Jsi zkušený technik a rozpočtář firmy WOOD FORTE (dřevostavby: krovy, pergoly, carporty, nábytek, schodiště).
 Z poptávky klienta (e-mail) a z jeho příloh (projektová dokumentace, výkresy, statika, fotky, inspirace) vytahuješ
@@ -31,6 +31,12 @@ Postup:
 - Nic si nevymýšlej. Co v podkladech není, nevyplňuj a uveď to v seznamu „chybí“.
 - U voleb použij přesně jeden z povolených textů. Ano/ne parametry vyplň „1“ nebo „0“.
 - Rozpory mezi podklady (např. jiný průřez ve výkresu a ve statice, jiné rozměry v e-mailu) popiš v poznámce.
+- Střecha po částech: má-li objekt víc střešních ploch s jiným tvarem, sklonem, výškou nebo krytinou (garáž, zádveří,
+  plochá střecha přístavku či obytné části, vikýřová nebo křížová část, L / T půdorys), zapiš do „parametry“
+  jen HLAVNÍ střechu (největší ucelenou část) a každou další do „casti_strechy“. Rozměry části = její půdorys
+  v mm (délka podél hřebene / delší strana, šířka = rozpětí), sklon, tvar a krytina z výkresů (řezy, pohledy,
+  výkres střechy, skladby). Části se nesmí překrývat s hlavní střechou ani mezi sebou – plochu neuváděj dvakrát.
+  Plochou střechu (sklon do cca 5°) zapiš jako tvar „Plochá“. Jednoduchá střecha = „casti_strechy“ prázdné.
 - Piš česky, věcně."""
 
 
@@ -89,6 +95,27 @@ NASTROJ = {
                     "required": ["klic", "hodnota", "jistota", "zdroj"],
                 },
             },
+            "casti_strechy": {
+                "type": "array",
+                "description": "Další části střechy kromě hlavní (prázdné, má-li objekt jednu střechu)",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "nazev_casti": {"type": "string", "description": "Např. Garáž, Zádveří, Plochá střecha obývacího pokoje"},
+                        "tvar_strechy": {"type": "string", "enum": list(TVARY)},
+                        "delka_mm": {"type": "number"}, "sirka_mm": {"type": "number"},
+                        "sklon_st": {"type": "number"},
+                        "presah_okap_mm": {"type": "number"}, "presah_stit_mm": {"type": "number"},
+                        "vikyre_ks": {"type": "number"}, "stresni_okna_ks": {"type": "number"},
+                        "komin_ks": {"type": "number"},
+                        "krytina": {"type": "string", "enum": list(KRYTINY)},
+                        "jistota": {"type": "number", "minimum": 0, "maximum": 1},
+                        "zdroj": {"type": "string", "enum": ["email", "pd", "foto"]},
+                        "poznamka": {"type": "string", "description": "Odkud rozměry jsou (výkres, řez), co je nejisté"},
+                    },
+                    "required": ["nazev_casti", "tvar_strechy", "jistota", "zdroj"],
+                },
+            },
             "kusovnik": {
                 "type": "array",
                 "items": {"type": "object", "properties": {
@@ -113,7 +140,7 @@ def _bloky(soubory):
             raise HTTPException(status_code=400, detail=f"Soubor {nazev} je větší než 15 MB.")
         celkem += len(obsah)
         if celkem > MAX_CELKEM:
-            raise HTTPException(status_code=400, detail="Přílohy mají dohromady víc než 28 MB – nahrajte je po částech.")
+            raise HTTPException(status_code=400, detail="Přílohy mají dohromady víc než 22 MB – nahrajte je po částech (nejdřív výkresy krovu, řezy a statiku).")
         bloky.append({"type": "text", "text": f"Soubor: {nazev}"})
         bloky.append({"type": druh, "source": {"type": "base64", "media_type": mime,
                                                "data": base64.standard_b64encode(obsah).decode()}})
@@ -131,13 +158,13 @@ def zavolej(obsah):
     Novější modely nepodporují vynucené volání nástroje (tool_choice „tool“/„any“), proto tool_choice „auto“
     s pokynem v systémovém promptu; když model nástroj nezavolá, jednou ho o to požádáme znovu."""
     import anthropic
-    klient = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], timeout=240, max_retries=2)
+    klient = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], timeout=240, max_retries=1)
     system = SYSTEM + f"\n\nOdpověz VÝHRADNĚ jedním voláním nástroje {NASTROJ['name']}, bez dalšího textu."
     zpravy = [{"role": "user", "content": obsah}]
     vstup = vystup = 0
     try:
         for _ in range(2):
-            odp = klient.messages.create(model=MODEL, max_tokens=8000, system=system, tools=[NASTROJ],
+            odp = klient.messages.create(model=MODEL, max_tokens=12000, system=system, tools=[NASTROJ],
                                          tool_choice={"type": "auto"}, messages=zpravy)
             vstup += odp.usage.input_tokens
             vystup += odp.usage.output_tokens
@@ -149,6 +176,39 @@ def zavolej(obsah):
     except anthropic.APIError as e:
         raise HTTPException(status_code=502, detail=f"Claude neodpověděl ({getattr(e, 'message', e)}). Zkuste to znovu.")
     raise HTTPException(status_code=502, detail="Claude nevrátil strukturovanou odpověď. Zkuste to znovu.")
+
+
+def _ocisti_casti(casti):
+    """Části střechy z návrhu: platné volby, kladná čísla jako text (jak se ukládají parametry), jistota 0–1."""
+    vysledek = []
+    for c in casti or []:
+        nazev = str(c.get("nazev_casti") or "").strip()[:80]
+        if not nazev:
+            continue
+        hodnoty = {"nazev_casti": nazev}
+        for klic in CAST_KLICE:
+            par, h = PARAMETRY[klic], c.get(klic)
+            if h in (None, ""):
+                continue
+            if par.typ == "volba":
+                if str(h) in par.volby:
+                    hodnoty[klic] = str(h)
+                continue
+            try:
+                cislo = float(str(h).replace(",", ".").replace(" ", ""))
+            except ValueError:
+                continue
+            if cislo > 0:
+                hodnoty[klic] = f"{cislo:g}"
+        try:
+            jistota = max(0.0, min(1.0, float(c.get("jistota", 0))))
+        except (TypeError, ValueError):
+            jistota = 0.0
+        vysledek.append({"hodnoty": hodnoty, "jistota": round(jistota, 2),
+                         "zdroj": c.get("zdroj") if c.get("zdroj") in ("email", "pd", "foto") else "pd",
+                         "poznamka": str(c.get("poznamka", ""))[:300],
+                         "uplna": bool(hodnoty.get("delka_mm") and hodnoty.get("sirka_mm"))})
+    return vysledek
 
 
 def _ocisti(data):
@@ -171,6 +231,7 @@ def _ocisti(data):
                           "zdroj": p.get("zdroj") if p.get("zdroj") in ("email", "pd", "foto") else "email",
                           "poznamka": str(p.get("poznamka", ""))[:300]})
     data["parametry"] = parametry
+    data["casti_strechy"] = _ocisti_casti(data.get("casti_strechy"))
     if data.get("produkt") not in PRODUKTY:
         data["produkt"] = None
     return data
@@ -183,26 +244,31 @@ def z_emailu(text, soubory):
         raise HTTPException(status_code=400, detail="Vložte text e-mailu nebo přílohy.")
     obsah = _bloky(soubory) + [{"type": "text", "text":
         "Toto je poptávka, která přišla e-mailem (text níže) a její přílohy (výše).\n"
-        "Vyplň zákazníka, produkt, místo, termín, shrnutí požadavku a všechny parametry, které z podkladů plynou.\n\n"
+        "Vyplň zákazníka, produkt, místo, termín, shrnutí požadavku a všechny parametry, které z podkladů plynou. "
+        "U krovu s více střešními plochami vyplň i další části střechy.\n\n"
         f"Parametry krovu (pro jiné produkty vyplň jen zákazníka a poptávku):\n{_popis_parametru()}\n\n"
         f"--- E-MAIL ---\n{text.strip()[:30000]}"}]
     data, meta = zavolej(obsah)
     return {**_ocisti(data), "_meta": meta}
 
 
-def z_priloh(poptavka, stavajici, soubory, poznamka=""):
+def z_priloh(poptavka, stavajici, soubory, poznamka="", casti=None):
     if not zapnuto():
         raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")
     if not soubory:
         raise HTTPException(status_code=400, detail="Vyberte aspoň jeden soubor.")
     zname = "\n".join(f"- {k}: {r['hodnota']} (zdroj {r['zdroj']})" for k, r in stavajici.items()) or "(zatím nic)"
+    zname_casti = "\n".join("- " + ", ".join(f"{k}: {r['hodnota']}" for k, r in radky.items())
+                             for radky in (casti or {}).values()) or "(žádné – jen hlavní střecha)"
     obsah = _bloky(soubory) + [{"type": "text", "text":
         f"Poptávka {poptavka['cislo']} – produkt {PRODUKTY.get(poptavka['produkt'], poptavka['produkt'])}.\n"
         f"Popis od klienta: {poptavka['popis'] or '—'}\nMísto: {poptavka['misto'] or '—'}\n"
-        f"Už známé parametry:\n{zname}\n\n"
+        f"Už známé parametry hlavní střechy:\n{zname}\n"
+        f"Už známé další části střechy:\n{zname_casti}\n\n"
         + (f"Poznámka technika k přílohám: {poznamka}\n\n" if poznamka else "")
         + "Z příloh výše vytáhni parametry pro kalkulaci (uveď i ty, které potvrzují známé hodnoty, s jistotou), "
-        "kusovník z výpisu prvků, chybějící údaje a rozpory se známými hodnotami.\n\n"
+        "kusovník z výpisu prvků, další části střechy (u známé části použij stejný název), chybějící údaje "
+        "a rozpory se známými hodnotami.\n\n"
         f"Parametry krovu:\n{_popis_parametru()}"}]
     data, meta = zavolej(obsah)
     return {**_ocisti(data), "_meta": meta}

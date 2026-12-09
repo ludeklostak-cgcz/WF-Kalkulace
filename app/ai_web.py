@@ -15,7 +15,28 @@ ZDROJ_PARAMETRU = {"email": "email", "pd": "pd", "foto": "ai"}
 
 def _stranka(request, sablona, u, **kontext):
     from .main import stranka
-    return stranka(request, sablona, u, PARAMETRY=PARAMETRY, ai_zapnuto=ai.zapnuto(), **kontext)
+    return stranka(request, sablona, u, PARAMETRY=PARAMETRY, POLE_CASTI=kk.POLE_CASTI, ai_zapnuto=ai.zapnuto(),
+                   **kontext)
+
+
+def _casti_navrhu(v, stavajici_casti=None):
+    """Navržené části s označením, zda doplní existující část (stejný název), a s předvýběrem."""
+    nazvy = {kk.nazev_casti(n, radky).strip().lower(): n for n, radky in (stavajici_casti or {}).items()}
+    return [{**c, "index": i, "existujici": nazvy.get(c["hodnoty"]["nazev_casti"].strip().lower()),
+             "vybrat": c["uplna"] and c["jistota"] >= 0.6}
+            for i, c in enumerate(v.get("casti_strechy") or [])]
+
+
+def _uloz_casti(conn, kdo, p, v, form, popis_zdroje):
+    """Uloží zaškrtnuté navržené části (jen u produktu s výpočtem po částech). Vrací počet."""
+    if p["produkt"] not in kk.ENGINY:
+        return 0
+    navrh = v.get("casti_strechy") or []
+    vybrane = sorted({int(i) for i in form.getlist("cast") if str(i).isdigit() and int(i) < len(navrh)})
+    for i in vybrane:
+        c = navrh[i]
+        kk.uloz_cast_z_navrhu(conn, kdo, p, c["hodnoty"], ZDROJ_PARAMETRU[c["zdroj"]], c["jistota"], popis_zdroje)
+    return len(vybrane)
 
 
 async def _soubory(form):
@@ -79,7 +100,7 @@ def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE)))
         technici = pp.lide_s_rolemi(conn, "technik")
     v = n["vysledek"]
     return _stranka(request, "ai_email_navrh.html", u, n=n, v=v, z=z, duplicity=dup, obchodnici=obchodnici,
-                    technici=technici)
+                    technici=technici, casti_navrh=_casti_navrhu(v))
 
 
 @router.post("/poptavky/z-emailu/{nid}")
@@ -113,6 +134,7 @@ async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(
             kk.uloz_parametry(conn, u["email"], p, {x["klic"]: x["hodnota"] for x in pars},
                               {x["klic"]: ZDROJ_PARAMETRU[x["zdroj"]] for x in pars}, popis_zdroje="Claude z e-mailu",
                               jistota={x["klic"]: x["jistota"] for x in pars})
+        _uloz_casti(conn, u["email"], p, v, form, "Claude z e-mailu")
         shrnuti = "Claude: " + (v.get("poznamka") or "")
         if v.get("chybi"):
             shrnuti += "\nChybí: " + "; ".join(v["chybi"])
@@ -132,7 +154,8 @@ async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.vyzaduje(
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         stavajici = kk.parametry(conn, p["id"])
-    vysledek = ai.z_priloh(p, stavajici, soubory, str(form.get("poznamka", "")))
+        casti = kk.casti(conn, p["id"])
+    vysledek = ai.z_priloh(p, stavajici, soubory, str(form.get("poznamka", "")), casti)
     with db.spojeni() as conn:
         nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor) "
                            "VALUES ('prilohy', %s, %s, %s, %s) RETURNING id",
@@ -158,10 +181,11 @@ def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduj
         if n["poptavka_id"] != p["id"]:
             raise HTTPException(status_code=404, detail="Návrh nepatří k této poptávce.")
         stavajici = kk.parametry(conn, p["id"])
+        casti = kk.casti(conn, p["id"])
     radky = [{**x, "stary": stavajici.get(x["klic"]), "vybrat": predvybrat(x, stavajici.get(x["klic"]))}
              for x in n["vysledek"]["parametry"]]
     return _stranka(request, "ai_prilohy_navrh.html", u, p=p, n=n, v=n["vysledek"], radky=radky,
-                    zdroj_popis=kk.zdroj_popis)
+                    zdroj_popis=kk.zdroj_popis, casti_navrh=_casti_navrhu(n["vysledek"], casti), casti=casti)
 
 
 @router.post("/poptavky/{cislo}/ai/{nid}")
@@ -179,6 +203,8 @@ async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(aut
                                   popis_zdroje="Claude z příloh " + ", ".join(n["vstup"].get("soubory", [])),
                                   jistota={x["klic"]: x["jistota"] for x in pars})
         v = n["vysledek"]
+        pocet_casti = _uloz_casti(conn, u["email"], p, v, form,
+                                  "Claude z příloh " + ", ".join(n["vstup"].get("soubory", [])))
         shrnuti = "Claude – přílohy (" + ", ".join(n["vstup"].get("soubory", [])) + "): " + (v.get("poznamka") or "")
         if v.get("chybi"):
             shrnuti += "\nChybí: " + "; ".join(v["chybi"])
@@ -187,5 +213,6 @@ async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(aut
                        f"{sum(x.get('m3') or 0 for x in v['kusovnik']):.2f} m³".replace(".", ",")
         pp.udalost(conn, p["id"], u["email"], "poznamka", shrnuti)
         conn.execute("UPDATE ai_navrh SET pouzito = now() WHERE id = %s", (nid,))
-    return RedirectResponse(f"/poptavky/{cislo}?zprava=P%C5%99evzato+{len(zmeny)}+parametr%C5%AF+z+p%C5%99%C3%ADloh#parametry",
-                            status_code=303)
+    from urllib.parse import quote_plus
+    zprava = f"Převzato {len(zmeny)} parametrů z příloh" + (f" a {pocet_casti} částí střechy" if pocet_casti else "")
+    return RedirectResponse(f"/poptavky/{cislo}?zprava={quote_plus(zprava)}#parametry", status_code=303)

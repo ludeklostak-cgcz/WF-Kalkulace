@@ -48,6 +48,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 
 ## Claude (v0.7.0)
 
+- **Části střechy z PD (v0.9.0):** Claude zapíše do parametrů jen hlavní střechu a každou další střešní plochu
+  (garáž, zádveří, plochá střecha přístavku, jiný tvar nad částí domu) navrhne jako část s rozměry, tvarem, sklonem,
+  krytinou, jistotou a zdrojem. Předvybrané jsou části s rozměry a jistotou ≥ 60 %. Část se stejným názvem jako
+  existující se doplní (ruční hodnoty technika zůstanou), jinak vznikne nová.
+- Přílohy: max. 15 MB na soubor a 22 MB dohromady (base64 v požadavku na API musí zůstat pod 32 MB).
+- Volání: `tool_choice` „auto“ s pokynem v promptu a jedním připomenutím (Opus 5.5 vynucený nástroj nepodporuje).
+
 - **Poptávka z e-mailu** (`/poptavky/z-emailu`): text e-mailu + přílohy (PDF, JPG, PNG, WEBP) → návrh zákazníka
   (s kontrolou duplicit), poptávky a parametrů s jistotou a zdrojem (e-mail / PD / fotky), seznam chybějících údajů.
   Uloží se až po kontrole; do historie poptávky jde shrnutí Claude a původní e-mail.

@@ -18,6 +18,14 @@ ODPOVED_EMAIL = {
         {"klic": "neznamy", "hodnota": "x", "jistota": 1, "zdroj": "email"},                   # neznámý klíč
         {"klic": "r_izolace", "hodnota": "ano", "jistota": 0.8, "zdroj": "email"},
     ],
+    "casti_strechy": [
+        {"nazev_casti": "Plochá střecha dvorní části", "tvar_strechy": "Plochá", "delka_mm": 6000, "sirka_mm": "4500",
+         "krytina": "EPDM / plochá fólie", "jistota": 0.85, "zdroj": "pd", "poznamka": "řez B-B"},
+        {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "jistota": 0.5, "zdroj": "email"},          # bez rozměrů
+        {"nazev_casti": "Altán", "tvar_strechy": "Kopule", "delka_mm": 3000, "sirka_mm": 3000, "sklon_st": -5,
+         "krytina": "Rákos", "jistota": 0.7, "zdroj": "foto"},                                          # neplatné volby
+        {"nazev_casti": " ", "tvar_strechy": "Pultová", "jistota": 1, "zdroj": "pd"},                  # bez názvu
+    ],
     "kusovnik": [{"prvek": "krokev", "prurez_mm": "120/220", "delka_m": 6.2, "ks": 30, "m3": 4.91}],
     "chybi": ["typ krytiny", "požadovaný rozsah izolace"],
     "poznamka": "PD obsahuje řezy a půdorys krovu; statika uvádí CLT u dvorní části.",
@@ -169,3 +177,59 @@ def test_zavolej_bez_vynuceneho_nastroje(monkeypatch):
     assert meta == {"model": "claude-test", "vstup_tokenu": 20, "vystup_tokenu": 10}
     assert all(k["tool_choice"] == {"type": "auto"} for k in volani)
     assert len(volani) == 2 and volani[1]["messages"][-1]["role"] == "user"
+
+
+def test_ocisteni_casti():
+    casti = ai._ocisti({**ODPOVED_EMAIL, "parametry": []})["casti_strechy"]
+    assert [c["hodnoty"]["nazev_casti"] for c in casti] == ["Plochá střecha dvorní části", "Garáž", "Altán"]
+    assert casti[0]["hodnoty"] == {"nazev_casti": "Plochá střecha dvorní části", "tvar_strechy": "Plochá",
+                                   "delka_mm": "6000", "sirka_mm": "4500", "krytina": "EPDM / plochá fólie"}
+    assert casti[0]["uplna"] and not casti[1]["uplna"]
+    assert casti[2]["hodnoty"] == {"nazev_casti": "Altán", "delka_mm": "3000", "sirka_mm": "3000"}
+
+
+def test_z_emailu_navrhne_casti_strechy(obchodnik, claude):
+    r = obchodnik.post("/poptavky/z-emailu", data={"text": "krov dle PD"}, follow_redirects=False)
+    assert "casti_strechy" in ai.NASTROJ["input_schema"]["properties"]
+    assert "HLAVNÍ střechu" in ai.SYSTEM
+    navrh = obchodnik.get(r.headers["location"]).text
+    assert "Další části střechy" in navrh and "Plochá střecha dvorní části" in navrh and "chybí rozměry" in navrh
+    assert 'name="cast" value="0" checked' in navrh and 'name="cast" value="1" checked' not in navrh
+    r = obchodnik.post(r.headers["location"], data={
+        "zakaznik_volba": "novy", "typ": "osoba", "nazev": "Kopecký Petr", "produkt": "krov",
+        "par": ["tvar_strechy", "delka_mm", "sirka_mm"], "cast": ["0", "99", "x"]}, follow_redirects=False)
+    cislo = r.headers["location"].split("/poptavky/")[1].split("?")[0]
+    with psycopg.connect(URL) as c:
+        cast = {k: (h, z, None if j is None else float(j)) for k, h, z, j in c.execute(
+            "SELECT klic, hodnota, zdroj, jistota FROM poptavka_parametr WHERE cast_strechy = 2").fetchall()}
+        assert c.execute("SELECT count(DISTINCT cast_strechy) FROM poptavka_parametr").fetchone()[0] == 2
+    assert cast["tvar_strechy"] == ("Plochá", "pd", 0.85) and cast["delka_mm"][0] == "6000"
+    assert cast["krytina"][0] == "EPDM / plochá fólie" and "sklon_st" not in cast     # bez sklonu hlavní střechy
+    detail = obchodnik.get(f"/poptavky/{cislo}").text
+    assert "Parametry části Plochá střecha dvorní části (Claude z e-mailu)" in detail
+
+
+def test_prilohy_doplni_existujici_cast(obchodnik, claude):
+    r = obchodnik.post("/zakaznici/novy", data={"typ": "osoba", "nazev": "Test", "email": "t@example.cz"},
+                       follow_redirects=False)
+    zid = r.headers["location"].split("/zakaznici/")[1].split("?")[0]
+    r = obchodnik.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "krov", "zdroj": "telefon"},
+                       follow_redirects=False)
+    cislo = r.headers["location"].split("/poptavky/")[1].split("?")[0]
+    obchodnik.post(f"/poptavky/{cislo}/casti", data={"nazev": "plochá střecha DVORNÍ části"})
+    obchodnik.post(f"/poptavky/{cislo}/casti/2", data={"nazev_casti": "plochá střecha DVORNÍ části",
+                                                       "delka_mm": "6200"})
+    r = obchodnik.post(f"/poptavky/{cislo}/prilohy", files=[("soubory", ("pd.pdf", b"%PDF", "application/pdf"))],
+                       follow_redirects=False)
+    assert "nazev_casti: plochá střecha DVORNÍ části" in claude[0][-1]["text"]
+    navrh = obchodnik.get(r.headers["location"]).text
+    assert "doplní část 2" in navrh and "nová část" in navrh
+    r = obchodnik.post(r.headers["location"], data={"cast": ["0", "1"]}, follow_redirects=False)
+    assert "a+2+%C4%8D%C3%A1st%C3%AD" in r.headers["location"]
+    with psycopg.connect(URL) as c:
+        cast2 = dict(c.execute("SELECT klic, hodnota FROM poptavka_parametr WHERE cast_strechy = 2").fetchall())
+        zdroje2 = dict(c.execute("SELECT klic, zdroj FROM poptavka_parametr WHERE cast_strechy = 2").fetchall())
+        garaz = dict(c.execute("SELECT klic, hodnota FROM poptavka_parametr WHERE cast_strechy = 3").fetchall())
+    assert cast2["delka_mm"] == "6200" and zdroje2["delka_mm"] == "technik"      # ruční hodnota zůstala
+    assert cast2["sirka_mm"] == "4500" and zdroje2["sirka_mm"] == "pd"
+    assert garaz == {"nazev_casti": "Garáž", "tvar_strechy": "Plochá"}
