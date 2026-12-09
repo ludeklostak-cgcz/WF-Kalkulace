@@ -16,9 +16,9 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 from .formaty import cislo
 
 PISMA = Path(__file__).resolve().parent / "fonts"
-DREVO = colors.HexColor("#7a4a1e")
-SEDA = colors.HexColor("#6d675f")
-LINKA = colors.HexColor("#ddd7cd")
+DREVO = colors.HexColor("#0f70b7")             # modrá Comfort Group (název z dřívější hnědé)
+SEDA = colors.HexColor("#5d6b7b")
+LINKA = colors.HexColor("#dbe2ea")
 _registrovano = False
 
 
@@ -33,9 +33,9 @@ def _pisma():
         _registrovano = True
 
 
-TEXT = colors.HexColor("#1f1d1a")
-PODKLAD = colors.HexColor("#f6f3ee")
-DREVO_SVETLE = colors.HexColor("#f3e9df")
+TEXT = colors.HexColor("#1d2733")
+PODKLAD = colors.HexColor("#f3f6f9")
+DREVO_SVETLE = colors.HexColor("#e6f0f8")
 PRUH = 34 * mm                     # výška barevného pruhu grafické hlavičky
 
 
@@ -57,7 +57,7 @@ def _styly():
                                                        "textColor": SEDA}),
         "vpravo_tucny": ParagraphStyle("vpravo_tucny", **{**z, "alignment": TA_RIGHT, "fontName": "DejaVu-Bold"}),
         "bily_popisek": ParagraphStyle("bily_popisek", **{**z, "fontSize": 7.2, "leading": 9.5,
-                                                         "textColor": colors.HexColor("#f3e9df")}),
+                                                         "textColor": colors.HexColor("#d6e7f5")}),
         "bily_maly": ParagraphStyle("bily_maly", **{**z, "fontSize": 7.8, "leading": 10.8, "textColor": colors.white}),
         "cena_bila": ParagraphStyle("cena_bila", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19,
                                                    "alignment": TA_RIGHT, "textColor": colors.white}),
@@ -340,7 +340,7 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
         canvas.drawRightString(A4[0] - 20 * mm, stred + 6, "CENOVÁ NABÍDKA")
         canvas.setFont("DejaVu", 8.5)
         canvas.drawRightString(A4[0] - 20 * mm, stred - 6, f"č. {cislo_n}")
-        canvas.setFillColor(colors.HexColor("#f3e9df"))
+        canvas.setFillColor(colors.HexColor("#d6e7f5"))
         canvas.setFont("DejaVu", 7.5)
         canvas.drawRightString(A4[0] - 20 * mm, stred - 16, f"{_datum(datum)} · platnost do {_datum(platnost)}")
         canvas.restoreState()

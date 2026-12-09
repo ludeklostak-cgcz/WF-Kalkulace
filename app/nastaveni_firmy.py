@@ -56,7 +56,7 @@ def uloz(conn, kdo, klic, hodnota):
 # --- obrázky pro grafickou nabídku (logo, úvodní fotografie)
 
 OBRAZKY = {
-    "logo": ("Logo firmy", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na hnědém pruhu – "
+    "logo": ("Logo firmy", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na modrém pruhu – "
                            "nejlépe světlá / bílá verze loga.", 2 * 1024 * 1024),
     "foto_nabidky": ("Úvodní fotografie grafické nabídky", "Fotka realizace (krov, pergola…), JPG/PNG; ořízne se "
                                                          "na široký pruh pod hlavičkou.", 8 * 1024 * 1024),

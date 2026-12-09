@@ -15,7 +15,38 @@
         {% if p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}
       </div>
     </div>
+    {% if muze_pracovat %}
+    <div class="hlavicka-akce">
+      {% if not p.smazano %}
+      <form method="post" action="/poptavky/{{ p.cislo }}/prilohy/nahrat" enctype="multipart/form-data" class="foto-rychle"
+            data-zmensit-fotky data-kotva="#prilohy">
+        <input type="hidden" name="druh" value="zamereni"><input type="hidden" name="popis" value="Zaměření">
+        <label class="btn s-ikonou" title="Vyfotit na stavbě – fotky se uloží k přílohám jako zaměření">{{ ikona('foto', 18) }} Vyfotit
+          <input type="file" name="soubory" accept="image/*" capture="environment" multiple hidden
+                 onchange="if(this.files.length){this.form.requestSubmit()}"></label>
+      </form>
+      {% endif %}
+      {% if p.smazano %}
+        {% if 'admin' in u.role %}<form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="obnovit_kos">
+          <button class="btn s-ikonou">{{ ikona('obnovit', 18) }} Obnovit z koše</button></form>{% endif %}
+      {% elif p.archivovano %}
+        <form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="obnovit">
+          <button class="btn sedy s-ikonou">{{ ikona('obnovit', 18) }} Obnovit z archivu</button></form>
+      {% else %}
+        <form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="archivovat">
+          <button class="btn sedy s-ikonou" title="Přesunout do archivu">{{ ikona('archiv', 18) }}<span class="jen-siroke"> Archivovat</span></button></form>
+      {% endif %}
+      {% if 'admin' in u.role and not p.smazano %}
+      <form method="post" action="/poptavky/{{ p.cislo }}/slozka" onsubmit="return confirm('Přesunout poptávku do koše? Zmizí ze všech přehledů, lze ji obnovit.')">
+        <input type="hidden" name="akce" value="smazat"><button class="btn cerveny s-ikonou" title="Smazat (do koše)">{{ ikona('kos', 18) }}</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
+  {% if p.smazano %}<p class="hlaska warn s-ikonou">{{ ikona('kos', 16) }} Poptávka je v koši (smazal {{ jmena.get(p.smazal, p.smazal) }}
+    {{ p.smazano.astimezone(PRAHA).strftime('%d. %m. %Y') }}). Vidí ji jen administrátor.</p>
+  {% elif p.archivovano %}<p class="hlaska s-ikonou">{{ ikona('archiv', 16) }} Poptávka je v archivu ({{ jmena.get(p.archivoval, p.archivoval) }},
+    {{ p.archivovano.astimezone(PRAHA).strftime('%d. %m. %Y') }}) – není v běžném seznamu ani ve frontě kontroly.</p>{% endif %}
 
   {% set kroky = ['nova', 'v_reseni', 'nabidka'] %}
   {% set konec = ['vyhrano', 'prohrano', 'zruseno'] %}

@@ -20,7 +20,7 @@ def _stranka(request, sablona, u, **kontext):
 
 def _zpet(url, **param):
     param = {k: v for k, v in param.items() if v}
-    return RedirectResponse(url + ("?" + urlencode(param) if param else ""), status_code=303)
+    return RedirectResponse(url + (("&" if "?" in url else "?") + urlencode(param) if param else ""), status_code=303)
 
 
 # --- zákazníci
@@ -64,7 +64,7 @@ def zakaznik_karta(request: Request, zid: int, zprava: str = "", u=Depends(auth.
     with db.spojeni() as conn:
         z = pp.zakaznik(conn, zid)
         kontakty = pp.kontakty(conn, zid)
-        poptavky = pp.poptavky_seznam(conn, stav="", zakaznik_id=zid)
+        poptavky = pp.poptavky_seznam(conn, stav="", zakaznik_id=zid, slozka="vse")
     return _stranka(request, "zakaznik.html", u, z=z, kontakty=kontakty, poptavky=poptavky, zprava=zprava)
 
 
@@ -96,12 +96,66 @@ def kontakt_smazat(zid: int, kid: int, u=Depends(auth.vyzaduje(*PRACE))):
 
 @router.get("/poptavky")
 def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str = "", moje: str = "",
-             raynet: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+             raynet: str = "", slozka: str = "", zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+    if slozka == "kos" and "admin" not in u["role"]:
+        slozka = ""
+    if slozka in ("archiv", "kos") and stav == "otevrene":
+        stav = ""                                       # v archivu a koši ukázat všechny stavy
     with db.spojeni() as conn:
-        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet)
+        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet, slozka=slozka)
+        pocty = pp.pocty_slozek(conn)
+        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
+        technici = pp.lide_s_rolemi(conn, "technik")
     from .kalkulace import STAVY as STAVY_K
     return _stranka(request, "poptavky.html", u, seznam=seznam, q=q, stav=stav, produkt=produkt, moje=moje,
-                    raynet=raynet, STAVY_K=STAVY_K)
+                    raynet=raynet, slozka=slozka, pocty=pocty, SLOZKY=pp.SLOZKY, STAVY_K=STAVY_K, zprava=zprava,
+                    obchodnici=obchodnici, technici=technici)
+
+
+@router.post("/poptavky/hromadne")
+async def poptavky_hromadne(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+    """Hromadné akce v seznamu: archivovat / obnovit, stav, obchodník, technik; koš jen administrátor."""
+    form = await request.form()
+    cisla = [str(c) for c in form.getlist("cisla") if c]
+    akce, hodnota = str(form.get("akce", "")), str(form.get("hodnota", ""))
+    slozka = str(form.get("slozka", ""))
+    if not cisla:
+        return _zpet("/poptavky" + (f"?slozka={slozka}" if slozka else ""), zprava="Nevybrali jste žádnou poptávku")
+    if akce in ("smazat", "obnovit_kos") and "admin" not in u["role"]:
+        raise HTTPException(status_code=403, detail="Mazat a obnovovat z koše může jen administrátor.")
+    funkce = {"archivovat": lambda c, k: pp.archivuj(c, u["email"], k),
+              "obnovit": lambda c, k: pp.obnov_z_archivu(c, u["email"], k),
+              "smazat": lambda c, k: pp.smaz(c, u["email"], k),
+              "obnovit_kos": lambda c, k: pp.obnov_z_kose(c, u["email"], k),
+              "stav": lambda c, k: pp.poptavka_stav(c, u["email"], k, hodnota, "hromadná změna"),
+              "obchodnik": lambda c, k: pp.prirad(c, u["email"], k, "obchodnik", hodnota),
+              "technik": lambda c, k: pp.prirad(c, u["email"], k, "technik", hodnota)}
+    if akce not in funkce or (akce == "stav" and hodnota not in pp.STAVY):
+        raise HTTPException(status_code=400, detail="Neznámá hromadná akce.")
+    with db.spojeni() as conn:
+        zmeneno = sum(1 for c in cisla if funkce[akce](conn, c))
+    popis = {"archivovat": "přesunuto do archivu", "obnovit": "obnoveno z archivu", "smazat": "přesunuto do koše",
+             "obnovit_kos": "obnoveno z koše", "stav": "změněn stav", "obchodnik": "přiřazen obchodník",
+             "technik": "přiřazen technik"}[akce]
+    return _zpet("/poptavky" + (f"?slozka={slozka}" if slozka else ""), zprava=f"{popis}: {zmeneno} z {len(cisla)}")
+
+
+@router.post("/poptavky/{cislo}/slozka")
+def poptavka_slozka(cislo: str, akce: str = Form(...), u=Depends(auth.vyzaduje(*PRACE))):
+    """Jednotlivá poptávka: archivovat / obnovit / smazat / obnovit z koše (tlačítka na detailu)."""
+    if akce in ("smazat", "obnovit_kos") and "admin" not in u["role"]:
+        raise HTTPException(status_code=403, detail="Mazat a obnovovat z koše může jen administrátor.")
+    akce_f = {"archivovat": pp.archivuj, "obnovit": pp.obnov_z_archivu, "smazat": pp.smaz,
+              "obnovit_kos": pp.obnov_z_kose}.get(akce)
+    if akce_f is None:
+        raise HTTPException(status_code=400, detail="Neznámá akce.")
+    with db.spojeni() as conn:
+        akce_f(conn, u["email"], cislo)
+    zprava = {"archivovat": "Poptávka je v archivu", "obnovit": "Poptávka obnovena z archivu",
+              "smazat": "Poptávka přesunuta do koše", "obnovit_kos": "Poptávka obnovena z koše"}[akce]
+    if akce == "smazat":
+        return _zpet("/poptavky", zprava=zprava)
+    return _zpet(f"/poptavky/{cislo}", zprava=zprava)
 
 
 @router.get("/poptavky/nova")
@@ -168,6 +222,8 @@ async def poptavka_nova_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE)
 def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
+        if p["smazano"] and "admin" not in u["role"]:
+            raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
         z = pp.zakaznik(conn, p["zakaznik_id"])
         kontakty = pp.kontakty(conn, z["id"])
         historie = pp.historie(conn, p["id"])

@@ -252,7 +252,7 @@ def test_seznam_poptavek_raynet_a_kalkulace(obchod):
     obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "pergola", "zdroj": "email"})
     t = obchod.get("/poptavky").text
     assert "<th>Raynet</th>" in t and "<th>Místo</th>" not in t
-    assert "OWF-26-0099" in t and "nepropojeno" in t and "bez kalkulace" in t
+    assert "OWF-26-0099" in t and "mimo Raynet" in t and "bez kalkulace" in t
     assert "OWF-26-0099" in obchod.get("/poptavky?raynet=ano").text
     assert "OWF-26-0099" not in obchod.get("/poptavky?raynet=ne").text
 
@@ -262,3 +262,47 @@ def test_uprava_firmy_s_ico_i_emailem_neni_duplicita_sama_se_sebou(obchod):
     r = obchod.post(f"/zakaznici/{zid}", data={"typ": "firma", "nazev": "Firma s.r.o.", "ico": "27082440",
                                                "email": "f@example.cz"}, follow_redirects=False)
     assert r.status_code == 303
+
+
+def test_hromadne_akce_archiv_a_kos(obchod, admin):
+    zid = zid_z(zaloz_zakaznika(obchod, nazev="Hromadný", email="h@example.cz"))
+    for _ in range(3):
+        obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "krov", "zdroj": "email"})
+    with psycopg.connect(URL) as c:
+        cisla = [r[0] for r in c.execute("SELECT cislo FROM poptavka ORDER BY id")]
+        technik = c.execute("SELECT email FROM uzivatel WHERE 'obchodnik' = ANY(role)").fetchone()[0]
+    t = obchod.get("/poptavky").text
+    assert 'id="hromadne"' in t and 'name="cisla"' in t and "Koš" not in t        # koš jen pro administrátora
+    # stav a přiřazení hromadně
+    r = obchod.post("/poptavky/hromadne", data={"cisla": cisla[:2], "akce": "stav", "hodnota": "v_reseni"},
+                    follow_redirects=False)
+    assert "zm%C4%9Bn%C4%9Bn+stav%3A+2+z+2" in r.headers["location"]
+    obchod.post("/poptavky/hromadne", data={"cisla": cisla, "akce": "obchodnik", "hodnota": technik})
+    with psycopg.connect(URL) as c:
+        assert [r[0] for r in c.execute("SELECT stav FROM poptavka ORDER BY id")] == ["v_reseni", "v_reseni", "nova"]
+        assert {r[0] for r in c.execute("SELECT obchodnik FROM poptavka")} == {technik}
+    # archiv
+    obchod.post("/poptavky/hromadne", data={"cisla": cisla[:2], "akce": "archivovat"})
+    t = obchod.get("/poptavky").text
+    assert cisla[2] in t and cisla[0] not in t
+    t = obchod.get("/poptavky?slozka=archiv").text
+    assert cisla[0] in t and cisla[1] in t and "Obnovit z archivu" in t
+    assert "Poptávka přesunuta do archivu" in obchod.get(f"/poptavky/{cisla[0]}").text
+    obchod.post("/poptavky/hromadne", data={"cisla": [cisla[1]], "akce": "obnovit", "slozka": "archiv"})
+    assert cisla[1] in obchod.get("/poptavky").text
+    # mazat smí jen administrátor; smazaná zmizí ostatním, admin ji obnoví
+    assert obchod.post("/poptavky/hromadne", data={"cisla": [cisla[2]], "akce": "smazat"}).status_code == 403
+    assert obchod.post(f"/poptavky/{cisla[2]}/slozka", data={"akce": "smazat"}).status_code == 403
+    admin.post("/poptavky/hromadne", data={"cisla": [cisla[2]], "akce": "smazat"})
+    assert obchod.get(f"/poptavky/{cisla[2]}").status_code == 404
+    assert cisla[2] not in obchod.get("/poptavky?stav=").text
+    assert cisla[2] not in obchod.get(f"/poptavky?slozka=kos").text        # neadmin koš nevidí
+    t = admin.get("/poptavky?slozka=kos").text
+    assert cisla[2] in t and "Obnovit z koše" in t
+    assert "v koši" in admin.get(f"/poptavky/{cisla[2]}").text
+    admin.post(f"/poptavky/{cisla[2]}/slozka", data={"akce": "obnovit_kos"})
+    assert obchod.get(f"/poptavky/{cisla[2]}").status_code == 200
+    # prázdný výběr a neznámá akce
+    r = obchod.post("/poptavky/hromadne", data={"akce": "archivovat"}, follow_redirects=False)
+    assert "Nevybrali" in r.headers["location"] or "Nevybrali" in obchod.get(r.headers["location"]).text
+    assert obchod.post("/poptavky/hromadne", data={"cisla": cisla[:1], "akce": "zahodit"}).status_code == 400

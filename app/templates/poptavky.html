@@ -2,56 +2,124 @@
 {% block titulek %}Poptávky{% endblock %}
 {% block obsah %}
 {% from "_ikony.html" import ikona %}
-<h1>Poptávky</h1>
-<form method="get" class="radek" style="margin:8px 0 4px">
-  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, kód OP, zákazník, IČO, e-mail, místo…"></div>
-  <div style="flex:0 1 190px"><label>Stav</label>
-    <select name="stav" onchange="this.form.submit()">
-      <option value="otevrene" {% if stav == 'otevrene' %}selected{% endif %}>otevřené</option>
-      <option value="" {% if stav == '' %}selected{% endif %}>všechny</option>
-      {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
-    </select></div>
-  <div style="flex:0 1 190px"><label>Produkt</label>
-    <select name="produkt" onchange="this.form.submit()">
-      <option value="">vše</option>
-      {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
-    </select></div>
-  <div style="flex:0 1 170px"><label>Raynet</label>
-    <select name="raynet" onchange="this.form.submit()">
-      <option value="">vše</option>
-      <option value="ano" {% if raynet == 'ano' %}selected{% endif %}>propojené</option>
-      <option value="ne" {% if raynet == 'ne' %}selected{% endif %}>nepropojené</option>
-    </select></div>
-  <div style="flex:0 0 auto;align-self:center;margin-top:24px"><label style="margin:0"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label></div>
-  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
-  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn sedy" href="/poptavky/z-emailu">Z e-mailu (Claude)</a>
-    <a class="btn" href="/poptavky/nova">Nová poptávka</a></div>{% endif %}
+<div class="nadpis-radek">
+  <h1>Poptávky</h1>
+  {% if muze_pracovat %}<div class="radek">
+    <a class="btn sedy s-ikonou" href="/poptavky/z-emailu">{{ ikona('email', 18) }} Z e-mailu (Claude)</a>
+    <a class="btn s-ikonou" href="/poptavky/nova">{{ ikona('plus', 18) }} Nová poptávka</a></div>{% endif %}
+</div>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="slozky">
+  {% for kl, nazev in SLOZKY.items() if kl != 'kos' or 'admin' in u.role %}
+  <a href="/poptavky{{ '?slozka=' ~ kl if kl }}" class="slozka {{ 'aktivni' if slozka == kl }}">
+    {{ ikona({'': 'poptavky', 'archiv': 'archiv', 'kos': 'kos'}[kl], 16) }} {{ nazev }} <span class="pocet">{{ pocty[kl] }}</span></a>
+  {% endfor %}
+</div>
+
+<form method="get" class="filtry">
+  {% if slozka %}<input type="hidden" name="slozka" value="{{ slozka }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Hledat: číslo, kód OP, zákazník, IČO, e-mail, místo…">
+  <select name="stav" onchange="this.form.submit()" title="Stav">
+    <option value="otevrene" {% if stav == 'otevrene' %}selected{% endif %}>otevřené</option>
+    <option value="" {% if stav == '' %}selected{% endif %}>všechny stavy</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+  <select name="produkt" onchange="this.form.submit()" title="Produkt">
+    <option value="">všechny produkty</option>
+    {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+  <select name="raynet" onchange="this.form.submit()" title="Raynet">
+    <option value="">Raynet: vše</option>
+    <option value="ano" {% if raynet == 'ano' %}selected{% endif %}>v Raynetu</option>
+    <option value="ne" {% if raynet == 'ne' %}selected{% endif %}>mimo Raynet</option>
+  </select>
+  <label class="prepinac"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label>
+  <button class="btn sedy">Hledat</button>
 </form>
-<p class="napoveda">{{ seznam | length }} poptávek</p>
-<div class="karta tabulka">
+
+{% if muze_pracovat %}
+<form method="post" action="/poptavky/hromadne" id="hromadne" class="hromadna-lista" hidden>
+  <input type="hidden" name="akce"><input type="hidden" name="hodnota"><input type="hidden" name="slozka" value="{{ slozka }}">
+  <strong class="vybrano">Vybráno 0</strong>
+  {% if slozka == '' %}
+  <button type="button" class="btn sedy maly s-ikonou" data-akce="archivovat">{{ ikona('archiv', 16) }} Archivovat</button>
+  <select data-akce="stav" title="Změnit stav"><option value="">Změnit stav…</option>{% for k, n in STAVY.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+  <select data-akce="technik" title="Přiřadit technika"><option value="">Přiřadit technika…</option>{% for o in technici %}<option value="{{ o.email }}">{{ o.jmeno }}</option>{% endfor %}</select>
+  <select data-akce="obchodnik" title="Přiřadit obchodníka"><option value="">Přiřadit obchodníka…</option>{% for o in obchodnici %}<option value="{{ o.email }}">{{ o.jmeno }}</option>{% endfor %}</select>
+  {% elif slozka == 'archiv' %}
+  <button type="button" class="btn sedy maly s-ikonou" data-akce="obnovit">{{ ikona('obnovit', 16) }} Obnovit z archivu</button>
+  {% elif slozka == 'kos' %}
+  <button type="button" class="btn sedy maly s-ikonou" data-akce="obnovit_kos">{{ ikona('obnovit', 16) }} Obnovit z koše</button>
+  {% endif %}
+  {% if 'admin' in u.role and slozka != 'kos' %}
+  <button type="button" class="btn cerveny maly s-ikonou" data-akce="smazat" data-potvrdit="Přesunout vybrané poptávky do koše? Zmizí ze všech přehledů (lze obnovit).">{{ ikona('kos', 16) }} Smazat</button>
+  {% endif %}
+  <button type="button" class="odkaz napoveda" data-zrusit>zrušit výběr</button>
+</form>
+{% endif %}
+
+<div class="karta tabulka seznam-poptavek">
 <table class="seznam">
-  <tr><th>Číslo</th><th>Zákazník</th><th>Raynet</th><th>Kalkulace</th><th>Řeší</th><th>Termín</th><th>Stav</th><th>Změna</th></tr>
+  <tr>{% if muze_pracovat %}<th class="vyber"><input type="checkbox" id="vybrat-vse" title="Vybrat vše"></th>{% endif %}
+    <th>Číslo</th><th>Zákazník</th><th>Raynet</th><th>Kalkulace</th><th class="sl-resi">Řeší</th><th class="sl-termin">Termín</th><th>Stav</th><th class="sl-zmena">Změna</th></tr>
   {% for p in seznam %}
-  <tr>
-    <td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></td>
+  <tr class="{{ 'v-archivu' if p.archivovano }}">
+    {% if muze_pracovat %}<td class="vyber"><input type="checkbox" name="cisla" value="{{ p.cislo }}" form="hromadne"></td>{% endif %}
+    <td><a href="/poptavky/{{ p.cislo }}" class="cislo-poptavky"><span class="produkt-ikona" title="{{ PRODUKTY[p.produkt] }}">{{ ikona(p.produkt if p.produkt in ('krov', 'pergola', 'carport') else 'produkt', 18) }}</span>
+      <span><strong>{{ p.cislo }}</strong><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></span></a></td>
     <td><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
       {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>
-    <td>{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok" title="propojeno s obchodním případem v Raynetu">{{ p.kod_op or 'propojeno' }}</span>
-      {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">nepropojeno</span>{% endif %}</td>
+    <td>{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok s-ikonou" title="obchodní případ v Raynetu">{{ ikona('raynet', 13) }} {{ p.kod_op or 'propojeno' }}</span>
+      {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">mimo Raynet</span>{% endif %}</td>
     <td>{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
         <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
         <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
       {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
-    <td class="napoveda">{% if p.obchodnik %}{{ ikona('zakaznik', 14) }} {{ p.obchodnik_jmeno }}{% endif %}
-      {% if p.technik %}<br>{{ ikona('parametry', 14) }} {{ p.technik_jmeno }}{% endif %}
+    <td class="napoveda sl-resi">{% if p.obchodnik %}<span title="obchodník">{{ ikona('zakaznik', 13) }} {{ p.obchodnik_jmeno }}</span>{% endif %}
+      {% if p.technik %}<br><span title="technik">{{ ikona('parametry', 13) }} {{ p.technik_jmeno }}</span>{% endif %}
       {% if not p.obchodnik and not p.technik %}<span class="stitek warn">nepřiděleno</span>{% endif %}</td>
-    <td class="napoveda">{{ p.termin or '—' }}</td>
-    <td>{% include "_stav.html" %}</td>
-    <td class="napoveda">{{ p.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td class="napoveda sl-termin">{{ p.termin or '—' }}</td>
+    <td>{% include "_stav.html" %}{% if p.archivovano %}<br><span class="stitek sedy s-ikonou">{{ ikona('archiv', 12) }} archiv</span>{% endif %}</td>
+    <td class="napoveda sl-zmena">{{ p.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
   </tr>
   {% else %}
-  <tr><td colspan="8" class="napoveda">Nic nenalezeno.</td></tr>
+  <tr><td colspan="9" class="prazdno">{{ ikona('poptavky', 32) }}<br>Nic tu není.</td></tr>
   {% endfor %}
 </table>
 </div>
+<p class="napoveda">{{ seznam | length }} poptávek</p>
+
+{% if muze_pracovat %}
+<script>
+(function () {
+  var form = document.getElementById('hromadne'), vse = document.getElementById('vybrat-vse');
+  var boxy = function () { return Array.from(document.querySelectorAll('input[name=cisla]')); };
+  function obnov() {
+    var n = boxy().filter(function (b) { return b.checked; }).length;
+    form.hidden = n === 0;
+    form.querySelector('.vybrano').textContent = 'Vybráno ' + n;
+    boxy().forEach(function (b) { b.closest('tr').classList.toggle('vybrany', b.checked); });
+    if (vse) vse.checked = n > 0 && n === boxy().length;
+  }
+  boxy().forEach(function (b) { b.addEventListener('change', obnov); });
+  if (vse) vse.addEventListener('change', function () { boxy().forEach(function (b) { b.checked = vse.checked; }); obnov(); });
+  function odeslat(akce, hodnota, potvrdit) {
+    if (potvrdit && !confirm(potvrdit)) return;
+    form.akce.value = akce; form.hodnota.value = hodnota || ''; form.submit();
+  }
+  form.querySelectorAll('button[data-akce]').forEach(function (b) {
+    b.addEventListener('click', function () { odeslat(b.dataset.akce, '', b.dataset.potvrdit); });
+  });
+  form.querySelectorAll('select[data-akce]').forEach(function (s) {
+    s.addEventListener('change', function () {
+      if (!s.value) return;
+      odeslat(s.dataset.akce, s.value, 'Provést pro vybrané poptávky: ' + s.options[s.selectedIndex].text + '?');
+      s.value = '';
+    });
+  });
+  form.querySelector('[data-zrusit]').addEventListener('click', function () { boxy().forEach(function (b) { b.checked = false; }); obnov(); });
+})();
+</script>
+{% endif %}
 {% endblock %}

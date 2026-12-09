@@ -377,11 +377,83 @@ def poptavka_stav(conn, kdo, cislo, stav, poznamka=""):
     if p is None:
         raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
     if p["stav"] == stav:
-        return
+        return False
     conn.execute("UPDATE poptavka SET stav = %s, zmeneno = now() WHERE id = %s", (stav, p["id"]))
     text = f"Stav: {STAVY[p['stav']]} → {STAVY[stav]}" + (f" – {poznamka.strip()}" if poznamka.strip() else "")
     udalost(conn, p["id"], kdo, "stav", text)
     audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {"stav": p["stav"]}, {"stav": stav})
+    return True
+
+
+def pocty_slozek(conn):
+    r = conn.execute("SELECT count(*) FILTER (WHERE archivovano IS NULL AND smazano IS NULL) AS aktivni, "
+                     "count(*) FILTER (WHERE archivovano IS NOT NULL AND smazano IS NULL) AS archiv, "
+                     "count(*) FILTER (WHERE smazano IS NOT NULL) AS kos FROM poptavka").fetchone()
+    return {"": r["aktivni"], "archiv": r["archiv"], "kos": r["kos"]}
+
+
+# --- archiv a koš (měkké – nic se nemaže natrvalo)
+
+def _zamkni(conn, cislo):
+    p = conn.execute("SELECT * FROM poptavka WHERE cislo = %s FOR UPDATE", (cislo,)).fetchone()
+    if p is None:
+        raise HTTPException(status_code=404, detail=f"Poptávka {cislo} nenalezena.")
+    return p
+
+
+def archivuj(conn, kdo, cislo):
+    p = _zamkni(conn, cislo)
+    if p["archivovano"] or p["smazano"]:
+        return False
+    conn.execute("UPDATE poptavka SET archivovano = now(), archivoval = %s WHERE id = %s", (kdo, p["id"]))
+    udalost(conn, p["id"], kdo, "stav", "Poptávka přesunuta do archivu")
+    audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {"archiv": False}, {"archiv": True})
+    return True
+
+
+def obnov_z_archivu(conn, kdo, cislo):
+    p = _zamkni(conn, cislo)
+    if not p["archivovano"] or p["smazano"]:
+        return False
+    conn.execute("UPDATE poptavka SET archivovano = NULL, archivoval = NULL, zmeneno = now() WHERE id = %s", (p["id"],))
+    udalost(conn, p["id"], kdo, "stav", "Poptávka obnovena z archivu")
+    audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {"archiv": True}, {"archiv": False})
+    return True
+
+
+def smaz(conn, kdo, cislo):
+    """Přesun do koše (jen administrátor) – poptávka zmizí ze všech přehledů, data zůstávají a jde ji obnovit."""
+    p = _zamkni(conn, cislo)
+    if p["smazano"]:
+        return False
+    conn.execute("UPDATE poptavka SET smazano = now(), smazal = %s WHERE id = %s", (kdo, p["id"]))
+    udalost(conn, p["id"], kdo, "stav", "Poptávka přesunuta do koše")
+    audit.zapis(conn, kdo, "poptavka", cislo, "smazani", {"kos": False}, {"kos": True})
+    return True
+
+
+def obnov_z_kose(conn, kdo, cislo):
+    p = _zamkni(conn, cislo)
+    if not p["smazano"]:
+        return False
+    conn.execute("UPDATE poptavka SET smazano = NULL, smazal = NULL, zmeneno = now() WHERE id = %s", (p["id"],))
+    udalost(conn, p["id"], kdo, "stav", "Poptávka obnovena z koše")
+    audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {"kos": True}, {"kos": False})
+    return True
+
+
+def prirad(conn, kdo, cislo, role, email):
+    """Hromadné přiřazení obchodníka / technika."""
+    p = _zamkni(conn, cislo)
+    if p[role] == (email or None):
+        return False
+    conn.execute(f"UPDATE poptavka SET {role} = %s, zmeneno = now() WHERE id = %s", (email or None, p["id"]))
+    jmeno = conn.execute("SELECT coalesce(nullif(jmeno, ''), email) AS j FROM uzivatel WHERE email = %s",
+                         (email,)).fetchone() if email else None
+    udalost(conn, p["id"], kdo, "zmena", f"{'Obchodník' if role == 'obchodnik' else 'Technik'}: "
+                                         f"{jmeno['j'] if jmeno else '—'}")
+    audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {role: p[role]}, {role: email or None})
+    return True
 
 
 def poptavka_poznamka(conn, kdo, cislo, text):
@@ -399,8 +471,20 @@ def historie(conn, pid):
                         (pid,)).fetchall()
 
 
-def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_id=None, limit=300, raynet=""):
+SLOZKY = {"": "Aktivní", "archiv": "Archiv", "kos": "Koš"}
+
+
+def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_id=None, limit=300, raynet="",
+                    slozka=""):
     podminky, arg = [], {}
+    if slozka == "archiv":
+        podminky.append("p.archivovano IS NOT NULL AND p.smazano IS NULL")
+    elif slozka == "kos":
+        podminky.append("p.smazano IS NOT NULL")
+    elif slozka == "vse":
+        podminky.append("p.smazano IS NULL")
+    else:
+        podminky.append("p.archivovano IS NULL AND p.smazano IS NULL")
     if raynet == "ano":
         podminky.append("(p.raynet_op_id IS NOT NULL OR p.kod_op IS NOT NULL)")
     elif raynet == "ne":

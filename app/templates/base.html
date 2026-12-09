@@ -5,19 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulek %}Kalkulace{% endblock %} – WOOD FORTE</title>
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
+<script src="/static/fotky.js?v={{ VERZE }}" defer></script>
 </head>
 <body>
+{% from "_ikony.html" import ikona %}
+{% set cesta = request.url.path if request is defined else '' %}
 <header>
   <div class="lista">
-    <a class="logo" href="/">WOOD FORTE <small>kalkulace</small></a>
+    <a class="logo" href="/"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>kalkulace</small></span></a>
     {% if u %}
-    <nav>
-      {% if u.role %}<a href="/">Přehled</a>{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_POPTAVEK) %}<a href="/poptavky">Poptávky</a><a href="/kalkulace">Kalkulace</a><a href="/zakaznici">Zákazníci</a>{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_CENIKU) %}<a href="/cenik">Číselníky</a>{% endif %}
-      {% if 'admin' in u.role %}<a href="/uzivatele">Uživatelé</a><a href="/nastaveni">Nastavení</a><a href="/audit">Audit</a>{% endif %}
-      <span class="napoveda">{{ u.jmeno or u.email }}</span>
-      <form method="post" action="/odhlaseni"><button class="odkaz">Odhlásit</button></form>
+    <button type="button" class="menu-tlacitko" aria-label="Menu" aria-expanded="false"
+            onclick="const n=document.getElementById('hlavni-menu');n.classList.toggle('otevrene');this.setAttribute('aria-expanded',n.classList.contains('otevrene'))">{{ ikona('menu', 22) }}</button>
+    <nav id="hlavni-menu">
+      {% macro polozka(url, ikona_, text, aktivni) %}<a href="{{ url }}" class="menu-polozka {{ 'aktivni' if aktivni }}">{{ ikona(ikona_, 18) }}<span>{{ text }}</span></a>{% endmacro %}
+      {% if u.role %}{{ polozka('/', 'prehled', 'Přehled', cesta == '/') }}{% endif %}
+      {% if u.role and ma_roli(u, *CTENI_POPTAVEK) %}
+        {{ polozka('/poptavky', 'poptavky', 'Poptávky', cesta.startswith('/poptavky')) }}
+        {{ polozka('/kalkulace', 'kalkulace', 'Kalkulace', cesta.startswith('/kalkulace') or cesta.startswith('/kontrola')) }}
+        {{ polozka('/zakaznici', 'zakaznici', 'Zákazníci', cesta.startswith('/zakaznici')) }}
+      {% endif %}
+      {% if u.role and ma_roli(u, *CTENI_CENIKU) %}{{ polozka('/cenik', 'ciselniky', 'Číselníky', cesta.startswith('/cenik')) }}{% endif %}
+      {% if 'admin' in u.role %}
+      <details class="menu-sprava {{ 'aktivni' if cesta.startswith(('/uzivatele', '/nastaveni', '/audit')) }}">
+        <summary class="menu-polozka">{{ ikona('sprava', 18) }}<span>Správa</span></summary>
+        <div class="menu-rozbal">
+          <a href="/uzivatele">{{ ikona('zakaznici', 16) }} Uživatelé a role</a>
+          <a href="/nastaveni">{{ ikona('sprava', 16) }} Nastavení</a>
+          <a href="/audit">{{ ikona('historie', 16) }} Auditní záznam</a>
+        </div>
+      </details>
+      {% endif %}
+      <span class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
+        <span class="uzivatel-jmeno">{{ u.jmeno or u.email }}</span></span>
+      <form method="post" action="/odhlaseni"><button class="menu-polozka odhlasit" title="Odhlásit">{{ ikona('odhlasit', 18) }}<span>Odhlásit</span></button></form>
     </nav>
     {% endif %}
   </div>

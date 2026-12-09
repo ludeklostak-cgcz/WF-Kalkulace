@@ -11,13 +11,15 @@ from fastapi import HTTPException
 from . import audit
 from . import poptavky as pp
 
-DRUHY = {"vykres": "Výkres / PD", "statika": "Statika", "foto": "Fotka", "email": "E-mail",
+DRUHY = {"vykres": "Výkres / PD", "statika": "Statika", "foto": "Fotka", "zamereni": "Foto ze zaměření",
+         "email": "E-mail",
          "nabidka": "Odeslaná nabídka", "jine": "Jiné"}
 ZDROJE = {"nahrano": "nahráno", "email": "z e-mailu", "prilohy_ai": "analýza příloh", "nabidka": "odeslaná nabídka"}
 MAX_SOUBOR = 25 * 1024 * 1024
 # zobrazit přímo v prohlížeči jen bezpečné typy (ne HTML/SVG – mohly by spustit skript)
 NAHLED = {"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"}
 PRO_CLAUDE = {"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"}
+FOTO_PRO_CLAUDE = 5 * 1024 * 1024        # fotky z mobilu se před analýzou zmenší (limit API)
 
 
 def mime_souboru(nazev, mime):
@@ -100,7 +102,21 @@ def pro_analyzu(conn, pid, ids):
         return []
     rows = conn.execute("SELECT id, nazev, mime, obsah FROM priloha WHERE poptavka_id = %s AND id = ANY(%s::uuid[]) "
                         "AND smazano IS NULL ORDER BY vytvoreno", (pid, list(ids))).fetchall()
-    return [(r["id"], r["nazev"], r["mime"], bytes(r["obsah"])) for r in rows if r["mime"] in PRO_CLAUDE]
+    return [(r["id"], r["nazev"], *_pro_claude(r["mime"], bytes(r["obsah"]))) for r in rows if r["mime"] in PRO_CLAUDE]
+
+
+def _pro_claude(mime, obsah):
+    """Velké fotky zmenší (API přijme obrázek do 5 MB); PDF a malé obrázky beze změny."""
+    if not mime.startswith("image/") or len(obsah) <= FOTO_PRO_CLAUDE * 0.9:
+        return mime, obsah
+    import io
+
+    from PIL import Image, ImageOps
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(obsah))).convert("RGB")
+    img.thumbnail((2000, 2000))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85)
+    return "image/jpeg", buf.getvalue()
 
 
 def prirad_navrhu(conn, kdo, nid, p):

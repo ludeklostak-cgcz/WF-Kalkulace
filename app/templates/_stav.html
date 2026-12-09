@@ -1,1 +1,1 @@
-{% set tridy = {'nova': 'warn', 'v_reseni': 'sedy', 'nabidka': 'ok', 'vyhrano': 'ok', 'prohrano': 'bad', 'zruseno': 'sedy'} %}<span class="stitek {{ tridy[p.stav] }}">{{ STAVY[p.stav] }}</span>
+{% from "_ikony.html" import ikona %}{% set tridy = {'nova': 'warn', 'v_reseni': 'sedy', 'nabidka': 'modra', 'vyhrano': 'ok', 'prohrano': 'bad', 'zruseno': 'sedy'} %}<span class="stitek stav-ikona-chip {{ tridy[p.stav] }}">{{ ikona(p.stav, 13) }} {{ STAVY[p.stav] }}</span>

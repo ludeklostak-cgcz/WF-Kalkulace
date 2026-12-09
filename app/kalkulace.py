@@ -412,7 +412,7 @@ SELECT k.id, k.verze, k.varianta, k.stav, k.cena, k.naklady, k.kontrola, k.cenik
        coalesce(nullif(ut.jmeno, ''), p.technik) AS technik_jmeno,
        (SELECT count(*) FROM kalkulace x WHERE x.poptavka_id = k.poptavka_id) AS verzi
 FROM {zdroj} k
-JOIN poptavka p ON p.id = k.poptavka_id JOIN zakaznik z ON z.id = p.zakaznik_id
+JOIN poptavka p ON p.id = k.poptavka_id AND p.smazano IS NULL JOIN zakaznik z ON z.id = p.zakaznik_id
 LEFT JOIN uzivatel uv ON uv.email = k.vytvoril LEFT JOIN uzivatel us ON us.email = k.schvalil
 LEFT JOIN uzivatel ut ON ut.email = p.technik
 {where}
@@ -446,7 +446,8 @@ def prehled(conn, stav="", produkt="", q="", vse_verze=False, osoba="", limit=30
 def fronta(conn):
     """Kontrola a schválení: poslední verze otevřených poptávek, které čekají na technika nebo na odeslání."""
     radky = conn.execute(_PREHLED_SQL.format(
-        zdroj=POSLEDNI, where="WHERE p.stav = ANY(%(otevrene)s) AND k.stav IN ('ke_kontrole', 'koncept', 'schvaleno')",
+        zdroj=POSLEDNI, where="WHERE p.stav = ANY(%(otevrene)s) AND p.archivovano IS NULL "
+                              "AND k.stav IN ('ke_kontrole', 'koncept', 'schvaleno')",
         razeni="k.prepocteno ASC"), {"l": 500, "otevrene": list(pp.OTEVRENE)}).fetchall()
     return {s: [r for r in radky if r["stav"] == s] for s in ("ke_kontrole", "koncept", "schvaleno")}
 
@@ -455,16 +456,16 @@ def pocty(conn):
     """Počty pro přehled (dashboard)."""
     r = conn.execute(f"""
         SELECT
-          (SELECT count(*) FROM poptavka WHERE stav = ANY(%(o)s)) AS otevrene,
-          (SELECT count(*) FROM poptavka WHERE stav = 'nova') AS nove,
-          (SELECT count(*) FROM poptavka p WHERE stav = ANY(%(o)s)
+          (SELECT count(*) FROM poptavka WHERE stav = ANY(%(o)s) AND archivovano IS NULL AND smazano IS NULL) AS otevrene,
+          (SELECT count(*) FROM poptavka WHERE stav = 'nova' AND archivovano IS NULL AND smazano IS NULL) AS nove,
+          (SELECT count(*) FROM poptavka p WHERE stav = ANY(%(o)s) AND archivovano IS NULL AND smazano IS NULL
              AND NOT EXISTS (SELECT 1 FROM kalkulace k WHERE k.poptavka_id = p.id)) AS bez_kalkulace,
           (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
-             WHERE p.stav = ANY(%(o)s) AND k.stav = 'ke_kontrole') AS ke_kontrole,
+             WHERE p.stav = ANY(%(o)s) AND p.archivovano IS NULL AND p.smazano IS NULL AND k.stav = 'ke_kontrole') AS ke_kontrole,
           (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
-             WHERE p.stav = ANY(%(o)s) AND k.stav = 'koncept') AS koncepty,
+             WHERE p.stav = ANY(%(o)s) AND p.archivovano IS NULL AND p.smazano IS NULL AND k.stav = 'koncept') AS koncepty,
           (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
-             WHERE p.stav = ANY(%(o)s) AND k.stav = 'schvaleno') AS k_odeslani,
+             WHERE p.stav = ANY(%(o)s) AND p.archivovano IS NULL AND p.smazano IS NULL AND k.stav = 'schvaleno') AS k_odeslani,
           (SELECT count(*) FROM kalkulace WHERE stav = 'odeslano') AS odeslane,
           (SELECT coalesce(sum(cena), 0) FROM kalkulace WHERE stav = 'odeslano') AS odeslane_kc,
           (SELECT count(*) FROM kalkulace) AS kalkulaci""", {"o": list(pp.OTEVRENE)}).fetchone()

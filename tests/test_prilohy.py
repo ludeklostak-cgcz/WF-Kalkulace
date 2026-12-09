@@ -94,3 +94,28 @@ def test_odeslana_nabidka_se_ulozi(cenik_krovu, technik, obchodnik):  # noqa: F8
     assert bytes(obsah).startswith(b"%PDF")
     r = obchodnik.post(f"/poptavky/{cislo}/prilohy/{prid}/smazat")
     assert r.status_code == 409 and "Odeslanou nabídku nelze smazat" in r.text
+
+
+def test_foto_ze_zamereni_a_zmenseni_pro_claude(technik):  # noqa: F811
+    import io
+    import os
+
+    from PIL import Image
+
+    from app import prilohy
+    cislo = poptavka_krovu(technik)
+    t = technik.get(f"/poptavky/{cislo}").text
+    assert 'capture="environment"' in t and 'value="zamereni"' in t and "data-zmensit-fotky" in t
+    velka = io.BytesIO()
+    Image.frombytes("RGB", (2600, 2000), os.urandom(2600 * 2000 * 3)).save(velka, "PNG")   # šum = velký soubor
+    assert len(velka.getvalue()) > prilohy.FOTO_PRO_CLAUDE
+    technik.post(f"/poptavky/{cislo}/prilohy/nahrat", data={"druh": "zamereni", "popis": "Zaměření"},
+                 files=[("soubory", ("IMG_1001.png", velka.getvalue(), "image/png"))])
+    with psycopg.connect(URL) as c:
+        pid, prid, druh, popis = c.execute("SELECT poptavka_id, id::text, druh, popis FROM priloha").fetchone()
+    assert (druh, popis) == ("zamereni", "Zaměření")
+    assert "Foto ze zaměření" in technik.get(f"/poptavky/{cislo}").text
+    from app import db
+    with db.spojeni() as conn:
+        [(_, nazev, mime, obsah)] = prilohy.pro_analyzu(conn, pid, [prid])
+    assert mime == "image/jpeg" and len(obsah) < prilohy.FOTO_PRO_CLAUDE

@@ -30,6 +30,21 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Vzhled, archiv a tablet (v0.18.0)
+
+- **Barvy Comfort Group** – modrá z loga (`#0f70b7`), tyrkysová (`#12a19b`), studené šedé; stejné barvy v grafické
+  šabloně PDF.
+- **Horní menu s piktogramy** (Přehled, Poptávky, Kalkulace, Zákazníci, Číselníky, Správa ▾), zvýraznění aktivní
+  stránky, iniciály uživatele; pod 980 px se menu schová pod tlačítko ☰.
+- **Složky poptávek** Aktivní / Archiv / Koš (koš vidí jen administrátor). Archivovaná a smazaná poptávka se
+  nepočítá do přehledů, front ani kalkulací; smazání je „měkké“ (koš), administrátor ji může obnovit.
+- **Hromadné akce v gridu** – zaškrtávací sloupec, „vybrat vše“, tmavá lišta: Archivovat, Změnit stav, Přiřadit
+  technika / obchodníka, Obnovit, Smazat (admin). Na detailu poptávky tlačítka Archivovat / Obnovit / Smazat.
+- **Foto ze zaměření** – tlačítko „Vyfotit“ v hlavičce poptávky otevře na tabletu/telefonu fotoaparát; fotky se
+  uloží do Příloh jako druh „Foto ze zaměření“. `static/fotky.js` je před odesláním zmenší (max. 2560 px, JPEG),
+  takže projde i série fotek přes mobilní data a limit Cloud Run (32 MB). Pro Clauda se fotky dál zmenšují na 2000 px.
+- Responzivita ověřena na 1280 / 820 (tablet) / 390 px; méně důležité sloupce gridu se na úzkém displeji skryjí.
+
 ## Nabídky dodavatelů – B2B ceny (v0.17.0)
 
 - **Číselníky → Nabídky dodavatelů (B2B)** (`/cenik/b2b`, správce cen a administrátor).
@@ -49,8 +64,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   rámečky Odběratel / Předmět nabídky, dopis, celková cena hned pod dopisem, rozpis po blocích s mezisoučty
   (krov: příprava a projekt, dřevěná konstrukce, střešní plášť, montáž, doprava – `SKUPINY_NABIDKY`), rekapitulace
   s DPH, oddíl Podmínky a stavební připravenost, podpis, patička „strana X z Y“.
-- **Grafická šablona (v0.16.0):** hnědý pruh s logem a údaji nabídky, kontakty firmy, úvodní fotografie realizace
-  (oříznutá na široký pruh), celková cena v hnědém rámečku, bloky s barevným nadpisem, tenký pruh na dalších stranách.
+- **Grafická šablona (v0.16.0):** modrý pruh (barva Comfort Group) s logem a údaji nabídky, kontakty firmy, úvodní fotografie realizace
+  (oříznutá na široký pruh), celková cena v modrém rámečku, bloky s barevným nadpisem, tenký pruh na dalších stranách.
   Logo a fotku nahrává administrátor v Nastavení (logo ideálně světlé / bílé na průhledném pozadí). Výchozí šablonu
   pro odeslanou nabídku volí Nastavení → Nabídka; u kalkulace jdou stáhnout obě varianty.
 

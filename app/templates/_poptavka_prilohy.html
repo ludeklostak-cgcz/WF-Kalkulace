@@ -1,7 +1,7 @@
 {# Přílohy poptávky; potřebuje prilohy_seznam, DRUHY_PRILOH, ZDROJE_PRILOH, velikost_text #}
 {% if muze_pracovat %}
 <form method="post" action="/poptavky/{{ p.cislo }}/prilohy/nahrat" enctype="multipart/form-data" class="prilohy-nahrat"
-      onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Nahrávám…'">
+      data-zmensit-fotky data-kotva="#prilohy">
   <div class="radek">
     <div><label>Soubory</label><input type="file" name="soubory" multiple></div>
     <div><label>Vyfotit <span class="napoveda">(tablet, telefon)</span></label>

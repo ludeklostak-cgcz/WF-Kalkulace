@@ -32,7 +32,7 @@
   {% for k, (nazev, napoveda, limit) in OBRAZKY.items() %}
   <div class="radek" style="align-items:center;margin:10px 0;border-top:1px solid var(--line);padding-top:10px">
     <div style="flex:0 0 200px">
-      {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" style="max-width:190px;max-height:90px;border-radius:6px;{% if k == 'logo' %}background:#7a4a1e;padding:8px{% endif %}">
+      {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" style="max-width:190px;max-height:90px;border-radius:6px;{% if k == 'logo' %}background:#0f70b7;padding:8px{% endif %}">
       {% else %}<span class="napoveda">není nahráno</span>{% endif %}</div>
     <div>
       <strong>{{ nazev }}</strong><div class="napoveda">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
