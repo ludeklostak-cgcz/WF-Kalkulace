@@ -153,7 +153,7 @@
     {% set zahrnuto = r.zahrnout is not defined or r.zahrnout %}
     <tr class="{{ 'nulovy' if r.naklad == 0 and not r.rucne else '' }} {{ 'rucne' if r.rucne else '' }} {{ '' if zahrnuto else 'vypnuto' }}">
       <td>{{ r.kod }}</td>
-      <td>{% if muze_korigovat %}<select name="z_{{ r.kod }}" class="mini-vstup" onchange="this.closest('tr').classList.toggle('vypnuto', this.value === '0')">
+      <td>{% if muze_korigovat %}<select name="z_{{ r.kod }}" class="zahrnout-vyber" onchange="this.closest('tr').classList.toggle('vypnuto', this.value === '0')">
           <option value="1" {% if zahrnuto %}selected{% endif %}>Ano</option>
           <option value="0" {% if not zahrnuto %}selected{% endif %}>Ne</option></select>
         {% else %}{{ 'Ano' if zahrnuto else 'Ne' }}{% endif %}</td>

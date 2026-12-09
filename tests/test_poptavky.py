@@ -49,7 +49,10 @@ def test_zalozeni_zakaznika_a_poptavky(obchod):
     assert r.headers["location"].startswith(f"/poptavky/{cislo}")
     d = obchod.get(f"/poptavky/{cislo}")
     assert d.status_code == 200
-    assert "Krov – Kopecký Jan" in d.text and "Mansarda + 2 ploché střechy" in d.text
+    assert "Kopecký Jan</a></h1>" in d.text and "Mansarda + 2 ploché střechy" in d.text
+    assert 'data-panel="zadani"' in d.text and 'data-panel="historie"' in d.text and 'id="historie"' in d.text
+    assert 'name="stav" value="vyhrano"' in d.text and "stav-krok aktivni" in d.text
+    assert d.text.index('id="kalkulace"') < d.text.index('id="zadani"')        # kalkulace hned pod hlavičkou
     assert "Poptávka založena (Krov, zdroj: E-mail)" in d.text and "Petra Čejková" in d.text
     # druhá poptávka dostane další číslo
     obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "pergola", "zdroj": "telefon"})

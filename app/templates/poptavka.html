@@ -1,78 +1,148 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}{{ p.cislo }} – {{ z.nazev }}{% endblock %}
 {% block obsah %}
 <p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
-<h1>{{ PRODUKTY[p.produkt] }} – {{ z.nazev }}</h1>
-<p class="podnadpis"><strong>{{ p.cislo }}</strong>{% if p.kod_op %} · {{ p.kod_op }}{% endif %} · {% include "_stav.html" %}
-  · založil {{ jmena.get(p.vytvoril, p.vytvoril) }} {{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
-  {% if p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}</p>
+
+<div class="karta hlavicka-poptavky">
+  <div class="hlavicka-radek">
+    <div>
+      <div class="napoveda">{{ PRODUKTY[p.produkt] }} · <strong>{{ p.cislo }}</strong>{% if p.kod_op %} · {{ p.kod_op }}{% endif %}</div>
+      <h1><a class="tichy" href="/zakaznici/{{ z.id }}" title="Detail zákazníka">{{ z.nazev }}</a></h1>
+      <div class="napoveda">
+        {% if p.obchodnik %}obchodník {{ jmena.get(p.obchodnik, p.obchodnik) }}{% endif %}
+        {% if p.technik %}{% if p.obchodnik %} · {% endif %}technik {{ jmena.get(p.technik, p.technik) }}{% endif %}
+        {% if p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% set kroky = ['nova', 'v_reseni', 'nabidka'] %}
+  {% set konec = ['vyhrano', 'prohrano', 'zruseno'] %}
+  {% set poradi = kroky.index(p.stav) if p.stav in kroky else 3 %}
+  {% if muze_pracovat %}<form method="post" action="/poptavky/{{ p.cislo }}/stav" class="stavy-form">{% endif %}
+  <div class="stavy" role="group" aria-label="Stav poptávky">
+    {% for s in kroky %}
+    {% set trida = 'aktivni' if p.stav == s else ('hotovo' if loop.index0 < poradi else '') %}
+    {% if muze_pracovat %}<button type="submit" name="stav" value="{{ s }}" class="stav-krok {{ trida }}" title="Nastavit stav: {{ STAVY[s] }}">
+    {% else %}<span class="stav-krok {{ trida }}">{% endif %}
+      <span class="stav-ikona">{{ ikona('vyhrano' if trida == 'hotovo' else s) }}</span>
+      <span class="stav-nazev">{{ STAVY[s] }}</span>
+    {% if muze_pracovat %}</button>{% else %}</span>{% endif %}
+    <span class="stav-cara {{ 'hotovo' if loop.index0 < poradi else '' }}"></span>
+    {% endfor %}
+    <span class="stav-vysledky">
+    {% for s in konec %}
+      {% set trida = 'aktivni ' ~ s if p.stav == s else '' %}
+      {% if muze_pracovat %}<button type="submit" name="stav" value="{{ s }}" class="stav-krok vysledek {{ trida }}" title="Nastavit stav: {{ STAVY[s] }}">
+      {% else %}<span class="stav-krok vysledek {{ trida }}">{% endif %}
+        <span class="stav-ikona">{{ ikona(s) }}</span><span class="stav-nazev">{{ STAVY[s] }}</span>
+      {% if muze_pracovat %}</button>{% else %}</span>{% endif %}
+    {% endfor %}
+    </span>
+  </div>
+  {% if muze_pracovat %}
+    <input type="text" name="poznamka" class="stav-poznamka" placeholder="poznámka ke změně stavu, např. proč prohráno (nepovinné)">
+  </form>
+  {% endif %}
+</div>
+
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
-<div class="dva-sloupce">
-<div>
-  <div class="karta">
-    <h2>Zákazník</h2>
-    <p><a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>{% if z.typ == 'firma' %} <span class="stitek sedy">firma</span>{% endif %}<br>
-      <span class="napoveda">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{{ z.adresa }}</span><br>
-      {{ z.email or '' }}{% if z.email and z.telefon %} · {% endif %}{{ z.telefon }}</p>
-    {% for k in kontakty if k.id == p.kontakt_id %}
-    <p>Kontaktní osoba: <strong>{{ k.jmeno }}</strong>{% if k.funkce %} ({{ k.funkce }}){% endif %}<br>
-      <span class="napoveda">{{ k.email or '' }} {{ k.telefon }}</span></p>
-    {% endfor %}
-  </div>
+{% include "_poptavka_kalkulace.html" %}
 
-  <div class="karta">
-    <h2>Zadání</h2>
-    <table>
-      <tr><th style="width:34%">Místo realizace</th><td>{{ p.misto or '—' }}</td></tr>
-      <tr><th>Požadovaný termín</th><td>{{ p.termin or '—' }}</td></tr>
-      <tr><th>Zdroj</th><td>{{ ZDROJE[p.zdroj] }}</td></tr>
-      <tr><th>Obchodník</th><td>{{ jmena.get(p.obchodnik, p.obchodnik) or '—' }}</td></tr>
-      <tr><th>Technik</th><td>{{ jmena.get(p.technik, p.technik) or '—' }}</td></tr>
-      <tr><th>Popis od klienta</th><td class="predformat">{{ p.popis or '—' }}</td></tr>
-    </table>
-    {% if muze_pracovat %}
-    <details style="margin-top:10px"><summary><strong>Upravit poptávku</strong></summary>
-      <form method="post" action="/poptavky/{{ p.cislo }}">
-        {% include "_poptavka_form.html" %}
-        <p><button class="btn">Uložit</button></p>
-      </form>
-    </details>
-    {% endif %}
-  </div>
-
-  {% include "_poptavka_kalkulace.html" %}
-</div>
-
-<div>
-  {% if muze_pracovat %}
-  <div class="karta">
-    <h2>Stav</h2>
-    <form method="post" action="/poptavky/{{ p.cislo }}/stav">
-      <div class="volby">
-        {% for k, n in STAVY.items() %}<label><input type="radio" name="stav" value="{{ k }}" {% if p.stav == k %}checked{% endif %}>{{ n }}</label>{% endfor %}
-      </div>
-      <input type="text" name="poznamka" placeholder="důvod (např. proč prohráno)" style="max-width:none;margin-top:8px">
-      <p><button class="btn maly">Změnit stav</button></p>
-    </form>
-  </div>
+<div class="zalozky" role="tablist">
+  <button type="button" role="tab" data-panel="zadani">{{ ikona('zadani') }} Zadání</button>
+  {% if ma_engine %}
+  <button type="button" role="tab" data-panel="parametry">{{ ikona('parametry') }} Parametry krovu
+    <span class="pocet">{{ parametry | length }}</span></button>
+  <button type="button" role="tab" data-panel="casti">{{ ikona('casti') }} Části střechy
+    <span class="pocet">{{ casti | length + 1 }}</span></button>
   {% endif %}
+  <button type="button" role="tab" data-panel="historie">{{ ikona('historie') }} Historie
+    <span class="pocet">{{ historie | length }}</span></button>
+</div>
 
-  <div class="karta">
-    <h2>Historie</h2>
-    {% if muze_pracovat %}
-    <form method="post" action="/poptavky/{{ p.cislo }}/poznamka">
-      <textarea name="text" rows="2" placeholder="Poznámka – telefonát, domluva, upřesnění…" required></textarea>
-      <p><button class="btn maly">Přidat poznámku</button></p>
-    </form>
-    {% endif %}
-    {% for h in historie %}
-    <div class="verze-zaznam udalost-{{ h.druh }}">
-      <span class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo_jmeno }}</span>
-      <div class="predformat">{{ h.text }}</div>
-    </div>
+<section class="karta panel" id="zadani" role="tabpanel">
+  <table>
+    <tr><th style="width:30%">Zákazník</th><td><a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
+      {% if z.typ == 'firma' %} <span class="stitek sedy">firma</span>{% endif %}
+      <div class="napoveda">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{{ z.adresa }}
+        {% if z.email %}<br><a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon | replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}</div></td></tr>
+    {% for k in kontakty if k.id == p.kontakt_id %}
+    <tr><th>Kontaktní osoba</th><td>{{ k.jmeno }}{% if k.funkce %} ({{ k.funkce }}){% endif %}
+      <span class="napoveda">{{ k.email or '' }} {{ k.telefon }}</span></td></tr>
     {% endfor %}
+    <tr><th>Místo realizace</th><td>{{ p.misto or '—' }}</td></tr>
+    <tr><th>Požadovaný termín</th><td>{{ p.termin or '—' }}</td></tr>
+    <tr><th>Zdroj</th><td>{{ ZDROJE[p.zdroj] }}</td></tr>
+    <tr><th>Obchodník</th><td>{{ jmena.get(p.obchodnik, p.obchodnik) or '—' }}</td></tr>
+    <tr><th>Technik</th><td>{{ jmena.get(p.technik, p.technik) or '—' }}</td></tr>
+    <tr><th>Popis od klienta</th><td class="predformat">{{ p.popis or '—' }}</td></tr>
+    <tr><th>Založeno</th><td>{{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ jmena.get(p.vytvoril, p.vytvoril) }}</td></tr>
+  </table>
+  {% if muze_pracovat %}
+  <details style="margin-top:10px"><summary><strong>Upravit zadání</strong></summary>
+    <form method="post" action="/poptavky/{{ p.cislo }}">
+      {% include "_poptavka_form.html" %}
+      <p><button class="btn">Uložit</button></p>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{% if ma_engine %}
+<section class="karta panel" id="parametry" role="tabpanel">
+  {% include "_poptavka_parametry.html" %}
+</section>
+
+<section class="karta panel" id="casti" role="tabpanel">
+  {% include "_poptavka_casti.html" %}
+</section>
+{% endif %}
+
+<section class="karta panel" id="historie" role="tabpanel">
+  {% if muze_pracovat %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/poznamka">
+    <textarea name="text" rows="2" placeholder="Poznámka – telefonát, domluva, upřesnění…" required></textarea>
+    <p><button class="btn maly">Přidat poznámku</button></p>
+  </form>
+  {% endif %}
+  {% for h in historie %}
+  <div class="verze-zaznam udalost-{{ h.druh }}">
+    <span class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo_jmeno }}</span>
+    <div class="predformat">{{ h.text }}</div>
   </div>
-</div>
-</div>
+  {% endfor %}
+</section>
+
+<script>
+(function () {
+  var tlacitka = document.querySelectorAll('.zalozky [data-panel]');
+  var panely = document.querySelectorAll('section.panel');
+  function ukaz(id, posun) {
+    var nalezeno = false;
+    panely.forEach(function (p) { var ano = p.id === id; p.hidden = !ano; if (ano) nalezeno = true; });
+    tlacitka.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.panel === id ? 'true' : 'false'); });
+    try { sessionStorage.setItem('wfk-zalozka', id); } catch (e) {}
+    return nalezeno;
+  }
+  tlacitka.forEach(function (b) {
+    b.addEventListener('click', function () { ukaz(b.dataset.panel); history.replaceState(null, '', '#' + b.dataset.panel); });
+  });
+  function zHashe() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    var cil = h && document.getElementById(h);
+    var panel = cil && cil.closest('section.panel');
+    if (panel) { ukaz(panel.id); if (cil !== panel) cil.scrollIntoView({block: 'start'}); return true; }
+    return false;
+  }
+  if (!zHashe()) {
+    var posledni = null;
+    try { posledni = sessionStorage.getItem('wfk-zalozka'); } catch (e) {}
+    if (!(posledni && document.getElementById(posledni) && ukaz(posledni))) ukaz('zadani');
+  }
+  window.addEventListener('hashchange', zHashe);
+})();
+</script>
 {% endblock %}

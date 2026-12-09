@@ -1,0 +1,55 @@
+  {% if muze_pracovat %}
+  <details class="ai-prilohy"><summary class="btn sedy maly">Doplnit z příloh (Claude)…</summary>
+    <form method="post" action="/poptavky/{{ p.cislo }}/prilohy" enctype="multipart/form-data" style="margin-top:8px"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte přílohy… (až 2 minuty)'">
+      <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif" required>
+      <input type="text" name="poznamka" placeholder="poznámka pro Claude, např. „krov jen nad hlavní částí“" style="max-width:none;margin-top:6px">
+      <p><button class="btn maly">Analyzovat přílohy</button>
+        <span class="napoveda">PD, výkresy, statika, fotky. Návrh uvidíte před uložením.</span></p>
+    </form>
+  </details>
+  {% endif %}
+  {% if muze_pracovat %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/parametry">
+  {% endif %}
+  {% for nazev_skupiny, pars in SKUPINY_PAR %}
+  <details class="skupina-parametru" {% if loop.first %}open{% endif %}>
+    <summary><strong>{{ nazev_skupiny }}</strong>
+      <span class="napoveda">({{ pars | selectattr('klic', 'in', parametry) | list | length }}/{{ pars | length }})</span></summary>
+    <div class="mrizka">
+    {% for par in pars %}
+      {% set ulozeny = parametry.get(par.klic) %}
+      {% set hodnota = ulozeny.hodnota if ulozeny else '' %}
+      <div>
+        {% if par.typ == 'anone' %}
+          <label class="volba-parametru">
+            {% if muze_pracovat %}<input type="hidden" name="{{ par.klic }}__zobrazeno" value="1">
+            <input type="checkbox" name="{{ par.klic }}" value="1" {% if hodnota in ('1', '1.0') %}checked{% endif %}>
+            {% else %}{{ '☑' if hodnota in ('1', '1.0') else '☐' }}{% endif %}
+            {{ par.popis }}</label>
+        {% else %}
+          <label>{{ par.popis }}{% if par.jednotka %} <span class="napoveda">({{ par.jednotka }})</span>{% endif %}</label>
+          {% if not muze_pracovat %}
+            <div>{{ hodnota or '—' }}</div>
+          {% elif par.typ == 'volba' %}
+            <select name="{{ par.klic }}">
+              <option value="">—</option>
+              {% for o in par.volby %}<option {% if hodnota == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+              {% if hodnota and hodnota not in par.volby %}<option selected>{{ hodnota }}</option>{% endif %}
+            </select>
+          {% else %}
+            <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}>
+          {% endif %}
+        {% endif %}
+        <div class="napoveda">{% if ulozeny %}<span class="zdroj zdroj-{{ ulozeny.zdroj }}">{{ zdroj_popis(ulozeny.zdroj) }}</span>{% endif %}
+          {% if par.napoveda and par.typ != 'anone' %} {{ par.napoveda }}{% endif %}</div>
+      </div>
+    {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  {% if muze_pracovat %}
+  <p><button class="btn">Uložit parametry</button>
+    <span class="napoveda">Ručně zadaná hodnota má přednost před formulářem i přílohami.</span></p>
+  </form>
+  {% endif %}
