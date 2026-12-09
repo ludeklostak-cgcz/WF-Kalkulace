@@ -3,8 +3,24 @@
 Jediné místo pro poptávky, ceníky, pracnost a kalkulace. Do Raynetu jdou až schválené konečné kalkulace.
 Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (specifikace a architektura)“.
 
-**Stav: etapa 0 (příprava)** – kostra aplikace, přihlášení firemním Google účtem, role, správa uživatelů,
-auditní záznam, databáze a automatické nasazení. Moduly etapy 1 jsou v přehledu vidět jako „připravuje se“.
+**Stav:** etapa 0 hotová (přihlášení, role, uživatelé, audit, nasazení). Etapa 1 rozpracovaná:
+**číselníky s verzemi (v0.2.0)** – materiál, práce a sazby, parametry a koeficienty produktů, import z Google Sheets.
+
+## Číselníky (`/cenik`)
+
+- **Verze ceníku:** každé uložení (ruční úprava nebo import) založí novou verzi. Řádek platí od verze `od_verze`
+  do `do_verze` (výlučně), takže jde zobrazit stav ceníku k libovolné verzi a historii každé položky
+  (kdo, kdy, proč, stará → nová hodnota). Kalkulace si budou ukládat číslo verze.
+- **Materiál** (list Ceník): cena za nákupní jednotku ÷ množství = cena za MJ (počítá databáze).
+  B2B nákupní ceny vidí jen administrátor, správce cen a čtenář.
+- **Práce a sazby** (list Pracnost): ID PR-xxx, klíč, hodnota, jednotka, skupina.
+- **Parametry a koeficienty** (list Parametry šablony produktu): koeficienty zisku, prořezy, četa, DPH…
+  Řádky převodních tabulek mají klíč `tabulka.sloupec|volba`, např. `tvar_strechy.koef_plochy|Mansardová`.
+- **Import:** tabulku stáhnout jako .xlsx (Soubor → Stáhnout → Microsoft Excel) a nahrát na `/cenik/import`.
+  Náhled ukáže nové / změněné / chybějící položky a upozornění; uloží se až po potvrzení. Chybějící položky
+  se nemažou.
+- **Kdo co smí:** číst obchodník, technik, správce cen, čtenář; materiál a práci upravuje a importuje správce
+  cen; parametry a koeficienty jen administrátor.
 
 ## Technologie
 
@@ -78,6 +94,9 @@ app/
   uzivatele.py    správa uživatelů (pozvat, role, blokace)
   audit.py        auditní záznam
   role.py         role a moduly podle specifikace
+  cenik.py        číselníky s verzemi (materiál, práce, parametry)
+  import_cenik.py import z .xlsx (společná DB, Parametry šablony)
+  ciselniky_web.py stránky číselníků
   db.py           připojení k PostgreSQL, migrace
   nastaveni.py    proměnné prostředí
   templates/      stránky

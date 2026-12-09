@@ -13,7 +13,8 @@ def test_zdravi(klient):
 def test_migrace_jsou_idempotentni(klient):
     assert db.migruj() == []
     with psycopg.connect(URL) as c:
-        assert c.execute("SELECT verze FROM schema_migrace").fetchall() == [("001_zaklad",)]
+        verze = [r[0] for r in c.execute("SELECT verze FROM schema_migrace ORDER BY verze")]
+    assert verze[0] == "001_zaklad" and verze == sorted(p.stem for p in db.MIGRACE.glob("*.sql"))
 
 
 def test_neprihlaseny_jde_na_prihlaseni(klient):

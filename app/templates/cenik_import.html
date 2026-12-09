@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulek %}Import číselníků{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> ›</p>
+<h1>Import z Google Sheets</h1>
+<p class="podnadpis">Tabulku stáhněte v Google Sheets přes <strong>Soubor → Stáhnout → Microsoft Excel (.xlsx)</strong>
+a nahrajte ji sem. Nejdřív uvidíte náhled změn, uloží se až po potvrzení jako nová verze ceníku.</p>
+
+<form method="post" action="/cenik/import" enctype="multipart/form-data" class="karta">
+  <label>Co importujete</label>
+  <div class="volby" style="flex-direction:column;gap:2px">
+    <label><input type="radio" name="druh" value="db" checked>Společná DB <em>WF_Cenik_a_pracnost</em> – listy Ceník a Pracnost</label>
+    {% if muze_par %}
+    <label><input type="radio" name="druh" value="parametry">Šablona kalkulace – list Parametry (koeficienty, prořezy, četa, DPH…)</label>
+    {% endif %}
+  </div>
+  {% if muze_par %}
+  <label>Produkt (jen pro parametry šablony)</label>
+  <select name="produkt">
+    {% for p in ['krov','pergola','carport','postele','schodiste','dvere','stoly','akustika'] %}<option>{{ p }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <label>Soubor .xlsx</label>
+  <input type="file" name="soubor" accept=".xlsx" required>
+  <p><button class="btn">Nahrát a zobrazit náhled</button></p>
+  <p class="napoveda">Položky, které v souboru chybí, se nemažou. Import nic nepřepíše, dokud náhled nepotvrdíte.</p>
+</form>
+{% endblock %}

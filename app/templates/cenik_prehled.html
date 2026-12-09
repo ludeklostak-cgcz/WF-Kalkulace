@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulek %}Číselníky{% endblock %}
+{% block obsah %}
+<h1>Číselníky</h1>
+<p class="podnadpis">Ceny materiálu, pracnost a sazby, parametry a koeficienty produktů. Každá změna vytvoří novou
+verzi ceníku, na kterou se kalkulace odkazuje.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="moduly">
+  <a class="modul odkaz-karta" href="/cenik/material"><h3>Materiál</h3>
+    <span class="velke">{{ pocty.material }}</span> <span class="napoveda">položek</span></a>
+  <a class="modul odkaz-karta" href="/cenik/prace"><h3>Práce a sazby</h3>
+    <span class="velke">{{ pocty.prace }}</span> <span class="napoveda">položek</span></a>
+  <a class="modul odkaz-karta" href="/cenik/parametr"><h3>Parametry a koeficienty</h3>
+    <span class="velke">{{ pocty.parametr }}</span> <span class="napoveda">položek
+    {%- if produkty %} ({% for p in produkty %}{{ p.produkt }} {{ p.n }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}</span></a>
+</div>
+
+{% if muze_import_db %}
+<p><a class="btn sedy" href="/cenik/import">Import z Google Sheets</a></p>
+{% endif %}
+
+<div class="karta tabulka">
+  <h2>Verze ceníku</h2>
+  <table>
+    <tr><th>Verze</th><th>Kdy</th><th>Kdo</th><th>Zdroj</th><th>Poznámka</th><th>Změněných řádků</th></tr>
+    {% for v in verze %}
+    <tr>
+      <td><a href="/cenik/verze/{{ v.cislo }}"><strong>{{ v.cislo }}</strong></a></td>
+      <td class="napoveda">{{ v.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
+      <td class="email">{{ v.autor }}</td>
+      <td>{{ v.zdroj }}</td>
+      <td>{{ v.poznamka }}</td>
+      <td>{{ v.radku }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="napoveda">Zatím žádná verze. Začněte importem společné databáze ceníku a pracnosti.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

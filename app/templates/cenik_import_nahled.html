@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulek %}Náhled importu{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/import">Import</a> ›</p>
+<h1>Náhled importu</h1>
+<p class="podnadpis">{{ n.soubor }}{% if n.data.produkt %} · parametry produktu <strong>{{ n.data.produkt }}</strong>{% endif %}
+  · nahrál {{ n.autor }} {{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>
+
+{% if varovani %}
+<div class="hlaska warn"><strong>Upozornění ze souboru ({{ varovani | length }})</strong>
+  <ul>{% for v in varovani %}<li>{{ v }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% set celkem = namespace(n=0) %}
+{% for jmeno, x in nahled.items() %}
+{% set tab = TABULKY[jmeno] %}
+{% set celkem.n = celkem.n + x.nove | length + x.zmenene | length %}
+<div class="karta tabulka">
+  <h2>{{ tab.nazev }}</h2>
+  <p><span class="stitek ok">nových {{ x.nove | length }}</span>
+     <span class="stitek warn">změněných {{ x.zmenene | length }}</span>
+     <span class="stitek sedy">beze změny {{ x.beze_zmeny }}</span>
+     {% if x.chybejici %}<span class="stitek bad">v souboru chybí {{ x.chybejici | length }}</span>{% endif %}</p>
+  {% if x.zmenene %}
+  <h3>Změněné</h3>
+  <table>
+    {% for z, rozdil in x.zmenene %}
+    <tr><td style="width:30%"><strong>{{ klic_text(tab, z) }}</strong><br><span class="napoveda">{{ z.nazev }}</span></td>
+      <td><ul class="rozdil">{% for pole_, a, b in rozdil if vidi_b2b or not pole_.startswith('b2b') %}
+        <li>{{ popisek_pole(tab, pole_) }}: <del>{{ a | hodnota }}</del> → <ins>{{ b | hodnota }}</ins></li>{% endfor %}</ul></td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if x.nove %}
+  <h3>Nové</h3>
+  <table>
+    {% for z in x.nove[:300] %}
+    <tr><td style="width:30%"><strong>{{ klic_text(tab, z) }}</strong></td><td>{{ z.nazev }}</td>
+      <td class="cislo">{% if jmeno == 'material' %}{{ (z.cena_nj / z.mnozstvi_nj) | cislo(2) }} Kč / {{ z.mj }}
+        {% elif z.hodnota is not none %}{{ z.hodnota | cislo }} {{ z.jednotka }}{% else %}{{ z.hodnota_text }}{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if x.chybejici %}
+  <h3>V souboru chybí (zůstanou beze změny)</h3>
+  <p class="napoveda">{% for r in x.chybejici %}{{ klic_text(tab, r) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if n.pouzito %}
+<p class="hlaska">Import už je uložený jako <a href="/cenik/verze/{{ n.pouzito }}">verze {{ n.pouzito }}</a>.</p>
+{% elif celkem.n %}
+<form method="post" action="/cenik/import/{{ n.id }}/potvrdit" class="karta">
+  <label>Poznámka k verzi</label>
+  <input type="text" name="poznamka" placeholder="např. Úvodní import z WF_Cenik_a_pracnost 9. 12. 2026" style="max-width:none">
+  <p><button class="btn">Uložit {{ celkem.n }} změn jako novou verzi ceníku</button>
+    <a class="btn sedy" href="/cenik/import">Zrušit</a></p>
+</form>
+{% else %}
+<p class="hlaska">Soubor neobsahuje žádné změny proti aktuálnímu ceníku.</p>
+{% endif %}
+{% endblock %}

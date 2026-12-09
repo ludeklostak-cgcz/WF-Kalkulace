@@ -43,3 +43,26 @@ pre.json{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-word;max-
 footer{max-width:1100px;margin:auto;padding:0 16px 30px;color:var(--quiet);font-size:12px}
 @media(max-width:640px){.lista nav{margin-left:0}}
 .email{white-space:nowrap}
+a.odkaz-karta{display:block;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+a.odkaz-karta:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(122,74,30,.08);text-decoration:none}
+.velke{font-size:26px;font-weight:700}
+td.cislo,th.cislo{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.skupina td{background:var(--accent-soft);font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);padding:5px 8px}
+table.seznam td{padding:6px 8px}
+a.tichy{color:var(--ink)}
+input[type=search],input[type=date],input[type=file]{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+input[type=file]{height:auto}
+input[type=radio]{width:16px;height:16px;margin:0 7px 0 0;accent-color:var(--accent);vertical-align:-3px}
+input:disabled{background:#f3f0ea;color:var(--quiet)}
+.dva-sloupce{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+@media(max-width:900px){.dva-sloupce{grid-template-columns:1fr}}
+.mrizka{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 18px}
+.mrizka .cela{grid-column:1/-1}.mrizka input,.mrizka select{max-width:none}
+.mrizka label{margin-top:10px}
+.verze-zaznam{border-left:3px solid var(--line);padding:4px 0 8px 12px;margin:0 0 10px}
+.verze-zaznam:first-of-type{border-left-color:var(--accent)}
+ul.rozdil{margin:4px 0 0;padding-left:18px;font-size:14px}
+del{color:var(--bad);text-decoration:line-through}ins{color:var(--ok);text-decoration:none;font-weight:600}
+.btn.cerveny{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.hlaska ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+table.seznam td:first-child{white-space:nowrap}

@@ -6,10 +6,17 @@
 
 <div class="moduly">
   {% for m in moduly %}
+  {% if m.url %}
+  <a class="modul odkaz-karta" href="{{ m.url }}">
+    <h3>{{ m.nazev }}</h3>
+    <span class="stitek ok">v provozu</span>
+  </a>
+  {% else %}
   <div class="modul">
     <h3>{{ m.nazev }}</h3>
     <span class="stitek sedy">připravuje se · etapa {{ m.etapa }}</span>
   </div>
+  {% endif %}
   {% endfor %}
 </div>
 

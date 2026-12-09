@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titulek %}{% if novy %}Nová položka{% else %}{{ k | join(' · ') }}{% endif %} – {{ tab.nazev }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/{{ tab.jmeno }}">{{ tab.nazev }}</a> ›</p>
+{% if novy %}
+<h1>Nová položka</h1>
+{% else %}
+<h1>{{ p.nazev or p.klic }}</h1>
+<p class="podnadpis">{{ k | join(' · ') }}
+  {% if tab.jmeno == 'material' %} · <strong>{{ p.cena_mj | cislo(2) }} Kč / {{ p.mj }}</strong>{% endif %}
+  {% if vyrazena %} <span class="stitek bad">vyřazeno</span>{% else %} · platí od verze {{ p.od_verze }}{% endif %}</p>
+{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="dva-sloupce">
+<div>
+{% if muze_upravit %}
+<form method="post" action="/cenik/{{ tab.jmeno }}/{{ 'novy' if novy else 'polozka' }}" class="karta">
+  {% for x in k %}<input type="hidden" name="k" value="{{ x }}">{% endfor %}
+  <div class="mrizka">
+  {% for pole in pole %}
+    {% set zamceno = (not novy) and pole.nazev in tab.klic %}
+    <div {% if pole.nazev in ('nazev','url','poznamka','stav_ceny','b2b_dodavatel') %}class="cela"{% endif %}>
+      <label>{{ pole.popis }}{% if pole.povinne %} *{% endif %}</label>
+      {% if pole.typ == 'volba' %}
+        <select name="{{ pole.nazev }}">{% for v in pole.volby %}<option {% if p[pole.nazev] == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      {% elif pole.typ == 'datum' %}
+        <input type="date" name="{{ pole.nazev }}" value="{{ p[pole.nazev] | vstup }}">
+      {% elif pole.typ == 'cislo' %}
+        <input type="text" inputmode="decimal" name="{{ pole.nazev }}" value="{{ p[pole.nazev] | vstup }}" {% if pole.povinne %}required{% endif %}>
+      {% else %}
+        <input type="text" name="{{ pole.nazev }}" value="{{ p[pole.nazev] | vstup }}" {% if pole.povinne and not zamceno %}required{% endif %} {% if zamceno %}disabled{% endif %}>
+      {% endif %}
+      {% if pole.napoveda %}<div class="napoveda">{{ pole.napoveda }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <label>Důvod změny</label>
+  <input type="text" name="duvod" placeholder="např. nový ceník JAF HOLZ 12/2026" style="max-width:none">
+  <p><button class="btn">{{ 'Založit' if novy else 'Uložit jako novou verzi' }}</button>
+    <a class="btn sedy" href="/cenik/{{ tab.jmeno }}">Zpět</a></p>
+</form>
+{% if not novy %}
+<form method="post" action="/cenik/{{ tab.jmeno }}/vyradit" onsubmit="return confirm('Položku vyřadit? Historie zůstane zachovaná.')">
+  {% for x in k %}<input type="hidden" name="k" value="{{ x }}">{% endfor %}
+  <button class="btn maly cerveny">Vyřadit položku</button>
+  <span class="napoveda">Vyřazená položka se v nových kalkulacích nepoužije; starší kalkulace ji dál vidí.</span>
+</form>
+{% endif %}
+{% else %}
+<div class="karta">
+  <table>
+  {% for pole in pole %}
+    <tr><th style="width:42%">{{ pole.popis }}</th>
+      <td>{% if pole.nazev == 'url' and p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.url | truncate(60) }}</a>
+          {% else %}{{ p[pole.nazev] | hodnota }}{% endif %}</td></tr>
+  {% endfor %}
+  {% if tab.jmeno == 'material' %}<tr><th>Cena za MJ</th><td><strong>{{ p.cena_mj | cislo(2) }} Kč</strong></td></tr>{% endif %}
+  </table>
+</div>
+{% endif %}
+</div>
+
+{% if historie %}
+<div>
+<div class="karta">
+  <h2>Historie</h2>
+  {% for h in historie %}
+  <div class="verze-zaznam">
+    <div><a href="/cenik/verze/{{ h.r.od_verze }}"><strong>verze {{ h.r.od_verze }}</strong></a>
+      <span class="napoveda">{{ h.r.verze_kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.r.verze_autor }} · {{ h.r.verze_zdroj }}</span></div>
+    {% if h.r.verze_poznamka %}<div class="napoveda">{{ h.r.verze_poznamka }}</div>{% endif %}
+    {% if h.rozdil is none %}<div class="napoveda">založeno</div>
+    {% else %}
+    <ul class="rozdil">
+      {% for pole_, a, b in h.rozdil if pole_ not in skryt %}
+      <li>{{ popisek_pole(tab, pole_) }}: <del>{{ a | hodnota }}</del> → <ins>{{ b | hodnota }}</ins></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if h.r.do_verze and loop.first %}<div class="stitek bad">vyřazeno ve verzi {{ h.r.do_verze }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+</div>
+{% endif %}
+</div>
+{% endblock %}

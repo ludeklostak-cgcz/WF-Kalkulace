@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import VERZE, audit, auth, db, nastaveni, uzivatele
+from . import VERZE, audit, auth, cenik, ciselniky_web, db, formaty, nastaveni, uzivatele
 from .role import ROLE, moduly_pro, nazev
 
 KOREN = Path(__file__).resolve().parent
@@ -42,7 +42,14 @@ app = FastAPI(title="WOOD FORTE – Kalkulace", version=VERZE, lifespan=lifespan
 app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
 sablony = Jinja2Templates(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
-sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení"}, VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"))
+sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum)
+sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení"}, VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
+                           odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,
+                           TABULKY=cenik.TABULKY, CTENI_CENIKU=ciselniky_web.CTENI, ma_roli=auth.ma_roli,
+                           klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
+
+
+app.include_router(ciselniky_web.router)
 
 
 @app.middleware("http")

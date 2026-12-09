@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulek %}Verze ceníku {{ v.cislo }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> ›</p>
+<h1>Verze ceníku {{ v.cislo }}</h1>
+<p class="podnadpis">{{ v.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ v.autor }} · {{ v.zdroj }}
+  {% if v.poznamka %} · {{ v.poznamka }}{% endif %}</p>
+
+{% for jmeno, polozky in zmeny.items() %}
+{% set tab = TABULKY[jmeno] %}
+<div class="karta tabulka">
+  <h2>{{ tab.nazev }} <span class="napoveda">({{ polozky | length }})</span></h2>
+  <table>
+    <tr><th>Položka</th><th>Akce</th><th>Změna</th></tr>
+    {% for akce, klic, stary, novy, rozdil in polozky %}
+    {% set radek = novy or stary %}
+    <tr>
+      <td><a href="{{ odkaz_polozky(tab, radek) }}"><strong>{{ klic | join(' · ') }}</strong></a><br>
+        <span class="napoveda">{{ radek.nazev }}</span></td>
+      <td>{% if akce == 'zalozeni' %}<span class="stitek ok">nová</span>{% elif akce == 'zmena' %}<span class="stitek warn">změna</span>{% else %}<span class="stitek bad">vyřazena</span>{% endif %}</td>
+      <td>{% if akce == 'zmena' %}
+        <ul class="rozdil">{% for pole_, a, b in rozdil if pole_ not in skryt %}
+          <li>{{ popisek_pole(tab, pole_) }}: <del>{{ a | hodnota }}</del> → <ins>{{ b | hodnota }}</ins></li>{% endfor %}</ul>
+        {% elif akce == 'zalozeni' %}
+          {% if jmeno == 'material' %}{{ novy.cena_mj | cislo(2) }} Kč / {{ novy.mj }}
+          {% elif jmeno == 'prace' %}{{ novy.hodnota | cislo }} {{ novy.jednotka }}
+          {% else %}{% if novy.hodnota is not none %}{{ novy.hodnota | cislo }}{% else %}{{ novy.hodnota_text }}{% endif %} {{ novy.jednotka }}{% endif %}
+        {% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="napoveda">Verze neobsahuje žádné změny.</p>
+{% endfor %}
+{% endblock %}
