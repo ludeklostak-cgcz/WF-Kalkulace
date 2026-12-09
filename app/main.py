@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import VERZE, ai_web, audit, auth, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
+from . import VERZE, ai_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
 from .role import ROLE, moduly_pro, nazev
 
 KOREN = Path(__file__).resolve().parent
@@ -51,6 +51,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
+app.include_router(b2b_web.router)           # před číselníky kvůli /cenik/{jmeno}
 app.include_router(ciselniky_web.router)
 app.include_router(ai_web.router)           # před poptávkami kvůli /poptavky/z-emailu
 app.include_router(prilohy_web.router)

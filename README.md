@@ -30,6 +30,17 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Nabídky dodavatelů – B2B ceny (v0.17.0)
+
+- **Číselníky → Nabídky dodavatelů (B2B)** (`/cenik/b2b`, správce cen a administrátor).
+- **Export poptávkové tabulky** (.xlsx) podle kategorií materiálu a/nebo ID: ID, název, kategorie, MJ, žlutý sloupec
+  pro cenu dodavatele za MJ bez DPH, poznámka.
+- **Import vyplněné tabulky** (stačí sloupce „ID“ a „cena“, volitelně „MJ“, „Poznámka“) s dodavatelem a platností →
+  náhled: veřejná cena, B2B dosud, B2B nová, marže; upozornění na neznámé ID, jinou MJ, chybějící / nečíselnou cenu
+  a nákupní cenu vyšší než veřejná. Uloží se vybrané řádky jako nová verze ceníku (zdroj „B2B nabídka …“).
+- Mění se jen `b2b_cena_mj` a `b2b_dodavatel` („dodavatel · platí do … · datum“); veřejné ceny pro kalkulace
+  zůstávají.
+
 ## Nabídka pro klienta (v0.15.0)
 
 - **Pravidlo:** nabídka se klientovi posílá až po přenosu do Raynetu. „Odesláno klientovi“ a „Klient přijal“ jdou

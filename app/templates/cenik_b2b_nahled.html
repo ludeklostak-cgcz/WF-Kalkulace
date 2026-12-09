@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulek %}Náhled B2B nabídky{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/b2b">Nabídky dodavatelů</a> ›</p>
+<h1>Nabídka {{ n.data.dodavatel }}</h1>
+<p class="podnadpis">{{ n.soubor }}{% if n.data.platnost %} · platí do {{ n.data.platnost }}{% endif %}
+  · nahrál {{ n.autor }} {{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>
+{% if varovani %}<div class="hlaska warn"><strong>Upozornění ze souboru</strong><ul>{% for v in varovani %}<li>{{ v }}</li>{% endfor %}</ul></div>{% endif %}
+{% set s_cenou = radky | selectattr('stav', 'equalto', 'ok') | list %}
+<p><span class="stitek ok">s cenou {{ s_cenou | length }}</span>
+  <span class="stitek sedy">bez ceny {{ radky | selectattr('stav', 'equalto', 'bez_ceny') | list | length }}</span>
+  {% set nezname = radky | selectattr('stav', 'equalto', 'neznamy') | list %}
+  {% if nezname %}<span class="stitek bad">neznámé ID {{ nezname | length }}</span>{% endif %}</p>
+<form method="post" action="/cenik/b2b/{{ n.id }}/potvrdit">
+<div class="karta tabulka">
+  <table class="kalk">
+    <tr><th></th><th>ID</th><th>Položka</th><th>MJ</th><th class="cislo">Veřejná cena</th><th class="cislo">B2B dosud</th>
+      <th class="cislo">B2B nová</th><th class="cislo">Marže</th><th>Upozornění</th></tr>
+    {% for r in radky %}
+    {% set p = r.polozka %}
+    <tr class="{{ 'vypnuto' if r.stav != 'ok' else ('rucne' if r.upozorneni else '') }}">
+      <td>{% if r.stav == 'ok' %}<input type="checkbox" name="id" value="{{ r.id }}" {% if not r.upozorneni and not r.beze_zmeny %}checked{% endif %}>{% endif %}</td>
+      <td><strong>{{ r.id }}</strong></td>
+      <td>{% if p %}<a class="tichy" href="/cenik/material/polozka?k={{ p.id }}">{{ p.nazev }}</a>{% else %}<span class="stitek bad">v ceníku není</span>{% endif %}
+        {% if r.poznamka %}<br><span class="napoveda">{{ r.poznamka }}</span>{% endif %}</td>
+      <td>{{ p.mj if p else r.mj }}{% if r.mj and p and r.mj | lower != (p.mj or '') | lower %} <span class="napoveda">({{ r.mj }})</span>{% endif %}</td>
+      <td class="cislo">{{ p.cena_mj | cislo(2) if p else '' }}</td>
+      <td class="cislo">{{ p.b2b_cena_mj | cislo(2) if p and p.b2b_cena_mj is not none else '—' }}</td>
+      <td class="cislo"><strong>{{ r.cena | cislo(2) if r.cena else '—' }}</strong></td>
+      <td class="cislo">{% if r.marze is defined and r.marze is not none %}{{ (r.marze * 100) | cislo(1) }} %{% endif %}</td>
+      <td class="napoveda">{% if r.stav == 'bez_ceny' %}dodavatel cenu nevyplnil{% endif %}
+        {% if r.beze_zmeny %}beze změny{% endif %}{{ r.upozorneni | join('; ') }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<p><button class="btn">Uložit vybrané B2B ceny</button>
+  <span class="napoveda">Uloží se jako nová verze ceníku. Položky s upozorněním nejsou předvybrané – zkontrolujte je.</span></p>
+</form>
+{% endblock %}

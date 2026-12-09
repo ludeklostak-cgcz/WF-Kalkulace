@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulek %}Nabídky dodavatelů (B2B){% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/cenik">Číselníky</a> ›</p>
+<h1>Nabídky dodavatelů (B2B)</h1>
+<p class="podnadpis">Nákupní ceny od dodavatelů podle ID položek. Mění se jen B2B cena a dodavatel – veřejné ceny pro
+  kalkulace zůstávají, dokud je správce cen sám nezmění.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta">
+  <h2>1. Poptávková tabulka pro dodavatele</h2>
+  <form method="post" action="/cenik/b2b/export">
+    <label>Kategorie materiálu</label>
+    <div class="volby">{% for k in kategorie %}<label><input type="checkbox" name="kategorie" value="{{ k }}">{{ k }}</label>{% endfor %}</div>
+    <label>nebo konkrétní ID položek</label>
+    <textarea name="ids" rows="2" placeholder="např. DR-001, DR-002, KR-014"></textarea>
+    <label>Dodavatel</label><input type="text" name="dodavatel" placeholder="např. JAF HOLZ">
+    <p><button class="btn">Stáhnout tabulku (.xlsx)</button>
+      <span class="napoveda">Dodavatel doplní do žlutého sloupce cenu za MJ bez DPH; sloupec ID nemění.</span></p>
+  </form>
+</div>
+
+<div class="karta">
+  <h2>2. Import vyplněné tabulky</h2>
+  <form method="post" action="/cenik/b2b/import" enctype="multipart/form-data">
+    <div class="radek">
+      <div><label>Dodavatel *</label><input type="text" name="dodavatel" required placeholder="JAF HOLZ"></div>
+      <div><label>Platnost nabídky</label><input type="text" name="platnost" placeholder="např. 31. 3. 2027"></div>
+    </div>
+    <label>Vyplněná tabulka (.xlsx)</label><input type="file" name="soubor" accept=".xlsx" required>
+    <p><button class="btn">Nahrát a zobrazit náhled</button>
+      <span class="napoveda">Stačí sloupce „ID“ a „cena“ (případně „MJ“ a „Poznámka“) – uloží se až po potvrzení.</span></p>
+  </form>
+</div>
+
+{% if historie %}
+<div class="karta tabulka">
+  <h2>Uložené B2B nabídky</h2>
+  <table class="seznam">
+    {% for v in historie %}
+    <tr><td><a href="/cenik/verze/{{ v.cislo }}">verze {{ v.cislo }}</a></td><td>{{ v.zdroj }}</td>
+      <td class="napoveda">{{ v.poznamka }}</td>
+      <td class="napoveda">{{ v.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ v.autor }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

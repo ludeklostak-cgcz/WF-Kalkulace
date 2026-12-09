@@ -277,3 +277,65 @@ def test_verze_se_neprekryvaji(admin, radek):
     with psycopg.connect(URL) as c:
         radky = c.execute("SELECT od_verze, do_verze FROM material WHERE id = 'DR-001' ORDER BY od_verze").fetchall()
     assert radky == [(1, 2), (2, 3), (3, None)]
+
+
+def test_b2b_export_a_import(admin, novy_klient):
+    import io
+
+    import openpyxl
+    import psycopg
+
+    from conftest import URL
+    from app import cenik as c, db
+    zmeny = [c.Zmena(c.MATERIAL, (cid,), c.normalizuj(c.MATERIAL, {"id": cid, "nazev": n, "kategorie": k, "mj": mj,
+                                                                    "cena_nj": cena, "mnozstvi_nj": 1}))
+             for cid, n, k, mj, cena in (("DR-001", "KVH smrk", "Řezivo", "m³", 18396),
+                                         ("DR-002", "BSH smrk", "Řezivo", "m³", 31673),
+                                         ("IZ-004", "OSB 22 mm", "Desky", "m²", 360))]
+    with db.spojeni() as conn:
+        c.uloz(conn, "test", zmeny, zdroj="test")
+    admin.post("/uzivatele/pozvat", data={"email": "nakup@comfort-group.cz", "role": ["spravce_cen"]})
+    nakup = novy_klient()
+    prihlas(nakup, "nakup@comfort-group.cz")
+    assert "Nabídky dodavatelů (B2B)" in nakup.get("/cenik").text
+    t = nakup.get("/cenik/b2b").text
+    assert "Řezivo" in t and "Desky" in t
+    # export podle kategorie + ID
+    r = nakup.post("/cenik/b2b/export", data={"kategorie": "Řezivo", "ids": "iz-004", "dodavatel": "JAF HOLZ"})
+    assert r.status_code == 200 and "JAF" in r.headers["content-disposition"]
+    wb = openpyxl.load_workbook(io.BytesIO(r.content))
+    ws = wb.active
+    assert [ws.cell(rr, 1).value for rr in range(6, 9)] == ["DR-001", "DR-002", "IZ-004"]
+    # dodavatel vyplní ceny (jedna chybí, jedna s jinou MJ, jedno neznámé ID, jedna nečíselná)
+    ws.cell(6, 5, 12141)
+    ws.cell(8, 5, "201,60 Kč")
+    ws.cell(8, 4, "ks")
+    ws.cell(9, 1, "XX-999"); ws.cell(9, 5, 10)
+    ws.cell(10, 1, "DR-002"); ws.cell(10, 5, "dohodou")
+    buf = io.BytesIO(); wb.save(buf)
+    assert nakup.post("/cenik/b2b/import", data={"dodavatel": " "},
+                      files={"soubor": ("n.xlsx", buf.getvalue(), "application/octet-stream")}).status_code == 400
+    r = nakup.post("/cenik/b2b/import", data={"dodavatel": "JAF HOLZ", "platnost": "31. 3. 2027"},
+                   files={"soubor": ("nabidka.xlsx", buf.getvalue(), "application/octet-stream")}, follow_redirects=False)
+    nahled = nakup.get(r.headers["location"]).text
+    assert "12\u00a0141" in nahled and "34" in nahled                         # marže (18396 − 12141) / 18396
+    assert "v ceníku není" in nahled and "jiná MJ" in nahled and "dohodou" in nahled and "nevyplnil" in nahled
+    assert 'name="id" value="DR-001" checked' in nahled and 'name="id" value="IZ-004" checked' not in nahled
+    adresa = r.headers["location"]
+    r = nakup.post(adresa + "/potvrdit", data={"id": ["DR-001", "IZ-004", "XX-999"]}, follow_redirects=False)
+    assert r.headers["location"].startswith("/cenik/verze/")
+    with psycopg.connect(URL) as conn:
+        b2b = dict(conn.execute("SELECT id, b2b_cena_mj FROM material WHERE do_verze IS NULL").fetchall())
+        dod = conn.execute("SELECT b2b_dodavatel FROM material WHERE id = 'DR-001' AND do_verze IS NULL").fetchone()[0]
+        verejna = conn.execute("SELECT cena_mj FROM material WHERE id = 'DR-001' AND do_verze IS NULL").fetchone()[0]
+        zdroj = conn.execute("SELECT zdroj FROM cenik_verze ORDER BY cislo DESC LIMIT 1").fetchone()[0]
+    assert float(b2b["DR-001"]) == 12141 and float(b2b["IZ-004"]) == 201.6 and b2b["DR-002"] is None
+    assert dod.startswith("JAF HOLZ · platí do 31. 3. 2027") and float(verejna) == 18396
+    assert zdroj == "B2B nabídka JAF HOLZ"
+    # znovu uložit nejde, technik k B2B nesmí
+    assert nakup.post(adresa + "/potvrdit", data={"id": "DR-001"}).status_code == 409
+    assert nakup.get("/cenik/b2b/2").status_code == 404
+    admin.post("/uzivatele/pozvat", data={"email": "tech@comfort-group.cz", "role": ["technik"]})
+    tech = novy_klient()
+    prihlas(tech, "tech@comfort-group.cz")
+    assert tech.get("/cenik/b2b").status_code == 403
