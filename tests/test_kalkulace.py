@@ -370,3 +370,42 @@ def test_upraveny_text_hlida_obsah(cenik_krovu, technik):
     assert "Text přepsán podle" in t and "Krov včetně hambalků a kleštin." in t
     pdf = technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf")
     assert pdf.status_code == 200
+
+
+def test_odeslani_prijeti_a_prehledy(cenik_krovu, technik, obchodnik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")                      # V1 ke kontrole (řezivo vs. PD)
+    # fronta a přehledy
+    t = technik.get("/kontrola").text
+    assert "Ke kontrole" in t and f"{cislo}" in t and "výpočet řeziva se liší od PD" in t
+    assert cislo in technik.get("/kalkulace?stav=ke_kontrole").text
+    assert cislo not in technik.get("/kalkulace?stav=schvaleno").text
+    prehled = technik.get("/").text
+    assert "Čeká na vás" in prehled and "zkontrolovat a schválit" in prehled and 'href="/kalkulace"' in prehled
+    # koncept nejde odeslat ani přijmout
+    assert obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano").status_code == 409
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    assert "odeslat klientovi" in obchodnik.get("/").text
+    t = obchodnik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Odesláno klientovi" in t and "Klient přijal" in t
+    r = obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano", follow_redirects=False)
+    assert r.status_code == 303
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT stav, odeslal FROM kalkulace").fetchone() == ("odeslano", "petra@comfort-group.cz")
+        assert c.execute("SELECT stav FROM poptavka").fetchone()[0] == "nabidka"
+    # nová verze, klient přijme starší V1
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/nova")
+    obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/prijato")
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT stav FROM kalkulace WHERE verze = 1").fetchone()[0] == "prijato"
+        assert c.execute("SELECT stav FROM poptavka").fetchone()[0] == "vyhrano"
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/schvalit")
+    r = obchodnik.post(f"/poptavky/{cislo}/kalkulace/2/prijato")
+    assert r.status_code == 409 and "už přijal verzi V1" in r.text
+    detail = technik.get(f"/poptavky/{cislo}").text
+    assert "Nabídka V1 odeslána klientovi" in detail and "Klient přijal nabídku V1" in detail
+    # přehled všech verzí, vyhraná poptávka už není ve frontě
+    t = technik.get("/kalkulace?vse=1").text
+    assert t.count(f">{cislo}</strong>") == 2 and "Přijato" in t
+    assert cislo not in technik.get("/kontrola").text

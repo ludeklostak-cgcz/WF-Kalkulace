@@ -1,0 +1,25 @@
+{# Řádky přehledu kalkulací; potřebuje seznam, STAVY_K #}
+<table class="seznam">
+  <tr><th>Poptávka</th><th>Zákazník</th><th>Verze</th><th>Stav</th><th class="cislo">Cena bez DPH</th>
+    <th class="cislo">Zisk</th><th>Kontrola</th><th>Spočítáno</th></tr>
+  {% for k in seznam %}
+  {% set zisk = (k.cena - k.naklady) / k.cena if k.cena else 0 %}
+  <tr>
+    <td><a href="/poptavky/{{ k.cislo }}"><strong>{{ k.cislo }}</strong></a><br>
+      <span class="napoveda">{{ PRODUKTY[k.produkt] }}{% if k.kod_op %} · {{ k.kod_op }}{% endif %}</span></td>
+    <td><a class="tichy" href="/zakaznici/{{ k.zakaznik_id }}">{{ k.zakaznik }}</a>
+      {% if k.technik_jmeno %}<br><span class="napoveda">technik {{ k.technik_jmeno }}</span>{% endif %}</td>
+    <td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>V{{ k.verze }}</strong></a>
+      {% if k.varianta %}<span class="stitek sedy">{{ k.varianta }}</span>{% endif %}
+      {% if k.verzi > 1 %}<br><span class="napoveda">{{ k.verzi }} verzí</span>{% endif %}</td>
+    <td><span class="stitek {{ 'ok' if k.stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+      {% if k.schvalil_jmeno and k.stav != 'koncept' %}<br><span class="napoveda">{{ k.schvalil_jmeno }}</span>{% endif %}</td>
+    <td class="cislo"><strong>{{ KC(k.cena) }} Kč</strong></td>
+    <td class="cislo {{ 'plus' if zisk < 0.2 else '' }}">{{ (zisk * 100) | cislo(1) }} %</td>
+    <td class="napoveda" style="max-width:260px">{{ k.kontrola | truncate(110) if k.kontrola else '' }}</td>
+    <td class="napoveda">{{ k.prepocteno.astimezone(PRAHA).strftime('%d. %m. %Y') }}<br>{{ k.vytvoril_jmeno }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="napoveda">Nic tu není.</td></tr>
+  {% endfor %}
+</table>

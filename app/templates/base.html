@@ -13,7 +13,7 @@
     {% if u %}
     <nav>
       {% if u.role %}<a href="/">Přehled</a>{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_POPTAVEK) %}<a href="/poptavky">Poptávky</a><a href="/zakaznici">Zákazníci</a>{% endif %}
+      {% if u.role and ma_roli(u, *CTENI_POPTAVEK) %}<a href="/poptavky">Poptávky</a><a href="/kalkulace">Kalkulace</a><a href="/zakaznici">Zákazníci</a>{% endif %}
       {% if u.role and ma_roli(u, *CTENI_CENIKU) %}<a href="/cenik">Číselníky</a>{% endif %}
       {% if 'admin' in u.role %}<a href="/uzivatele">Uživatelé</a><a href="/nastaveni">Nastavení</a><a href="/audit">Audit</a>{% endif %}
       <span class="napoveda">{{ u.jmeno or u.email }}</span>

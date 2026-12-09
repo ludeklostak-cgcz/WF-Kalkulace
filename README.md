@@ -30,6 +30,19 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Kalkulace, kontrola a životní cyklus nabídky (v0.13.0)
+
+- **Modul Kalkulace** (`/kalkulace`, i v horní liště): všechny kalkulace napříč poptávkami – poslední verze každé
+  poptávky, nebo všechny verze; filtr stav (i „rozpracované“), produkt, hledání, „jen moje“; cena, zisk, důvod kontroly.
+- **Kontrola a schválení** (`/kontrola`): fronta posledních verzí otevřených poptávek – ke kontrole (s důvodem),
+  koncepty ke schválení, schválené čekající na odeslání. Nejstarší nahoře.
+- **Odesláno / přijato**: u schválené kalkulace tlačítka „Odesláno klientovi“ (poptávka → Nabídka odeslána) a
+  „Klient přijal“ (kalkulace Přijato, poptávka Vyhráno; přijmout jde jen jedna verze). Kdo a kdy, historie, audit
+  (migrace 008).
+- **Přehled** (`/`): počty na kartách modulů (otevřené a nové poptávky, kalkulace, poptávky bez kalkulace, ke kontrole,
+  koncepty, k odeslání, odeslané nabídky, platná verze ceníku), „Čeká na vás“ (technik: ke kontrole, obchodník:
+  k odeslání) a moje otevřené poptávky s poslední kalkulací.
+
 ## Řádky vaznic, seznam poptávek, nová poptávka (v0.12.0)
 
 - Řádek A03 je rozdělený: **A03 střední vaznice, A08 sloupky, A09 kleštiny, A10 pásky** – každý jde vypnout zvlášť

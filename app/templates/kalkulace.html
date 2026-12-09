@@ -10,6 +10,8 @@
   · spočítal {{ jmena.get(k.vytvoril, k.vytvoril) }} {{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
   {% if k.prepocteno > k.vytvoreno %}· přepočteno {{ k.prepocteno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
   {% if k.schvalil %}· schválil {{ jmena.get(k.schvalil, k.schvalil) }} {{ k.schvaleno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
+  {% if k.odeslano %}· odeslal {{ jmena.get(k.odeslal, k.odeslal) }} {{ k.odeslano.astimezone(PRAHA).strftime('%d. %m. %Y') }}{% endif %}
+  {% if k.prijato %}· přijato {{ k.prijato.astimezone(PRAHA).strftime('%d. %m. %Y') }} ({{ jmena.get(k.prijal, k.prijal) }}){% endif %}
   {% if k.poznamka %}· {{ k.poznamka }}{% endif %}
   {% if verze_vse | length > 1 %} · verze: {% for o in verze_vse | reverse %}<a href="/poptavky/{{ p.cislo }}/kalkulace/{{ o.verze }}" {% if o.verze == k.verze %}style="font-weight:700"{% endif %}>V{{ o.verze }}</a> {% endfor %}{% endif %}
 </p>
@@ -82,6 +84,14 @@
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
+  {% if muze_novou and k.stav == 'schvaleno' %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/odeslano" onsubmit="return confirm('Označit nabídku V{{ k.verze }} jako odeslanou klientovi?')">
+    <button class="btn">Odesláno klientovi</button></form>
+  {% endif %}
+  {% if muze_novou and k.stav in ('schvaleno', 'odeslano') %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
+    <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }}">Klient přijal</button></form>
+  {% endif %}
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
   <details class="inline-detaily"><summary class="btn sedy">Nová varianta…</summary>

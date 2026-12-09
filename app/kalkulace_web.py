@@ -371,3 +371,42 @@ async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
         nastaveni_firmy.uloz(conn, u["email"], "firma", firma)
         nastaveni_firmy.uloz(conn, u["email"], "nabidka", nab)
     return RedirectResponse("/nastaveni?zprava=Ulo%C5%BEeno", status_code=303)
+
+
+# --- odeslání a přijetí nabídky
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/odeslano")
+def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.oznac_odeslanou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, verze, "Nabídka označena jako odeslaná klientovi")
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/prijato")
+def kalkulace_prijato(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.oznac_prijatou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, verze, "Klient nabídku přijal – poptávka je vyhraná")
+
+
+# --- modul Kalkulace a fronta Kontrola a schválení
+
+@router.get("/kalkulace")
+def kalkulace_prehled(request: Request, stav: str = "", produkt: str = "", q: str = "", vse: str = "",
+                      moje: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+    from .main import stranka
+    with db.spojeni() as conn:
+        seznam = kk.prehled(conn, stav, produkt, q, bool(vse), u["email"] if moje else "")
+    return stranka(request, "kalkulace_prehled.html", u, seznam=seznam, stav=stav, produkt=produkt, q=q, vse=vse,
+                   moje=moje, STAVY_K=kk.STAVY)
+
+
+@router.get("/kontrola")
+def kontrola_fronta(request: Request, u=Depends(auth.vyzaduje(*CTENI))):
+    from .main import stranka
+    with db.spojeni() as conn:
+        fronta = kk.fronta(conn)
+    return stranka(request, "kontrola.html", u, fronta=fronta, STAVY_K=kk.STAVY,
+                   muze_schvalit=auth.ma_roli(u, *KOREKCE), muze_odeslat=auth.ma_roli(u, *PRACE))

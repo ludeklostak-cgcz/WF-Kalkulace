@@ -20,9 +20,11 @@ MODULY = [
      "role": {"spravce_cen", "technik", "ctenar", "obchodnik"}},
     {"klic": "koeficienty", "nazev": "Koeficienty a pravidla", "etapa": 1, "url": "/cenik/parametr",
      "role": {"spravce_cen", "technik", "ctenar", "obchodnik"}},
-    {"klic": "kalkulace", "nazev": "Kalkulace", "etapa": 1, "role": {"obchodnik", "technik", "ctenar"}},
-    {"klic": "schvaleni", "nazev": "Kontrola a schválení", "etapa": 1, "role": {"technik"}},
-    {"klic": "verze", "nazev": "Verze a porovnání", "etapa": 2, "role": {"obchodnik", "technik", "ctenar"}},
+    {"klic": "kalkulace", "nazev": "Kalkulace", "etapa": 1, "url": "/kalkulace", "role": {"obchodnik", "technik", "ctenar"}},
+    {"klic": "schvaleni", "nazev": "Kontrola a schválení", "etapa": 1, "url": "/kontrola",
+     "role": {"technik", "obchodnik"}},
+    {"klic": "verze", "nazev": "Verze a porovnání", "etapa": 2, "url": "/kalkulace?vse=1",
+     "role": {"obchodnik", "technik", "ctenar"}},
     {"klic": "vyroba", "nazev": "Plánování výroby", "etapa": 3, "role": {"vyroba", "ctenar"}},
 ]
 

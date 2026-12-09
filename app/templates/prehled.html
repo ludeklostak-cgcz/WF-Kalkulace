@@ -1,15 +1,28 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}Přehled{% endblock %}
 {% block obsah %}
 <h1>Dobrý den{% if u.jmeno %}, {{ u.jmeno.split(' ')[0] }}{% endif %}</h1>
 <p class="podnadpis">Vaše role: {% for r in u.role %}<span class="stitek sedy">{{ nazev_role(r) }}</span> {% endfor %}</p>
 
+{% set c = pocty or {} %}
+{% set souhrn = {
+  'poptavky': [(c.otevrene, 'otevřených'), (c.nove, 'nových')],
+  'kalkulace': [(c.kalkulaci, 'kalkulací'), (c.bez_kalkulace, 'poptávek bez kalkulace')],
+  'schvaleni': [(c.ke_kontrole, 'ke kontrole'), (c.koncepty, 'konceptů'), (c.k_odeslani, 'k odeslání')],
+  'verze': [(c.odeslane, 'odeslaných nabídek')]} %}
 <div class="moduly">
   {% for m in moduly %}
   {% if m.url %}
   <a class="modul odkaz-karta" href="{{ m.url }}">
     <h3>{{ m.nazev }}</h3>
-    <span class="stitek ok">v provozu</span>
+    {% if m.klic in ('material', 'prace', 'koeficienty') and cenik_verze %}
+      <div class="modul-cislo"><span class="napoveda">platí ceník verze</span> <strong>{{ cenik_verze }}</strong></div>
+    {% endif %}
+    {% for hodnota, popis in souhrn.get(m.klic, []) if hodnota is not none %}
+      <div class="modul-cislo"><strong>{{ hodnota }}</strong> <span class="napoveda">{{ popis }}</span></div>
+    {% else %}{% if m.klic not in ('material', 'prace', 'koeficienty') %}<span class="stitek ok">v provozu</span>{% endif %}{% endfor %}
+    {% if m.klic == 'schvaleni' and c.ke_kontrole %}<span class="stitek warn">čeká na technika</span>{% endif %}
   </a>
   {% else %}
   <div class="modul">
@@ -20,10 +33,45 @@
   {% endfor %}
 </div>
 
+{% if fronta and (fronta.ke_kontrole or fronta.schvaleno) %}
+<div class="karta tabulka">
+  <h2>Čeká na vás</h2>
+  <table class="seznam">
+    {% for k in (fronta.ke_kontrole if 'technik' in u.role or 'admin' in u.role else []) + (fronta.schvaleno if 'obchodnik' in u.role or 'admin' in u.role else []) %}
+    {% if loop.index <= 8 %}
+    <tr><td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>{{ k.cislo }} V{{ k.verze }}</strong></a></td>
+      <td>{{ k.zakaznik }}</td>
+      <td><span class="stitek {{ 'warn' if k.stav == 'ke_kontrole' else 'ok' }}">{{ 'zkontrolovat a schválit' if k.stav == 'ke_kontrole' else 'odeslat klientovi' }}</span></td>
+      <td class="cislo">{{ KC(k.cena) }} Kč</td>
+      <td class="napoveda">{{ k.kontrola | truncate(90) if k.stav == 'ke_kontrole' and k.kontrola else '' }}</td></tr>
+    {% endif %}
+    {% endfor %}
+  </table>
+  <p><a href="/kontrola">Celá fronta kontroly a schválení →</a></p>
+</div>
+{% endif %}
+
+{% if moje %}
+<div class="karta tabulka">
+  <h2>Moje otevřené poptávky</h2>
+  <table class="seznam">
+    {% for p in moje %}
+    <tr><td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a> <span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></td>
+      <td>{{ p.zakaznik_nazev }}</td>
+      <td>{% include "_stav.html" %}</td>
+      <td>{% if p.kalk_verze %}V{{ p.kalk_verze }} · {{ KC(p.kalk_cena) }} Kč <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('warn' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
+        {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
+      <td class="napoveda">{{ p.termin or '' }}</td></tr>
+    {% endfor %}
+  </table>
+  <p><a href="/poptavky?moje=1">Všechny moje poptávky →</a></p>
+</div>
+{% endif %}
+
 {% if 'admin' in u.role %}
 <div class="karta">
   <h2>Administrace</h2>
-  <p><a href="/uzivatele">Uživatelé a role</a> · <a href="/audit">Auditní záznam</a></p>
+  <p><a href="/uzivatele">Uživatelé a role</a> · <a href="/nastaveni">Nastavení</a> · <a href="/audit">Auditní záznam</a></p>
 </div>
 {% endif %}
 {% endblock %}

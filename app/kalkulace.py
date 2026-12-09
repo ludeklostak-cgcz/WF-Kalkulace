@@ -351,3 +351,108 @@ def porovnej(ka, kb):
               "zisk_a": va["vystup"]["hruby_zisk_pct"], "zisk_b": vb["vystup"]["hruby_zisk_pct"],
               "cenik_a": ka["cenik_verze"], "cenik_b": kb["cenik_verze"]}
     return {"parametry": parametry, "nabidka": nabidka, "sekce": sekce, "radky": radky, "souhrn": souhrn}
+
+
+# --- odeslání a přijetí nabídky
+
+def oznac_odeslanou(conn, kdo, p, k):
+    """Schválená kalkulace odeslána klientovi; poptávka přejde do stavu „Nabídka odeslána“."""
+    if k["stav"] != "schvaleno":
+        raise HTTPException(status_code=409, detail="Klientovi lze odeslat jen schválenou kalkulaci.")
+    conn.execute("UPDATE kalkulace SET stav = 'odeslano', odeslal = %s, odeslano = now() WHERE id = %s",
+                 (kdo, k["id"]))
+    cena = f"{round(float(k['cena'])):,}".replace(",", " ")
+    pp.udalost(conn, p["id"], kdo, "stav", f"Nabídka V{k['verze']} odeslána klientovi: {cena} Kč bez DPH")
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": k["stav"]},
+                {"stav": "odeslano"})
+    if p["stav"] in ("nova", "v_reseni"):
+        pp.poptavka_stav(conn, kdo, p["cislo"], "nabidka", f"odeslána nabídka V{k['verze']}")
+
+
+def oznac_prijatou(conn, kdo, p, k):
+    """Klient přijal nabídku (verzi); poptávka je vyhraná. Ostatní verze zůstávají beze změny."""
+    if k["stav"] not in ("schvaleno", "odeslano"):
+        raise HTTPException(status_code=409, detail="Přijmout lze jen schválenou nebo odeslanou kalkulaci.")
+    jina = conn.execute("SELECT verze FROM kalkulace WHERE poptavka_id = %s AND stav = 'prijato' AND id <> %s",
+                        (p["id"], k["id"])).fetchone()
+    if jina:
+        raise HTTPException(status_code=409, detail=f"Klient už přijal verzi V{jina['verze']}.")
+    conn.execute("UPDATE kalkulace SET stav = 'prijato', prijal = %s, prijato = now(), "
+                 "odeslano = coalesce(odeslano, now()), odeslal = coalesce(odeslal, %s) WHERE id = %s",
+                 (kdo, kdo, k["id"]))
+    cena = f"{round(float(k['cena'])):,}".replace(",", " ")
+    pp.udalost(conn, p["id"], kdo, "stav", f"Klient přijal nabídku V{k['verze']}: {cena} Kč bez DPH")
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": k["stav"]},
+                {"stav": "prijato"})
+    pp.poptavka_stav(conn, kdo, p["cislo"], "vyhrano", f"přijata nabídka V{k['verze']}")
+
+
+# --- přehledy napříč poptávkami
+
+_PREHLED_SQL = """
+SELECT k.id, k.verze, k.varianta, k.stav, k.cena, k.naklady, k.kontrola, k.cenik_verze, k.vytvoril, k.vytvoreno,
+       k.prepocteno, k.schvalil, k.schvaleno, k.odeslano, k.prijato,
+       p.cislo, p.kod_op, p.produkt, p.stav AS poptavka_stav, p.obchodnik, p.technik, p.termin,
+       z.id AS zakaznik_id, z.nazev AS zakaznik,
+       coalesce(nullif(uv.jmeno, ''), k.vytvoril) AS vytvoril_jmeno,
+       coalesce(nullif(us.jmeno, ''), k.schvalil) AS schvalil_jmeno,
+       coalesce(nullif(ut.jmeno, ''), p.technik) AS technik_jmeno,
+       (SELECT count(*) FROM kalkulace x WHERE x.poptavka_id = k.poptavka_id) AS verzi
+FROM {zdroj} k
+JOIN poptavka p ON p.id = k.poptavka_id JOIN zakaznik z ON z.id = p.zakaznik_id
+LEFT JOIN uzivatel uv ON uv.email = k.vytvoril LEFT JOIN uzivatel us ON us.email = k.schvalil
+LEFT JOIN uzivatel ut ON ut.email = p.technik
+{where}
+ORDER BY {razeni} LIMIT %(l)s"""
+
+POSLEDNI = "(SELECT DISTINCT ON (poptavka_id) * FROM kalkulace ORDER BY poptavka_id, verze DESC)"
+
+
+def prehled(conn, stav="", produkt="", q="", vse_verze=False, osoba="", limit=300):
+    podminky, arg = [], {"l": limit}
+    if stav in STAVY:
+        podminky.append("k.stav = %(stav)s")
+        arg["stav"] = stav
+    elif stav == "rozpracovane":
+        podminky.append("k.stav IN ('koncept', 'ke_kontrole')")
+    if produkt:
+        podminky.append("p.produkt = %(produkt)s")
+        arg["produkt"] = produkt
+    if osoba:
+        podminky.append("(p.obchodnik = %(osoba)s OR p.technik = %(osoba)s OR k.vytvoril = %(osoba)s)")
+        arg["osoba"] = osoba
+    q = (q or "").strip()
+    if q:
+        podminky.append("(p.cislo ILIKE %(v)s OR p.kod_op ILIKE %(v)s OR z.nazev ILIKE %(v)s OR k.varianta ILIKE %(v)s)")
+        arg["v"] = f"%{q}%"
+    where = ("WHERE " + " AND ".join(podminky)) if podminky else ""
+    return conn.execute(_PREHLED_SQL.format(zdroj="kalkulace" if vse_verze else POSLEDNI, where=where,
+                                            razeni="k.prepocteno DESC"), arg).fetchall()
+
+
+def fronta(conn):
+    """Kontrola a schválení: poslední verze otevřených poptávek, které čekají na technika nebo na odeslání."""
+    radky = conn.execute(_PREHLED_SQL.format(
+        zdroj=POSLEDNI, where="WHERE p.stav = ANY(%(otevrene)s) AND k.stav IN ('ke_kontrole', 'koncept', 'schvaleno')",
+        razeni="k.prepocteno ASC"), {"l": 500, "otevrene": list(pp.OTEVRENE)}).fetchall()
+    return {s: [r for r in radky if r["stav"] == s] for s in ("ke_kontrole", "koncept", "schvaleno")}
+
+
+def pocty(conn):
+    """Počty pro přehled (dashboard)."""
+    r = conn.execute(f"""
+        SELECT
+          (SELECT count(*) FROM poptavka WHERE stav = ANY(%(o)s)) AS otevrene,
+          (SELECT count(*) FROM poptavka WHERE stav = 'nova') AS nove,
+          (SELECT count(*) FROM poptavka p WHERE stav = ANY(%(o)s)
+             AND NOT EXISTS (SELECT 1 FROM kalkulace k WHERE k.poptavka_id = p.id)) AS bez_kalkulace,
+          (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
+             WHERE p.stav = ANY(%(o)s) AND k.stav = 'ke_kontrole') AS ke_kontrole,
+          (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
+             WHERE p.stav = ANY(%(o)s) AND k.stav = 'koncept') AS koncepty,
+          (SELECT count(*) FROM {POSLEDNI} k JOIN poptavka p ON p.id = k.poptavka_id
+             WHERE p.stav = ANY(%(o)s) AND k.stav = 'schvaleno') AS k_odeslani,
+          (SELECT count(*) FROM kalkulace WHERE stav = 'odeslano') AS odeslane,
+          (SELECT coalesce(sum(cena), 0) FROM kalkulace WHERE stav = 'odeslano') AS odeslane_kc,
+          (SELECT count(*) FROM kalkulace) AS kalkulaci""", {"o": list(pp.OTEVRENE)}).fetchone()
+    return dict(r)

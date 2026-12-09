@@ -140,7 +140,15 @@ def odhlaseni():
 
 @app.get("/")
 def prehled(request: Request, u=Depends(auth.prihlaseny)):
-    return stranka(request, "prehled.html", u, moduly=moduly_pro(u["role"]))
+    from . import kalkulace as kk
+    kontext = {}
+    if u["role"]:
+        with db.spojeni() as conn:
+            kontext["pocty"] = kk.pocty(conn)
+            kontext["cenik_verze"] = cenik.aktualni_verze(conn)
+            kontext["moje"] = poptavky.poptavky_seznam(conn, osoba=u["email"], limit=10)
+            kontext["fronta"] = kk.fronta(conn) if auth.ma_roli(u, "technik", "obchodnik") else None
+    return stranka(request, "prehled.html", u, moduly=moduly_pro(u["role"]), STAVY_K=kk.STAVY, **kontext)
 
 
 @app.get("/uzivatele")

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulek %}Kalkulace{% endblock %}
+{% block obsah %}
+<h1>Kalkulace</h1>
+<p class="podnadpis">Všechny kalkulace napříč poptávkami. Nová kalkulace se zakládá u poptávky.</p>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo poptávky, kód OP, zákazník, varianta…"></div>
+  <div style="flex:0 1 200px"><label>Stav</label>
+    <select name="stav" onchange="this.form.submit()">
+      <option value="">vše</option>
+      <option value="rozpracovane" {% if stav == 'rozpracovane' %}selected{% endif %}>rozpracované (koncept, ke kontrole)</option>
+      {% for kl, n in STAVY_K.items() %}<option value="{{ kl }}" {% if stav == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div style="flex:0 1 170px"><label>Produkt</label>
+    <select name="produkt" onchange="this.form.submit()">
+      <option value="">vše</option>
+      {% for kl, n in PRODUKTY.items() %}<option value="{{ kl }}" {% if produkt == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div style="flex:0 0 auto;align-self:center;margin-top:24px">
+    <label style="margin:0"><input type="checkbox" name="vse" value="1" {% if vse %}checked{% endif %} onchange="this.form.submit()">všechny verze</label></div>
+  <div style="flex:0 0 auto;align-self:center;margin-top:24px">
+    <label style="margin:0"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+  <div style="flex:0 0 auto;margin-left:auto"><a class="btn sedy" href="/kontrola">Kontrola a schválení</a></div>
+</form>
+<p class="napoveda">{{ seznam | length }} {{ 'verzí' if vse else 'poptávek (poslední verze)' }}</p>
+<div class="karta tabulka">{% include "_kalkulace_radky.html" %}</div>
+{% endblock %}

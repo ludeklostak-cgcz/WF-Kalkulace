@@ -161,3 +161,4 @@ border-left:1px solid var(--line);box-shadow:-6px 0 24px rgba(0,0,0,.1);display:
 .chat-akce{display:flex;gap:6px;margin-top:6px}
 .chat-pata{border-top:1px solid var(--line);padding:10px 14px;margin:0}
 .chat-pata textarea{font-size:14px}
+.modul-cislo{font-size:14px;margin:2px 0}.modul-cislo strong{font-size:20px}
