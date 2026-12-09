@@ -232,3 +232,46 @@ def test_nastaveni_dopis_a_pdf(cenik_krovu, technik, obchodnik):
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
     assert technik.post(f"/poptavky/{cislo}/kalkulace/1/dopis", data={"osloveni": "x"}).status_code == 409
     assert technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf").status_code == 200
+
+
+def test_varianty_a_porovnani(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/dopis", data={"osloveni": "Vážený pane,", "uvod": "", "zaver": ""})
+    r = technik.post(f"/poptavky/{cislo}/kalkulace/1/nova", data={"varianta": "bez izolace"}, follow_redirects=False)
+    assert r.headers["location"].startswith(f"/poptavky/{cislo}/kalkulace/2")
+    # varianta: bez tepelné izolace, ruční korekce množství krytiny
+    data = formular_parametru(PRIPAD["vstupy"])
+    data.pop("r_izolace", None)
+    technik.post(f"/poptavky/{cislo}/parametry", data=data)
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/prepocitat")
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/korekce", data={"m_D04": "196", "d_D04": "jen strmé části"})
+    with psycopg.connect(URL) as c:
+        rows = c.execute("SELECT verze, varianta, cena, nabidka_texty FROM kalkulace ORDER BY verze").fetchall()
+    assert rows[1][1] == "bez izolace" and rows[1][3] == {"osloveni": "Vážený pane,"}
+    assert rows[1][2] < rows[0][2]
+    t = technik.get(f"/poptavky/{cislo}/porovnani", params={"a": 1, "b": 2}).text
+    assert "Porovnání verzí kalkulace" in t and "bez izolace" in t
+    assert "Tepelná izolace" in t                           # změněný parametr
+    assert "jen strmé části" in t and "D04" in t            # řádek s důvodem korekce
+    assert "N06" in t                                        # nadkrokevní izolace zmizela
+    assert "Tepelná izolace a podhled" in t
+    assert "varianta bez izolace" in technik.get(f"/poptavky/{cislo}/kalkulace/2").text
+    assert "bez izolace" in technik.get(f"/poptavky/{cislo}").text
+
+
+def test_korekce_meni_jen_odeslane_radky(cenik_krovu, technik):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"m_A01": "8,29", "koef_H": "1,4"})
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"m_D04": "196", "d_D04": "strmé části"})
+    with psycopg.connect(URL) as c:
+        korekce, koef = c.execute("SELECT korekce, koeficienty FROM kalkulace").fetchone()
+    assert korekce["A01"]["mnozstvi"] == 8.29 and korekce["D04"]["mnozstvi"] == 196 and koef == {"H": 1.4}
+    # prázdné pole odeslaného řádku korekci ruší
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"m_A01": "", "koef_H": ""})
+    with psycopg.connect(URL) as c:
+        korekce, koef = c.execute("SELECT korekce, koeficienty FROM kalkulace").fetchone()
+    assert "A01" not in korekce and "D04" in korekce and koef == {}

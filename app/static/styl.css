@@ -93,3 +93,6 @@ label.volba-parametru{display:flex;align-items:center;font-weight:400;margin:10p
 details.skupina-parametru{border-top:1px solid var(--line);padding:8px 0}
 details.skupina-parametru:first-of-type{border-top:0}
 .veliciny{padding:4px 0;border-bottom:1px dotted var(--line)}
+details.inline-detaily{display:inline-block}details.inline-detaily>summary{list-style:none}
+details.inline-detaily>summary::-webkit-details-marker{display:none}
+.plus{color:var(--bad)}.minus{color:var(--ok)}

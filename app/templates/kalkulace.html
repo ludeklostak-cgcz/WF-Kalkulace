@@ -3,7 +3,7 @@
 {% block obsah %}
 {% set vy = v.vystup %}{% set s = v.souhrn %}{% set x = v.vypocet %}
 <p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
-<h1>Kalkulace V{{ k.verze }} – {{ PRODUKTY[p.produkt] }}</h1>
+<h1>Kalkulace V{{ k.verze }}{% if k.varianta %} – varianta {{ k.varianta }}{% endif %} – {{ PRODUKTY[p.produkt] }}</h1>
 <p class="podnadpis">
   <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('warn' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
   · ceník verze <a href="/cenik/verze/{{ k.cenik_verze }}">{{ k.cenik_verze }}</a>
@@ -62,6 +62,18 @@
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
+  <details class="inline-detaily"><summary class="btn sedy">Nová varianta…</summary>
+    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova" class="radek" style="margin-top:6px">
+      <input type="text" name="varianta" placeholder="např. bez izolace" required style="max-width:220px">
+      <button class="btn maly">Založit variantu</button></form>
+    <p class="napoveda">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
+  </details>
+  {% endif %}
+  {% if verze_vse | length > 1 %}
+  <form method="get" action="/poptavky/{{ p.cislo }}/porovnani" class="radek">
+    <input type="hidden" name="b" value="{{ k.verze }}">
+    <select name="a" style="max-width:150px">{% for o in verze_vse if o.verze != k.verze %}<option value="{{ o.verze }}">V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>
+    <button class="btn sedy">Porovnat</button></form>
   {% endif %}
 </div>
 

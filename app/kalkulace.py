@@ -186,11 +186,66 @@ def schval(conn, kdo, p, k):
                 {"stav": "schvaleno"})
 
 
-def nova_verze(conn, kdo, p, k, poznamka=""):
-    """Nová verze z existující: stejné ruční korekce, aktuální parametry a ceník."""
-    return zaloz_verzi(conn, kdo, p, k["korekce"], k["koeficienty"], k["nabidka_korekce"],
-                       poznamka=poznamka or f"z verze V{k['verze']}", varianta=k["varianta"])
+def nova_verze(conn, kdo, p, k, poznamka="", varianta=None):
+    """Nová verze z existující: stejné ruční korekce a texty, aktuální parametry a ceník."""
+    nova = zaloz_verzi(conn, kdo, p, k["korekce"], k["koeficienty"], k["nabidka_korekce"],
+                       poznamka=poznamka or f"z verze V{k['verze']}", varianta=k["varianta"] if varianta is None else varianta)
+    if k.get("nabidka_texty"):
+        conn.execute("UPDATE kalkulace SET nabidka_texty = %s WHERE id = %s", (Jsonb(k["nabidka_texty"]), nova["id"]))
+    return nova
 
 
 def zdroj_popis(z):
     return ZDROJE.get(z, z)
+
+
+# --- porovnání verzí
+
+def _rozdil(a, b):
+    return (b or 0) - (a or 0)
+
+
+def porovnej(ka, kb):
+    """Porovnání dvou verzí kalkulace: parametry, položky nabídky, sekce (náklady, cena, marže) a řádky."""
+    va, vb = ka["vysledek"], kb["vysledek"]
+    from .engine.krov_parametry import PARAMETRY as P
+    parametry = []
+    for klic in sorted(set(ka["vstupy"]) | set(kb["vstupy"]), key=lambda x: list(P).index(x) if x in P else 999):
+        a, b = ka["vstupy"].get(klic), kb["vstupy"].get(klic)
+        if klic in P and a != b:
+            parametry.append({"klic": klic, "popis": P[klic].popis, "a": a, "b": b})
+    nab_a = {r["cislo"]: r for r in va["nabidka"]}
+    nabidka = []
+    for r in vb["nabidka"]:
+        a = nab_a.get(r["cislo"], {})
+        ca = a.get("cena", 0) if a.get("zahrnout") else 0
+        cb = r["cena"] if r["zahrnout"] else 0
+        nabidka.append({"cislo": r["cislo"], "nazev": r["nazev"], "a": ca, "b": cb, "rozdil": cb - ca,
+                        "popis_zmenen": a.get("popis") != r["popis"]})
+    sekce = []
+    for pismeno, sb in vb["sekce"].items():
+        sa = va["sekce"].get(pismeno, {"naklad": 0, "cena": 0, "koef": sb["koef"]})
+        marze = lambda s: (s["cena"] - s["naklad"]) / s["cena"] if s["cena"] else 0  # noqa: E731
+        sekce.append({"pismeno": pismeno, "nazev": sb["nazev"], "naklad_a": sa["naklad"], "naklad_b": sb["naklad"],
+                      "cena_a": sa["cena"], "cena_b": sb["cena"], "koef_a": sa["koef"], "koef_b": sb["koef"],
+                      "marze_a": marze(sa), "marze_b": marze(sb), "rozdil": sb["cena"] - sa["cena"]})
+    radky_a = {r["kod"]: r for r in va["polozky"]}
+    radky = []
+    for r in vb["polozky"]:
+        a = radky_a.get(r["kod"])
+        if a is None:
+            continue
+        zmena = (abs(a["mnozstvi"] - r["mnozstvi"]) > 1e-9 or abs(a["cena"] - r["cena"]) > 1e-9
+                 or abs(a["prorez"] - r["prorez"]) > 1e-9 or a["nazev"] != r["nazev"])
+        if zmena or abs(a["naklad"] - r["naklad"]) > 0.005:
+            radky.append({"kod": r["kod"], "sekce": r["sekce"], "nazev": r["nazev"], "mj": r["mj"],
+                          "mnozstvi_a": a["mnozstvi"], "mnozstvi_b": r["mnozstvi"], "cena_a": a["cena"], "cena_b": r["cena"],
+                          "naklad_a": a["naklad"], "naklad_b": r["naklad"], "rozdil": r["naklad"] - a["naklad"],
+                          "duvod": r.get("duvod") or ("ruční korekce" if r["rucne"] and not a["rucne"] else "")})
+    sa, sb = va["souhrn"], vb["souhrn"]
+    ca, cb = va["vystup"]["cena_bez_dph"], vb["vystup"]["cena_bez_dph"]
+    souhrn = {"cena_a": ca, "cena_b": cb, "rozdil": cb - ca, "rozdil_pct": (cb - ca) / ca if ca else 0,
+              "naklady_a": sa["naklady"], "naklady_b": sb["naklady"],
+              "zisk_a": va["vystup"]["hruby_zisk_pct"], "zisk_b": vb["vystup"]["hruby_zisk_pct"],
+              "cenik_a": ka["cenik_verze"], "cenik_b": kb["cenik_verze"]}
+    return {"parametry": parametry, "nabidka": nabidka, "sekce": sekce, "radky": radky, "souhrn": souhrn}

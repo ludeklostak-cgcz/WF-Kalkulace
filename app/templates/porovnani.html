@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titulek %}Porovnání V{{ ka.verze }} × V{{ kb.verze }} – {{ p.cislo }}{% endblock %}
+{% macro rozdil(x, kc=true) -%}
+  {%- if x | abs < 0.005 -%}<span class="napoveda">—</span>
+  {%- else -%}<span class="{{ 'plus' if x > 0 else 'minus' }}">{{ '+' if x > 0 else '' }}{{ KC(x) if kc else (x | cislo(2)) }}</span>{%- endif -%}
+{%- endmacro %}
+{% macro nazev_verze(k) -%}V{{ k.verze }}{% if k.varianta %} <span class="napoveda">{{ k.varianta }}</span>{% endif %}{%- endmacro %}
+{% block obsah %}
+{% set s = r.souhrn %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
+<h1>Porovnání verzí kalkulace</h1>
+<form method="get" class="radek" style="margin-bottom:10px">
+  <select name="a" style="max-width:180px">{% for o in verze_vse %}<option value="{{ o.verze }}" {% if o.verze == ka.verze %}selected{% endif %}>V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>
+  <span>×</span>
+  <select name="b" style="max-width:180px">{% for o in verze_vse %}<option value="{{ o.verze }}" {% if o.verze == kb.verze %}selected{% endif %}>V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>
+  <button class="btn sedy">Porovnat</button>
+</form>
+
+<div class="karta tabulka">
+  <table>
+    <tr><th></th><th class="cislo"><a href="/poptavky/{{ p.cislo }}/kalkulace/{{ ka.verze }}">{{ nazev_verze(ka) }}</a></th>
+      <th class="cislo"><a href="/poptavky/{{ p.cislo }}/kalkulace/{{ kb.verze }}">{{ nazev_verze(kb) }}</a></th><th class="cislo">Rozdíl</th></tr>
+    <tr><td>Stav</td><td class="cislo">{{ STAVY_K[ka.stav] }}</td><td class="cislo">{{ STAVY_K[kb.stav] }}</td><td></td></tr>
+    <tr><td><strong>Cena bez DPH</strong></td><td class="cislo"><strong>{{ KC(s.cena_a) }}</strong></td><td class="cislo"><strong>{{ KC(s.cena_b) }}</strong></td>
+      <td class="cislo"><strong>{{ rozdil(s.rozdil) }}</strong>{% if s.rozdil %} <span class="napoveda">({{ (s.rozdil_pct * 100) | cislo(1) }} %)</span>{% endif %}</td></tr>
+    <tr><td>Pořizovací náklady</td><td class="cislo">{{ KC(s.naklady_a) }}</td><td class="cislo">{{ KC(s.naklady_b) }}</td><td class="cislo">{{ rozdil(s.naklady_b - s.naklady_a) }}</td></tr>
+    <tr><td>Hrubý zisk</td><td class="cislo">{{ (s.zisk_a * 100) | cislo(1) }} %</td><td class="cislo">{{ (s.zisk_b * 100) | cislo(1) }} %</td><td></td></tr>
+    <tr><td>Verze ceníku</td><td class="cislo">{{ s.cenik_a }}</td><td class="cislo">{{ s.cenik_b }}</td><td></td></tr>
+    <tr><td>Poznámka</td><td class="napoveda">{{ ka.poznamka }}</td><td class="napoveda">{{ kb.poznamka }}</td><td></td></tr>
+  </table>
+</div>
+
+{% if r.parametry %}
+<div class="karta tabulka">
+  <h2>Změněné parametry</h2>
+  <table>
+    <tr><th>Parametr</th><th>{{ nazev_verze(ka) }}</th><th>{{ nazev_verze(kb) }}</th></tr>
+    {% for x in r.parametry %}<tr><td>{{ x.popis }}</td><td>{{ x.a | hodnota }}</td><td><strong>{{ x.b | hodnota }}</strong></td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="karta tabulka">
+  <h2>Nabídka</h2>
+  <table>
+    <tr><th>Položka</th><th class="cislo">{{ nazev_verze(ka) }}</th><th class="cislo">{{ nazev_verze(kb) }}</th><th class="cislo">Rozdíl</th></tr>
+    {% for x in r.nabidka if x.a or x.b %}
+    <tr><td>{{ x.cislo }}. {{ x.nazev }}{% if x.popis_zmenen %} <span class="stitek sedy">jiný popis</span>{% endif %}</td>
+      <td class="cislo">{{ KC(x.a) }}</td><td class="cislo">{{ KC(x.b) }}</td><td class="cislo">{{ rozdil(x.rozdil) }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="karta tabulka">
+  <h2>Sekce kalkulace – náklady, cena a marže</h2>
+  <table>
+    <tr><th>Sekce</th><th class="cislo">Náklady</th><th class="cislo">Koef.</th><th class="cislo">Cena</th><th class="cislo">Marže</th><th class="cislo">Rozdíl ceny</th></tr>
+    {% for x in r.sekce if x.cena_a or x.cena_b %}
+    <tr><td>{{ x.pismeno }} – {{ x.nazev }}</td>
+      <td class="cislo">{{ KC(x.naklad_a) }} → {{ KC(x.naklad_b) }}</td>
+      <td class="cislo">{{ x.koef_a | cislo(2) }}{% if x.koef_a != x.koef_b %} → <strong>{{ x.koef_b | cislo(2) }}</strong>{% endif %}</td>
+      <td class="cislo">{{ KC(x.cena_a) }} → {{ KC(x.cena_b) }}</td>
+      <td class="cislo">{{ (x.marze_a * 100) | cislo(1) }} → {{ (x.marze_b * 100) | cislo(1) }} %</td>
+      <td class="cislo">{{ rozdil(x.rozdil) }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="karta tabulka">
+  <h2>Změněné řádky kalkulace <span class="napoveda">({{ r.radky | length }})</span></h2>
+  {% if r.radky %}
+  <table class="kalk">
+    <tr><th>Kód</th><th>Položka</th><th class="cislo">Množství</th><th>MJ</th><th class="cislo">Jedn. cena</th><th class="cislo">Náklad</th><th class="cislo">Rozdíl</th><th>Důvod</th></tr>
+    {% for x in r.radky %}
+    <tr><td>{{ x.kod }}</td><td>{{ x.nazev }}</td>
+      <td class="cislo">{{ x.mnozstvi_a | cislo(2) }}{% if (x.mnozstvi_a - x.mnozstvi_b) | abs > 1e-9 %} → <strong>{{ x.mnozstvi_b | cislo(2) }}</strong>{% endif %}</td>
+      <td>{{ x.mj }}</td>
+      <td class="cislo">{{ x.cena_a | cislo(2) }}{% if (x.cena_a - x.cena_b) | abs > 1e-9 %} → <strong>{{ x.cena_b | cislo(2) }}</strong>{% endif %}</td>
+      <td class="cislo">{{ KC(x.naklad_a) }} → {{ KC(x.naklad_b) }}</td>
+      <td class="cislo">{{ rozdil(x.rozdil) }}</td><td class="napoveda">{{ x.duvod }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="napoveda">Řádky kalkulace jsou v obou verzích stejné.</p>{% endif %}
+</div>
+{% endblock %}

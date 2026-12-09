@@ -26,6 +26,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   součty bez DPH / DPH / s DPH, závěr (co není v ceně, stavební připravenost), podpis obchodníka. Neschválená
   verze má vodoznak „NÁVRH – NESCHVÁLENO“. Údaje firmy a výchozí texty nastavuje administrátor na `/nastaveni`,
   u kalkulace je lze přepsat. Písmo DejaVu Sans je v `app/fonts` (licence přiložena).
+- **Varianty a porovnání** (v0.6.0): „Nová varianta…“ založí pojmenovanou kopii verze (např. „bez izolace“).
+  `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
+  sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
 ## Zákazníci a poptávky (`/zakaznici`, `/poptavky`)
 

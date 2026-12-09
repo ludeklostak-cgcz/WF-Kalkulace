@@ -1,5 +1,5 @@
 """Stránky parametrů poptávky a kalkulací."""
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
 from . import auth, cenik, db, import_matice
@@ -105,9 +105,13 @@ def _korekce_z_formulare(form, k):
     radky = {r["kod"]: r for r in k["vysledek"]["polozky"]}
     korekce = {}
     for kod, r in radky.items():
+        puvodni = dict(k["korekce"].get(kod, {}))
+        if not any(f"{pfx}_{kod}" in form for pfx in ("m", "c", "p", "n", "d", "x")):
+            if puvodni:                                # řádek ve formuláři není → korekce beze změny
+                korekce[kod] = puvodni
+            continue
         if form.get(f"x_{kod}") == "1":
             continue
-        puvodni = dict(k["korekce"].get(kod, {}))
         nova = {key: puvodni[key] for key in ("cenik_id", "mj") if key in puvodni}
         m = _cislo_nebo_prazdno(form.get(f"m_{kod}"), f"{kod} množství")
         c = _cislo_nebo_prazdno(form.get(f"c_{kod}"), f"{kod} cena")
@@ -128,6 +132,10 @@ def _korekce_z_formulare(form, k):
             korekce[kod] = nova
     koeficienty = {}
     for pismeno, s in k["vysledek"]["sekce"].items():
+        if f"koef_{pismeno}" not in form:
+            if pismeno in k["koeficienty"]:
+                koeficienty[pismeno] = k["koeficienty"][pismeno]
+            continue
         hodnota = _cislo_nebo_prazdno(form.get(f"koef_{pismeno}"), f"koeficient {pismeno}")
         if hodnota is not None and abs(hodnota - s["koef_auto"]) > 1e-9:
             koeficienty[pismeno] = hodnota
@@ -189,11 +197,37 @@ def kalkulace_schvalit(cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE)
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nova")
-def kalkulace_nova_verze(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def kalkulace_nova_verze(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    varianta = str(form.get("varianta", "")).strip()[:60]
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        k = kk.nova_verze(conn, u["email"], p, kk.kalkulace(conn, p, verze))
-    return _zpet(cislo, k["verze"], f"Založena verze V{k['verze']}")
+        zdroj = kk.kalkulace(conn, p, verze)
+        k = kk.nova_verze(conn, u["email"], p, zdroj, poznamka=f"z verze V{verze}" + (f", varianta {varianta}" if varianta else ""),
+                          varianta=varianta or None)
+    zprava = f"Založena varianta „{varianta}“ (V{k['verze']})" if varianta else f"Založena verze V{k['verze']}"
+    return _zpet(cislo, k["verze"], zprava)
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/varianta")
+def kalkulace_varianta(cislo: str, verze: int, varianta: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.kalkulace(conn, p, verze)
+        conn.execute("UPDATE kalkulace SET varianta = %s WHERE id = %s", (varianta.strip()[:60], k["id"]))
+    return _zpet(cislo, verze, "Název varianty uložen")
+
+
+@router.get("/poptavky/{cislo}/porovnani")
+def porovnani(request: Request, cislo: str, a: int, b: int, vse: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+    from .main import stranka
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        z = pp.zakaznik(conn, p["zakaznik_id"])
+        ka, kb = kk.kalkulace(conn, p, a), kk.kalkulace(conn, p, b)
+        verze_vse = kk.seznam(conn, p["id"])
+    return stranka(request, "porovnani.html", u, p=p, z=z, ka=ka, kb=kb, r=kk.porovnej(ka, kb), verze_vse=verze_vse,
+                   STAVY_K=kk.STAVY)
 
 
 def kontext_poptavky(conn, p):
