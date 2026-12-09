@@ -92,6 +92,17 @@ def _profil(text):
         return 0.0, 0.0
 
 
+PLOCHA = "Plochá"
+KRYTINA_PLOCHA = "EPDM / plochá fólie"
+
+
+def _krytina_klic(v, d):
+    krytina = v.get("krytina") or ""
+    if krytina in ("", "Zatím nevím"):
+        return KRYTINA_PLOCHA if v.get("tvar_strechy") == PLOCHA else d.p("krytina_default", "")
+    return krytina
+
+
 def priprav_vstupy(vstupy, d):
     """Dopočítá interní vstupy listu Vstupy (material_klic, krytina_klic, fve, rozsah …)."""
     v = dict(vstupy)
@@ -105,9 +116,8 @@ def priprav_vstupy(vstupy, d):
     material = v.get("material") or ""
     if not v.get("material_klic"):
         v["material_klic"] = d.param.get(f"material.klic_v_ceniku|{material}") or d.p("material_default", "")
-    krytina = v.get("krytina") or ""
     if not v.get("krytina_klic"):
-        v["krytina_klic"] = d.p("krytina_default", "") if krytina in ("", "Zatím nevím") else krytina
+        v["krytina_klic"] = _krytina_klic(v, d)
     techn = v.get("technologie") or ""
     v["fve"] = max(1 if "fotovoltaika" in techn.lower() else 0, n(v.get("t_fve")))
     return v
@@ -122,12 +132,14 @@ def vypocet(v, d):
     x["tvar"] = v.get("tvar_strechy") or "Sedlová"                             # C8
     stit = d.param.get(f"tvar_strechy.ma_stit|{x['tvar']}")
     x["stit"] = n(stit) if stit is not None else 1.0                           # C9
-    x["pult"] = 1 if x["tvar"] == "Pultová" else 0                             # C10
+    x["pult"] = 1 if x["tvar"] in ("Pultová", PLOCHA) else 0                   # C10 (plochá = pult s malým sklonem)
+    x["plocha"] = 1 if x["tvar"] == PLOCHA else 0
     x["valba"] = 1 if x["tvar"] in ("Valbová", "Stanová") else 0               # C11
     x["polovalba"] = 1 if x["tvar"] == "Polovalbová" else 0                    # C12
     x["atyp"] = 1 if x["tvar"] == "Atypická" else 0                            # C13
     sklon_vstup = n(v.get("sklon_st"))
-    x["sklon"] = sklon_vstup if sklon_vstup > 0 else (p("sklon_pult") if x["pult"] == 1 else p("sklon_default"))
+    x["sklon"] = sklon_vstup if sklon_vstup > 0 else (p("sklon_plocha", 3.0) if x["plocha"] == 1 else
+                                                      p("sklon_pult") if x["pult"] == 1 else p("sklon_default"))
     x["cos"] = math.cos(math.radians(x["sklon"]))                              # C15
     x["tan"] = math.tan(math.radians(x["sklon"]))                              # C16
     x["po"] = n(v.get("presah_okap_mm")) / 1000 if n(v.get("presah_okap_mm")) > 0 else p("presah_okap")
@@ -263,9 +275,9 @@ def vypocet(v, d):
     x["povrch_m2"] = x["impregnace"] * x["m3_celkem"] * p("m2_na_m3")                                # C94
     r_lat, r_fol, r_kry = n(v.get("r_latovani")), n(v.get("r_folie")), n(v.get("r_krytina"))
     r_izo, r_bed, r_kle = n(v.get("r_izolace")), n(v.get("r_bedneni")), n(v.get("r_klempir"))
-    x["kontralate_bm"] = r_lat * x["plocha_st"] / (p("vaznik_roztec") if x["vazniky"] == 1 else p("roztec_krokvi"))
+    x["kontralate_bm"] = (1 - x["plocha"]) * r_lat * x["plocha_st"] / (p("vaznik_roztec") if x["vazniky"] == 1 else p("roztec_krokvi"))
     x["podklad_m2"] = r_lat * x["plocha_st"]                                                         # C96
-    x["folie_m2"] = r_fol * x["plocha_st"]                                                           # C97
+    x["folie_m2"] = (1 - x["plocha"]) * r_fol * x["plocha_st"]                              # C97
     x["krytina_m2"] = r_kry * x["plocha_st"]                                                         # C98
     x["hreb_naroz_bm"] = r_kry * (x["hreben_bm"] + x["naroz_bm"])                                    # C99
     x["izol_m2"] = r_izo * (x["plocha_vnitrni"] if x["zat"] == "mezi" else 0)                        # C100
@@ -379,6 +391,115 @@ def vypocet(v, d):
     return x
 
 
+# --- střecha po částech
+
+# veličiny, které se přes části sčítají (plochy, délky, kubatury, kusy, hodiny)
+SOUCET = (
+    "pudorys_obj", "pudorys_st", "plocha_st", "plocha_vnitrni", "plocha_presahu", "okap_bm", "stit_bm", "horni_bm",
+    "hreben_bm", "naroz_bm", "uzlabi_bm", "obvod", "vikyre", "okna", "kominy", "krok_bm", "krok_ks", "m3_krok",
+    "m3_naroz", "pozed_bm", "m3_pozed", "nvaz", "m3_vaz", "n_vazeb", "sloupky_ks", "m3_sloupky", "m3_klest",
+    "pasky_ks", "m3_pasky", "hamb_ks", "m3_hamb", "m3_vikyre", "m3_vymeny", "m3_vypocet", "m3_fve", "podbiti_m2",
+    "vaz_ks", "vaz_m2", "kontralate_bm", "podklad_m2", "folie_m2", "krytina_m2", "hreb_naroz_bm", "izol_m2",
+    "izol_strop_m2", "nadkrok_m2", "zaklop_m2", "parozab_m2", "podhled_m2", "zlab_bm", "svody_ks", "svod_bm",
+    "haky_ks", "zavetrna_bm", "okapnice_bm", "uzlabi_kl", "komin_kl", "vikyr_kl", "kotvy_ks", "spojky_ks",
+    "vruty_ks", "svorniky_ks", "vruty_krytina", "h_krov", "h_podbiti", "h_vikyre", "h_vymeny", "h_latovani",
+    "h_folie", "h_krytina", "h_izolace", "h_nadkrok", "h_podhled", "h_klempir", "h_demontaz",
+)
+MAXIMUM = ("jerab_dny", "leseni", "demontaz", "na_stavbe", "rk", "mk")
+# Ostatní veličiny se berou z hlavní střechy – mimo jiné prostupy pro technologie (FVE, TČ…), které patří k objektu.
+
+
+def vstupy_casti(v, cast, d):
+    """Vstupy jedné další části: vše z hlavní střechy kromě geometrie a krytiny, které má část vlastní."""
+    from .krov_parametry import CAST_KLICE
+    vc = {k: h for k, h in v.items() if k not in CAST_KLICE and k != "krytina_klic"}
+    vc.update({k: cast[k] for k in CAST_KLICE if k in cast})
+    if not cast.get("krytina") and vc.get("tvar_strechy") != PLOCHA:    # bez volby = krytina hlavní střechy
+        vc["krytina"] = v.get("krytina")
+        vc["krytina_klic"] = v.get("krytina_klic") or _krytina_klic(vc, d)
+    else:
+        vc["krytina_klic"] = _krytina_klic(vc, d)
+    return vc
+
+
+def vypocet_casti(v, casti, d):
+    """Výpočet střechy z více částí: každá část zvlášť, pak součet; četa, dny, doprava a PD za celou střechu."""
+    from .krov_parametry import NAZEV_HLAVNI
+    p, pr = d.p, d.pr
+    vs = [dict(v)] + [vstupy_casti(v, c, d) for c in casti]
+    nazvy = [v.get("nazev_casti") or NAZEV_HLAVNI] + [c.get("nazev_casti") or f"Část {i + 2}" for i, c in enumerate(casti)]
+    for vc in vs:
+        vc["reziva_m3_pd"] = 0
+        vc["najezd_km"] = 0
+    if v.get("montazniku") in (None, ""):                     # Vstupy!E48 z plochy celé střechy
+        plocha = sum(vypocet(dict(vc, montazniku=None), d)["plocha_st"] for vc in vs)
+        if plocha > pr("krov_osob_prah2"):
+            v["montazniku"] = pr("krov_osob_xl")
+        else:
+            v["montazniku"] = p("osob_velke") if plocha > p("osob_prah") else p("osob_male")
+    for vc in vs:
+        vc["montazniku"] = v["montazniku"]
+    xs = [vypocet(vc, d) for vc in vs]
+
+    x = dict(xs[0])
+    for k in SOUCET:
+        x[k] = sum(xi[k] for xi in xs)
+    for k in MAXIMUM:
+        x[k] = max(xi[k] for xi in xs)
+    x["k_zatizeni"] = x["m3_fve"] / x["m3_vypocet"] if x["m3_vypocet"] else xs[0]["k_zatizeni"]
+    x["m3_pd"] = n(v.get("reziva_m3_pd"))
+    x["m3_celkem"] = x["rk"] * (x["m3_pd"] if x["m3_pd"] > 0 else x["m3_fve"])
+    jm = x["rk"] * x["m3_vypocet"]
+    x["sk"] = x["m3_celkem"] / jm if jm else 1.0
+    x["m3_pohled"] = x["pohled"] * x["m3_celkem"]
+    x["povrch_m2"] = x["impregnace"] * x["m3_celkem"] * p("m2_na_m3")
+    x["plech"] = max(xi["plech"] for xi in xs)
+    x["mont_h"] = (x["h_krov"] + x["h_podbiti"] + x["h_vikyre"] + x["h_vymeny"] + x["h_latovani"] + x["h_folie"]
+                   + x["h_krytina"] + x["h_izolace"] + x["h_nadkrok"] + x["h_podhled"] + x["h_klempir"]
+                   + x["h_prostupy"] + x["h_demontaz"])
+    den = x["osob"] * pr("hod_den")
+
+    def dny(h):
+        return roundup(h / den) if h > 0 else 0
+    x["dny_krov"] = dny(x["h_krov"] + x["h_podbiti"] + x["h_vikyre"] + x["h_vymeny"] + x["h_demontaz"])
+    x["dny_zatepleni"] = dny(x["h_izolace"] + x["h_nadkrok"] + x["h_podhled"])
+    x["dny_krytina"] = dny(x["h_latovani"] + x["h_folie"] + x["h_krytina"] + x["h_prostupy"] + x["h_klempir"])
+    x["mont_dny"] = x["dny_krov"] + x["dny_zatepleni"] + x["dny_krytina"]
+    x["jizdy"] = (max(1, roundup((x["m3_celkem"] + x["vaz_m2"] * 0.03) / p("m3_na_jizdu")))
+                  if x["m3_celkem"] + x["vaz_m2"] + x["krytina_m2"] > 0 else 0)
+    if v.get("najezd_km") in (None, ""):
+        v["najezd_km"] = x["mont_dny"] * pr("najezd_km_den")
+    x["pd_odchylka"] = abs(x["m3_fve"] - x["m3_pd"]) / x["m3_pd"] if x["m3_pd"] > 0 else 0
+
+    duvody = []
+    for i, xi in enumerate(xs):
+        for duvod in filter(None, xi["kontrola_duvod"].split("; ")):
+            if duvod == "chybí rozměry objektu" and i > 0:
+                duvod = f"chybí rozměry části {nazvy[i]}"
+            if duvod not in duvody:
+                duvody.append(duvod)
+    if x["pd_odchylka"] > 0.25:
+        duvody.append("výpočet řeziva se liší od PD o více než 25 %")
+    x["kontrola_duvod"] = "; ".join(duvody)
+    x["kontrola_auto"] = 1 if duvody else 0
+
+    x["casti"] = [{"cast": i + 1, "nazev": nazvy[i], "tvar": xi["tvar"], "sklon": xi["sklon"],
+                   "delka_mm": n(vc.get("delka_mm")), "sirka_mm": n(vc.get("sirka_mm")), "plocha_st": xi["plocha_st"],
+                   "krytina": vc.get("krytina_klic") or "", "krytina_m2": xi["krytina_m2"], "m3": xi["m3_fve"] * xi["rk"],
+                   "h_montaz": xi["mont_h"]}
+                  for i, (vc, xi) in enumerate(zip(vs, xs))]
+    skupiny = {}
+    for c, xi in zip(x["casti"], xs):
+        g = skupiny.setdefault(c["krytina"], {"klic": c["krytina"], "casti": [], "nazvy": [], "podklad_m2": 0.0,
+                                              "krytina_m2": 0.0})
+        g["casti"].append(c["cast"])
+        g["nazvy"].append(c["nazev"])
+        g["podklad_m2"] += xi["podklad_m2"]
+        g["krytina_m2"] += xi["krytina_m2"]
+    x["krytiny"] = list(skupiny.values())
+    return x
+
+
 def _radky(v, x, d):
     """List Kalkulace – automatické řádky: (kód, sekce, název, ceník ID, množství, MJ, prořez, jedn. cena)."""
     p, pr = d.p, d.pr
@@ -486,6 +607,19 @@ def _radky(v, x, d):
         ("J02", "J", "Obal – paušál", *cenik("OB-002", 1 if x["m3_celkem"] > 0 else 0)),
         ("K01", "K", "Jiná položka (ručně)", None, 0.0, "ks", 0.0, 0.0),
     ]
+    skupiny = x.get("krytiny") or []
+    if len(skupiny) > 1:                     # části s různou krytinou → podklad a krytina zvlášť pro každou
+        rozdelene = []
+        for r in radky:
+            if r[0] not in ("D02", "D04"):
+                rozdelene.append(r)
+                continue
+            pfx, pole = ("Podklad|", "podklad_m2") if r[0] == "D02" else ("Krytina|", "krytina_m2")
+            for i, g in enumerate(skupiny):
+                kod = r[0] if i == 0 else f"{r[0]}.{g['casti'][0]}"
+                rozdelene.append((kod, "D", f"{r[2]} – {g['klic']} ({', '.join(g['nazvy'])})",
+                                  *volba(pfx + g["klic"], g[pole], pz)))
+        radky = rozdelene
     return radky
 
 
@@ -581,14 +715,21 @@ def _popisy(v, x, d, polozky):
             prvky += ", výměny pro střešní okna"
         elif x["kominy"] > 0:
             prvky += ", výměny pro komíny"
-        konstrukce = (f"{x['tvar']} střecha, sklon {text0(x['sklon'])}°, klasický krov z materiálu {mat}: {prvky}. "
+        uvod = "" if x.get("casti") else f"{x['tvar']} střecha, sklon {text0(x['sklon'])}°, "
+        konstrukce = (f"{uvod}{'k' if uvod else 'K'}lasický krov z materiálu {mat}: {prvky}. "
                       f"Krokve {text0(x['krok_b'] * 1000)} × {text0(x['krok_h'] * 1000)} mm, rozteč "
                       f"{text0(x['roztec'] * 1000)} mm, celkem {fixed(x['m3_celkem'], 2)} m³ řeziva.")
     if x["pohled"] == 1:
         konstrukce += (" Pohledové provedení – hoblované prvky se sraženými hranami"
                        + (", podbití z pohledových palubek" if x["podbiti"] == 1 else "") + ".")
-    konstrukce += (f" Objekt {text0(n(v.get('delka_mm')))} × {text0(n(v.get('sirka_mm')))} mm, plocha střechy "
-                   f"{fixed(x['plocha_st'], 1)} m².")
+    if x.get("casti"):
+        konstrukce += (f" Střecha z {len(x['casti'])} částí – " + "; ".join(
+            f"{c['nazev']}: {c['tvar'].lower()}, sklon {text0(c['sklon'])}°, {text0(c['delka_mm'])} × "
+            f"{text0(c['sirka_mm'])} mm, {fixed(c['plocha_st'], 1)} m²" for c in x["casti"])
+                       + f". Celková plocha střechy {fixed(x['plocha_st'], 1)} m².")
+    else:
+        konstrukce += (f" Objekt {text0(n(v.get('delka_mm')))} × {text0(n(v.get('sirka_mm')))} mm, plocha střechy "
+                       f"{fixed(x['plocha_st'], 1)} m².")
 
     spoj = (f"Kotvení pozednice chemickými kotvami ({text0(x['kotvy_ks'])} ks), krokvové spojky a úhelníky"
             + (", svorníky" if x["svorniky_ks"] > 0 else "") + (", konstrukční vruty" if x["vruty_ks"] > 0 else "")
@@ -598,15 +739,24 @@ def _popisy(v, x, d, polozky):
               + (", pohledová úprava (sražení hran, broušení)" if x["pohled"] == 1 else "")
               + ", příprava výroby, balení a ochrana materiálu pro přepravu.")
     kr = str(v.get("krytina_klic") or "")
+    bedneni = ("Plechová falcovaná", "Břidlice", "Asfaltový šindel", "Vegetační střecha", "EPDM / plochá fólie")
+    skupiny = [g for g in x.get("krytiny") or [] if g["podklad_m2"] + g["krytina_m2"] > 0]
     plast = ""
     if x["kontralate_bm"] > 0:
         plast += ", kontralatě"
-    if x["podklad_m2"] > 0:
-        plast += (", celoplošné bednění" if kr in ("Plechová falcovaná", "Břidlice", "Asfaltový šindel",
-                                                    "Vegetační střecha") else ", laťování")
+    if x["podklad_m2"] > 0 and len(skupiny) > 1:
+        druhy = {g["klic"] in bedneni for g in skupiny if g["podklad_m2"] > 0}
+        plast += (", laťování a celoplošné bednění" if len(druhy) > 1 else
+                  ", celoplošné bednění" if True in druhy else ", laťování")
+    elif x["podklad_m2"] > 0:
+        plast += ", celoplošné bednění" if kr in bedneni else ", laťování"
     if x["folie_m2"] > 0:
         plast += ", pojistná hydroizolace"
-    if x["krytina_m2"] > 0:
+    if x["krytina_m2"] > 0 and len(skupiny) > 1:
+        plast += (", krytina " + ", ".join(f"{g['klic']} {fixed(g['krytina_m2'], 1)} m²"
+                                           for g in skupiny if g["krytina_m2"] > 0)
+                  + (" vč. hřebenáčů" if x["hreb_naroz_bm"] > 0 else ""))
+    elif x["krytina_m2"] > 0:
         plast += f", krytina {kr} {fixed(x['krytina_m2'], 1)} m² vč. hřebenáčů"
     plast = "Dodávka: " + mid_od_3(plast + ".")
     if x["izol_m2"] + x["izol_strop_m2"] + x["nadkrok_m2"] + x["podhled_m2"] + x["podbiti_m2"] == 0:
@@ -737,8 +887,9 @@ def nabidka(v, x, d, polozky, sekce, souhrn, korekce=None):
 def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidka_korekce=None,
              ai_doplneno=0, ai_rozpory=0):
     d = Data(param, cenik, prace)
-    v = priprav_vstupy(vstupy, d)
-    x = vypocet(v, d)
+    casti = [c for c in (vstupy.get("casti") or []) if c]
+    v = priprav_vstupy({k: h for k, h in vstupy.items() if k != "casti"}, d)
+    x = vypocet_casti(v, casti, d) if casti else vypocet(v, d)
     polozky, sekce, souhrn = kalkulace(v, x, d, korekce, koeficienty)
     nab = nabidka(v, x, d, polozky, sekce, souhrn, nabidka_korekce)
     celkem = sum(r["cena"] for r in nab if r["zahrnout"])
@@ -767,6 +918,9 @@ def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidk
         "krokve_vypocet": ("vazníky" if x["vazniky"] == 1 else
                            f"{text0(x['krok_b'] * 1000)} × {text0(x['krok_h'] * 1000)} mm à {text0(x['roztec'] * 1000)} mm"),
         "kontrola_duvod": "; ".join(duvody), "kontrola_nutna": 1 if duvody else 0,
+        "casti_strechy": len(x.get("casti") or []) or 1,
     }
+    if casti:
+        v["casti"] = casti
     return {"produkt": PRODUKT, "vstupy": v, "vypocet": x, "polozky": polozky, "sekce": sekce, "souhrn": souhrn,
             "nabidka": nab, "vystup": vystup}

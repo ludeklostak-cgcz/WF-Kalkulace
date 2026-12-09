@@ -138,3 +138,34 @@ def test_ai_doplneno_spusti_kontrolu():
     d = json.loads((Path(__file__).parent / "data" / "krov_owf_26_0058.json").read_text(encoding="utf-8"))
     v = krov.spocitej({**d["vstupy"], "reziva_m3_pd": 0}, d["param"], d["cenik"], d["prace"], ai_doplneno=2)
     assert v["vystup"]["kontrola_nutna"] == 1 and "hodnoty doplněné z příloh" in v["vystup"]["kontrola_duvod"]
+
+
+def test_zavolej_bez_vynuceneho_nastroje(monkeypatch):
+    """Novější modely odmítají tool_choice „tool“ – volá se s „auto“ a případně se jednou připomene nástroj."""
+    import types
+
+    import anthropic
+
+    volani = []
+
+    class Zpravy:
+        def create(self, **kw):
+            volani.append(kw)
+            usage = types.SimpleNamespace(input_tokens=10, output_tokens=5)
+            if len(volani) == 1:
+                obsah = [types.SimpleNamespace(type="text", text="Rozumím.")]
+            else:
+                obsah = [types.SimpleNamespace(type="tool_use", name=ai.NASTROJ["name"], input={"parametry": []})]
+            return types.SimpleNamespace(content=obsah, usage=usage, model="claude-test")
+
+    class Klient:
+        def __init__(self, **kw):
+            self.messages = Zpravy()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Klient)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    data, meta = ai.zavolej([{"type": "text", "text": "poptávka"}])
+    assert data == {"parametry": []}
+    assert meta == {"model": "claude-test", "vstup_tokenu": 20, "vystup_tokenu": 10}
+    assert all(k["tool_choice"] == {"type": "auto"} for k in volani)
+    assert len(volani) == 2 and volani[1]["messages"][-1]["role"] == "user"

@@ -21,11 +21,32 @@
     <div class="napoveda">{{ KC(vy.cena_m2_bez_dph) }} Kč/m² střechy · DPH {{ vy.dph_sazba | cislo }} %</div></div>
   <div class="modul"><div class="napoveda">Pořizovací náklady</div><div class="velke">{{ KC(s.naklady) }} Kč</div>
     <div class="napoveda">hrubý zisk {{ KC(vy.hruby_zisk) }} Kč ({{ (vy.hruby_zisk_pct * 100) | cislo(1) }} %)</div></div>
-  <div class="modul"><div class="napoveda">Střecha</div><div class="velke">{{ x.plocha_st | cislo(1) }} m²</div>
+  <div class="modul"><div class="napoveda">Střecha{% if x.casti %} ({{ x.casti | length }} {{ "části" if x.casti | length < 5 else "částí" }}){% endif %}</div><div class="velke">{{ x.plocha_st | cislo(1) }} m²</div>
     <div class="napoveda">{{ vy.konstrukce_vypocet }}, řezivo {{ x.m3_celkem | cislo(2) }} m³{% if x.m3_pd %} (z PD){% endif %}</div></div>
   <div class="modul"><div class="napoveda">Montáž</div><div class="velke">{{ vy.montaz_dny | cislo }} dní</div>
     <div class="napoveda">{{ vy.montaznici | cislo }}členná četa · krov {{ x.dny_krov | cislo }}, zateplení {{ x.dny_zatepleni | cislo }}, krytina {{ x.dny_krytina | cislo }}</div></div>
 </div>
+
+{% if x.casti %}
+<div class="karta">
+  <h2>Části střechy</h2>
+  <table>
+    <tr><th>Část</th><th>Tvar</th><th class="cislo">Sklon</th><th class="cislo">Rozměry</th><th class="cislo">Plocha</th>
+      <th>Krytina</th><th class="cislo">Řezivo</th><th class="cislo">Montáž</th></tr>
+    {% for c in x.casti %}
+    <tr><td><strong>{{ c.nazev }}</strong></td><td>{{ c.tvar }}</td><td class="cislo">{{ c.sklon | cislo }}°</td>
+      <td class="cislo">{{ c.delka_mm | cislo }} × {{ c.sirka_mm | cislo }} mm</td>
+      <td class="cislo">{{ c.plocha_st | cislo(1) }} m²</td><td>{{ c.krytina }}</td>
+      <td class="cislo">{{ c.m3 | cislo(2) }} m³</td><td class="cislo">{{ c.h_montaz | cislo(0) }} h</td></tr>
+    {% endfor %}
+    <tr><td><strong>Celkem</strong></td><td></td><td></td><td></td><td class="cislo"><strong>{{ x.plocha_st | cislo(1) }} m²</strong></td>
+      <td></td><td class="cislo"><strong>{{ x.m3_celkem | cislo(2) }} m³</strong>{% if x.m3_pd %} (z PD){% endif %}</td>
+      <td class="cislo"><strong>{{ x.mont_h | cislo(0) }} h</strong></td></tr>
+  </table>
+  <p class="napoveda">Řezivo části je před případným přepočtem na výpis z PD. Četa, dny montáže, doprava a minimální
+    zisk se počítají za celou střechu.</p>
+</div>
+{% endif %}
 
 {% if k.porovnani and k.porovnani.cena %}
 {% set rozdil = vy.cena_bez_dph - k.porovnani.cena %}

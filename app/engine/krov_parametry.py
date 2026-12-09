@@ -12,7 +12,10 @@ class Par:
     napoveda: str = ""
 
 
-TVARY = ("Sedlová", "Valbová", "Polovalbová", "Pultová", "Stanová", "Mansardová", "Sedlová s vikýři", "Atypická")
+TVARY = ("Sedlová", "Valbová", "Polovalbová", "Pultová", "Stanová", "Mansardová", "Sedlová s vikýři", "Plochá",
+         "Atypická")
+KRYTINY = ("Betonová taška", "Pálená taška", "Plechová tašková", "Plechová falcovaná", "Břidlice", "Asfaltový šindel",
+           "EPDM / plochá fólie", "Vegetační střecha", "Zatím nevím")
 
 SKUPINY = [
     ("Střecha a rozměry", [
@@ -50,9 +53,7 @@ SKUPINY = [
             napoveda="Má přednost před výpočtem (nadřazené pravidlo PD)"),
     ]),
     ("Krytina a rozsah dodávky", [
-        Par("krytina", "Typ krytiny", "volba",
-            volby=("Betonová taška", "Pálená taška", "Plechová tašková", "Plechová falcovaná", "Břidlice",
-                   "Asfaltový šindel", "Vegetační střecha", "Zatím nevím")),
+        Par("krytina", "Typ krytiny", "volba", volby=KRYTINY),
         Par("r_konstrukce", "Krov – konstrukční prvky", "anone"),
         Par("r_impregnace", "Ochranný nátěr / impregnace", "anone"),
         Par("r_montaz", "Montáž krovu", "anone"),
@@ -80,14 +81,27 @@ SKUPINY = [
 
 PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
 
+# Další části střechy (část 1 = hlavní střecha se všemi parametry). Část přebírá konstrukci, materiál, rozsah
+# a montáž z hlavní střechy; vlastní má jen geometrii a krytinu.
+CAST_KLICE = ("tvar_strechy", "delka_mm", "sirka_mm", "sklon_st", "presah_okap_mm", "presah_stit_mm", "vikyre_ks",
+              "stresni_okna_ks", "komin_ks", "krytina")
+CAST_PARAMETRY = [Par("nazev_casti", "Název části", "text", napoveda="Např. Garáž, Zádveří, Terasa")] + [
+    PARAMETRY[k] for k in CAST_KLICE]
+NAZEV_HLAVNI = "Hlavní střecha"
+
 ZDROJE = {"technik": "ručně", "formular": "formulář", "email": "e-mail", "pd": "projektová dokumentace",
           "ai": "přílohy (AI)", "model": "odhad modelu", "matice": "import z matice"}
 
 
-def na_vstupy(radky):
+def na_vstupy(radky, povolene=None):
     """Uložené parametry (klíč → text) → vstupy enginu (čísla, 1/0, texty)."""
     v = {}
     for klic, hodnota in radky.items():
+        if povolene is not None and klic not in povolene:
+            continue
+        if klic == "nazev_casti" and hodnota:
+            v[klic] = str(hodnota)
+            continue
         p = PARAMETRY.get(klic)
         if p is None or hodnota in (None, ""):
             continue

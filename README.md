@@ -30,6 +30,22 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Střecha po částech (v0.8.0)
+
+- Parametry krovu platí pro **hlavní střechu** (část 1). Další části (garáž, zádveří, přístavek…) se přidávají
+  v kartě *Části střechy* na detailu poptávky; každá má vlastní název, tvar, rozměry, sklon, přesahy, vikýře, okna,
+  komíny a krytinu. Konstrukci, materiál, provedení, zateplení, rozsah dodávky a montáž přebírá z hlavní střechy.
+- Engine spočítá každou část zvlášť (list Výpočet) a sečte plochy, metráže, kubatury, kusy a hodiny.
+  Za celou střechu jednou: velikost čety (z celkové plochy), dny montáže (z celkových hodin), doprava a jízdy,
+  řezivo z výpisu PD (přepočet celé střechy), prostupy pro technologie, příprava výroby, zaměření, projekt,
+  statika, obal, minimální zisk malé zakázky a kontrolní důvody.
+- Různé krytiny → řádky D02 (podklad) a D04 (krytina) se rozdělí: hlavní krytina zůstává `D02`/`D04`,
+  další `D02.N`/`D04.N` (N = první část s touto krytinou). Korekce se na ně dají dělat jako na jiné řádky.
+- Nový tvar **Plochá** (počítá se jako pultová se sklonem z parametru `sklon_plocha`, výchozí 3°, bez kontralatí
+  a pojistné fólie) a krytina **EPDM / plochá fólie** (výchozí pro plochou část bez zvolené krytiny).
+  Prázdná krytina u jiné části = krytina hlavní střechy.
+- Bez dalších částí je výpočet beze změny (shoda s maticí OWF-26-0058 na korunu).
+
 ## Claude (v0.7.0)
 
 - **Poptávka z e-mailu** (`/poptavky/z-emailu`): text e-mailu + přílohy (PDF, JPG, PNG, WEBP) → návrh zákazníka

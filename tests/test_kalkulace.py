@@ -275,3 +275,56 @@ def test_korekce_meni_jen_odeslane_radky(cenik_krovu, technik):
     with psycopg.connect(URL) as c:
         korekce, koef = c.execute("SELECT korekce, koeficienty FROM kalkulace").fetchone()
     assert "A01" not in korekce and "D04" in korekce and koef == {}
+
+
+def test_strecha_po_castech(cenik_krovu, technik, novy_klient, admin):
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")                                  # V1 jen hlavní střecha
+    r = technik.post(f"/poptavky/{cislo}/casti", data={"nazev": "Garáž"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("#cast-2")
+    # bez rozměrů části nelze počítat
+    r = technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False)
+    assert r.status_code == 400 and "Garáž" in r.text
+    r = technik.post(f"/poptavky/{cislo}/casti/2", data={"nazev_casti": "Garáž", "tvar_strechy": "Plochá",
+                                                         "delka_mm": "6 000", "sirka_mm": "4000,5", "krytina": ""},
+                     follow_redirects=False)
+    assert r.status_code == 303
+    with psycopg.connect(URL) as c:
+        ulozene = dict(c.execute("SELECT klic, hodnota FROM poptavka_parametr WHERE cast_strechy = 2").fetchall())
+    assert ulozene == {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "delka_mm": "6000", "sirka_mm": "4000.5"}
+    technik.post(f"/poptavky/{cislo}/casti/2", data={"nazev_casti": "Garáž", "tvar_strechy": "Plochá",
+                                                     "delka_mm": "6000", "sirka_mm": "4000", "sklon_st": "",
+                                                     "krytina": "EPDM / plochá fólie"})
+    detail = technik.get(f"/poptavky/{cislo}").text
+    assert "Části střechy" in detail and "Parametry části Garáž" in detail
+    r = technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/poptavky/{cislo}/kalkulace/2")
+    garaz = {"nazev_casti": "Garáž", "tvar_strechy": "Plochá", "delka_mm": 6000.0, "sirka_mm": 4000.0,
+             "krytina": "EPDM / plochá fólie"}
+    ocek = krov.spocitej(dict(PRIPAD["vstupy"], casti=[garaz]), PRIPAD["param"], PRIPAD["cenik"], PRIPAD["prace"])
+    with psycopg.connect(URL) as c:
+        cena, vstupy = c.execute("SELECT cena, vstupy FROM kalkulace WHERE verze = 2").fetchone()
+    assert float(cena) == ocek["vystup"]["cena_bez_dph"]
+    assert vstupy["casti"] == [garaz]
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/2").text
+    assert "Části střechy" in t and "D04.2" in t and "Střecha z 2 částí" in t
+    # porovnání V1 × V2 ukáže změnu částí i nové řádky
+    t = technik.get(f"/poptavky/{cislo}/porovnani?a=1&b=2").text
+    assert "Další části střechy" in t and "nový řádek" in t
+    t = technik.get(f"/poptavky/{cislo}/porovnani?a=2&b=1").text
+    assert "řádek v nové verzi není" in t
+    # PDF s částmi
+    assert technik.get(f"/poptavky/{cislo}/kalkulace/2/nabidka.pdf").status_code == 200
+    # čtenář nemůže části měnit, smazání části
+    admin.post("/uzivatele/pozvat", data={"email": "cte@comfort-group.cz", "role": ["ctenar"]})
+    ctenar = novy_klient()
+    prihlas(ctenar, "cte@comfort-group.cz")
+    assert ctenar.post(f"/poptavky/{cislo}/casti", data={}).status_code == 403
+    assert ctenar.post(f"/poptavky/{cislo}/casti/2/smazat").status_code == 403
+    assert technik.post(f"/poptavky/{cislo}/casti/1/smazat").status_code == 400
+    r = technik.post(f"/poptavky/{cislo}/casti/2/smazat", follow_redirects=False)
+    assert r.status_code == 303
+    assert "Smazána část střechy Garáž" in technik.get(f"/poptavky/{cislo}").text
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT count(*) FROM poptavka_parametr WHERE cast_strechy = 2").fetchone()[0] == 0

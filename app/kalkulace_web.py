@@ -16,11 +16,25 @@ CTENI = PRACE + ("ctenar",)
 MAX_SOUBOR = 15 * 1024 * 1024
 
 
-def _zpet(cislo, verze=None, zprava=""):
+def _zpet(cislo, verze=None, zprava="", kotva="kalkulace"):
     from urllib.parse import urlencode
     url = f"/poptavky/{cislo}" + (f"/kalkulace/{verze}" if verze else "")
     return RedirectResponse(url + ("?" + urlencode({"zprava": zprava}) if zprava else "")
-                            + ("" if verze else "#kalkulace"), status_code=303)
+                            + ("" if verze else f"#{kotva}"), status_code=303)
+
+
+def _hodnoty_z_formulare(form, pole):
+    hodnoty = {}
+    for klic, par in pole.items():
+        if par.typ == "anone":
+            hodnoty[klic] = "1" if form.get(klic) == "1" else ("0" if form.get(f"{klic}__zobrazeno") else "")
+        else:
+            v = str(form.get(klic, "")).strip()
+            if v and par.typ == "cislo":
+                cenik.precti_cislo(v, par.popis)          # kontrola čísla
+                v = v.replace(" ", "").replace("\u00a0", "").replace("\u202f", "").replace(",", ".")
+            hodnoty[klic] = v
+    return hodnoty
 
 
 def _cislo_nebo_prazdno(text, popis):
@@ -33,20 +47,48 @@ def _cislo_nebo_prazdno(text, popis):
 @router.post("/poptavky/{cislo}/parametry")
 async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
     form = await request.form()
-    hodnoty = {}
-    for klic, par in PARAMETRY.items():
-        if par.typ == "anone":
-            hodnoty[klic] = "1" if form.get(klic) == "1" else ("0" if form.get(f"{klic}__zobrazeno") else "")
-        else:
-            v = str(form.get(klic, "")).strip()
-            if v and par.typ == "cislo":
-                cenik.precti_cislo(v, par.popis)          # kontrola čísla
-                v = v.replace(" ", "").replace(" ", "").replace(",", ".")
-            hodnoty[klic] = v
+    hodnoty = _hodnoty_z_formulare(form, PARAMETRY)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         zmeny = kk.uloz_parametry(conn, u["email"], p, hodnoty, "technik")
     return _zpet(cislo, zprava=f"Uloženo {len(zmeny)} změn parametrů" if zmeny else "Parametry beze změny")
+
+
+# --- další části střechy
+
+@router.post("/poptavky/{cislo}/casti")
+def cast_pridat(cislo: str, nazev: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        if p["produkt"] not in kk.ENGINY:
+            raise HTTPException(status_code=400, detail="Části střechy jsou jen u produktů s kalkulací v aplikaci.")
+        n = kk.pridej_cast(conn, u["email"], p, nazev.strip())
+    return _zpet(cislo, zprava=f"Přidána část střechy č. {n} – vyplňte rozměry", kotva=f"cast-{n}")
+
+
+@router.post("/poptavky/{cislo}/casti/{n}")
+async def cast_ulozit(request: Request, cislo: str, n: int, u=Depends(auth.vyzaduje(*PRACE))):
+    if n <= 1:
+        raise HTTPException(status_code=400, detail="Hlavní střecha se ukládá ve formuláři parametrů.")
+    form = await request.form()
+    hodnoty = _hodnoty_z_formulare(form, kk.POLE_CASTI)
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        if not kk.parametry(conn, p["id"], n):
+            raise HTTPException(status_code=404, detail="Část střechy nenalezena.")
+        if not hodnoty.get("nazev_casti"):
+            hodnoty["nazev_casti"] = f"Část {n}"
+        zmeny = kk.uloz_parametry(conn, u["email"], p, hodnoty, "technik", cast=n)
+    return _zpet(cislo, zprava=f"Část střechy uložena ({len(zmeny)} změn)" if zmeny else "Část beze změny",
+                 kotva=f"cast-{n}")
+
+
+@router.post("/poptavky/{cislo}/casti/{n}/smazat")
+def cast_smazat(cislo: str, n: int, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.smaz_cast(conn, u["email"], p, n)
+    return _zpet(cislo, zprava="Část střechy smazána", kotva="casti")
 
 
 @router.post("/poptavky/{cislo}/matice")
@@ -233,6 +275,7 @@ def porovnani(request: Request, cislo: str, a: int, b: int, vse: str = "", u=Dep
 def kontext_poptavky(conn, p):
     """Data pro sekci Kalkulace na detailu poptávky."""
     return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": SKUPINY, "kalkulace_seznam": kk.seznam(conn, p["id"]),
+            "casti": kk.casti(conn, p["id"]), "POLE_CASTI": list(kk.POLE_CASTI.values()),
             "STAVY_K": kk.STAVY, "ma_engine": p["produkt"] in kk.ENGINY, "zdroj_popis": kk.zdroj_popis}
 
 

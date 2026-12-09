@@ -12,7 +12,9 @@ from psycopg.types.json import Jsonb
 from . import audit, cenik
 from . import poptavky as pp
 from .engine import krov
-from .engine.krov_parametry import PARAMETRY, ZDROJE, na_vstupy
+from .engine.krov_parametry import CAST_KLICE, CAST_PARAMETRY, NAZEV_HLAVNI, PARAMETRY, ZDROJE, na_vstupy
+
+POLE_CASTI = {par.klic: par for par in CAST_PARAMETRY}
 
 ENGINY = {"krov": krov}
 STAVY = {"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno", "odeslano": "Odesláno",
@@ -57,45 +59,94 @@ def ciselniky(conn, produkt):
 
 # --- parametry poptávky
 
-def parametry(conn, pid):
+def parametry(conn, pid, cast=1):
     return {r["klic"]: r for r in conn.execute(
-        "SELECT * FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = 1", (pid,))}
+        "SELECT * FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = %s", (pid, cast))}
 
 
-def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, jistota=None):
-    """hodnoty: klíč → text (prázdné = smazat); zdroj: text nebo klíč → zdroj; jistota: klíč → 0–1. Vrací změny."""
+def casti(conn, pid):
+    """Další části střechy (2, 3, …): číslo části → klíč → řádek parametru."""
+    vysledek = {}
+    for r in conn.execute("SELECT * FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy > 1 "
+                          "ORDER BY cast_strechy", (pid,)):
+        vysledek.setdefault(r["cast_strechy"], {})[r["klic"]] = r
+    return vysledek
+
+
+def nazev_casti(cislo, radky):
+    r = radky.get("nazev_casti")
+    return r["hodnota"] if r else (NAZEV_HLAVNI if cislo == 1 else f"Část {cislo}")
+
+
+def pridej_cast(conn, kdo, p, nazev=""):
+    conn.execute("SELECT pg_advisory_xact_lock(4711_0003, %s)", (p["id"],))
+    cislo = conn.execute("SELECT greatest(coalesce(max(cast_strechy), 1), 1) + 1 AS n FROM poptavka_parametr "
+                         "WHERE poptavka_id = %s", (p["id"],)).fetchone()["n"]
+    hlavni = parametry(conn, p["id"])
+    hodnoty = {"nazev_casti": nazev or f"Část {cislo}"}
+    for klic in ("sklon_st",):                                 # rozumný začátek: sklon jako hlavní (krytina prázdná = jako hlavní)
+        if klic in hlavni:
+            hodnoty[klic] = hlavni[klic]["hodnota"]
+    uloz_parametry(conn, kdo, p, hodnoty, cast=cislo)
+    return cislo
+
+
+def smaz_cast(conn, kdo, p, cislo):
+    if cislo <= 1:
+        raise HTTPException(status_code=400, detail="Hlavní střechu nelze smazat.")
+    stare = parametry(conn, p["id"], cislo)
+    if not stare:
+        raise HTTPException(status_code=404, detail="Část střechy nenalezena.")
+    conn.execute("DELETE FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = %s", (p["id"], cislo))
+    nazev = nazev_casti(cislo, stare)
+    pp.udalost(conn, p["id"], kdo, "zmena", f"Smazána část střechy {nazev}")
+    audit.zapis(conn, kdo, "poptavka", p["cislo"], "zmena", {"cast": cislo, "parametry": {
+        k: r["hodnota"] for k, r in stare.items()}}, None)
+    conn.execute("UPDATE poptavka SET zmeneno = now() WHERE id = %s", (p["id"],))
+
+
+def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, jistota=None, cast=1):
+    """hodnoty: klíč → text (prázdné = smazat); zdroj: text nebo klíč → zdroj; jistota: klíč → 0–1. Vrací změny.
+
+    cast: 1 = hlavní střecha (všechny parametry), 2+ = další část (jen geometrie, krytina a název)."""
     jistota = jistota or {}
-    stare = parametry(conn, p["id"])
+    povolene = PARAMETRY if cast == 1 else POLE_CASTI
+    stare = parametry(conn, p["id"], cast)
     zmeny = []
     for klic, hodnota in hodnoty.items():
-        if klic not in PARAMETRY:
+        if klic not in povolene:
             continue
         hodnota = (hodnota or "").strip()
         z = zdroj[klic] if isinstance(zdroj, dict) else zdroj
         puvodni = stare.get(klic)
         if not hodnota:
             if puvodni:
-                conn.execute("DELETE FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = 1 AND klic = %s",
-                             (p["id"], klic))
+                conn.execute("DELETE FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = %s AND klic = %s",
+                             (p["id"], cast, klic))
                 zmeny.append((klic, puvodni["hodnota"], ""))
             continue
         if puvodni and puvodni["hodnota"] == hodnota and puvodni["zdroj"] == z:
             continue
         conn.execute(
-            "INSERT INTO poptavka_parametr (poptavka_id, klic, hodnota, zdroj, jistota, autor) VALUES (%s, %s, %s, %s, %s, %s) "
+            "INSERT INTO poptavka_parametr (poptavka_id, cast_strechy, klic, hodnota, zdroj, jistota, autor) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (poptavka_id, cast_strechy, klic) DO UPDATE SET hodnota = EXCLUDED.hodnota, "
             "zdroj = EXCLUDED.zdroj, jistota = EXCLUDED.jistota, autor = EXCLUDED.autor, zmeneno = now()",
-            (p["id"], klic, hodnota, z, jistota.get(klic), kdo))
+            (p["id"], cast, klic, hodnota, z, jistota.get(klic), kdo))
         if not puvodni or puvodni["hodnota"] != hodnota:
             zmeny.append((klic, puvodni["hodnota"] if puvodni else "", hodnota))
     if zmeny:
-        text = "Parametry" + (f" ({popis_zdroje})" if popis_zdroje else "") + ": " + "; ".join(
-            f"{PARAMETRY[k].popis}: {a or '—'} → {b or '—'}" for k, a, b in zmeny[:15])
+        kde = "" if cast == 1 else f" části {nazev_casti(cast, parametry(conn, p['id'], cast))}"
+        text = "Parametry" + kde + (f" ({popis_zdroje})" if popis_zdroje else "") + ": " + "; ".join(
+            f"{povolene[k].popis}: {a or '—'} → {b or '—'}" for k, a, b in zmeny[:15])
         if len(zmeny) > 15:
             text += f" … a dalších {len(zmeny) - 15}"
         pp.udalost(conn, p["id"], kdo, "zmena", text)
-        audit.zapis(conn, kdo, "poptavka", p["cislo"], "zmena", {"parametry": {k: a for k, a, _ in zmeny}},
-                    {"parametry": {k: b for k, _, b in zmeny}})
+        stare_a = {"parametry": {k: a for k, a, _ in zmeny}}
+        nove_a = {"parametry": {k: b for k, _, b in zmeny}}
+        if cast != 1:
+            stare_a["cast"] = nove_a["cast"] = cast
+        audit.zapis(conn, kdo, "poptavka", p["cislo"], "zmena", stare_a, nove_a)
         conn.execute("UPDATE poptavka SET zmeneno = now() WHERE id = %s", (p["id"],))
     return zmeny
 
@@ -109,6 +160,16 @@ def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
     vstupy = na_vstupy({k: r["hodnota"] for k, r in pars.items()})
     if not vstupy.get("delka_mm") or not vstupy.get("sirka_mm"):
         raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
+    dalsi = []
+    for cislo, radky in casti(conn, p["id"]).items():
+        c = na_vstupy({k: r["hodnota"] for k, r in radky.items()}, povolene=set(CAST_KLICE) | {"nazev_casti"})
+        if not c.get("delka_mm") or not c.get("sirka_mm"):
+            raise HTTPException(status_code=400, detail=f"Část střechy „{nazev_casti(cislo, radky)}“: vyplňte délku "
+                                                        "a šířku, nebo část smažte.")
+        c.setdefault("nazev_casti", nazev_casti(cislo, radky))
+        dalsi.append(c)
+    if dalsi:
+        vstupy["casti"] = dalsi
     ai_doplneno = sum(1 for r in pars.values() if r["zdroj"] == "ai")      # jako matice: hodnoty jen z příloh (AI)
     vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
                             nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()},
@@ -219,6 +280,13 @@ def porovnej(ka, kb):
         a, b = ka["vstupy"].get(klic), kb["vstupy"].get(klic)
         if klic in P and a != b:
             parametry.append({"klic": klic, "popis": P[klic].popis, "a": a, "b": b})
+
+    def popis_casti(k):
+        return "; ".join(f"{c.get('nazev_casti', '')}: {c.get('tvar_strechy') or '—'} "
+                         f"{c.get('delka_mm', 0):g} × {c.get('sirka_mm', 0):g} mm, {c.get('krytina') or 'krytina jako hlavní'}"
+                         for c in k["vstupy"].get("casti") or []) or "jen hlavní střecha"
+    if (ka["vstupy"].get("casti") or []) != (kb["vstupy"].get("casti") or []):
+        parametry.append({"klic": "casti", "popis": "Další části střechy", "a": popis_casti(ka), "b": popis_casti(kb)})
     nab_a = {r["cislo"]: r for r in va["nabidka"]}
     nabidka = []
     for r in vb["nabidka"]:
@@ -235,18 +303,25 @@ def porovnej(ka, kb):
                       "cena_a": sa["cena"], "cena_b": sb["cena"], "koef_a": sa["koef"], "koef_b": sb["koef"],
                       "marze_a": marze(sa), "marze_b": marze(sb), "rozdil": sb["cena"] - sa["cena"]})
     radky_a = {r["kod"]: r for r in va["polozky"]}
+    radky_b = {r["kod"]: r for r in vb["polozky"]}
+    nic = {"mnozstvi": 0.0, "cena": 0.0, "prorez": 0.0, "naklad": 0.0, "rucne": False}
+    dvojice = [(radky_a.get(kod), r) for kod, r in radky_b.items()]
+    dvojice += [(a, None) for kod, a in radky_a.items() if kod not in radky_b]   # řádky, které v nové verzi nejsou
     radky = []
-    for r in vb["polozky"]:
-        a = radky_a.get(r["kod"])
+    for a, b in dvojice:
+        duvod = ""
         if a is None:
-            continue
-        zmena = (abs(a["mnozstvi"] - r["mnozstvi"]) > 1e-9 or abs(a["cena"] - r["cena"]) > 1e-9
-                 or abs(a["prorez"] - r["prorez"]) > 1e-9 or a["nazev"] != r["nazev"])
-        if zmena or abs(a["naklad"] - r["naklad"]) > 0.005:
-            radky.append({"kod": r["kod"], "sekce": r["sekce"], "nazev": r["nazev"], "mj": r["mj"],
-                          "mnozstvi_a": a["mnozstvi"], "mnozstvi_b": r["mnozstvi"], "cena_a": a["cena"], "cena_b": r["cena"],
-                          "naklad_a": a["naklad"], "naklad_b": r["naklad"], "rozdil": r["naklad"] - a["naklad"],
-                          "duvod": r.get("duvod") or ("ruční korekce" if r["rucne"] and not a["rucne"] else "")})
+            a, duvod = dict(nic, nazev=b["nazev"], prorez=b["prorez"]), "nový řádek"
+        if b is None:
+            b, duvod = {**a, **nic, "prorez": a["prorez"]}, "řádek v nové verzi není"
+        zmena = (abs(a["mnozstvi"] - b["mnozstvi"]) > 1e-9 or abs(a["cena"] - b["cena"]) > 1e-9
+                 or abs(a["prorez"] - b["prorez"]) > 1e-9 or a["nazev"] != b["nazev"])
+        if zmena or abs(a["naklad"] - b["naklad"]) > 0.005:
+            radky.append({"kod": b["kod"], "sekce": b["sekce"], "nazev": b["nazev"], "mj": b["mj"],
+                          "mnozstvi_a": a["mnozstvi"], "mnozstvi_b": b["mnozstvi"], "cena_a": a["cena"],
+                          "cena_b": b["cena"], "naklad_a": a["naklad"], "naklad_b": b["naklad"],
+                          "rozdil": b["naklad"] - a["naklad"],
+                          "duvod": duvod or b.get("duvod") or ("ruční korekce" if b["rucne"] and not a["rucne"] else "")})
     sa, sb = va["souhrn"], vb["souhrn"]
     ca, cb = va["vystup"]["cena_bez_dph"], vb["vystup"]["cena_bez_dph"]
     souhrn = {"cena_a": ca, "cena_b": cb, "rozdil": cb - ca, "rozdil_pct": (cb - ca) / ca if ca else 0,

@@ -120,21 +120,35 @@ def _bloky(soubory):
     return bloky
 
 
+def _vstup_nastroje(odp):
+    return next((b.input for b in odp.content if getattr(b, "type", "") == "tool_use"
+                 and getattr(b, "name", "") == NASTROJ["name"]), None)
+
+
 def zavolej(obsah):
-    """Volání API (v testech se nahrazuje). Vrací (data z nástroje, metadata)."""
+    """Volání API (v testech se nahrazuje). Vrací (data z nástroje, metadata).
+
+    Novější modely nepodporují vynucené volání nástroje (tool_choice „tool“/„any“), proto tool_choice „auto“
+    s pokynem v systémovém promptu; když model nástroj nezavolá, jednou ho o to požádáme znovu."""
     import anthropic
     klient = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], timeout=240, max_retries=2)
+    system = SYSTEM + f"\n\nOdpověz VÝHRADNĚ jedním voláním nástroje {NASTROJ['name']}, bez dalšího textu."
+    zpravy = [{"role": "user", "content": obsah}]
+    vstup = vystup = 0
     try:
-        odp = klient.messages.create(model=MODEL, max_tokens=8000, system=SYSTEM, tools=[NASTROJ],
-                                     tool_choice={"type": "tool", "name": NASTROJ["name"]},
-                                     messages=[{"role": "user", "content": obsah}])
+        for _ in range(2):
+            odp = klient.messages.create(model=MODEL, max_tokens=8000, system=system, tools=[NASTROJ],
+                                         tool_choice={"type": "auto"}, messages=zpravy)
+            vstup += odp.usage.input_tokens
+            vystup += odp.usage.output_tokens
+            data = _vstup_nastroje(odp)
+            if data is not None:
+                return data, {"model": odp.model, "vstup_tokenu": vstup, "vystup_tokenu": vystup}
+            zpravy = zpravy + [{"role": "assistant", "content": odp.content},
+                               {"role": "user", "content": f"Zapiš výsledek voláním nástroje {NASTROJ['name']}."}]
     except anthropic.APIError as e:
         raise HTTPException(status_code=502, detail=f"Claude neodpověděl ({getattr(e, 'message', e)}). Zkuste to znovu.")
-    data = next((b.input for b in odp.content if getattr(b, "type", "") == "tool_use"), None)
-    if data is None:
-        raise HTTPException(status_code=502, detail="Claude nevrátil strukturovanou odpověď. Zkuste to znovu.")
-    meta = {"model": odp.model, "vstup_tokenu": odp.usage.input_tokens, "vystup_tokenu": odp.usage.output_tokens}
-    return data, meta
+    raise HTTPException(status_code=502, detail="Claude nevrátil strukturovanou odpověď. Zkuste to znovu.")
 
 
 def _ocisti(data):
