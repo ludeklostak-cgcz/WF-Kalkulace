@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulek %}Přehled{% endblock %}
+{% block obsah %}
+<h1>Dobrý den{% if u.jmeno %}, {{ u.jmeno.split(' ')[0] }}{% endif %}</h1>
+<p class="podnadpis">Vaše role: {% for r in u.role %}<span class="stitek sedy">{{ nazev_role(r) }}</span> {% endfor %}</p>
+
+<div class="moduly">
+  {% for m in moduly %}
+  <div class="modul">
+    <h3>{{ m.nazev }}</h3>
+    <span class="stitek sedy">připravuje se · etapa {{ m.etapa }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+{% if 'admin' in u.role %}
+<div class="karta">
+  <h2>Administrace</h2>
+  <p><a href="/uzivatele">Uživatelé a role</a> · <a href="/audit">Auditní záznam</a></p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulek %}Audit{% endblock %}
+{% block obsah %}
+<h1>Auditní záznam</h1>
+<p class="podnadpis">Posledních 200 změn: kdo, kdy, co a jak se hodnota změnila.</p>
+<form method="get" class="radek" style="margin-bottom:8px">
+  <div style="flex:0 1 260px"><label>Objekt</label>
+    <select name="objekt" onchange="this.form.submit()">
+      <option value="">vše</option>
+      {% for o in objekty %}<option value="{{ o }}" {% if o == objekt %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select></div>
+</form>
+<div class="karta tabulka">
+<table>
+  <tr><th>Kdy</th><th>Kdo</th><th>Objekt</th><th>Akce</th><th>Stará hodnota</th><th>Nová hodnota</th></tr>
+  {% for z in zaznamy %}
+  <tr>
+    <td class="napoveda">{{ z.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M:%S') }}</td>
+    <td class="email">{{ z.kdo }}</td>
+    <td>{{ z.objekt }}<br><span class="napoveda email">{{ z.objekt_id }}</span></td>
+    <td>{{ AKCE.get(z.akce, z.akce) }}</td>
+    <td>{% if z.stare is not none %}<pre class="json">{{ z.stare | json }}</pre>{% endif %}</td>
+    <td>{% if z.nove is not none %}<pre class="json">{{ z.nove | json }}</pre>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="napoveda">Zatím žádné záznamy.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

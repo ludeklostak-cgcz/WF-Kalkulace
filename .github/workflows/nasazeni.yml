@@ -1,0 +1,94 @@
+name: Testy a nasazení
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: europe-west1
+  SERVICE: wfk
+  IMAGE: europe-west1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/wfk/aplikace
+  WIF_PROVIDER: projects/${{ vars.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github-oidc
+  DEPLOYER: wfk-deployer@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+  RUNTIME: wfk-run@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+  SQL_INSTANCE: ${{ vars.GCP_PROJECT_ID }}:europe-west1:wfk-db
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: wfk_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/wfk_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  nasazeni:
+    needs: testy
+    # nasazuje se jen z main a až po založení GCP projektu (proměnná GCP_PROJECT_ID v nastavení repozitáře)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Přihlášení do Google Cloud (bez hesel)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - run: gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+
+      - name: Sestavení a nahrání obrazu
+        run: |
+          docker build -t "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Nasazení do Cloud Run
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          ADMINI: ${{ vars.ADMINI }}
+          POVOLENE_DOMENY: ${{ vars.POVOLENE_DOMENY || 'comfort-group.cz' }}
+        run: |
+          # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE:$GITHUB_SHA" \
+            --region "$REGION" \
+            --service-account "$RUNTIME" \
+            --add-cloudsql-instances "$SQL_INSTANCE" \
+            --set-secrets "DATABASE_URL=wfk-database-url:latest,SESSION_KEY=wfk-session-key:latest" \
+            --set-env-vars "^;^GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID};ADMINI=${ADMINI};POVOLENE_DOMENY=${POVOLENE_DOMENY}" \
+            --allow-unauthenticated \
+            --memory 512Mi --cpu 1 \
+            --min-instances 0 --max-instances 3 \
+            --timeout 300 \
+            --quiet
+
+      - name: Kontrola běhu
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
+          echo "Aplikace běží na: $URL"
+          curl -fsS "$URL/zdravi"; echo
+          curl -fsS "$URL/prihlaseni" | grep -q "Kalkulace WOOD FORTE"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = "303"

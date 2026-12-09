@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulek %}Kalkulace{% endblock %} – WOOD FORTE</title>
+<link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
+</head>
+<body>
+<header>
+  <div class="lista">
+    <a class="logo" href="/">WOOD FORTE <small>kalkulace</small></a>
+    {% if u %}
+    <nav>
+      {% if u.role %}<a href="/">Přehled</a>{% endif %}
+      {% if 'admin' in u.role %}<a href="/uzivatele">Uživatelé</a><a href="/audit">Audit</a>{% endif %}
+      <span class="napoveda">{{ u.jmeno or u.email }}</span>
+      <form method="post" action="/odhlaseni"><button class="odkaz">Odhlásit</button></form>
+    </nav>
+    {% endif %}
+  </div>
+</header>
+<main>
+{% block obsah %}{% endblock %}
+</main>
+<footer>verze {{ VERZE }}</footer>
+</body>
+</html>

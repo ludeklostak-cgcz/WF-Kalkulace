@@ -1,0 +1,34 @@
+"""Role uživatelů podle specifikace (část Uživatelé, role a přihlášení). Jeden uživatel může mít více rolí."""
+
+ROLE = {
+    "admin": ("Administrátor", "Vše: uživatelé a role, číselníky, koeficienty, šablony produktů, nastavení integrací"),
+    "obchodnik": ("Obchodník", "Poptávky a zákazníci, zadání parametrů, spuštění kalkulace, návrh nabídky, "
+                                "odeslání schválené kalkulace do Raynetu"),
+    "technik": ("Technik", "Zadání a úprava parametrů u zákazníka, ruční korekce položek, schválení kalkulace"),
+    "spravce_cen": ("Správce cen", "Úprava číselníků materiálu a práce, B2B nákupní ceny, import nabídek dodavatelů"),
+    "vyroba": ("Výroba", "Čtení schválených zakázek, plánování výroby, kusovníky"),
+    "ctenar": ("Čtenář", "Přehledy, porovnání verzí, marže"),
+}
+
+# Moduly aplikace (specifikace, část Moduly aplikace): kdo je vidí a ve které etapě přibudou.
+MODULY = [
+    {"klic": "poptavky", "nazev": "Zákazníci a poptávky", "etapa": 1,
+     "role": {"obchodnik", "technik", "ctenar"}},
+    {"klic": "material", "nazev": "Číselník materiálu", "etapa": 1, "role": {"spravce_cen", "technik", "ctenar"}},
+    {"klic": "prace", "nazev": "Číselník práce", "etapa": 1, "role": {"spravce_cen", "technik", "ctenar"}},
+    {"klic": "koeficienty", "nazev": "Koeficienty a pravidla", "etapa": 1, "role": {"ctenar"}},
+    {"klic": "kalkulace", "nazev": "Kalkulace", "etapa": 1, "role": {"obchodnik", "technik", "ctenar"}},
+    {"klic": "schvaleni", "nazev": "Kontrola a schválení", "etapa": 1, "role": {"technik"}},
+    {"klic": "verze", "nazev": "Verze a porovnání", "etapa": 2, "role": {"obchodnik", "technik", "ctenar"}},
+    {"klic": "vyroba", "nazev": "Plánování výroby", "etapa": 3, "role": {"vyroba", "ctenar"}},
+]
+
+
+def nazev(role):
+    return ROLE.get(role, (role, ""))[0]
+
+
+def moduly_pro(role_uzivatele):
+    """Moduly, které uživatel s danými rolemi uvidí. Administrátor vidí vše."""
+    mam = set(role_uzivatele)
+    return [m for m in MODULY if "admin" in mam or m["role"] & mam]

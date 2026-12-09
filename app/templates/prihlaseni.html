@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulek %}Přihlášení{% endblock %}
+{% block obsah %}
+<div class="karta" style="max-width:440px;margin:48px auto;text-align:center">
+  <h1>Kalkulace WOOD FORTE</h1>
+  <p class="podnadpis">Poptávky, ceníky, pracnost a kalkulace na jednom místě</p>
+  {% if client_id %}
+  <div id="g_id_onload" data-client_id="{{ client_id }}" data-callback="naPrihlaseni" data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard" data-shape="pill" data-text="signin_with" data-locale="cs"
+       style="display:inline-block"></div>
+  {% else %}
+  <p class="hlaska warn">Přihlášení Googlem zatím není nastavené (chybí GOOGLE_CLIENT_ID).</p>
+  {% endif %}
+  <p id="chyba" class="hlaska warn" style="display:none"></p>
+  <p class="napoveda" style="margin-top:18px">Přihlaste se firemním účtem ({{ domeny | join(', ') }}).
+  Role přiděluje administrátor.</p>
+</div>
+{% if client_id %}
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+async function naPrihlaseni(odpoved){
+  const r = await fetch('/auth/google', {method:'POST', headers:{'Content-Type':'application/json'},
+                                          body: JSON.stringify({credential: odpoved.credential})});
+  if (r.ok) { location.href = '/'; return; }
+  const d = await r.json().catch(() => ({}));
+  const e = document.getElementById('chyba');
+  e.textContent = d.detail || 'Přihlášení se nezdařilo.'; e.style.display = 'block';
+}
+</script>
+{% endif %}
+{% endblock %}

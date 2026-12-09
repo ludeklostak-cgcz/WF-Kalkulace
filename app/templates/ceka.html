@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulek %}Čeká na přidělení role{% endblock %}
+{% block obsah %}
+<div class="karta" style="max-width:560px;margin:40px auto">
+  <h1>Účet čeká na přidělení role</h1>
+  <p>Jste přihlášeni{% if u %} jako <strong>{{ u.email }}</strong>{% endif %}, ale zatím nemáte žádnou roli.
+  Požádejte administrátora, aby vám v aplikaci přidělil roli (obchodník, technik, správce cen, výroba nebo čtenář).</p>
+  <p class="napoveda">Po přidělení role stačí stránku obnovit.</p>
+</div>
+{% endblock %}

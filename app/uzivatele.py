@@ -1,0 +1,48 @@
+"""Správa uživatelů administrátorem: předem pozvat, přidělit role, zablokovat. Vše jde do auditu."""
+from fastapi import HTTPException
+
+from . import audit
+from .role import ROLE
+
+
+def seznam(conn):
+    return conn.execute("SELECT * FROM uzivatel ORDER BY aktivni DESC, jmeno, email").fetchall()
+
+
+def _kontrola_roli(role):
+    nezname = [r for r in role if r not in ROLE]
+    if nezname:
+        raise HTTPException(status_code=400, detail="Neznámá role: " + ", ".join(nezname))
+    return [r for r in ROLE if r in role]          # pevné pořadí, bez duplicit
+
+
+def pozvi(conn, kdo, email, jmeno, role):
+    """Založí uživatele předem, aby měl role připravené už při prvním přihlášení."""
+    email = email.strip().lower()
+    if "@" not in email:
+        raise HTTPException(status_code=400, detail="Neplatný e-mail.")
+    role = _kontrola_roli(role)
+    if conn.execute("SELECT 1 FROM uzivatel WHERE email = %s", (email,)).fetchone():
+        raise HTTPException(status_code=409, detail="Uživatel s tímto e-mailem už existuje.")
+    conn.execute("INSERT INTO uzivatel (email, jmeno, role) VALUES (%s, %s, %s)", (email, jmeno.strip(), role))
+    audit.zapis(conn, kdo, "uzivatel", email, "zalozeni", None, {"jmeno": jmeno.strip(), "role": role})
+
+
+def uprav(conn, kdo, email, role, aktivni):
+    role = _kontrola_roli(role)
+    u = conn.execute("SELECT * FROM uzivatel WHERE email = %s FOR UPDATE", (email,)).fetchone()
+    if u is None:
+        raise HTTPException(status_code=404, detail="Uživatel nenalezen.")
+    stare = {"role": list(u["role"]), "aktivni": u["aktivni"]}
+    nove = {"role": role, "aktivni": aktivni}
+    if stare == nove:
+        return
+    if "admin" in stare["role"] and stare["aktivni"] and ("admin" not in role or not aktivni):
+        # zámek: dva souběžní administrátoři si nesmí navzájem odebrat práva
+        conn.execute("SELECT pg_advisory_xact_lock(4711)")
+        zbyvajici = conn.execute("SELECT count(*) AS n FROM uzivatel WHERE 'admin' = ANY(role) AND aktivni "
+                                 "AND email <> %s", (email,)).fetchone()["n"]
+        if zbyvajici == 0:
+            raise HTTPException(status_code=400, detail="Musí zůstat alespoň jeden aktivní administrátor.")
+    conn.execute("UPDATE uzivatel SET role = %s, aktivni = %s WHERE email = %s", (role, aktivni, email))
+    audit.zapis(conn, kdo, "uzivatel", email, "zmena", stare, nove)

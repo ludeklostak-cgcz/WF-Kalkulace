@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulek %}Uživatelé{% endblock %}
+{% block obsah %}
+<h1>Uživatelé a role</h1>
+<p class="podnadpis">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta tabulka">
+<table>
+  <tr><th>Uživatel</th><th>Role</th><th>Stav</th><th>Poslední přihlášení</th><th></th></tr>
+  {% for x in lide %}{% set f = 'u' ~ loop.index %}
+  <tr>
+    <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span></td>
+    <td><div class="volby">
+      {% for klic, (nazev, popis) in ROLE.items() %}
+      <label title="{{ popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ klic }}" {% if klic in x.role %}checked{% endif %}>{{ nazev }}</label>
+      {% endfor %}
+    </div></td>
+    <td><label style="font-weight:400;display:flex;align-items:center;margin:4px 0">
+      <input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %}>aktivní</label>
+      {% if not x.aktivni %}<span class="stitek bad">zablokován</span>
+      {% elif not x.role %}<span class="stitek warn">čeká na roli</span>{% endif %}</td>
+    <td class="napoveda">{{ x.posledni_prihlaseni.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') if x.posledni_prihlaseni else 'zatím ne' }}</td>
+    <td><form id="{{ f }}" method="post" action="/uzivatele/upravit">
+      <input type="hidden" name="email" value="{{ x.email }}"><button class="btn maly">Uložit</button></form></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+
+<div class="karta">
+  <h2>Pozvat uživatele</h2>
+  <p class="napoveda">Založte účet předem – role bude připravená hned při prvním přihlášení Google účtem.</p>
+  <form method="post" action="/uzivatele/pozvat">
+    <div class="radek">
+      <div><label>E-mail</label><input type="email" name="email" required placeholder="jmeno@comfort-group.cz"></div>
+      <div><label>Jméno</label><input type="text" name="jmeno" placeholder="Jméno Příjmení"></div>
+    </div>
+    <label>Role</label>
+    <div class="volby">
+      {% for klic, (nazev, popis) in ROLE.items() %}
+      <label title="{{ popis }}"><input type="checkbox" name="role" value="{{ klic }}">{{ nazev }}</label>
+      {% endfor %}
+    </div>
+    <p><button class="btn">Založit</button></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+"""Webová aplikace (Google Cloud Run).
+
+Stránky:
+  GET  /zdravi                    kontrola běhu a spojení s databází (bez přihlášení)
+  GET  /prihlaseni                přihlášení firemním Google účtem
+  POST /auth/google               ověření Google ID tokenu → cookie relace
+  POST /odhlaseni
+  GET  /                          přehled modulů podle rolí uživatele
+  GET  /uzivatele                 správa uživatelů a rolí (administrátor)
+  POST /uzivatele/pozvat          založit uživatele předem s rolemi
+  POST /uzivatele/upravit         změnit role / zablokovat
+  GET  /audit                     auditní záznam (administrátor)
+"""
+import json
+from contextlib import asynccontextmanager
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from . import VERZE, audit, auth, db, nastaveni, uzivatele
+from .role import ROLE, moduly_pro, nazev
+
+KOREN = Path(__file__).resolve().parent
+
+
+@asynccontextmanager
+async def lifespan(app):
+    db.otevri()
+    db.migruj()
+    yield
+    db.zavri()
+
+
+app = FastAPI(title="WOOD FORTE – Kalkulace", version=VERZE, lifespan=lifespan,
+              docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
+sablony = Jinja2Templates(directory=KOREN / "templates")
+sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
+sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení"}, VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"))
+
+
+@app.middleware("http")
+async def bezpecnostni_hlavicky(request: Request, call_next):
+    odpoved = await call_next(request)
+    odpoved.headers.setdefault("X-Frame-Options", "DENY")
+    odpoved.headers.setdefault("X-Content-Type-Options", "nosniff")
+    odpoved.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return odpoved
+
+
+def stranka(request, sablona, u=None, status_code=200, **kontext):
+    return sablony.TemplateResponse(request, sablona, {"u": u, **kontext}, status_code=status_code)
+
+
+@app.exception_handler(auth.Neprihlasen)
+async def _neprihlasen(request: Request, exc):
+    return RedirectResponse("/prihlaseni", status_code=303)
+
+
+@app.exception_handler(auth.BezRole)
+async def _bez_role(request: Request, exc):
+    return stranka(request, "ceka.html", auth.aktualni_uzivatel(request), status_code=403)
+
+
+@app.exception_handler(HTTPException)
+async def _chyba(request: Request, exc: HTTPException):
+    if request.url.path.startswith(("/auth/", "/api/")):
+        return await http_exception_handler(request, exc)
+    return stranka(request, "chyba.html", auth.aktualni_uzivatel(request), status_code=exc.status_code,
+                   zprava=exc.detail)
+
+
+# --- provoz
+
+@app.get("/zdravi")
+def zdravi():
+    try:
+        with db.spojeni() as conn:
+            conn.execute("SELECT 1")
+        databaze = "ok"
+    except Exception:  # noqa: BLE001 – kontrola běhu nesmí spadnout
+        databaze = "chyba"
+    stav = 200 if databaze == "ok" else 503
+    return JSONResponse({"stav": "ok" if stav == 200 else "chyba", "verze": VERZE, "databaze": databaze},
+                        status_code=stav)
+
+
+# --- přihlášení
+
+@app.get("/prihlaseni")
+def prihlaseni(request: Request):
+    if auth.aktualni_uzivatel(request):
+        return RedirectResponse("/", status_code=303)
+    return stranka(request, "prihlaseni.html", client_id=nastaveni.google_client_id(),
+                   domeny=nastaveni.povolene_domeny())
+
+
+class GoogleToken(BaseModel):
+    credential: str
+
+
+@app.post("/auth/google")
+def auth_google(data: GoogleToken):
+    email, jmeno = auth.over_google_token(data.credential)
+    u = auth.prihlas(email, jmeno)
+    odpoved = JSONResponse({"ok": True, "email": u["email"]})
+    auth.vydej_cookie(odpoved, u["email"])
+    return odpoved
+
+
+@app.post("/odhlaseni")
+def odhlaseni():
+    odpoved = RedirectResponse("/prihlaseni", status_code=303)
+    auth.zrus_cookie(odpoved)
+    return odpoved
+
+
+# --- aplikace
+
+@app.get("/")
+def prehled(request: Request, u=Depends(auth.prihlaseny)):
+    return stranka(request, "prehled.html", u, moduly=moduly_pro(u["role"]))
+
+
+@app.get("/uzivatele")
+def uzivatele_seznam(request: Request, zprava: str = "", u=Depends(auth.vyzaduje("admin"))):
+    with db.spojeni() as conn:
+        lide = uzivatele.seznam(conn)
+    return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava)
+
+
+@app.post("/uzivatele/pozvat")
+def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[str] = Form(default=[]),
+                     u=Depends(auth.vyzaduje("admin"))):
+    with db.spojeni() as conn:
+        uzivatele.pozvi(conn, u["email"], email, jmeno, role)
+    return RedirectResponse("/uzivatele?zprava=Uživatel+založen", status_code=303)
+
+
+@app.post("/uzivatele/upravit")
+def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
+                      u=Depends(auth.vyzaduje("admin"))):
+    with db.spojeni() as conn:
+        uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
+    return RedirectResponse("/uzivatele?zprava=Uloženo", status_code=303)
+
+
+@app.get("/audit")
+def audit_seznam(request: Request, objekt: str = "", u=Depends(auth.vyzaduje("admin"))):
+    with db.spojeni() as conn:
+        zaznamy = audit.posledni(conn, objekt or None)
+        objekty = [r["objekt"] for r in conn.execute("SELECT DISTINCT objekt FROM audit ORDER BY objekt")]
+    return stranka(request, "audit.html", u, zaznamy=zaznamy, objekty=objekty, objekt=objekt)

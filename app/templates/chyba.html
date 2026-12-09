@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulek %}Chyba{% endblock %}
+{% block obsah %}
+<div class="karta" style="max-width:560px;margin:40px auto">
+  <h1>Akci nelze provést</h1>
+  <p class="hlaska warn">{{ zprava }}</p>
+  <p><a href="javascript:history.back()">← Zpět</a> · <a href="/">Přehled</a></p>
+</div>
+{% endblock %}
