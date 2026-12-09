@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import VERZE, ai_web, audit, auth, cenik, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
+from . import VERZE, ai_web, audit, auth, cenik, chat_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
 from .role import ROLE, moduly_pro, nazev
 
 KOREN = Path(__file__).resolve().parent
@@ -55,6 +55,7 @@ app.include_router(ciselniky_web.router)
 app.include_router(ai_web.router)           # před poptávkami kvůli /poptavky/z-emailu
 app.include_router(poptavky_web.router)
 app.include_router(kalkulace_web.router)
+app.include_router(chat_web.router)
 
 
 @app.middleware("http")
@@ -84,6 +85,8 @@ async def _bez_role(request: Request, exc):
 async def _chyba(request: Request, exc: HTTPException):
     if request.url.path.startswith(("/auth/", "/api/")):
         return await http_exception_handler(request, exc)
+    if request.headers.get("x-wfk-fetch"):                   # volání z JavaScriptu (chat) → JSON s chybou
+        return JSONResponse({"chyba": exc.detail}, status_code=exc.status_code)
     return stranka(request, "chyba.html", auth.aktualni_uzivatel(request), status_code=exc.status_code,
                    zprava=exc.detail)
 

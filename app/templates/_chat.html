@@ -1,0 +1,87 @@
+{# Panel chatu s Claudem; potřebuje p, chat_zpravy, chat_verze, chat_zapnuto, muze_chat, muze_korekce_chat #}
+{% from "_ikony.html" import ikona %}
+<button type="button" class="chat-tlacitko" id="chat-otevrit" aria-controls="chat-panel">{{ ikona('chat', 20) }} Claude
+  {% if chat_zpravy %}<span class="pocet">{{ chat_zpravy | length }}</span>{% endif %}</button>
+<aside class="chat-panel" id="chat-panel" hidden data-url="/poptavky/{{ p.cislo }}/chat" data-verze="{{ chat_verze or '' }}">
+  <div class="chat-hlava">
+    <div><strong>Claude</strong> <span class="napoveda">· {{ 'kalkulace V' ~ chat_verze if chat_verze else 'poptávka ' ~ p.cislo }}</span></div>
+    <button type="button" class="odkaz" id="chat-zavrit" aria-label="Zavřít">✕</button>
+  </div>
+  <div class="chat-zpravy" id="chat-zpravy">{% include "_chat_zpravy.html" %}</div>
+  {% if not chat_zapnuto %}
+  <p class="napoveda chat-pata">Claude zatím není nastavený (chybí API klíč).</p>
+  {% elif muze_chat %}
+  <form class="chat-pata" id="chat-form">
+    <textarea name="text" rows="3" maxlength="4000" placeholder="Dotaz nebo úprava… (Enter odešle, Shift+Enter nový řádek)"></textarea>
+    <div class="radek" style="justify-content:space-between;align-items:center;margin-top:6px">
+      <span class="napoveda" id="chat-stav"></span>
+      <button class="btn maly">Odeslat</button>
+    </div>
+  </form>
+  {% else %}
+  <p class="napoveda chat-pata">Psát mohou obchodník a technik.</p>
+  {% endif %}
+</aside>
+<script>
+(function () {
+  var panel = document.getElementById('chat-panel'), zpravy = document.getElementById('chat-zpravy');
+  var form = document.getElementById('chat-form'), stav = document.getElementById('chat-stav');
+  function dolu() { zpravy.scrollTop = zpravy.scrollHeight; }
+  function otevri(ano) {
+    panel.hidden = !ano; document.body.classList.toggle('chat-otevreny', ano);
+    try { sessionStorage.setItem('wfk-chat', ano ? '1' : ''); } catch (e) {}
+    if (ano) { dolu(); var t = form && form.querySelector('textarea'); if (t) t.focus(); }
+  }
+  document.getElementById('chat-otevrit').addEventListener('click', function () { otevri(panel.hidden); });
+  document.getElementById('chat-zavrit').addEventListener('click', function () { otevri(false); });
+  try { if (sessionStorage.getItem('wfk-chat') === '1') otevri(true); } catch (e) {}
+  function chyba(text) {
+    var d = document.createElement('div'); d.className = 'chat-zprava chyba'; d.textContent = text;
+    zpravy.appendChild(d); dolu();
+  }
+  function posli(url, data) {
+    return fetch(url, {method: 'POST', body: data, headers: {'X-WFK-Fetch': '1'}, credentials: 'same-origin'})
+      .then(function (r) {
+        if (r.ok) return r;
+        return r.json().then(function (j) { throw new Error(j.chyba || ('Chyba ' + r.status)); },
+                             function () { throw new Error('Chyba ' + r.status); });
+      });
+  }
+  if (form) {
+    var pole = form.querySelector('textarea'), tlacitko = form.querySelector('button');
+    pole.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = pole.value.trim(); if (!text) return;
+      var data = new FormData(); data.append('text', text); data.append('verze', panel.dataset.verze);
+      var moje = document.createElement('div'); moje.className = 'chat-zprava uzivatel';
+      moje.innerHTML = '<div class="chat-text"></div>'; moje.firstChild.textContent = text;
+      var ceka = document.createElement('div'); ceka.className = 'chat-zprava claude ceka';
+      ceka.textContent = 'Claude přemýšlí…';
+      var prazdny = zpravy.querySelector('.chat-prazdny'); if (prazdny) prazdny.remove();
+      zpravy.appendChild(moje); zpravy.appendChild(ceka); dolu();
+      pole.value = ''; tlacitko.disabled = true; stav.textContent = 'může to trvat až minutu';
+      posli(panel.dataset.url, data).then(function (r) { return r.text(); })
+        .then(function (html) { zpravy.innerHTML = html; dolu(); })
+        .catch(function (err) { ceka.remove(); chyba(err.message); pole.value = text; })
+        .finally(function () { tlacitko.disabled = false; stav.textContent = ''; });
+    });
+  }
+  zpravy.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-navrh]'); if (!b) return;
+    var data = new FormData(); data.append('akce', b.dataset.akce);
+    b.closest('.chat-akce').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    posli(b.dataset.navrh, data).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.obnovit) {
+        var url = location.pathname + '?zprava=' + encodeURIComponent(j.zprava) + location.hash;
+        location.assign(url);
+      } else {
+        fetch(panel.dataset.url + '?verze=' + panel.dataset.verze, {credentials: 'same-origin'})
+          .then(function (r) { return r.text(); }).then(function (html) { zpravy.innerHTML = html; dolu(); });
+      }
+    }).catch(function (err) { chyba(err.message); });
+  });
+})();
+</script>

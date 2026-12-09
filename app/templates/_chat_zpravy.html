@@ -1,0 +1,38 @@
+{# Zprávy chatu s Claudem (fragment – vrací ho i /poptavky/{c}/chat) #}
+{% if not chat_zpravy %}
+<div class="chat-prazdny">
+  <p><strong>Zeptejte se Clauda na tuto poptávku.</strong> Vidí zadání, parametry, části střechy i kalkulaci.</p>
+  <p class="napoveda">Například:</p>
+  <ul class="napoveda">
+    <li>Proč je montáž krovu tak drahá?</li>
+    <li>Klient nechce hambalky – vypni je.</li>
+    <li>Garáž má plochou střechu 6 × 4 m s EPDM, přidej ji.</li>
+    <li>Zkontroluj, jestli řezivo odpovídá ploše střechy.</li>
+  </ul>
+  <p class="napoveda">Změny Claude jen navrhne – provedete je tlačítkem.</p>
+</div>
+{% endif %}
+{% for z in chat_zpravy %}
+<div class="chat-zprava {{ z.role }}">
+  <div class="chat-autor napoveda">{{ 'Claude' if z.role == 'claude' else z.autor_jmeno }}
+    · {{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% if z.kalkulace_verze %} · V{{ z.kalkulace_verze }}{% endif %}</div>
+  <div class="chat-text">{{ z.text }}</div>
+  {% for n in z.navrhy %}
+  <div class="chat-navrh stav-{{ n.stav }}">
+    <div>{{ n.popis }}</div>
+    {% if n.duvod %}<div class="napoveda">{{ n.duvod }}</div>{% endif %}
+    {% if n.stav == 'navrzeno' %}
+      {% set smi = muze_korekce_chat if n.druh in ('korekce', 'koeficient') else muze_chat %}
+      {% if smi %}
+      <div class="chat-akce">
+        <button type="button" class="btn maly" data-navrh="/poptavky/{{ p.cislo }}/chat/{{ z.id }}/navrh/{{ loop.index0 }}" data-akce="provest">Provést</button>
+        <button type="button" class="btn sedy maly" data-navrh="/poptavky/{{ p.cislo }}/chat/{{ z.id }}/navrh/{{ loop.index0 }}" data-akce="zamitnout">Zamítnout</button>
+      </div>
+      {% else %}<div class="napoveda">Provést může {{ 'technik' if n.druh in ('korekce', 'koeficient') else 'obchodník nebo technik' }}.</div>{% endif %}
+    {% else %}
+      <div class="napoveda">{{ '✓ provedeno' if n.stav == 'provedeno' else '✕ zamítnuto' }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}

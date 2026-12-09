@@ -30,6 +30,25 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Chat s Claudem (v0.10.0)
+
+- Tlačítko **Claude** vpravo dole na detailu poptávky a kalkulace otevře panel chatu. Konverzace patří k poptávce
+  (vidí ji celý tým, tabulka `chat_zprava`). Claude dostane zadání, parametry hlavní střechy a částí (se zdroji)
+  a kalkulaci (na stránce kalkulace tu otevřenou, jinak poslední verzi): řádky, sekce, nabídku, kontroly.
+- Claude radí a **navrhuje změny** (nástroj `navrhni_zmeny`): parametr hlavní střechy / části, nová část,
+  korekce řádku (množství, cena, vypnutí), koeficient sekce, text položky nabídky. Návrh se ukáže s tlačítky
+  Provést / Zamítnout; neplatné návrhy aplikace vyřadí a napíše proč.
+- Provést smí ten, kdo by změnu směl udělat ručně: parametry a části obchodník i technik, korekce a koeficienty
+  technik; jen u neschválené verze. Po změně parametru se poslední neschválená verze přepočítá. Vše jde do historie
+  poptávky („Chat s Claudem – provedeno …“) a auditu. Čtenář chat vidí, ale nepíše.
+
+## Vypínání řádků kalkulace (v0.9.1)
+
+- Sloupec **Zahrnout** (Ano/Ne) v Kalkulaci (interní): „Ne“ = řádek se nepočítá (náklad 0, množství zůstává vidět).
+  Vypnuté řezivo (A01–A06) se odečte z objemu krovu → klesne CNC výroba, pohledová úprava, impregnace, doprava
+  a obal; vypnuté hambalky ruší i své svorníky. Vypnuté položky zmizí z textů nabídky. Vypnutí je ruční korekce
+  (přežije přepočet a novou verzi, porovnání ho ukáže).
+
 ## Střecha po částech (v0.8.0)
 
 - Parametry krovu platí pro **hlavní střechu** (část 1). Další části (garáž, zádveří, přístavek…) se přidávají

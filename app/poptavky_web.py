@@ -143,6 +143,8 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
             "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
         from . import kalkulace_web
         kalk = kalkulace_web.kontext_poptavky(conn, p)
+        from .chat_web import kontext_chatu
+        kalk.update(kontext_chatu(conn, u, p))
     return _stranka(request, "poptavka.html", u, p=p, z=z, kontakty=kontakty, historie=historie, zprava=zprava,
                     obchodnici=obchodnici, technici=technici, jmena=jmena, **kalk)
 

@@ -132,9 +132,12 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
         jmena = {r["email"]: r["jmeno"] for r in conn.execute(
             "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
         texty = {**_vychozi_texty(conn, p["produkt"]), **(k["nabidka_texty"] or {})}
+        from .chat_web import kontext_chatu
+        chat_k = kontext_chatu(conn, u, p, verze)
     v = k["vysledek"]
     upravitelna = k["stav"] in kk.UPRAVITELNE
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
+                   **chat_k,
                    texty=texty,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
                    muze_pracovat=auth.ma_roli(u, *PRACE) and upravitelna,
