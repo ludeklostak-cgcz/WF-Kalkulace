@@ -316,6 +316,11 @@ def test_strecha_po_castech(cenik_krovu, technik, novy_klient, admin):
     assert "řádek v nové verzi není" in t
     # PDF s částmi
     assert technik.get(f"/poptavky/{cislo}/kalkulace/2/nabidka.pdf").status_code == 200
+    # interní Ekonomické zhodnocení (verze s ruční korekcí a částmi střechy)
+    r = technik.get(f"/poptavky/{cislo}/kalkulace/2/zhodnoceni.pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF") and len(r.content) > 8000
+    assert f"Ekonomicke_zhodnoceni_{cislo}-V2.pdf" in r.headers["content-disposition"]
+    assert "zhodnoceni.pdf" in technik.get(f"/poptavky/{cislo}/kalkulace/2").text
     # čtenář nemůže části měnit, smazání části
     admin.post("/uzivatele/pozvat", data={"email": "cte@comfort-group.cz", "role": ["ctenar"]})
     ctenar = novy_klient()

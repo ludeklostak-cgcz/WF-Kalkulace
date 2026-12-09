@@ -48,7 +48,7 @@ def _styly():
         "tucny": ParagraphStyle("tucny", **{**z, "fontName": "DejaVu-Bold"}),
         "polozka": ParagraphStyle("polozka", **{**z, "fontName": "DejaVu-Bold", "fontSize": 9.2}),
         "nadpis": ParagraphStyle("nadpis", **{**z, "fontName": "DejaVu-Bold", "fontSize": 10.5, "leading": 14,
-                                             "spaceBefore": 4, "spaceAfter": 3}),
+                                             "spaceBefore": 4, "spaceAfter": 3, "textColor": DREVO}),
         "firma": ParagraphStyle("firma", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19}),
         "titul": ParagraphStyle("titul", **{**z, "fontName": "DejaVu-Bold", "fontSize": 13, "leading": 17,
                                            "alignment": TA_RIGHT, "textColor": DREVO}),
@@ -64,7 +64,7 @@ def _styly():
         "blok": ParagraphStyle("blok", **{**z, "fontName": "DejaVu-Bold", "fontSize": 7.6, "leading": 10,
                                          "textColor": DREVO}),
         "cena_velka": ParagraphStyle("cena_velka", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19,
-                                                     "alignment": TA_RIGHT}),
+                                                     "alignment": TA_RIGHT, "textColor": DREVO}),
     }
 
 
@@ -85,7 +85,7 @@ def _datum(d):
     return f"{d.day}. {d.month}. {d.year}"
 
 
-def _platne_canvas(zapati, navrh, barva=None):
+def _platne_canvas(zapati, navrh, barva=None, pruh=True, navrh_text="NÁVRH – NESCHVÁLENO"):
     """Canvas s patičkou „strana X z Y“ (počet stran zná až po vykreslení všech)."""
     from reportlab.pdfgen import canvas as rl_canvas
 
@@ -105,7 +105,7 @@ def _platne_canvas(zapati, navrh, barva=None):
                 self.saveState()
                 self.setStrokeColor(barva or LINKA)
                 self.setLineWidth(0.8 if barva else 0.5)
-                if barva and self._pageNumber > 1:            # grafická: tenký pruh nahoře na dalších stranách
+                if barva and pruh and self._pageNumber > 1:            # grafická: tenký pruh nahoře na dalších stranách
                     self.setFillColor(barva)
                     self.rect(0, A4[1] - 6 * mm, A4[0], 6 * mm, stroke=0, fill=1)
                 self.line(20 * mm, 13 * mm, A4[0] - 20 * mm, 13 * mm)
@@ -118,7 +118,7 @@ def _platne_canvas(zapati, navrh, barva=None):
                     self.setFillColor(colors.Color(0.8, 0.2, 0.2, alpha=0.12))
                     self.translate(A4[0] / 2, A4[1] / 2)
                     self.rotate(35)
-                    self.drawCentredString(0, 0, "NÁVRH – NESCHVÁLENO")
+                    self.drawCentredString(0, 0, navrh_text)
                 self.restoreState()
                 super().showPage()
             super().save()
@@ -203,7 +203,7 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
             obsah.append(Spacer(1, 3 * mm))
     else:
         t = Table([[levy, pravy]], colWidths=[sirka * 0.6, sirka * 0.4])
-        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, TEXT),
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 1.4, DREVO),
                                ("BOTTOMPADDING", (0, 0), (-1, -1), 10), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
         obsah += [t, Spacer(1, 7 * mm)]
@@ -227,7 +227,8 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
         predmet.append(_p(f"Požadovaný termín: {p['termin']}", s["text"]))
     t = Table([[odb, "", predmet]], colWidths=[sirka * 0.485, sirka * 0.03, sirka * 0.485])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BACKGROUND", (0, 0), (0, 0), PODKLAD),
-                           ("BACKGROUND", (2, 0), (2, 0), PODKLAD), ("TOPPADDING", (0, 0), (-1, -1), 7),
+                           ("BACKGROUND", (2, 0), (2, 0), PODKLAD), ("LINEABOVE", (0, 0), (0, 0), 1.2, DREVO),
+                           ("LINEABOVE", (2, 0), (2, 0), 1.2, DREVO), ("TOPPADDING", (0, 0), (-1, -1), 7),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 8), ("LEFTPADDING", (0, 0), (-1, -1), 8),
                            ("RIGHTPADDING", (0, 0), (-1, -1), 8)]))
     obsah += [t, Spacer(1, 7 * mm)]
@@ -262,9 +263,9 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
     for nazev_bloku, radky_bloku in _skupiny(polozky, p.get("produkt")):
         if nazev_bloku:
             i = len(radky)
-            radky.append([_p(nazev_bloku.upper(), s["blok" if graficka else "popisek"]), "",
+            radky.append([_p(nazev_bloku.upper(), s["blok"]), "",
                           _p(kc(sum(r["cena"] for r in radky_bloku)), s["vpravo_maly"])])
-            styl += [("BACKGROUND", (0, i), (-1, i), DREVO_SVETLE if graficka else PODKLAD), ("SPAN", (0, i), (1, i)),
+            styl += [("BACKGROUND", (0, i), (-1, i), DREVO_SVETLE), ("SPAN", (0, i), (1, i)),
                      ("NOSPLIT", (0, i), (-1, i + 1)),                   # nadpis bloku nezůstane sám na konci strany
                      ("TOPPADDING", (0, i), (-1, i), 3), ("BOTTOMPADDING", (0, i), (-1, i), 3)]
         for r in radky_bloku:
@@ -283,8 +284,8 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
                  [_p(f"DPH {cislo(sazba)} %", s["text"]), _p(kc(dph), s["vpravo"])],
                  [_p("Celkem včetně DPH", s["tucny"]), _p(kc(celkem + dph), s["vpravo_tucny"])]],
                 colWidths=[45 * mm, 35 * mm], hAlign="RIGHT")
-    rek.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.8, DREVO if graficka else TEXT),
-                             ("BACKGROUND", (0, 2), (-1, 2), DREVO_SVETLE if graficka else colors.white), ("TOPPADDING", (0, 0), (-1, -1), 3),
+    rek.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.8, DREVO),
+                             ("BACKGROUND", (0, 2), (-1, 2), DREVO_SVETLE), ("TOPPADDING", (0, 0), (-1, -1), 3),
                              ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LEFTPADDING", (0, 0), (-1, -1), 4),
                              ("RIGHTPADDING", (0, 0), (-1, -1), 4)]))
     obsah += [KeepTogether([rek, Spacer(1, 1.5 * mm),
@@ -345,5 +346,5 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
         canvas.drawRightString(A4[0] - 20 * mm, stred - 16, f"{_datum(datum)} · platnost do {_datum(platnost)}")
         canvas.restoreState()
 
-    doc.build(obsah, onFirstPage=hlavicka, canvasmaker=_platne_canvas(zapati, not schvaleno, DREVO if graficka else None))
+    doc.build(obsah, onFirstPage=hlavicka, canvasmaker=_platne_canvas(zapati, not schvaleno, DREVO, pruh=graficka))
     return buf.getvalue()

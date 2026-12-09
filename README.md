@@ -30,6 +30,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Ekonomické zhodnocení a PDF v barvách (v0.19.0)
+
+- **Ekonomické zhodnocení** (interní PDF, tlačítko u kalkulace, `/poptavky/{číslo}/kalkulace/{verze}/zhodnoceni.pdf`):
+  zakázka a stav kalkulace, hlavní čísla (cena, náklady, hrubý zisk, marže a přirážka, cena/m², střecha, řezivo,
+  montáž), struktura nákladů (materiál / vlastní práce / služby / doprava) s grafem, náklad × koeficient = cena po
+  sekcích, vlastní práce v hodinách (dílna × stavba), **materiál jako podklad pro objednávku** (ceník ve verzi
+  kalkulace, množství vč. prořezu, nákupní jednotky zaokrouhlené nahoru, dodavatel), služby a doprava, ruční zásahy
+  s důvody a přehled všech verzí a variant poptávky. Neschválená kalkulace má vodoznak. B2B srovnání nákupu vidí jen
+  role s přístupem k B2B cenám. Objednávky a zadání do výroby přijdou v etapě 3 (plánování výroby).
+- **Čistá šablona nabídky** dostala modré akcenty (linka hlavičky, rámečky, nadpisy, bloky rozpisu, rekapitulace) –
+  zůstává tisknutelná bez plných ploch; grafická šablona je modrá od 0.18.0.
+
 ## Vzhled, archiv a tablet (v0.18.0)
 
 - **Barvy Comfort Group** – modrá z loga (`#0f70b7`), tyrkysová (`#12a19b`), studené šedé; stejné barvy v grafické

@@ -358,6 +358,29 @@ def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", u=Depends(auth.vyza
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
 
 
+def pdf_zhodnoceni(conn, p, k, u):
+    """Interní PDF Ekonomické zhodnocení poptávky (finance, náklady, práce, materiál, verze)."""
+    from . import cenik, nastaveni_firmy, zhodnoceni_pdf
+    from .ciselniky_web import vidi_b2b
+    z = pp.zakaznik(conn, p["zakaznik_id"])
+    material = {r["id"]: dict(r) for r in cenik.seznam(conn, cenik.MATERIAL, verze=k["cenik_verze"])}
+    jmena = {r["email"]: r["jmeno"] for r in conn.execute(
+        "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
+    pdf = zhodnoceni_pdf.vytvor(p, z, k, kk.seznam(conn, p["id"]), material, nastaveni_firmy.nacti(conn, "firma"),
+                                f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}", jmena,
+                                logo=nastaveni_firmy.obrazek(conn, "logo"), vidi_b2b=vidi_b2b(u))
+    return pdf, f"Ekonomicke_zhodnoceni_{p['kod_op'] or p['cislo']}-V{k['verze']}.pdf".replace("/", "-")
+
+
+@router.get("/poptavky/{cislo}/kalkulace/{verze}/zhodnoceni.pdf")
+def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CTENI))):
+    from fastapi.responses import Response
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        pdf, nazev = pdf_zhodnoceni(conn, p, kk.kalkulace(conn, p, verze), u)
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
+
+
 @router.get("/nastaveni")
 def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
     from . import nastaveni_firmy

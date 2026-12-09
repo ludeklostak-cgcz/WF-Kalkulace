@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}Kalkulace V{{ k.verze }} – {{ p.cislo }}{% endblock %}
 {% block obsah %}
 {% set vy = v.vystup %}{% set s = v.souhrn %}{% set x = v.vypocet %}
@@ -85,6 +86,7 @@
   {% endif %}
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>
+  <a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>
   {% if muze_novou and k.stav == 'schvaleno' and not (p.kod_op or p.raynet_op_id) %}
   <span class="napoveda" style="align-self:center">Odeslat klientovi až po přenosu do Raynetu – doplňte u poptávky kód OP.</span>
   {% endif %}
