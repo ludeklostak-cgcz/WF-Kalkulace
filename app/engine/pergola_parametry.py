@@ -63,3 +63,12 @@ POPIS_PRO_CLAUDE = ("Dřevěná pergola: délka = rozměr podél vaznic, šířk
 
 def na_vstupy(radky, povolene=None):
     return _na_vstupy(radky, povolene, PARAMETRY)
+
+
+# Vzorová poptávka pro zkušební výpočet v Nastavení (kontrola, že číselníky výrobku stačí k výpočtu)
+VZOR = {"typ_pergoly": "Samostatně stojící", "delka_mm": 5000.0, "sirka_mm": 4000.0, "vyska_mm": 2400.0,
+        "typ_zastreseni": "Pevná střecha", "tvar_strechy": "Pultová", "sklon_st": 8.0, "krytina": "Polykarbonát opál",
+        "okapy": "Ano", "material": "KVH smrk", "profil_sloupu": "140 × 140 mm",
+        "spoje": "Šroubované (vruty, svorníky)", "kotveni": "Betonové patky – zajistíme my",
+        "povrch": "Olej s UV ochranou", "dodavka": "Dodávka s montáží", "montazniku": 2.0, "najezd_km": 480.0}
+VZOR_POPIS = "pergola 5 × 4 m, pultová 8°, polykarbonát opál, KVH, s montáží"

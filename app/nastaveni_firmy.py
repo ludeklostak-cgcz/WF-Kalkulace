@@ -49,10 +49,20 @@ NABIDKA_POLE = [
     ("zaver_krov", "Závěr nabídky – krov (stavební připravenost, co není v ceně)", ZAVER_KROV),
     ("zaver_pergola", "Závěr nabídky – pergola", ZAVER_PERGOLA),
     ("zaver_carport", "Závěr nabídky – carport", ZAVER_CARPORT),
+    ("uvod_krov", "Úvod dopisu – krov (prázdné = obecný úvod)", ""),
+    ("uvod_pergola", "Úvod dopisu – pergola (prázdné = obecný úvod)", ""),
+    ("uvod_carport", "Úvod dopisu – carport (prázdné = obecný úvod)", ""),
     ("podekovani", "Rozloučení", "S pozdravem"),
     ("sablona", "Výchozí šablona PDF nabídky", "jednoducha"),
 ]
+# Záložky nastavení s texty a obrázky jednotlivých výrobků
+PRODUKTY_NASTAVENI = {"krov": "Krov", "pergola": "Pergola", "carport": "Carport"}
 SABLONY = {"jednoducha": "Čistá (bez grafiky)", "graficka": "Grafická (logo, barevná hlavička, fotka)"}
+
+
+def nacti_vychozi():
+    """Výchozí texty nabídky z kódu (pro tlačítko „vrátit výchozí text“)."""
+    return {k: v for k, _, v in NABIDKA_POLE}
 
 
 def nacti(conn, klic):
@@ -76,9 +86,18 @@ def uloz(conn, kdo, klic, hodnota):
 OBRAZKY = {
     "logo": ("Logo firmy", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na modrém pruhu – "
                            "nejlépe světlá / bílá verze loga.", 2 * 1024 * 1024),
-    "foto_nabidky": ("Úvodní fotografie grafické nabídky", "Fotka realizace (krov, pergola…), JPG/PNG; ořízne se "
-                                                         "na široký pruh pod hlavičkou.", 8 * 1024 * 1024),
+    "foto_nabidky": ("Výchozí fotografie grafické nabídky", "Použije se u výrobku, který nemá vlastní fotku. "
+                                                          "JPG/PNG; ořízne se na široký pruh pod hlavičkou.",
+                     8 * 1024 * 1024),
+    "foto_krov": ("Fotografie – krov", "Realizace krovu pro grafickou nabídku krovů.", 8 * 1024 * 1024),
+    "foto_pergola": ("Fotografie – pergola", "Realizace pergoly pro grafickou nabídku pergol.", 8 * 1024 * 1024),
+    "foto_carport": ("Fotografie – carport", "Realizace carportu pro grafickou nabídku carportů.", 8 * 1024 * 1024),
 }
+
+
+def foto_nabidky(conn, produkt):
+    """Fotka do grafické nabídky: vlastní fotka výrobku, jinak výchozí."""
+    return obrazek(conn, f"foto_{produkt}") or obrazek(conn, "foto_nabidky")
 
 
 def uloz_obrazek(conn, kdo, klic, obsah):

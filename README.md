@@ -32,6 +32,12 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 
 ## Pergoly a carporty (v0.20.0)
 
+- **Nastavení po záložkách** (v0.20.1): Firma · Nabídka obecně (platnost, oslovení, obecný úvod, šablona, logo,
+  výchozí fotka) · Krov · Pergola · Carport. Záložka výrobku má vlastní úvod dopisu (prázdné = obecný), velké pole
+  pro závěr nabídky s tlačítkem „vrátit výchozí text“ a vlastní fotku do grafické nabídky (bez ní se použije
+  výchozí). Každá záložka ukládá jen svá pole. Nahoře je kontrola číselníků: počet parametrů výrobku a zkušební
+  výpočet vzorové poptávky (chybějící parametry, ceny v ceníku nebo klíče pracnosti se ukážou červeně).
+
 - **Engine pergoly** (`app/engine/pergola.py`) = přepis matice WF_Sablona_Kalkulace_Pergola (šablona v11);
   **engine carportu** (`app/engine/carport.py`) = přepis matice WF_Sablona_Kalkulace_Carport včetně listu Statika
   (předběžný návrh průřezů krokví, podélných, středních / hřebenových vaznic a příčlí: ohyb 1,35 g + 1,5 s, průhyb

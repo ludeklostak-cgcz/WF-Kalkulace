@@ -75,3 +75,12 @@ POPIS_PRO_CLAUDE = ("Carport (přístřešek pro auta) ze dřeva: délka = hloub
 
 def na_vstupy(radky, povolene=None):
     return _na_vstupy(radky, povolene, PARAMETRY)
+
+
+# Vzorová poptávka pro zkušební výpočet v Nastavení (kontrola, že číselníky výrobku stačí k výpočtu)
+VZOR = {"typ_carportu": "Samostatně stojící", "delka_mm": 6000.0, "sirka_mm": 6000.0, "vyska_mm": 2400.0,
+        "tvar_strechy": "Pultová", "sklon_st": 5.0, "krytina": "Trapézový plech", "okapy": "Ano",
+        "material": "KVH smrk", "profil_sloupu": "160 × 160 mm", "spoje": "Šroubované",
+        "kotveni": "Betonové patky – zajistíme my", "povrch": "Olej s UV ochranou", "dodavka": "Dodávka s montáží",
+        "montazniku": 3.0, "najezd_km": 360.0}
+VZOR_POPIS = "carport 6 × 6 m, pultová 5°, trapézový plech, KVH, s montáží"

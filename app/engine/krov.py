@@ -57,6 +57,8 @@ class Data:
                 self._podle_volby[k] = cid
 
     def p(self, klic, vychozi=0.0):
+        if vychozi == 0.0 and klic not in self.param and hasattr(self.param, "chybejici"):
+            self.param.chybejici.add(klic)          # zkušební výpočet v Nastavení: parametr bez výchozí hodnoty chybí
         v = self.param.get(klic, vychozi)
         return v if isinstance(v, str) else n(v)
 

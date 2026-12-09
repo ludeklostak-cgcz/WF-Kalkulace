@@ -254,3 +254,15 @@ td a.cislo-poptavky,.cislo-poptavky strong{white-space:nowrap}
 
 .modul.modul-pozor{border-color:#f2b8b8;box-shadow:inset 4px 0 0 var(--bad)}
 .modul-cislo.cervene strong,.modul-cislo.cervene .napoveda{color:var(--bad)}
+/* Nastavení po záložkách */
+textarea.velke-pole{font-size:14px;line-height:1.55;min-height:120px}
+.pole-textu{margin:14px 0}
+.obrazek-nastaveni{display:flex;gap:18px;align-items:center;margin:10px 0;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap}
+.obrazek-nahled{flex:0 0 220px}
+.obrazek-nahled img{max-width:210px;max-height:110px;border-radius:6px;display:block}
+.obrazek-nahled img.na-modre{background:var(--accent);padding:8px}
+.kontrola-ciselniku{padding:10px 14px;border-radius:8px;margin-bottom:12px;border:1px solid #b9d3ea;background:var(--accent-soft)}
+.kontrola-ciselniku.chyba{background:#fdecec;border-color:#f2b8b8;color:#8e1c1c}
+.zalozky .pocet.chyba-pocet{background:var(--bad);color:#fff}
+.zalozky button[aria-selected=true] .pocet.chyba-pocet{background:var(--bad);color:#fff}
+.chyba-text{color:var(--bad);font-size:13px;margin-top:4px}

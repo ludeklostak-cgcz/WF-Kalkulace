@@ -1,48 +1,139 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}Nastavení{% endblock %}
 {% block obsah %}
 <h1>Nastavení</h1>
-<p class="podnadpis">Údaje firmy v hlavičce nabídky a výchozí texty dopisu. U jednotlivé kalkulace je lze přepsat.</p>
+<p class="podnadpis">Údaje firmy v hlavičce nabídky, výchozí texty dopisu a obrázky. U každého výrobku vlastní úvod,
+  závěr a fotka. U jednotlivé kalkulace lze texty ještě přepsat.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
-<form method="post" action="/nastaveni">
-  <div class="karta">
-    <h2>Firma</h2>
+
+{% macro obrazek_blok(k, zalozka) %}
+  {% set nazev, napoveda, limit = OBRAZKY[k] %}
+  <div class="obrazek-nastaveni">
+    <div class="obrazek-nahled">
+      {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" {% if k == 'logo' %}class="na-modre"{% endif %}>
+      {% else %}<span class="napoveda">není nahráno</span>{% endif %}</div>
+    <div>
+      <strong>{{ nazev }}</strong><div class="napoveda">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
+      <form method="post" action="/nastaveni/obrazek/{{ k }}" enctype="multipart/form-data" class="radek" style="margin-top:6px">
+        <input type="hidden" name="zalozka" value="{{ zalozka }}">
+        <input type="file" name="soubor" accept="image/png,image/jpeg" required>
+        <button class="btn sedy maly">{{ ikona('foto', 15) }} Nahrát</button></form>
+      {% if obrazky[k] %}<form method="post" action="/nastaveni/obrazek/{{ k }}/smazat" style="margin-top:4px">
+        <input type="hidden" name="zalozka" value="{{ zalozka }}">
+        <button class="odkaz napoveda">smazat</button></form>{% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro textove_pole(k, popis, radku, napoveda='') %}
+  <div class="pole-textu">
+    <div class="radek" style="justify-content:space-between;align-items:baseline">
+      <label for="nab_{{ k }}">{{ popis }}</label>
+      {% if vychozi_nab[k] %}<button type="button" class="odkaz napoveda" data-vychozi="nab_{{ k }}">vrátit výchozí text</button>{% endif %}
+    </div>
+    <textarea id="nab_{{ k }}" name="nab_{{ k }}" rows="{{ radku }}" class="velke-pole">{{ nab[k] }}</textarea>
+    {% if vychozi_nab[k] %}<template id="vychozi-nab_{{ k }}">{{ vychozi_nab[k] }}</template>{% endif %}
+    {% if napoveda %}<div class="napoveda">{{ napoveda }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+<div class="zalozky" role="tablist">
+  <button type="button" role="tab" data-panel="firma">{{ ikona('zakaznici') }} Firma</button>
+  <button type="button" role="tab" data-panel="obecne">{{ ikona('nabidka') }} Nabídka obecně</button>
+  {% for pr, nazev in PRODUKTY_NASTAVENI.items() %}
+  <button type="button" role="tab" data-panel="{{ pr }}">{{ ikona(pr) }} {{ nazev }}
+    {% if not kontrola[pr].ok or kontrola[pr].chybi_parametry %}<span class="pocet chyba-pocet">!</span>{% endif %}</button>
+  {% endfor %}
+</div>
+
+<section class="karta panel" id="firma" role="tabpanel">
+  <form method="post" action="/nastaveni">
+    <input type="hidden" name="zalozka" value="firma">
+    <h2>Údaje firmy v hlavičce nabídky</h2>
     <div class="mrizka">
       {% for k, popis, _ in FIRMA_POLE %}
       <div {% if k in ('nazev', 'adresa') %}class="cela"{% endif %}><label>{{ popis }}</label>
         <input type="text" name="firma_{{ k }}" value="{{ firma[k] }}"></div>
       {% endfor %}
     </div>
-  </div>
-  <div class="karta">
-    <h2>Nabídka</h2>
-    {% for k, popis, _ in NABIDKA_POLE %}
-    <label>{{ popis }}</label>
-    {% if k in ('uvod', 'zaver_krov') %}<textarea name="nab_{{ k }}" rows="{{ 7 if k == 'zaver_krov' else 4 }}">{{ nab[k] }}</textarea>
-    {% elif k == 'sablona' %}<select name="nab_sablona">{% for kl, n in SABLONY.items() %}<option value="{{ kl }}" {% if nab[k] == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
-      <div class="napoveda">Použije se pro odeslanou nabídku; u kalkulace lze stáhnout obě varianty.</div>
-    {% else %}<input type="text" name="nab_{{ k }}" value="{{ nab[k] }}">{% endif %}
-    {% endfor %}
-  </div>
-  <p><button class="btn">Uložit</button></p>
-</form>
+    <p><button class="btn">Uložit údaje firmy</button></p>
+  </form>
+</section>
 
-<div class="karta" id="obrazky">
-  <h2>Grafická nabídka – logo a fotografie</h2>
-  {% for k, (nazev, napoveda, limit) in OBRAZKY.items() %}
-  <div class="radek" style="align-items:center;margin:10px 0;border-top:1px solid var(--line);padding-top:10px">
-    <div style="flex:0 0 200px">
-      {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" style="max-width:190px;max-height:90px;border-radius:6px;{% if k == 'logo' %}background:#0f70b7;padding:8px{% endif %}">
-      {% else %}<span class="napoveda">není nahráno</span>{% endif %}</div>
-    <div>
-      <strong>{{ nazev }}</strong><div class="napoveda">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
-      <form method="post" action="/nastaveni/obrazek/{{ k }}" enctype="multipart/form-data" class="radek" style="margin-top:6px">
-        <input type="file" name="soubor" accept="image/png,image/jpeg" required>
-        <button class="btn sedy maly">Nahrát</button></form>
-      {% if obrazky[k] %}<form method="post" action="/nastaveni/obrazek/{{ k }}/smazat" style="margin-top:4px">
-        <button class="odkaz napoveda">smazat</button></form>{% endif %}
+<section class="karta panel" id="obecne" role="tabpanel">
+  <form method="post" action="/nastaveni">
+    <input type="hidden" name="zalozka" value="obecne">
+    <h2>Dopis a šablona – společné pro všechny výrobky</h2>
+    <div class="mrizka">
+      <div><label>Platnost nabídky (dní)</label><input type="text" name="nab_platnost_dni" value="{{ nab.platnost_dni }}" inputmode="numeric"></div>
+      <div><label>Výchozí šablona PDF nabídky</label>
+        <select name="nab_sablona">{% for kl, n in SABLONY.items() %}<option value="{{ kl }}" {% if nab.sablona == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+        <div class="napoveda">Použije se pro odeslanou nabídku; u kalkulace lze stáhnout obě varianty.</div></div>
+      <div><label>Oslovení</label><input type="text" name="nab_osloveni" value="{{ nab.osloveni }}"></div>
+      <div><label>Rozloučení</label><input type="text" name="nab_podekovani" value="{{ nab.podekovani }}"></div>
     </div>
+    {{ textove_pole('uvod', 'Úvod dopisu (obecný)', 7, 'Použije se u výrobku, který nemá vlastní úvod.') }}
+    <p><button class="btn">Uložit</button></p>
+  </form>
+  <h2 style="margin-top:22px">Logo a výchozí fotografie</h2>
+  {{ obrazek_blok('logo', 'obecne') }}
+  {{ obrazek_blok('foto_nabidky', 'obecne') }}
+</section>
+
+{% for pr, nazev in PRODUKTY_NASTAVENI.items() %}
+{% set kt = kontrola[pr] %}
+<section class="karta panel" id="{{ pr }}" role="tabpanel">
+  <div class="kontrola-ciselniku {{ 'ok' if kt.ok and not kt.chybi_parametry else 'chyba' }}">
+    <strong>Číselníky pro výpočet:</strong>
+    {% if kt.ok %}
+      parametry: {{ kt.parametru }} položek, ceník verze {{ kt.cenik_verze }} ·
+      zkušební výpočet ({{ kt.vzor }}): <strong>{{ KC(kt.cena) }} Kč bez DPH</strong>
+      {% if kt.chybi_ceny %}<div class="napoveda">V ceníku chybí položky: {{ kt.chybi | join(', ') }}.</div>{% endif %}
+      {% if kt.chybi_parametry %}<div class="chyba-text">V parametrech chybí {{ kt.chybi_parametry | length }} klíčů – počítá se s nulou:
+        {{ kt.chybi_parametry | join(', ') }}. Naimportujte list Parametry aktuální šablony.</div>{% endif %}
+    {% else %}
+      <span>{{ kt.chyba }}</span>
+      <div class="napoveda">Parametry nahraje administrátor v Číselníky → Import → Šablona kalkulace – list Parametry, produkt {{ nazev }}.</div>
+    {% endif %}
   </div>
-  {% endfor %}
-</div>
+  <form method="post" action="/nastaveni">
+    <input type="hidden" name="zalozka" value="{{ pr }}">
+    <h2>Texty nabídky – {{ nazev | lower }}</h2>
+    {{ textove_pole('uvod_' ~ pr, 'Úvod dopisu', 7, 'Prázdné = obecný úvod ze záložky Nabídka obecně.') }}
+    {{ textove_pole('zaver_' ~ pr, 'Závěr nabídky – co není v ceně, stavební připravenost', 18,
+                    'Každý odstavec na nový řádek. Odstavec začínající VELKÝMI PÍSMENY a dvojtečkou se v PDF zvýrazní jako nadpis (např. „STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): …“).') }}
+    <p><button class="btn">Uložit texty – {{ nazev | lower }}</button></p>
+  </form>
+  <h2 style="margin-top:22px">Fotografie do grafické nabídky</h2>
+  {{ obrazek_blok('foto_' ~ pr, pr) }}
+</section>
+{% endfor %}
+
+<script>
+(function () {
+  var tlacitka = document.querySelectorAll('.zalozky [data-panel]');
+  var panely = document.querySelectorAll('section.panel');
+  function ukaz(id) {
+    var nalezeno = false;
+    panely.forEach(function (p) { var ano = p.id === id; p.hidden = !ano; if (ano) nalezeno = true; });
+    tlacitka.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.panel === id ? 'true' : 'false'); });
+    try { sessionStorage.setItem('wfk-nastaveni', id); } catch (e) {}
+    return nalezeno;
+  }
+  tlacitka.forEach(function (b) {
+    b.addEventListener('click', function () { ukaz(b.dataset.panel); history.replaceState(null, '', '#' + b.dataset.panel); });
+  });
+  var h = decodeURIComponent(location.hash.slice(1)), posledni = null;
+  try { posledni = sessionStorage.getItem('wfk-nastaveni'); } catch (e) {}
+  if (!(h && ukaz(h)) && !(posledni && ukaz(posledni))) ukaz('firma');
+  document.querySelectorAll('[data-vychozi]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pole = document.getElementById(b.dataset.vychozi);
+      var vzor = document.getElementById('vychozi-' + b.dataset.vychozi);
+      if (pole && vzor) { pole.value = vzor.innerHTML.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); pole.focus(); }
+    });
+  });
+})();
+</script>
 {% endblock %}

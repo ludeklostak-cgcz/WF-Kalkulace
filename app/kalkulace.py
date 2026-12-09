@@ -57,6 +57,31 @@ def ciselniky(conn, produkt):
     return param, material, prace, cenik.aktualni_verze(conn)
 
 
+def zkusebni_vypocet(conn, produkt):
+    """Kontrola číselníků výrobku: počet parametrů v aktuálním ceníku a výpočet vzorové poptávky."""
+    n = conn.execute("SELECT count(*) AS n FROM parametr WHERE do_verze IS NULL AND produkt = %s",
+                     (produkt,)).fetchone()["n"]
+    definice = produkty.definice(produkt)
+    vysledek = {"parametru": n, "vzor": getattr(definice, "VZOR_POPIS", "")}
+    try:
+        param, material, prace, cv = ciselniky(conn, produkt)
+
+        class Sledovane(dict):
+            chybejici = set()
+        sledovane = Sledovane(param)
+        sledovane.chybejici = set()
+        v = produkty.engine(produkt).spocitej(dict(definice.VZOR), sledovane, material, prace)
+        vysledek.update(ok=True, cena=v["vystup"]["cena_bez_dph"], cenik_verze=cv,
+                        chybi_parametry=sorted(sledovane.chybejici),
+                        chybi_ceny=v["souhrn"]["chybi_ceny"], kontrola=v["vystup"]["kontrola_duvod"],
+                        chybi=[r["nazev"] for r in v["polozky"] if r["cenik_id"] == "chybí"])
+    except HTTPException as e:
+        vysledek.update(ok=False, chyba=e.detail)
+    except Exception as e:  # noqa: BLE001  – chybějící klíč pracnosti apod. ukázat adminovi, ne spadnout
+        vysledek.update(ok=False, chyba=f"{type(e).__name__}: {e}")
+    return vysledek
+
+
 # --- parametry poptávky
 
 def parametry(conn, pid, cast=1):

@@ -123,3 +123,10 @@ def na_vstupy(radky, povolene=None, parametry=None):
         else:
             v[klic] = str(hodnota)
     return v
+
+
+# Vzorová poptávka pro zkušební výpočet v Nastavení (kontrola, že číselníky výrobku stačí k výpočtu)
+VZOR = {"tvar_strechy": "Sedlová", "delka_mm": 12000.0, "sirka_mm": 9000.0, "sklon_st": 40.0,
+        "typ_konstrukce": "Klasický krov", "material": "KVH hranoly", "vyuziti": "Obytné podkroví",
+        "r_konstrukce": 1, "r_impregnace": 1, "r_montaz": 1, "montazniku": 4.0, "najezd_km": 400.0}
+VZOR_POPIS = "sedlový krov 12 × 9 m, sklon 40°, KVH, impregnace a montáž"

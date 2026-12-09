@@ -309,7 +309,7 @@ def kontext_poptavky(conn, p):
 def _vychozi_texty(conn, produkt):
     from . import nastaveni_firmy
     n = nastaveni_firmy.nacti(conn, "nabidka")
-    return {"osloveni": n["osloveni"], "uvod": n["uvod"], "zaver": n.get(f"zaver_{produkt}", ""),
+    return {"osloveni": n["osloveni"], "uvod": n.get(f"uvod_{produkt}") or n["uvod"], "zaver": n.get(f"zaver_{produkt}", ""),
             "platnost_dni": n["platnost_dni"], "podekovani": n["podekovani"]}
 
 
@@ -348,7 +348,7 @@ def pdf_nabidky(conn, p, k, sablona=None):
     pdf = nabidka_pdf.vytvor(p, z, kontakt, k, firma, vychozi, ob["jmeno"] if ob else "", ob["email"] if ob else "",
                              f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}", graficka=graficka,
                              logo=nastaveni_firmy.obrazek(conn, "logo") if graficka else None,
-                             foto=nastaveni_firmy.obrazek(conn, "foto_nabidky") if graficka else None)
+                             foto=nastaveni_firmy.foto_nabidky(conn, p["produkt"]) if graficka else None)
     return pdf, f"Nabidka_{nabidka_pdf.cislo_nabidky(p, k)}.pdf".replace("/", "-")
 
 
@@ -391,26 +391,34 @@ def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduj
     with db.spojeni() as conn:
         firma, nab = nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.nacti(conn, "nabidka")
         obrazky = {k: nastaveni_firmy.obrazek(conn, k) is not None for k in nastaveni_firmy.OBRAZKY}
+        kontrola = {pr: kk.zkusebni_vypocet(conn, pr) for pr in nastaveni_firmy.PRODUKTY_NASTAVENI}
     return stranka(request, "nastaveni.html", u, firma=firma, nab=nab, FIRMA_POLE=nastaveni_firmy.FIRMA_POLE,
                    NABIDKA_POLE=nastaveni_firmy.NABIDKA_POLE, zprava=zprava, OBRAZKY=nastaveni_firmy.OBRAZKY,
-                   obrazky=obrazky, SABLONY=nastaveni_firmy.SABLONY)
+                   obrazky=obrazky, SABLONY=nastaveni_firmy.SABLONY, kontrola=kontrola,
+                   PRODUKTY_NASTAVENI=nastaveni_firmy.PRODUKTY_NASTAVENI, vychozi_nab=nastaveni_firmy.nacti_vychozi())
 
 
 @router.post("/nastaveni/obrazek/{klic}")
-async def nastaveni_obrazek(klic: str, soubor: UploadFile = File(...), u=Depends(auth.vyzaduje())):
+async def nastaveni_obrazek(klic: str, soubor: UploadFile = File(...), zalozka: str = Form("obecne"),
+                            u=Depends(auth.vyzaduje())):
     from . import nastaveni_firmy
     obsah = await soubor.read(9 * 1024 * 1024)
     with db.spojeni() as conn:
         nastaveni_firmy.uloz_obrazek(conn, u["email"], klic, obsah)
-    return RedirectResponse("/nastaveni?zprava=Obr%C3%A1zek%20ulo%C5%BEen#obrazky", status_code=303)
+    return RedirectResponse(f"/nastaveni?zprava=Obr%C3%A1zek%20ulo%C5%BEen#{_zalozka(zalozka)}", status_code=303)
+
+
+def _zalozka(z):
+    from . import nastaveni_firmy
+    return z if z in ("firma", "obecne", *nastaveni_firmy.PRODUKTY_NASTAVENI) else "obecne"
 
 
 @router.post("/nastaveni/obrazek/{klic}/smazat")
-def nastaveni_obrazek_smazat(klic: str, u=Depends(auth.vyzaduje())):
+def nastaveni_obrazek_smazat(klic: str, zalozka: str = Form("obecne"), u=Depends(auth.vyzaduje())):
     from . import nastaveni_firmy
     with db.spojeni() as conn:
         nastaveni_firmy.smaz_obrazek(conn, u["email"], klic)
-    return RedirectResponse("/nastaveni?zprava=Obr%C3%A1zek%20smaz%C3%A1n#obrazky", status_code=303)
+    return RedirectResponse(f"/nastaveni?zprava=Obr%C3%A1zek%20smaz%C3%A1n#{_zalozka(zalozka)}", status_code=303)
 
 
 @router.get("/nastaveni/obrazek/{klic}")
@@ -429,16 +437,26 @@ def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.vyzaduje())):
 async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
     from . import nastaveni_firmy
     form = await request.form()
-    firma = {k: str(form.get(f"firma_{k}", "")).strip() for k, _, _ in nastaveni_firmy.FIRMA_POLE}
-    nab = {k: str(form.get(f"nab_{k}", "")).replace("\r\n", "\n").strip() for k, _, _ in nastaveni_firmy.NABIDKA_POLE}
-    if nab.get("sablona") not in nastaveni_firmy.SABLONY:
-        nab["sablona"] = "jednoducha"
-    if not nab["platnost_dni"].isdigit():
-        raise HTTPException(status_code=400, detail="Platnost nabídky musí být počet dní.")
+    # Každá záložka má vlastní formulář – ukládají se jen pole, která formulář poslal, ostatní zůstanou.
     with db.spojeni() as conn:
-        nastaveni_firmy.uloz(conn, u["email"], "firma", firma)
+        firma = nastaveni_firmy.nacti(conn, "firma")
+        nab = nastaveni_firmy.nacti(conn, "nabidka")
+        firma_zmena = any(f"firma_{k}" in form for k, _, _ in nastaveni_firmy.FIRMA_POLE)
+        for k, _, _ in nastaveni_firmy.FIRMA_POLE:
+            if f"firma_{k}" in form:
+                firma[k] = str(form.get(f"firma_{k}", "")).strip()
+        for k, _, _ in nastaveni_firmy.NABIDKA_POLE:
+            if f"nab_{k}" in form:
+                nab[k] = str(form.get(f"nab_{k}", "")).replace("\r\n", "\n").strip()
+        if nab.get("sablona") not in nastaveni_firmy.SABLONY:
+            nab["sablona"] = "jednoducha"
+        if not str(nab["platnost_dni"]).isdigit():
+            raise HTTPException(status_code=400, detail="Platnost nabídky musí být počet dní.")
+        if firma_zmena:
+            nastaveni_firmy.uloz(conn, u["email"], "firma", firma)
         nastaveni_firmy.uloz(conn, u["email"], "nabidka", nab)
-    return RedirectResponse("/nastaveni?zprava=Ulo%C5%BEeno", status_code=303)
+    return RedirectResponse(f"/nastaveni?zprava=Ulo%C5%BEeno#{_zalozka(str(form.get('zalozka', '')))}",
+                            status_code=303)
 
 
 # --- odeslání a přijetí nabídky

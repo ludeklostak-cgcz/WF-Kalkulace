@@ -82,3 +82,35 @@ def test_casti_strechy_jen_u_krovu(admin, technik):
     from test_kalkulace import poptavka_krovu
     cislo = poptavka_krovu(technik, "pergola")
     assert technik.post(f"/poptavky/{cislo}/casti", data={"nazev": "Garáž"}).status_code == 400
+
+
+def test_nastaveni_po_zalozkach_texty_a_fotky_vyrobku(admin, technik):
+    import io
+
+    from PIL import Image
+    pripad = json.loads((DATA / PRIPADY["carport"]).read_text(encoding="utf-8"))
+    ulozit_ciselniky("carport", pripad)
+    t = admin.get("/nastaveni").text
+    assert 'data-panel="carport"' in t and 'data-panel="pergola"' in t
+    assert "zkušební výpočet (carport 6 × 6 m" in t                # carport má číselníky
+    assert "Chybí parametry produktu pergola" in t                 # pergola zatím ne → výzva k importu
+    # záložka firmy neuloží nic z textů a záložka carportu nesmaže firmu
+    admin.post("/nastaveni", data={"zalozka": "firma", "firma_nazev": "WOOD FORTE s.r.o."})
+    r = admin.post("/nastaveni", data={"zalozka": "carport", "nab_uvod_carport": "Úvod pro carport.",
+                                       "nab_zaver_carport": "Závěr carportu.\nDruhý odstavec."}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("#carport")
+    t = admin.get("/nastaveni").text
+    assert 'value="WOOD FORTE s.r.o."' in t and "Závěr carportu." in t
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 400), (30, 120, 60)).save(buf, "JPEG")
+    r = admin.post("/nastaveni/obrazek/foto_carport", data={"zalozka": "carport"},
+                   files={"soubor": ("carport.jpg", buf.getvalue(), "image/jpeg")}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("#carport")
+    assert admin.get("/nastaveni/obrazek/foto_carport").status_code == 200
+    from test_kalkulace import poptavka_krovu
+    cislo = poptavka_krovu(technik, "carport")
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular("carport", pripad["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Úvod pro carport." in t and "Závěr carportu." in t
+    assert technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf?sablona=graficka").status_code == 200
