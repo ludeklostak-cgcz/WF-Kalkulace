@@ -17,7 +17,8 @@
     </select></div>
   <div style="flex:0 0 auto;align-self:center;margin-top:24px"><label style="margin:0"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
-  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/poptavky/nova">Nová poptávka</a></div>{% endif %}
+  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn sedy" href="/poptavky/z-emailu">Z e-mailu (Claude)</a>
+    <a class="btn" href="/poptavky/nova">Nová poptávka</a></div>{% endif %}
 </form>
 <p class="napoveda">{{ seznam | length }} poptávek</p>
 <div class="karta tabulka">

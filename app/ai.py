@@ -1,0 +1,194 @@
+"""Claude: vytěžení poptávky z e-mailu a parametrů z příloh (PD, výkresy, fotky).
+
+Claude nic neukládá sám – vrací návrh, který uživatel zkontroluje a potvrdí. Odpověď je vynucená přes nástroj
+(tool use) se schématem, takže je to vždy platný JSON. Pravidla odpovídají standardu AI analýzy příloh v maticích:
+číst výkresy, uvádět jistotu 0–1, nic nevymýšlet, volby psát přesně jako ve formuláři.
+"""
+import base64
+import os
+
+from fastapi import HTTPException
+
+from .engine.krov_parametry import PARAMETRY
+from .poptavky import PRODUKTY
+
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
+POVOLENE_TYPY = {"application/pdf": "document", "image/jpeg": "image", "image/png": "image", "image/webp": "image",
+                 "image/gif": "image"}
+MAX_SOUBOR = 15 * 1024 * 1024
+MAX_CELKEM = 28 * 1024 * 1024
+
+SYSTEM = """Jsi zkušený technik a rozpočtář firmy WOOD FORTE (dřevostavby: krovy, pergoly, carporty, nábytek, schodiště).
+Z poptávky klienta (e-mail) a z jeho příloh (projektová dokumentace, výkresy, statika, fotky, inspirace) vytahuješ
+údaje pro kalkulaci.
+
+Postup:
+- Výkresy čti pečlivě: kóty, měřítko, řezy, půdorys krovu, popisové pole, výpis prvků (kusovník), skladby.
+- Rozměry objektu uváděj v mm (vnější rozměr zdiva), sklon ve stupních, objem řeziva v m³.
+- Když PD obsahuje výpis prvků krovu (prvek, průřez, délka, počet), spočítej z něj objem řeziva (reziva_m3_pd)
+  a vypiš kusovník. Projekt klienta má přednost před odhadem.
+- Každé hodnotě dej jistotu 0–1: 0,9+ údaj je výslovně uveden; 0,6–0,9 odvozeno z výkresu; pod 0,6 odhad.
+- Nic si nevymýšlej. Co v podkladech není, nevyplňuj a uveď to v seznamu „chybí“.
+- U voleb použij přesně jeden z povolených textů. Ano/ne parametry vyplň „1“ nebo „0“.
+- Rozpory mezi podklady (např. jiný průřez ve výkresu a ve statice, jiné rozměry v e-mailu) popiš v poznámce.
+- Piš česky, věcně."""
+
+
+def zapnuto():
+    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+
+
+def _popis_parametru():
+    radky = []
+    for klic, p in PARAMETRY.items():
+        r = f"- {klic}: {p.popis}"
+        if p.jednotka:
+            r += f" [{p.jednotka}]"
+        if p.typ == "volba":
+            r += " – povolené: " + " | ".join(p.volby)
+        elif p.typ == "anone":
+            r += " – 1/0"
+        if p.napoveda:
+            r += f" ({p.napoveda})"
+        radky.append(r)
+    return "\n".join(radky)
+
+
+NASTROJ = {
+    "name": "zaznam_poptavky",
+    "description": "Zapíše údaje vytěžené z poptávky a příloh.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "zakaznik": {
+                "type": "object",
+                "properties": {
+                    "typ": {"type": "string", "enum": ["osoba", "firma"]},
+                    "nazev": {"type": "string", "description": "Osoba: „Příjmení Jméno“; firma: obchodní jméno"},
+                    "ico": {"type": "string"}, "dic": {"type": "string"}, "email": {"type": "string"},
+                    "telefon": {"type": "string"}, "adresa": {"type": "string"},
+                    "kontaktni_osoba": {"type": "string", "description": "U firmy jméno kontaktní osoby"},
+                },
+            },
+            "produkt": {"type": "string", "enum": list(PRODUKTY)},
+            "misto": {"type": "string", "description": "Místo realizace (obec, ulice, parcela)"},
+            "termin": {"type": "string", "description": "Požadovaný termín"},
+            "popis": {"type": "string", "description": "Stručné shrnutí požadavku klienta (3–6 vět)"},
+            "parametry": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "klic": {"type": "string", "enum": list(PARAMETRY)},
+                        "hodnota": {"type": "string"},
+                        "jistota": {"type": "number", "minimum": 0, "maximum": 1},
+                        "zdroj": {"type": "string", "enum": ["email", "pd", "foto"],
+                                  "description": "email = text poptávky, pd = projektová dokumentace / výkres, foto = fotky a inspirace"},
+                        "poznamka": {"type": "string"},
+                    },
+                    "required": ["klic", "hodnota", "jistota", "zdroj"],
+                },
+            },
+            "kusovnik": {
+                "type": "array",
+                "items": {"type": "object", "properties": {
+                    "prvek": {"type": "string"}, "prurez_mm": {"type": "string"}, "delka_m": {"type": "number"},
+                    "ks": {"type": "number"}, "m3": {"type": "number"}}},
+            },
+            "chybi": {"type": "array", "items": {"type": "string"}, "description": "Údaje potřebné ke kalkulaci, které chybí"},
+            "poznamka": {"type": "string", "description": "Shrnutí příloh a rozporů pro technika"},
+        },
+        "required": ["parametry", "chybi", "poznamka"],
+    },
+}
+
+
+def _bloky(soubory):
+    bloky, celkem = [], 0
+    for nazev, mime, obsah in soubory:
+        druh = POVOLENE_TYPY.get(mime)
+        if druh is None:
+            raise HTTPException(status_code=400, detail=f"Soubor {nazev}: podporované jsou PDF, JPG, PNG, WEBP a GIF.")
+        if len(obsah) > MAX_SOUBOR:
+            raise HTTPException(status_code=400, detail=f"Soubor {nazev} je větší než 15 MB.")
+        celkem += len(obsah)
+        if celkem > MAX_CELKEM:
+            raise HTTPException(status_code=400, detail="Přílohy mají dohromady víc než 28 MB – nahrajte je po částech.")
+        bloky.append({"type": "text", "text": f"Soubor: {nazev}"})
+        bloky.append({"type": druh, "source": {"type": "base64", "media_type": mime,
+                                               "data": base64.standard_b64encode(obsah).decode()}})
+    return bloky
+
+
+def zavolej(obsah):
+    """Volání API (v testech se nahrazuje). Vrací (data z nástroje, metadata)."""
+    import anthropic
+    klient = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], timeout=240, max_retries=2)
+    try:
+        odp = klient.messages.create(model=MODEL, max_tokens=8000, system=SYSTEM, tools=[NASTROJ],
+                                     tool_choice={"type": "tool", "name": NASTROJ["name"]},
+                                     messages=[{"role": "user", "content": obsah}])
+    except anthropic.APIError as e:
+        raise HTTPException(status_code=502, detail=f"Claude neodpověděl ({getattr(e, 'message', e)}). Zkuste to znovu.")
+    data = next((b.input for b in odp.content if getattr(b, "type", "") == "tool_use"), None)
+    if data is None:
+        raise HTTPException(status_code=502, detail="Claude nevrátil strukturovanou odpověď. Zkuste to znovu.")
+    meta = {"model": odp.model, "vstup_tokenu": odp.usage.input_tokens, "vystup_tokenu": odp.usage.output_tokens}
+    return data, meta
+
+
+def _ocisti(data):
+    """Ponechá jen známé parametry a platné volby; jistotu omezí na 0–1."""
+    parametry = []
+    for p in data.get("parametry") or []:
+        par = PARAMETRY.get(p.get("klic"))
+        hodnota = str(p.get("hodnota", "")).strip()
+        if par is None or not hodnota:
+            continue
+        if par.typ == "volba" and hodnota not in par.volby:
+            continue
+        if par.typ == "anone":
+            hodnota = "1" if hodnota.lower() in ("1", "ano", "true") else "0"
+        try:
+            jistota = max(0.0, min(1.0, float(p.get("jistota", 0))))
+        except (TypeError, ValueError):
+            jistota = 0.0
+        parametry.append({"klic": par.klic, "hodnota": hodnota, "jistota": round(jistota, 2),
+                          "zdroj": p.get("zdroj") if p.get("zdroj") in ("email", "pd", "foto") else "email",
+                          "poznamka": str(p.get("poznamka", ""))[:300]})
+    data["parametry"] = parametry
+    if data.get("produkt") not in PRODUKTY:
+        data["produkt"] = None
+    return data
+
+
+def z_emailu(text, soubory):
+    if not zapnuto():
+        raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")
+    if not text.strip() and not soubory:
+        raise HTTPException(status_code=400, detail="Vložte text e-mailu nebo přílohy.")
+    obsah = _bloky(soubory) + [{"type": "text", "text":
+        "Toto je poptávka, která přišla e-mailem (text níže) a její přílohy (výše).\n"
+        "Vyplň zákazníka, produkt, místo, termín, shrnutí požadavku a všechny parametry, které z podkladů plynou.\n\n"
+        f"Parametry krovu (pro jiné produkty vyplň jen zákazníka a poptávku):\n{_popis_parametru()}\n\n"
+        f"--- E-MAIL ---\n{text.strip()[:30000]}"}]
+    data, meta = zavolej(obsah)
+    return {**_ocisti(data), "_meta": meta}
+
+
+def z_priloh(poptavka, stavajici, soubory, poznamka=""):
+    if not zapnuto():
+        raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")
+    if not soubory:
+        raise HTTPException(status_code=400, detail="Vyberte aspoň jeden soubor.")
+    zname = "\n".join(f"- {k}: {r['hodnota']} (zdroj {r['zdroj']})" for k, r in stavajici.items()) or "(zatím nic)"
+    obsah = _bloky(soubory) + [{"type": "text", "text":
+        f"Poptávka {poptavka['cislo']} – produkt {PRODUKTY.get(poptavka['produkt'], poptavka['produkt'])}.\n"
+        f"Popis od klienta: {poptavka['popis'] or '—'}\nMísto: {poptavka['misto'] or '—'}\n"
+        f"Už známé parametry:\n{zname}\n\n"
+        + (f"Poznámka technika k přílohám: {poznamka}\n\n" if poznamka else "")
+        + "Z příloh výše vytáhni parametry pro kalkulaci (uveď i ty, které potvrzují známé hodnoty, s jistotou), "
+        "kusovník z výpisu prvků, chybějící údaje a rozpory se známými hodnotami.\n\n"
+        f"Parametry krovu:\n{_popis_parametru()}"}]
+    data, meta = zavolej(obsah)
+    return {**_ocisti(data), "_meta": meta}

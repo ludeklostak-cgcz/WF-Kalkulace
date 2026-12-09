@@ -62,8 +62,9 @@ def parametry(conn, pid):
         "SELECT * FROM poptavka_parametr WHERE poptavka_id = %s AND cast_strechy = 1", (pid,))}
 
 
-def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None):
-    """hodnoty: klíč → text (prázdné = smazat). Vrací seznam změn."""
+def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, jistota=None):
+    """hodnoty: klíč → text (prázdné = smazat); zdroj: text nebo klíč → zdroj; jistota: klíč → 0–1. Vrací změny."""
+    jistota = jistota or {}
     stare = parametry(conn, p["id"])
     zmeny = []
     for klic, hodnota in hodnoty.items():
@@ -81,9 +82,10 @@ def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None):
         if puvodni and puvodni["hodnota"] == hodnota and puvodni["zdroj"] == z:
             continue
         conn.execute(
-            "INSERT INTO poptavka_parametr (poptavka_id, klic, hodnota, zdroj, autor) VALUES (%s, %s, %s, %s, %s) "
+            "INSERT INTO poptavka_parametr (poptavka_id, klic, hodnota, zdroj, jistota, autor) VALUES (%s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (poptavka_id, cast_strechy, klic) DO UPDATE SET hodnota = EXCLUDED.hodnota, "
-            "zdroj = EXCLUDED.zdroj, autor = EXCLUDED.autor, zmeneno = now()", (p["id"], klic, hodnota, z, kdo))
+            "zdroj = EXCLUDED.zdroj, jistota = EXCLUDED.jistota, autor = EXCLUDED.autor, zmeneno = now()",
+            (p["id"], klic, hodnota, z, jistota.get(klic), kdo))
         if not puvodni or puvodni["hodnota"] != hodnota:
             zmeny.append((klic, puvodni["hodnota"] if puvodni else "", hodnota))
     if zmeny:
@@ -103,11 +105,14 @@ def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None):
 def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
     eng = engine_pro(p["produkt"])
     param, material, prace, cv = ciselniky(conn, p["produkt"])
-    vstupy = na_vstupy({k: r["hodnota"] for k, r in parametry(conn, p["id"]).items()})
+    pars = parametry(conn, p["id"])
+    vstupy = na_vstupy({k: r["hodnota"] for k, r in pars.items()})
     if not vstupy.get("delka_mm") or not vstupy.get("sirka_mm"):
         raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
+    ai_doplneno = sum(1 for r in pars.values() if r["zdroj"] == "ai")      # jako matice: hodnoty jen z příloh (AI)
     vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
-                            nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()})
+                            nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()},
+                            ai_doplneno=ai_doplneno)
     return vstupy, vysledek, cv
 
 

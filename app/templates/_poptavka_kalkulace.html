@@ -39,6 +39,17 @@
 <div class="karta" id="parametry">
   <h2>Parametry krovu</h2>
   {% if muze_pracovat %}
+  <details class="ai-prilohy"><summary class="btn sedy maly">Doplnit z příloh (Claude)…</summary>
+    <form method="post" action="/poptavky/{{ p.cislo }}/prilohy" enctype="multipart/form-data" style="margin-top:8px"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte přílohy… (až 2 minuty)'">
+      <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif" required>
+      <input type="text" name="poznamka" placeholder="poznámka pro Claude, např. „krov jen nad hlavní částí“" style="max-width:none;margin-top:6px">
+      <p><button class="btn maly">Analyzovat přílohy</button>
+        <span class="napoveda">PD, výkresy, statika, fotky. Návrh uvidíte před uložením.</span></p>
+    </form>
+  </details>
+  {% endif %}
+  {% if muze_pracovat %}
   <form method="post" action="/poptavky/{{ p.cislo }}/parametry">
   {% endif %}
   {% for nazev_skupiny, pars in SKUPINY_PAR %}

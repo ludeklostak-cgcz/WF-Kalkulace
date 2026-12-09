@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulek %}Přílohy – návrh parametrů – {{ p.cislo }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }}</a> ›</p>
+<h1>Návrh parametrů z příloh</h1>
+<p class="podnadpis">{{ n.vstup.soubory | join(', ') }}
+  <span class="napoveda">· {{ v._meta.model }} · {{ v._meta.vstup_tokenu }} + {{ v._meta.vystup_tokenu }} tokenů</span></p>
+{% if v.poznamka %}<div class="hlaska"><strong>Shrnutí Claude:</strong> {{ v.poznamka }}</div>{% endif %}
+{% if v.chybi %}<div class="hlaska warn"><strong>Chybí:</strong><ul>{% for c in v.chybi %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/poptavky/{{ p.cislo }}/ai/{{ n.id }}">
+<div class="karta tabulka">
+  <p class="napoveda">Předvybrané jsou prázdné parametry a hodnoty, které nezadal technik ručně, s jistotou aspoň 60 %.
+    Ručně zadané hodnoty se nepřepíší, pokud je sami nezaškrtnete. Řádky s rozporem jsou zvýrazněné.</p>
+  {% set s_puvodnimi = true %}
+  {% include "_ai_parametry.html" %}
+</div>
+{% if v.kusovnik %}
+<div class="karta tabulka">
+  {% set ns = namespace(m3=0) %}{% for x in v.kusovnik %}{% set ns.m3 = ns.m3 + (x.m3 or 0) %}{% endfor %}
+  <h2>Kusovník z PD <span class="napoveda">({{ v.kusovnik | length }} prvků, {{ ns.m3 | cislo(2) }} m³)</span></h2>
+  <table><tr><th>Prvek</th><th>Průřez</th><th class="cislo">Délka m</th><th class="cislo">ks</th><th class="cislo">m³</th></tr>
+  {% for x in v.kusovnik %}<tr><td>{{ x.prvek }}</td><td>{{ x.prurez_mm }}</td><td class="cislo">{{ x.delka_m | hodnota }}</td><td class="cislo">{{ x.ks | hodnota }}</td><td class="cislo">{{ x.m3 | hodnota }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+<p><button class="btn">Převzít vybrané parametry</button> <a class="btn sedy" href="/poptavky/{{ p.cislo }}">Zahodit</a></p>
+</form>
+{% endblock %}

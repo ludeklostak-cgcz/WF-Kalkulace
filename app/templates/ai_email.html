@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulek %}Poptávka z e-mailu{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
+<h1>Nová poptávka z e-mailu</h1>
+<p class="podnadpis">Vložte text e-mailu (klidně celý i s podpisem) a přílohy. Claude připraví návrh zákazníka,
+poptávky a parametrů – nic se neuloží, dokud návrh nezkontrolujete a nepotvrdíte.</p>
+{% if not ai_zapnuto %}<p class="hlaska warn">Claude zatím není nastavený – chybí API klíč (wfk-anthropic-key).</p>{% endif %}
+<form method="post" action="/poptavky/z-emailu" enctype="multipart/form-data" class="karta" style="max-width:900px"
+      onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte poptávku… (až 2 minuty)'">
+  <label>Text e-mailu</label>
+  <textarea name="text" rows="14" placeholder="Od: …&#10;Předmět: Poptávka krovu&#10;&#10;Dobrý den, …"></textarea>
+  <label>Přílohy <span class="napoveda">(PDF, JPG, PNG, WEBP – max. 15 MB na soubor)</span></label>
+  <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif">
+  <p><button class="btn" {% if not ai_zapnuto %}disabled{% endif %}>Připravit návrh poptávky</button></p>
+</form>
+{% endblock %}

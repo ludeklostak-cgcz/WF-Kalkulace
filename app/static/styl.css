@@ -96,3 +96,5 @@ details.skupina-parametru:first-of-type{border-top:0}
 details.inline-detaily{display:inline-block}details.inline-detaily>summary{list-style:none}
 details.inline-detaily>summary::-webkit-details-marker{display:none}
 .plus{color:var(--bad)}.minus{color:var(--ok)}
+details.ai-prilohy>summary{list-style:none;display:inline-block;margin-bottom:6px}
+details.ai-prilohy>summary::-webkit-details-marker{display:none}

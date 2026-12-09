@@ -1,0 +1,20 @@
+{# radky: seznam návrhů parametrů {klic, hodnota, jistota, zdroj, poznamka, [stary, vybrat]} #}
+<table class="kalk">
+  <tr><th></th><th>Parametr</th>{% if s_puvodnimi %}<th>Teď</th>{% endif %}<th>Návrh Claude</th><th class="cislo">Jistota</th><th>Zdroj</th><th>Poznámka</th></tr>
+  {% for x in radky %}
+  {% set par = PARAMETRY[x.klic] %}
+  {% set rozpor = s_puvodnimi and x.stary and x.stary.hodnota != x.hodnota %}
+  <tr class="{{ 'rucne' if rozpor else '' }}">
+    <td><input type="checkbox" name="par" value="{{ x.klic }}" {% if x.vybrat is not defined or x.vybrat %}checked{% endif %}></td>
+    <td>{{ par.popis }}{% if par.jednotka %} <span class="napoveda">({{ par.jednotka }})</span>{% endif %}</td>
+    {% if s_puvodnimi %}<td>{% if x.stary %}{{ x.stary.hodnota }} <span class="zdroj zdroj-{{ x.stary.zdroj }}">{{ zdroj_popis(x.stary.zdroj) }}</span>{% else %}<span class="napoveda">—</span>{% endif %}
+      {% if rozpor %}<span class="stitek warn">rozpor</span>{% endif %}</td>{% endif %}
+    <td><strong>{{ '☑ ano' if par.typ == 'anone' and x.hodnota == '1' else ('☐ ne' if par.typ == 'anone' else x.hodnota) }}</strong></td>
+    <td class="cislo"><span class="stitek {{ 'ok' if x.jistota >= 0.85 else ('warn' if x.jistota >= 0.6 else 'bad') }}">{{ (x.jistota * 100) | round | int }} %</span></td>
+    <td>{{ {'email': 'e-mail', 'pd': 'PD / výkres', 'foto': 'fotky'}[x.zdroj] }}</td>
+    <td class="napoveda">{{ x.poznamka }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Claude nenašel žádné parametry pro kalkulaci.</td></tr>
+  {% endfor %}
+</table>

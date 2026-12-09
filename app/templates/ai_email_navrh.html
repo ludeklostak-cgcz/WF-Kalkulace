@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulek %}Návrh poptávky z e-mailu{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/z-emailu">Z e-mailu</a> ›</p>
+<h1>Návrh poptávky z e-mailu</h1>
+<p class="podnadpis">Zkontrolujte a upravte, co Claude vytáhl. Uloží se až po potvrzení.
+  {% if n.vstup.soubory %}Přílohy: {{ n.vstup.soubory | join(', ') }}.{% endif %}
+  <span class="napoveda">{{ v._meta.model }} · {{ v._meta.vstup_tokenu }} + {{ v._meta.vystup_tokenu }} tokenů</span></p>
+
+{% if v.poznamka %}<div class="hlaska"><strong>Shrnutí Claude:</strong> {{ v.poznamka }}</div>{% endif %}
+{% if v.chybi %}<div class="hlaska warn"><strong>Chybí:</strong><ul>{% for c in v.chybi %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" action="/poptavky/z-emailu/{{ n.id }}">
+<div class="dva-sloupce">
+<div>
+  <div class="karta">
+    <h2>Zákazník</h2>
+    {% if duplicity %}
+    <p class="hlaska warn">Zákazník už pravděpodobně existuje – vyberte ho, ať nevznikne duplicita.</p>
+    {% for d in duplicity %}
+    <label class="volba-parametru"><input type="radio" name="zakaznik_volba" value="{{ d.id }}" {% if loop.first %}checked{% endif %}>
+      <span><strong>{{ d.nazev }}</strong> <span class="napoveda">{% if d.ico %}IČO {{ d.ico }} · {% endif %}{{ d.email or '' }}</span></span></label>
+    {% endfor %}
+    {% endif %}
+    <label class="volba-parametru"><input type="radio" name="zakaznik_volba" value="novy" {% if not duplicity %}checked{% endif %}>Založit nového zákazníka</label>
+    {% if duplicity %}<input type="hidden" name="prestoze" value="1">{% endif %}
+    {% set muze_pracovat = true %}
+    {% include "_zakaznik_form.html" %}
+    {% if z.typ == 'firma' or z.kontaktni_osoba %}
+    <h3>Kontaktní osoba</h3>
+    <div class="mrizka">
+      <div><label>Jméno</label><input type="text" name="kontakt_jmeno" value="{{ z.kontaktni_osoba }}"></div>
+      <div><label>E-mail</label><input type="email" name="kontakt_email" value="{{ z.email if z.typ == 'firma' else '' }}"></div>
+      <div><label>Telefon</label><input type="tel" name="kontakt_telefon" value="{{ z.telefon if z.typ == 'firma' else '' }}"></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div>
+  <div class="karta">
+    <h2>Poptávka</h2>
+    <label>Produkt *</label>
+    <select name="produkt" required><option value="">vyberte…</option>
+      {% for k, nazev in PRODUKTY.items() %}<option value="{{ k }}" {% if v.produkt == k %}selected{% endif %}>{{ nazev }}</option>{% endfor %}</select>
+    <label>Místo realizace</label><input type="text" name="misto" value="{{ v.misto or '' }}">
+    <label>Požadovaný termín</label><input type="text" name="termin" value="{{ v.termin or '' }}">
+    <label>Popis od klienta</label><textarea name="popis" rows="6">{{ v.popis or '' }}</textarea>
+    <div class="mrizka">
+      <div><label>Obchodník</label><select name="obchodnik"><option value="">—</option>
+        {% for o in obchodnici %}<option value="{{ o.email }}" {% if o.email == u.email %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}</select></div>
+      <div><label>Technik</label><select name="technik"><option value="">—</option>
+        {% for o in technici %}<option value="{{ o.email }}">{{ o.jmeno }}</option>{% endfor %}</select></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="karta tabulka">
+  <h2>Parametry pro kalkulaci</h2>
+  <p class="napoveda">Zaškrtnuté hodnoty se uloží k poptávce se zdrojem (e-mail / PD / přílohy AI) a jistotou.</p>
+  {% set radky = v.parametry %}{% set s_puvodnimi = false %}
+  {% include "_ai_parametry.html" %}
+  {% if v.kusovnik %}
+  <details><summary class="napoveda">Kusovník z PD ({{ v.kusovnik | length }} prvků)</summary>
+    <table><tr><th>Prvek</th><th>Průřez</th><th class="cislo">Délka m</th><th class="cislo">ks</th><th class="cislo">m³</th></tr>
+    {% for x in v.kusovnik %}<tr><td>{{ x.prvek }}</td><td>{{ x.prurez_mm }}</td><td class="cislo">{{ x.delka_m | hodnota }}</td><td class="cislo">{{ x.ks | hodnota }}</td><td class="cislo">{{ x.m3 | hodnota }}</td></tr>{% endfor %}
+    </table></details>
+  {% endif %}
+</div>
+<p><button class="btn">Založit poptávku</button> <a class="btn sedy" href="/poptavky/z-emailu">Zpět</a></p>
+</form>
+{% endblock %}

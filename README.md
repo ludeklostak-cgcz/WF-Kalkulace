@@ -30,6 +30,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Claude (v0.7.0)
+
+- **Poptávka z e-mailu** (`/poptavky/z-emailu`): text e-mailu + přílohy (PDF, JPG, PNG, WEBP) → návrh zákazníka
+  (s kontrolou duplicit), poptávky a parametrů s jistotou a zdrojem (e-mail / PD / fotky), seznam chybějících údajů.
+  Uloží se až po kontrole; do historie poptávky jde shrnutí Claude a původní e-mail.
+- **Doplnit z příloh** (u parametrů poptávky): PD, výkresy, statika → návrh parametrů, kusovník a rozpory se
+  známými hodnotami. Ručně zadané hodnoty se nepředvybírají; převezme se jen to, co technik zaškrtne.
+- Parametry jen z příloh (zdroj AI) přidají kalkulaci důvod kontroly „hodnoty doplněné z příloh“ (jako matice).
+- Zapnutí: klíč v Secret Manageru `wfk-anthropic-key` (runtime účet `wfk-run` s rolí Secret Accessor) a proměnná
+  repozitáře `CLAUDE_ZAPNUTO=1`; model lze změnit proměnnou `CLAUDE_MODEL` (výchozí `claude-opus-5-5`).
+  Přílohy se posílají jen ke zpracování, aplikace je zatím neukládá (Google Drive přijde později).
+
 ## Zákazníci a poptávky (`/zakaznici`, `/poptavky`)
 
 - **Zákazník:** soukromá osoba („Příjmení Jméno“ jako v Raynetu) nebo firma s IČO (načtení z ARES), kontaktní
@@ -140,6 +152,8 @@ app/
   kalkulace.py    parametry poptávky, verze kalkulace, přepočet, schválení
   import_matice.py import vyplněné matice do poptávky
   kalkulace_web.py stránky kalkulace
+  nabidka_pdf.py  PDF cenové nabídky
+  ai.py, ai_web.py Claude – poptávka z e-mailu, analýza příloh
   db.py           připojení k PostgreSQL, migrace
   nastaveni.py    proměnné prostředí
   templates/      stránky

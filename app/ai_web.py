@@ -1,0 +1,191 @@
+"""Stránky Claude: nová poptávka z e-mailu a analýza příloh u poptávky. Vždy návrh → kontrola → potvrzení."""
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from psycopg.types.json import Jsonb
+
+from . import ai, auth, db
+from . import kalkulace as kk
+from . import poptavky as pp
+from .engine.krov_parametry import PARAMETRY
+
+router = APIRouter()
+PRACE = ("obchodnik", "technik")
+ZDROJ_PARAMETRU = {"email": "email", "pd": "pd", "foto": "ai"}
+
+
+def _stranka(request, sablona, u, **kontext):
+    from .main import stranka
+    return stranka(request, sablona, u, PARAMETRY=PARAMETRY, ai_zapnuto=ai.zapnuto(), **kontext)
+
+
+async def _soubory(form):
+    soubory = []
+    for f in form.getlist("soubory"):
+        if getattr(f, "filename", None):
+            obsah = await f.read(ai.MAX_SOUBOR + 1)
+            if obsah:
+                soubory.append((f.filename, f.content_type or "", obsah))
+    return soubory
+
+
+def _navrh(conn, nid, druh):
+    n = conn.execute("SELECT * FROM ai_navrh WHERE id = %s AND druh = %s", (nid, druh)).fetchone()
+    if n is None:
+        raise HTTPException(status_code=404, detail="Návrh nenalezen.")
+    if n["pouzito"]:
+        raise HTTPException(status_code=409, detail="Návrh už byl použit.")
+    return n
+
+
+# --- poptávka z e-mailu
+
+@router.get("/poptavky/z-emailu")
+def z_emailu_formular(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+    return _stranka(request, "ai_email.html", u)
+
+
+@router.post("/poptavky/z-emailu")
+async def z_emailu_analyza(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    text = str(form.get("text", ""))
+    soubory = await _soubory(form)
+    vysledek = ai.z_emailu(text, soubory)
+    with db.spojeni() as conn:
+        nid = conn.execute("INSERT INTO ai_navrh (druh, vstup, vysledek, autor) VALUES ('email', %s, %s, %s) RETURNING id",
+                           (Jsonb({"text": text[:50000], "soubory": [s[0] for s in soubory]}), Jsonb(vysledek),
+                            u["email"])).fetchone()["id"]
+    return RedirectResponse(f"/poptavky/z-emailu/{nid}", status_code=303)
+
+
+def _zakaznik_z_ai(z):
+    """Údaje zákazníka z návrhu ve tvaru formuláře (neplatné IČO / e-mail vynechá, aby šlo uložit)."""
+    z = z or {}
+    ico = "".join(ch for ch in (z.get("ico") or "") if ch.isdigit())
+    email = (z.get("email") or "").strip().lower()
+    return {"typ": z.get("typ") if z.get("typ") in ("osoba", "firma") else ("firma" if ico else "osoba"),
+            "nazev": (z.get("nazev") or "").strip(), "ico": ico if pp.ico_platne(ico) else "",
+            "dic": (z.get("dic") or "").strip(), "adresa": (z.get("adresa") or "").strip(),
+            "email": email if "@" in email else "", "telefon": (z.get("telefon") or "").strip(),
+            "kontaktni_osoba": (z.get("kontaktni_osoba") or "").strip()}
+
+
+@router.get("/poptavky/z-emailu/{nid}")
+def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        n = _navrh(conn, nid, "email")
+        z = _zakaznik_z_ai(n["vysledek"].get("zakaznik"))
+        dup = pp.duplicity(conn, {"ico": z["ico"] or None, "email": z["email"] or None, "raynet_id": None})
+        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
+        technici = pp.lide_s_rolemi(conn, "technik")
+    v = n["vysledek"]
+    return _stranka(request, "ai_email_navrh.html", u, n=n, v=v, z=z, duplicity=dup, obchodnici=obchodnici,
+                    technici=technici)
+
+
+@router.post("/poptavky/z-emailu/{nid}")
+async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    with db.spojeni() as conn:
+        n = _navrh(conn, nid, "email")
+        v = n["vysledek"]
+        volba = str(form.get("zakaznik_volba", "novy"))
+        if volba == "novy":
+            d = pp.zakaznik_data(form)
+            zak, dup = pp.zakaznik_zaloz(conn, u["email"], d, prestoze_email=form.get("prestoze") == "1")
+            if zak is None:
+                raise HTTPException(status_code=409, detail="Zákazník se stejným e-mailem už existuje – vyberte ho "
+                                                            "v návrhu, nebo potvrďte založení nového.")
+            zid = zak["id"]
+        else:
+            zid = int(volba)
+            pp.zakaznik(conn, zid)
+        kontakt_id = None
+        if form.get("kontakt_jmeno"):
+            kontakt_id = pp.kontakt_uloz(conn, u["email"], zid, pp.kontakt_data(
+                {"jmeno": form.get("kontakt_jmeno"), "email": form.get("kontakt_email") or None,
+                 "telefon": form.get("kontakt_telefon") or ""}))
+        data = {**{k: form.get(k) for k in ("produkt", "misto", "termin", "popis", "obchodnik", "technik")},
+                "zdroj": "email", "kontakt_id": kontakt_id}
+        p = pp.poptavka_zaloz(conn, u["email"], zid, pp.poptavka_data(conn, data, zid))
+        vybrane = set(form.getlist("par"))
+        pars = [x for x in v["parametry"] if x["klic"] in vybrane]
+        if pars:
+            kk.uloz_parametry(conn, u["email"], p, {x["klic"]: x["hodnota"] for x in pars},
+                              {x["klic"]: ZDROJ_PARAMETRU[x["zdroj"]] for x in pars}, popis_zdroje="Claude z e-mailu",
+                              jistota={x["klic"]: x["jistota"] for x in pars})
+        shrnuti = "Claude: " + (v.get("poznamka") or "")
+        if v.get("chybi"):
+            shrnuti += "\nChybí: " + "; ".join(v["chybi"])
+        pp.udalost(conn, p["id"], u["email"], "poznamka", shrnuti.strip())
+        if n["vstup"].get("text"):
+            pp.udalost(conn, p["id"], u["email"], "poznamka", "Původní e-mail:\n" + n["vstup"]["text"][:8000])
+        conn.execute("UPDATE ai_navrh SET pouzito = now(), poptavka_id = %s WHERE id = %s", (p["id"], nid))
+    return RedirectResponse(f"/poptavky/{p['cislo']}?zprava=Popt%C3%A1vka+zalo%C5%BEena+z+e-mailu", status_code=303)
+
+
+# --- analýza příloh u poptávky
+
+@router.post("/poptavky/{cislo}/prilohy")
+async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    soubory = await _soubory(form)
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        stavajici = kk.parametry(conn, p["id"])
+    vysledek = ai.z_priloh(p, stavajici, soubory, str(form.get("poznamka", "")))
+    with db.spojeni() as conn:
+        nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor) "
+                           "VALUES ('prilohy', %s, %s, %s, %s) RETURNING id",
+                           (p["id"], Jsonb({"soubory": [s[0] for s in soubory], "poznamka": str(form.get("poznamka", ""))}),
+                            Jsonb(vysledek), u["email"])).fetchone()["id"]
+    return RedirectResponse(f"/poptavky/{cislo}/ai/{nid}", status_code=303)
+
+
+def predvybrat(navrh, stary):
+    """Co převzít automaticky: prázdné, nebo neruční hodnota s jistotou ≥ 0,6. Ruční hodnotu nikdy."""
+    if stary is None:
+        return True
+    if stary["zdroj"] == "technik":
+        return False
+    return navrh["jistota"] >= 0.6 and navrh["hodnota"] != stary["hodnota"]
+
+
+@router.get("/poptavky/{cislo}/ai/{nid}")
+def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        n = _navrh(conn, nid, "prilohy")
+        if n["poptavka_id"] != p["id"]:
+            raise HTTPException(status_code=404, detail="Návrh nepatří k této poptávce.")
+        stavajici = kk.parametry(conn, p["id"])
+    radky = [{**x, "stary": stavajici.get(x["klic"]), "vybrat": predvybrat(x, stavajici.get(x["klic"]))}
+             for x in n["vysledek"]["parametry"]]
+    return _stranka(request, "ai_prilohy_navrh.html", u, p=p, n=n, v=n["vysledek"], radky=radky,
+                    zdroj_popis=kk.zdroj_popis)
+
+
+@router.post("/poptavky/{cislo}/ai/{nid}")
+async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        n = _navrh(conn, nid, "prilohy")
+        if n["poptavka_id"] != p["id"]:
+            raise HTTPException(status_code=404, detail="Návrh nepatří k této poptávce.")
+        vybrane = set(form.getlist("par"))
+        pars = [x for x in n["vysledek"]["parametry"] if x["klic"] in vybrane]
+        zmeny = kk.uloz_parametry(conn, u["email"], p, {x["klic"]: x["hodnota"] for x in pars},
+                                  {x["klic"]: ZDROJ_PARAMETRU[x["zdroj"]] for x in pars},
+                                  popis_zdroje="Claude z příloh " + ", ".join(n["vstup"].get("soubory", [])),
+                                  jistota={x["klic"]: x["jistota"] for x in pars})
+        v = n["vysledek"]
+        shrnuti = "Claude – přílohy (" + ", ".join(n["vstup"].get("soubory", [])) + "): " + (v.get("poznamka") or "")
+        if v.get("chybi"):
+            shrnuti += "\nChybí: " + "; ".join(v["chybi"])
+        if v.get("kusovnik"):
+            shrnuti += f"\nKusovník z PD: {len(v['kusovnik'])} prvků, " \
+                       f"{sum(x.get('m3') or 0 for x in v['kusovnik']):.2f} m³".replace(".", ",")
+        pp.udalost(conn, p["id"], u["email"], "poznamka", shrnuti)
+        conn.execute("UPDATE ai_navrh SET pouzito = now() WHERE id = %s", (nid,))
+    return RedirectResponse(f"/poptavky/{cislo}?zprava=P%C5%99evzato+{len(zmeny)}+parametr%C5%AF+z+p%C5%99%C3%ADloh#parametry",
+                            status_code=303)
