@@ -83,7 +83,8 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
-  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
+  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
+  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>
   {% if muze_novou and k.stav == 'schvaleno' and not (p.kod_op or p.raynet_op_id) %}
   <span class="napoveda" style="align-self:center">Odeslat klientovi až po přenosu do Raynetu – doplňte u poptávky kód OP.</span>
   {% endif %}

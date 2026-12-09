@@ -37,7 +37,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - **Nová čistá šablona PDF** (bez grafiky, obchodní dopis): hlavička dodavatele s číslem, datem a platností,
   rámečky Odběratel / Předmět nabídky, dopis, celková cena hned pod dopisem, rozpis po blocích s mezisoučty
   (krov: příprava a projekt, dřevěná konstrukce, střešní plášť, montáž, doprava – `SKUPINY_NABIDKY`), rekapitulace
-  s DPH, oddíl Podmínky a stavební připravenost, podpis, patička „strana X z Y“. Grafická varianta bude následovat.
+  s DPH, oddíl Podmínky a stavební připravenost, podpis, patička „strana X z Y“.
+- **Grafická šablona (v0.16.0):** hnědý pruh s logem a údaji nabídky, kontakty firmy, úvodní fotografie realizace
+  (oříznutá na široký pruh), celková cena v hnědém rámečku, bloky s barevným nadpisem, tenký pruh na dalších stranách.
+  Logo a fotku nahrává administrátor v Nastavení (logo ideálně světlé / bílé na průhledném pozadí). Výchozí šablonu
+  pro odeslanou nabídku volí Nastavení → Nabídka; u kalkulace jdou stáhnout obě varianty.
 
 ## Přílohy poptávky (v0.14.0)
 

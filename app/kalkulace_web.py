@@ -329,8 +329,9 @@ async def kalkulace_dopis(request: Request, cislo: str, verze: int, u=Depends(au
     return _zpet(cislo, verze, "Dopis nabídky uložen")
 
 
-def pdf_nabidky(conn, p, k):
-    """PDF nabídky pro klienta z verze kalkulace. Vrací (obsah, název souboru)."""
+def pdf_nabidky(conn, p, k, sablona=None):
+    """PDF nabídky pro klienta z verze kalkulace. Vrací (obsah, název souboru).
+    sablona: jednoducha | graficka | None = výchozí z Nastavení."""
     from . import nabidka_pdf, nastaveni_firmy
     z = pp.zakaznik(conn, p["zakaznik_id"])
     kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
@@ -338,17 +339,22 @@ def pdf_nabidky(conn, p, k):
     vychozi = _vychozi_texty(conn, p["produkt"])
     ob = conn.execute("SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel WHERE email = %s",
                       (p["obchodnik"] or k["vytvoril"],)).fetchone()
+    if sablona not in nastaveni_firmy.SABLONY:
+        sablona = nastaveni_firmy.nacti(conn, "nabidka").get("sablona") or "jednoducha"
+    graficka = sablona == "graficka"
     pdf = nabidka_pdf.vytvor(p, z, kontakt, k, firma, vychozi, ob["jmeno"] if ob else "", ob["email"] if ob else "",
-                             f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}")
+                             f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}", graficka=graficka,
+                             logo=nastaveni_firmy.obrazek(conn, "logo") if graficka else None,
+                             foto=nastaveni_firmy.obrazek(conn, "foto_nabidky") if graficka else None)
     return pdf, f"Nabidka_{nabidka_pdf.cislo_nabidky(p, k)}.pdf".replace("/", "-")
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/nabidka.pdf")
-def kalkulace_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CTENI))):
+def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", u=Depends(auth.vyzaduje(*CTENI))):
     from fastapi.responses import Response
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze))
+        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze), sablona or None)
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
 
 
@@ -358,8 +364,39 @@ def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduj
     from .main import stranka
     with db.spojeni() as conn:
         firma, nab = nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.nacti(conn, "nabidka")
+        obrazky = {k: nastaveni_firmy.obrazek(conn, k) is not None for k in nastaveni_firmy.OBRAZKY}
     return stranka(request, "nastaveni.html", u, firma=firma, nab=nab, FIRMA_POLE=nastaveni_firmy.FIRMA_POLE,
-                   NABIDKA_POLE=nastaveni_firmy.NABIDKA_POLE, zprava=zprava)
+                   NABIDKA_POLE=nastaveni_firmy.NABIDKA_POLE, zprava=zprava, OBRAZKY=nastaveni_firmy.OBRAZKY,
+                   obrazky=obrazky, SABLONY=nastaveni_firmy.SABLONY)
+
+
+@router.post("/nastaveni/obrazek/{klic}")
+async def nastaveni_obrazek(klic: str, soubor: UploadFile = File(...), u=Depends(auth.vyzaduje())):
+    from . import nastaveni_firmy
+    obsah = await soubor.read(9 * 1024 * 1024)
+    with db.spojeni() as conn:
+        nastaveni_firmy.uloz_obrazek(conn, u["email"], klic, obsah)
+    return RedirectResponse("/nastaveni?zprava=Obr%C3%A1zek%20ulo%C5%BEen#obrazky", status_code=303)
+
+
+@router.post("/nastaveni/obrazek/{klic}/smazat")
+def nastaveni_obrazek_smazat(klic: str, u=Depends(auth.vyzaduje())):
+    from . import nastaveni_firmy
+    with db.spojeni() as conn:
+        nastaveni_firmy.smaz_obrazek(conn, u["email"], klic)
+    return RedirectResponse("/nastaveni?zprava=Obr%C3%A1zek%20smaz%C3%A1n#obrazky", status_code=303)
+
+
+@router.get("/nastaveni/obrazek/{klic}")
+def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.vyzaduje())):
+    from fastapi.responses import Response
+
+    from . import nastaveni_firmy
+    with db.spojeni() as conn:
+        data = nastaveni_firmy.obrazek(conn, klic)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Obrázek není nahraný.")
+    return Response(data, media_type="image/png" if klic == "logo" else "image/jpeg")
 
 
 @router.post("/nastaveni")
@@ -368,6 +405,8 @@ async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
     form = await request.form()
     firma = {k: str(form.get(f"firma_{k}", "")).strip() for k, _, _ in nastaveni_firmy.FIRMA_POLE}
     nab = {k: str(form.get(f"nab_{k}", "")).replace("\r\n", "\n").strip() for k, _, _ in nastaveni_firmy.NABIDKA_POLE}
+    if nab.get("sablona") not in nastaveni_firmy.SABLONY:
+        nab["sablona"] = "jednoducha"
     if not nab["platnost_dni"].isdigit():
         raise HTTPException(status_code=400, detail="Platnost nabídky musí být počet dní.")
     with db.spojeni() as conn:

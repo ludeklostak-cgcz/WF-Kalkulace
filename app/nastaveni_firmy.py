@@ -32,7 +32,9 @@ NABIDKA_POLE = [
     ("uvod", "Výchozí úvod dopisu", UVOD),
     ("zaver_krov", "Závěr nabídky – krov (stavební připravenost, co není v ceně)", ZAVER_KROV),
     ("podekovani", "Rozloučení", "S pozdravem"),
+    ("sablona", "Výchozí šablona PDF nabídky", "jednoducha"),
 ]
+SABLONY = {"jednoducha": "Čistá (bez grafiky)", "graficka": "Grafická (logo, barevná hlavička, fotka)"}
 
 
 def nacti(conn, klic):
@@ -49,3 +51,59 @@ def uloz(conn, kdo, klic, hodnota):
     if zmeny:
         audit.zapis(conn, kdo, "nastaveni", klic, "zmena", {k: a for k, (a, _) in zmeny.items()},
                     {k: b for k, (_, b) in zmeny.items()})
+
+
+# --- obrázky pro grafickou nabídku (logo, úvodní fotografie)
+
+OBRAZKY = {
+    "logo": ("Logo firmy", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na hnědém pruhu – "
+                           "nejlépe světlá / bílá verze loga.", 2 * 1024 * 1024),
+    "foto_nabidky": ("Úvodní fotografie grafické nabídky", "Fotka realizace (krov, pergola…), JPG/PNG; ořízne se "
+                                                         "na široký pruh pod hlavičkou.", 8 * 1024 * 1024),
+}
+
+
+def uloz_obrazek(conn, kdo, klic, obsah):
+    """Uloží logo / fotku (zkontroluje, zmenší, logo jako PNG, fotku jako JPG)."""
+    import base64
+    import io
+
+    from fastapi import HTTPException
+    from PIL import Image
+    if klic not in OBRAZKY:
+        raise HTTPException(status_code=404, detail="Neznámý obrázek.")
+    nazev, _, limit = OBRAZKY[klic]
+    if not obsah or len(obsah) > limit:
+        raise HTTPException(status_code=400, detail=f"{nazev}: soubor chybí nebo je větší než {limit // 1024 // 1024} MB.")
+    try:
+        img = Image.open(io.BytesIO(obsah))
+        img.load()
+    except Exception:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=f"{nazev}: soubor není obrázek (PNG nebo JPG).")
+    buf = io.BytesIO()
+    if klic == "logo":
+        img.thumbnail((1200, 600))
+        img.save(buf, "PNG")
+        mime = "image/png"
+    else:
+        img = img.convert("RGB")
+        img.thumbnail((2400, 2400))
+        img.save(buf, "JPEG", quality=85)
+        mime = "image/jpeg"
+    data = buf.getvalue()
+    conn.execute("INSERT INTO nastaveni (klic, hodnota, zmenil) VALUES (%s, %s, %s) ON CONFLICT (klic) DO UPDATE "
+                 "SET hodnota = EXCLUDED.hodnota, zmenil = EXCLUDED.zmenil, zmeneno = now()",
+                 (f"obrazek_{klic}", Jsonb({"mime": mime, "data": base64.b64encode(data).decode()}), kdo))
+    audit.zapis(conn, kdo, "nastaveni", f"obrazek_{klic}", "zmena", None, {"velikost": len(data), "mime": mime})
+
+
+def obrazek(conn, klic):
+    """Bajty obrázku, nebo None."""
+    import base64
+    r = conn.execute("SELECT hodnota FROM nastaveni WHERE klic = %s", (f"obrazek_{klic}",)).fetchone()
+    return base64.b64decode(r["hodnota"]["data"]) if r else None
+
+
+def smaz_obrazek(conn, kdo, klic):
+    conn.execute("DELETE FROM nastaveni WHERE klic = %s", (f"obrazek_{klic}",))
+    audit.zapis(conn, kdo, "nastaveni", f"obrazek_{klic}", "smazani", None, None)

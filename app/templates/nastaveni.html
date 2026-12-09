@@ -19,9 +19,30 @@
     {% for k, popis, _ in NABIDKA_POLE %}
     <label>{{ popis }}</label>
     {% if k in ('uvod', 'zaver_krov') %}<textarea name="nab_{{ k }}" rows="{{ 7 if k == 'zaver_krov' else 4 }}">{{ nab[k] }}</textarea>
+    {% elif k == 'sablona' %}<select name="nab_sablona">{% for kl, n in SABLONY.items() %}<option value="{{ kl }}" {% if nab[k] == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      <div class="napoveda">Použije se pro odeslanou nabídku; u kalkulace lze stáhnout obě varianty.</div>
     {% else %}<input type="text" name="nab_{{ k }}" value="{{ nab[k] }}">{% endif %}
     {% endfor %}
   </div>
   <p><button class="btn">Uložit</button></p>
 </form>
+
+<div class="karta" id="obrazky">
+  <h2>Grafická nabídka – logo a fotografie</h2>
+  {% for k, (nazev, napoveda, limit) in OBRAZKY.items() %}
+  <div class="radek" style="align-items:center;margin:10px 0;border-top:1px solid var(--line);padding-top:10px">
+    <div style="flex:0 0 200px">
+      {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" style="max-width:190px;max-height:90px;border-radius:6px;{% if k == 'logo' %}background:#7a4a1e;padding:8px{% endif %}">
+      {% else %}<span class="napoveda">není nahráno</span>{% endif %}</div>
+    <div>
+      <strong>{{ nazev }}</strong><div class="napoveda">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
+      <form method="post" action="/nastaveni/obrazek/{{ k }}" enctype="multipart/form-data" class="radek" style="margin-top:6px">
+        <input type="file" name="soubor" accept="image/png,image/jpeg" required>
+        <button class="btn sedy maly">Nahrát</button></form>
+      {% if obrazky[k] %}<form method="post" action="/nastaveni/obrazek/{{ k }}/smazat" style="margin-top:4px">
+        <button class="odkaz napoveda">smazat</button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
 {% endblock %}

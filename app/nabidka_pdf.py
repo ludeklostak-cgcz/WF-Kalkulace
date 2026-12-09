@@ -35,6 +35,8 @@ def _pisma():
 
 TEXT = colors.HexColor("#1f1d1a")
 PODKLAD = colors.HexColor("#f6f3ee")
+DREVO_SVETLE = colors.HexColor("#f3e9df")
+PRUH = 34 * mm                     # výška barevného pruhu grafické hlavičky
 
 
 def _styly():
@@ -54,6 +56,13 @@ def _styly():
         "vpravo_maly": ParagraphStyle("vpravo_maly", **{**z, "alignment": TA_RIGHT, "fontSize": 7.8, "leading": 10.8,
                                                        "textColor": SEDA}),
         "vpravo_tucny": ParagraphStyle("vpravo_tucny", **{**z, "alignment": TA_RIGHT, "fontName": "DejaVu-Bold"}),
+        "bily_popisek": ParagraphStyle("bily_popisek", **{**z, "fontSize": 7.2, "leading": 9.5,
+                                                         "textColor": colors.HexColor("#f3e9df")}),
+        "bily_maly": ParagraphStyle("bily_maly", **{**z, "fontSize": 7.8, "leading": 10.8, "textColor": colors.white}),
+        "cena_bila": ParagraphStyle("cena_bila", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19,
+                                                   "alignment": TA_RIGHT, "textColor": colors.white}),
+        "blok": ParagraphStyle("blok", **{**z, "fontName": "DejaVu-Bold", "fontSize": 7.6, "leading": 10,
+                                         "textColor": DREVO}),
         "cena_velka": ParagraphStyle("cena_velka", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19,
                                                      "alignment": TA_RIGHT}),
     }
@@ -76,7 +85,7 @@ def _datum(d):
     return f"{d.day}. {d.month}. {d.year}"
 
 
-def _platne_canvas(zapati, navrh):
+def _platne_canvas(zapati, navrh, barva=None):
     """Canvas s patičkou „strana X z Y“ (počet stran zná až po vykreslení všech)."""
     from reportlab.pdfgen import canvas as rl_canvas
 
@@ -94,8 +103,11 @@ def _platne_canvas(zapati, navrh):
             for stav in self._stranky:
                 self.__dict__.update(stav)
                 self.saveState()
-                self.setStrokeColor(LINKA)
-                self.setLineWidth(0.5)
+                self.setStrokeColor(barva or LINKA)
+                self.setLineWidth(0.8 if barva else 0.5)
+                if barva and self._pageNumber > 1:            # grafická: tenký pruh nahoře na dalších stranách
+                    self.setFillColor(barva)
+                    self.rect(0, A4[1] - 6 * mm, A4[0], 6 * mm, stroke=0, fill=1)
                 self.line(20 * mm, 13 * mm, A4[0] - 20 * mm, 13 * mm)
                 self.setFont("DejaVu", 7)
                 self.setFillColor(SEDA)
@@ -131,8 +143,28 @@ def _skupiny(polozky, produkt):
     return vysledek
 
 
-def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_email, produkt_nazev, obchodnik_tel=""):
-    """Vrátí bajty PDF – čistá šablona bez grafiky (obchodní dopis)."""
+def _foto_pruh(foto, sirka, vyska):
+    """Fotka oříznutá na střed do poměru pruhu (Image flowable)."""
+    from PIL import Image as PILImage
+    from reportlab.platypus import Image
+    img = PILImage.open(io.BytesIO(foto)).convert("RGB")
+    pomer = sirka / vyska
+    w, h = img.size
+    if w / h > pomer:
+        nova = int(h * pomer)
+        img = img.crop(((w - nova) // 2, 0, (w - nova) // 2 + nova, h))
+    else:
+        nova = int(w / pomer)
+        img = img.crop((0, (h - nova) // 2, w, (h - nova) // 2 + nova))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85)
+    buf.seek(0)
+    return Image(buf, width=sirka, height=vyska)
+
+
+def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_email, produkt_nazev, obchodnik_tel="",
+           graficka=False, logo=None, foto=None):
+    """Vrátí bajty PDF. Čistá šablona (obchodní dopis), nebo grafická (barevná hlavička s logem, fotka, akcenty)."""
     _pisma()
     s = _styly()
     v = k["vysledek"]
@@ -160,11 +192,21 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
     levy = [_p(firma.get("nazev", ""), s["firma"])] + [_p(r, s["maly"]) for r in firma_radky if r]
     pravy = [_p("Cenová nabídka", s["titul"]), _p(f"č. {cislo_n}", s["vpravo_tucny"]),
              _p(f"Datum: {_datum(datum)}", s["vpravo_maly"]), _p(f"Platnost do: {_datum(platnost)}", s["vpravo_maly"])]
-    t = Table([[levy, pravy]], colWidths=[sirka * 0.6, sirka * 0.4])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, TEXT),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 10), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                           ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-    obsah += [t, Spacer(1, 7 * mm)]
+    if graficka:
+        obsah.append(Spacer(1, PRUH - 18 * mm + 3 * mm))         # pod barevným pruhem (kreslí se na plátno)
+        kontakty = " · ".join(r for r in firma_radky if r)
+        if kontakty:
+            obsah += [_p(kontakty, s["maly"]), Spacer(1, 4 * mm)]
+        if foto:
+            obsah += [_foto_pruh(foto, sirka, 52 * mm), Spacer(1, 6 * mm)]
+        else:
+            obsah.append(Spacer(1, 3 * mm))
+    else:
+        t = Table([[levy, pravy]], colWidths=[sirka * 0.6, sirka * 0.4])
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, TEXT),
+                               ("BOTTOMPADDING", (0, 0), (-1, -1), 10), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+        obsah += [t, Spacer(1, 7 * mm)]
 
     # odběratel a předmět nabídky ve dvou rámečcích
     odb = [_p("ODBĚRATEL", s["popisek"]), Spacer(1, 1.2 * mm), _p(z["nazev"], s["tucny"])]
@@ -201,10 +243,12 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
     celkem = sum(r["cena"] for r in polozky)
     sazba = float(v["vystup"].get("dph_sazba") or 21)
     dph = round(celkem * sazba / 100, 2)
-    t = Table([[[_p("CELKOVÁ CENA DODÁVKY", s["popisek"]),
-                 _p(f"{kc(celkem + dph)} včetně DPH {cislo(sazba)} %", s["maly"])],
-                _p(f"{kc(celkem)} bez DPH", s["cena_velka"])]], colWidths=[sirka * 0.45, sirka * 0.55])
+    t = Table([[[_p("CELKOVÁ CENA DODÁVKY", s["bily_popisek" if graficka else "popisek"]),
+                 _p(f"{kc(celkem + dph)} včetně DPH {cislo(sazba)} %", s["bily_maly" if graficka else "maly"])],
+                _p(f"{kc(celkem)} bez DPH", s["cena_bila" if graficka else "cena_velka"])]],
+              colWidths=[sirka * 0.45, sirka * 0.55])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BOX", (0, 0), (-1, -1), 0.8, DREVO),
+                           ("BACKGROUND", (0, 0), (-1, -1), DREVO if graficka else colors.white),
                            ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
                            ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9)]))
     obsah += [t, Spacer(1, 8 * mm)]
@@ -218,9 +262,9 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
     for nazev_bloku, radky_bloku in _skupiny(polozky, p.get("produkt")):
         if nazev_bloku:
             i = len(radky)
-            radky.append([_p(nazev_bloku.upper(), s["popisek"]), "",
+            radky.append([_p(nazev_bloku.upper(), s["blok" if graficka else "popisek"]), "",
                           _p(kc(sum(r["cena"] for r in radky_bloku)), s["vpravo_maly"])])
-            styl += [("BACKGROUND", (0, i), (-1, i), PODKLAD), ("SPAN", (0, i), (1, i)),
+            styl += [("BACKGROUND", (0, i), (-1, i), DREVO_SVETLE if graficka else PODKLAD), ("SPAN", (0, i), (1, i)),
                      ("NOSPLIT", (0, i), (-1, i + 1)),                   # nadpis bloku nezůstane sám na konci strany
                      ("TOPPADDING", (0, i), (-1, i), 3), ("BOTTOMPADDING", (0, i), (-1, i), 3)]
         for r in radky_bloku:
@@ -239,7 +283,8 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
                  [_p(f"DPH {cislo(sazba)} %", s["text"]), _p(kc(dph), s["vpravo"])],
                  [_p("Celkem včetně DPH", s["tucny"]), _p(kc(celkem + dph), s["vpravo_tucny"])]],
                 colWidths=[45 * mm, 35 * mm], hAlign="RIGHT")
-    rek.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.8, TEXT), ("TOPPADDING", (0, 0), (-1, -1), 3),
+    rek.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.8, DREVO if graficka else TEXT),
+                             ("BACKGROUND", (0, 2), (-1, 2), DREVO_SVETLE if graficka else colors.white), ("TOPPADDING", (0, 0), (-1, -1), 3),
                              ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LEFTPADDING", (0, 0), (-1, -1), 4),
                              ("RIGHTPADDING", (0, 0), (-1, -1), 4)]))
     obsah += [KeepTogether([rek, Spacer(1, 1.5 * mm),
@@ -271,5 +316,34 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
     obsah.append(KeepTogether(podpis))
 
     zapati = f"{firma.get('nazev', '')} · Cenová nabídka č. {cislo_n} · platnost do {_datum(platnost)}"
-    doc.build(obsah, canvasmaker=_platne_canvas(zapati, not schvaleno))
+
+    def hlavicka(canvas, _doc):
+        """Grafická varianta: barevný pruh s logem a údaji nabídky na první straně."""
+        if not graficka:
+            return
+        from reportlab.lib.utils import ImageReader
+        canvas.saveState()
+        canvas.setFillColor(DREVO)
+        canvas.rect(0, A4[1] - PRUH, A4[0], PRUH, stroke=0, fill=1)
+        stred = A4[1] - PRUH / 2
+        if logo:
+            obr = ImageReader(io.BytesIO(logo))
+            w, h = obr.getSize()
+            meritko = min(60 * mm / w, 20 * mm / h)
+            canvas.drawImage(obr, 20 * mm, stred - h * meritko / 2, w * meritko, h * meritko, mask="auto")
+        else:
+            canvas.setFillColor(colors.white)
+            canvas.setFont("DejaVu-Bold", 18)
+            canvas.drawString(20 * mm, stred - 6, firma.get("nazev", ""))
+        canvas.setFillColor(colors.white)
+        canvas.setFont("DejaVu-Bold", 14)
+        canvas.drawRightString(A4[0] - 20 * mm, stred + 6, "CENOVÁ NABÍDKA")
+        canvas.setFont("DejaVu", 8.5)
+        canvas.drawRightString(A4[0] - 20 * mm, stred - 6, f"č. {cislo_n}")
+        canvas.setFillColor(colors.HexColor("#f3e9df"))
+        canvas.setFont("DejaVu", 7.5)
+        canvas.drawRightString(A4[0] - 20 * mm, stred - 16, f"{_datum(datum)} · platnost do {_datum(platnost)}")
+        canvas.restoreState()
+
+    doc.build(obsah, onFirstPage=hlavicka, canvasmaker=_platne_canvas(zapati, not schvaleno, DREVO if graficka else None))
     return buf.getvalue()

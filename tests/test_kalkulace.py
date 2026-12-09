@@ -417,3 +417,28 @@ def test_odeslani_prijeti_a_prehledy(cenik_krovu, technik, obchodnik):
     t = technik.get("/kalkulace?vse=1").text
     assert t.count(f">{cislo}</strong>") == 2 and "Přijato" in t
     assert cislo not in technik.get("/kontrola").text
+
+
+def test_graficka_nabidka_logo_a_fotka(cenik_krovu, technik, admin):
+    import io as _io
+
+    from PIL import Image
+    b = _io.BytesIO()
+    Image.new("RGBA", (300, 80), (255, 255, 255, 255)).save(b, "PNG")
+    assert admin.post("/nastaveni/obrazek/logo", files={"soubor": ("logo.png", b"neni obrazek", "image/png")}).status_code == 400
+    assert technik.post("/nastaveni/obrazek/logo", files={"soubor": ("logo.png", b.getvalue(), "image/png")}).status_code == 403
+    r = admin.post("/nastaveni/obrazek/logo", files={"soubor": ("logo.png", b.getvalue(), "image/png")},
+                   follow_redirects=False)
+    assert r.status_code == 303
+    assert admin.get("/nastaveni/obrazek/logo").headers["content-type"] == "image/png"
+    assert 'src="/nastaveni/obrazek/logo"' in admin.get("/nastaveni").text
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    cista = technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf?sablona=jednoducha").content
+    graficka = technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf?sablona=graficka").content
+    assert cista.startswith(b"%PDF") and graficka.startswith(b"%PDF")
+    assert b"/Subtype /Image" in graficka and b"/Subtype /Image" not in cista
+    assert technik.get(f"/poptavky/{cislo}/kalkulace/1").text.count("nabidka.pdf?sablona=") == 2
+    admin.post("/nastaveni/obrazek/logo/smazat")
+    assert admin.get("/nastaveni/obrazek/logo").status_code == 404
