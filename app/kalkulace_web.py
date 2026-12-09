@@ -89,9 +89,11 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
         verze_vse = kk.seznam(conn, p["id"])
         jmena = {r["email"]: r["jmeno"] for r in conn.execute(
             "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
+        texty = {**_vychozi_texty(conn, p["produkt"]), **(k["nabidka_texty"] or {})}
     v = k["vysledek"]
     upravitelna = k["stav"] in kk.UPRAVITELNE
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
+                   texty=texty,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
                    muze_pracovat=auth.ma_roli(u, *PRACE) and upravitelna,
                    muze_korigovat=auth.ma_roli(u, *KOREKCE) and upravitelna,
@@ -198,3 +200,75 @@ def kontext_poptavky(conn, p):
     """Data pro sekci Kalkulace na detailu poptávky."""
     return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": SKUPINY, "kalkulace_seznam": kk.seznam(conn, p["id"]),
             "STAVY_K": kk.STAVY, "ma_engine": p["produkt"] in kk.ENGINY, "zdroj_popis": kk.zdroj_popis}
+
+
+# --- nabídka pro klienta (dopis a PDF)
+
+def _vychozi_texty(conn, produkt):
+    from . import nastaveni_firmy
+    n = nastaveni_firmy.nacti(conn, "nabidka")
+    return {"osloveni": n["osloveni"], "uvod": n["uvod"], "zaver": n.get(f"zaver_{produkt}", ""),
+            "platnost_dni": n["platnost_dni"], "podekovani": n["podekovani"]}
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/dopis")
+async def kalkulace_dopis(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    from psycopg.types.json import Jsonb
+    form = await request.form()
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.kalkulace(conn, p, verze)
+        if k["stav"] not in kk.UPRAVITELNE:
+            raise HTTPException(status_code=409, detail="Schválenou kalkulaci nelze měnit – založte novou verzi.")
+        vychozi = _vychozi_texty(conn, p["produkt"])
+        texty = {}
+        for pole in ("osloveni", "uvod", "zaver"):
+            hodnota = str(form.get(pole, "")).replace("\r\n", "\n").strip()
+            if hodnota and hodnota != vychozi[pole].strip():
+                texty[pole] = hodnota
+        conn.execute("UPDATE kalkulace SET nabidka_texty = %s WHERE id = %s", (Jsonb(texty), k["id"]))
+    return _zpet(cislo, verze, "Dopis nabídky uložen")
+
+
+@router.get("/poptavky/{cislo}/kalkulace/{verze}/nabidka.pdf")
+def kalkulace_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CTENI))):
+    from fastapi.responses import Response
+
+    from . import nabidka_pdf, nastaveni_firmy
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        z = pp.zakaznik(conn, p["zakaznik_id"])
+        k = kk.kalkulace(conn, p, verze)
+        kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
+        firma = nastaveni_firmy.nacti(conn, "firma")
+        vychozi = _vychozi_texty(conn, p["produkt"])
+        ob = conn.execute("SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel WHERE email = %s",
+                          (p["obchodnik"] or k["vytvoril"],)).fetchone()
+    pdf = nabidka_pdf.vytvor(p, z, kontakt, k, firma, vychozi, ob["jmeno"] if ob else "", ob["email"] if ob else "",
+                             f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}")
+    nazev = f"Nabidka_{nabidka_pdf.cislo_nabidky(p, k)}.pdf".replace("/", "-")
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
+
+
+@router.get("/nastaveni")
+def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
+    from . import nastaveni_firmy
+    from .main import stranka
+    with db.spojeni() as conn:
+        firma, nab = nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.nacti(conn, "nabidka")
+    return stranka(request, "nastaveni.html", u, firma=firma, nab=nab, FIRMA_POLE=nastaveni_firmy.FIRMA_POLE,
+                   NABIDKA_POLE=nastaveni_firmy.NABIDKA_POLE, zprava=zprava)
+
+
+@router.post("/nastaveni")
+async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
+    from . import nastaveni_firmy
+    form = await request.form()
+    firma = {k: str(form.get(f"firma_{k}", "")).strip() for k, _, _ in nastaveni_firmy.FIRMA_POLE}
+    nab = {k: str(form.get(f"nab_{k}", "")).replace("\r\n", "\n").strip() for k, _, _ in nastaveni_firmy.NABIDKA_POLE}
+    if not nab["platnost_dni"].isdigit():
+        raise HTTPException(status_code=400, detail="Platnost nabídky musí být počet dní.")
+    with db.spojeni() as conn:
+        nastaveni_firmy.uloz(conn, u["email"], "firma", firma)
+        nastaveni_firmy.uloz(conn, u["email"], "nabidka", nab)
+    return RedirectResponse("/nastaveni?zprava=Ulo%C5%BEeno", status_code=303)

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulek %}Nastavení{% endblock %}
+{% block obsah %}
+<h1>Nastavení</h1>
+<p class="podnadpis">Údaje firmy v hlavičce nabídky a výchozí texty dopisu. U jednotlivé kalkulace je lze přepsat.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="post" action="/nastaveni">
+  <div class="karta">
+    <h2>Firma</h2>
+    <div class="mrizka">
+      {% for k, popis, _ in FIRMA_POLE %}
+      <div {% if k in ('nazev', 'adresa') %}class="cela"{% endif %}><label>{{ popis }}</label>
+        <input type="text" name="firma_{{ k }}" value="{{ firma[k] }}"></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="karta">
+    <h2>Nabídka</h2>
+    {% for k, popis, _ in NABIDKA_POLE %}
+    <label>{{ popis }}</label>
+    {% if k in ('uvod', 'zaver_krov') %}<textarea name="nab_{{ k }}" rows="{{ 7 if k == 'zaver_krov' else 4 }}">{{ nab[k] }}</textarea>
+    {% else %}<input type="text" name="nab_{{ k }}" value="{{ nab[k] }}">{% endif %}
+    {% endfor %}
+  </div>
+  <p><button class="btn">Uložit</button></p>
+</form>
+{% endblock %}

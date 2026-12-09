@@ -205,3 +205,30 @@ def test_import_matice(cenik_krovu, technik):
     assert "Porovnání s maticí" in t and "2\xa0478\xa0780" in t
     r = technik.post(f"/poptavky/{cislo}/matice", files={"soubor": ("x.xlsx", b"nesmysl", XLSX)})
     assert r.status_code == 400
+
+
+def test_nastaveni_dopis_a_pdf(cenik_krovu, technik, obchodnik):
+    admin = cenik_krovu
+    r = admin.post("/nastaveni", data={"firma_nazev": "WOOD FORTE s.r.o.", "firma_ico": "27082440",
+                                       "nab_platnost_dni": "21", "nab_osloveni": "Dobrý den,", "nab_uvod": "Úvod.",
+                                       "nab_zaver_krov": "Závěr krovu.", "nab_podekovani": "S pozdravem"},
+                   follow_redirects=False)
+    assert r.status_code == 303
+    assert technik.get("/nastaveni").status_code == 403
+    assert admin.post("/nastaveni", data={"nab_platnost_dni": "měsíc"}).status_code == 400
+    cislo = poptavka_krovu(technik)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Závěr krovu." in t and "PDF nabídky (návrh)" in t
+    obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/dopis", data={"osloveni": "Vážený pane Testovací,", "uvod": "Úvod.",
+                                                                  "zaver": "Závěr krovu."})
+    with psycopg.connect(URL) as c:
+        assert c.execute("SELECT nabidka_texty FROM kalkulace").fetchone()[0] == {"osloveni": "Vážený pane Testovací,"}
+    r = technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF") and len(r.content) > 5000
+    assert f"Nabidka_{cislo}-V1.pdf" in r.headers["content-disposition"]
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    assert technik.post(f"/poptavky/{cislo}/kalkulace/1/dopis", data={"osloveni": "x"}).status_code == 409
+    assert technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf").status_code == 200

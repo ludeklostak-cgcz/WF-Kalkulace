@@ -59,6 +59,7 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
+  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
   {% endif %}
@@ -90,6 +91,19 @@
   </table>
   {% if muze_pracovat %}<p><button class="btn maly">Uložit texty nabídky</button></p></form>{% endif %}
 </div>
+
+<details class="karta" {% if muze_pracovat %}open{% endif %}>
+  <summary><strong>Dopis nabídky</strong> <span class="napoveda">– oslovení, úvod a závěr v PDF</span></summary>
+  {% if muze_pracovat %}<form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/dopis">{% endif %}
+    <label>Oslovení</label>
+    {% if muze_pracovat %}<input type="text" name="osloveni" value="{{ texty.osloveni }}" style="max-width:none">{% else %}<p>{{ texty.osloveni }}</p>{% endif %}
+    <label>Úvod</label>
+    {% if muze_pracovat %}<textarea name="uvod" rows="4">{{ texty.uvod }}</textarea>{% else %}<p class="predformat">{{ texty.uvod }}</p>{% endif %}
+    <label>Závěr (co není v ceně, stavební připravenost)</label>
+    {% if muze_pracovat %}<textarea name="zaver" rows="5">{{ texty.zaver }}</textarea>{% else %}<p class="predformat napoveda">{{ texty.zaver }}</p>{% endif %}
+  {% if muze_pracovat %}<p><button class="btn maly">Uložit dopis</button>
+    <span class="napoveda">Výchozí texty nastavuje administrátor v Nastavení.</span></p></form>{% endif %}
+</details>
 
 <div class="karta tabulka">
   <div class="radek" style="justify-content:space-between">

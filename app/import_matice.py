@@ -131,12 +131,41 @@ def nabidka_z_matice(mv, auto):
     return korekce, ceny, celkem
 
 
+def ciselniky_matice(obsah, mv, param, material, prace):
+    """Kopie Parametrů, Ceníku a Pracnosti uložená v matici (stav v době výpočtu matice).
+
+    Korekce a ručně upravené texty se hledají proti automatice spočtené s těmito hodnotami – jinak by se
+    za „ruční“ považovalo všechno, co se liší jen kvůli novějšímu ceníku. Chybí-li list, použije se aktuální.
+    """
+    from .import_cenik import nacti_parametry
+    if "Parametry" in mv.sheetnames:
+        try:
+            param = {p["klic"]: float(p["hodnota"]) if p["hodnota"] is not None else p["hodnota_text"]
+                     for p in nacti_parametry(obsah, "krov")[0]["parametr"]}
+        except HTTPException:
+            pass
+    if "Ceník" in mv.sheetnames:
+        m = {}
+        for r in mv["Ceník"].iter_rows(min_row=5, values_only=True):
+            if r and r[0] and len(r) > 8 and isinstance(r[8], (int, float)):
+                m[str(r[0])] = {"klic_volby": r[2], "mj": r[7], "cena_mj": float(r[8])}
+        material = m or material
+    if "Pracnost" in mv.sheetnames:
+        pr = {}
+        for r in mv["Pracnost"].iter_rows(min_row=5, values_only=True):
+            if r and r[0] and str(r[0]).startswith("PR-") and r[1] and isinstance(r[3], (int, float)):
+                pr.setdefault(r[1], float(r[3]))
+        prace = pr or prace
+    return param, material, prace
+
+
 def nacti(obsah, nazev_souboru, param, material, prace):
     """Vrací (parametry {klíč: (hodnota, zdroj)}, korekce, koeficienty, nabidka_korekce, porovnani)."""
     from .engine.krov_parametry import na_vstupy
     mf, mv = _sesity(obsah)
     pars = nacti_vstupy(mv)
     vstupy = na_vstupy({k: h for k, (h, _) in pars.items()})
+    param, material, prace = ciselniky_matice(obsah, mv, param, material, prace)
     auto = krov.spocitej(vstupy, param, material, prace)
     korekce, koeficienty, sekce = korekce_z_matice(mf, mv, auto)
     s_korekcemi = krov.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)

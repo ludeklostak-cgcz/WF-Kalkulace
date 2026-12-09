@@ -22,6 +22,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - **Import z matice** (.xlsx) převezme parametry, ruční korekce technika i přepsané texty a uloží cenu matice k porovnání.
 - **Kdo co smí:** parametry, výpočet, texty nabídky a nové verze obchodník i technik; korekce řádků, koeficienty
   a schválení technik (a administrátor).
+- **PDF nabídky** (v0.5.0): hlavička firmy, odběratel, předmět a místo, dopis (oslovení, úvod), položky s popisy,
+  součty bez DPH / DPH / s DPH, závěr (co není v ceně, stavební připravenost), podpis obchodníka. Neschválená
+  verze má vodoznak „NÁVRH – NESCHVÁLENO“. Údaje firmy a výchozí texty nastavuje administrátor na `/nastaveni`,
+  u kalkulace je lze přepsat. Písmo DejaVu Sans je v `app/fonts` (licence přiložena).
 
 ## Zákazníci a poptávky (`/zakaznici`, `/poptavky`)
 
