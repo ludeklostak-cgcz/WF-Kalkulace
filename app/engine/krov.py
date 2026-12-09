@@ -980,6 +980,16 @@ NABIDKA = [
 ]
 
 
+# Bloky nabídky pro klienta (PDF): název bloku a čísla položek NABIDKA
+SKUPINY_NABIDKY = [
+    ("Příprava a projekt", [1, 2, 3]),
+    ("Dřevěná konstrukce krovu", [4, 5, 6, 7]),
+    ("Střešní plášť, izolace a klempířské prvky", [8, 9, 10]),
+    ("Montáž a práce na stavbě", [11, 12, 13]),
+    ("Doprava", [14, 15]),
+]
+
+
 def nabidka(v, x, d, polozky, sekce, souhrn, korekce=None, vypnute=None):
     korekce = korekce or {}
     zaokr = d.p("zaokrouhleni") or 1

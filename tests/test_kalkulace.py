@@ -387,6 +387,14 @@ def test_odeslani_prijeti_a_prehledy(cenik_krovu, technik, obchodnik):
     assert obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano").status_code == 409
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
     assert "odeslat klientovi" in obchodnik.get("/").text
+    # bez přenosu do Raynetu (kód OP) se nabídka neodesílá
+    t = obchodnik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "až po přenosu do Raynetu" in t and "Odesláno klientovi</button>" not in t
+    r = obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano")
+    assert r.status_code == 409 and "přenosu do Raynetu" in r.text
+    assert obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/prijato").status_code == 409
+    obchodnik.post(f"/poptavky/{cislo}", data={"produkt": "krov", "zdroj": "email", "kod_op": "OWF-26-0200",
+                                               "technik": "technik@comfort-group.cz"})
     t = obchodnik.get(f"/poptavky/{cislo}/kalkulace/1").text
     assert "Odesláno klientovi" in t and "Klient přijal" in t
     r = obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano", follow_redirects=False)

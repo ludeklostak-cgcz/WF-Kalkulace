@@ -85,9 +85,10 @@ def test_odeslana_nabidka_se_ulozi(cenik_krovu, technik, obchodnik):  # noqa: F8
     technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(PRIPAD["vstupy"]))
     technik.post(f"/poptavky/{cislo}/kalkulace")
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    technik.post(f"/poptavky/{cislo}", data={"produkt": "krov", "zdroj": "email", "kod_op": "OWF-26-0201"})
     obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano")
     nazev, druh, zdroj, _, _ = prilohy_db()[0]
-    assert druh == "nabidka" and zdroj == "nabidka" and nazev.startswith("Nabidka_") and nazev.endswith("-V1.pdf")
+    assert druh == "nabidka" and zdroj == "nabidka" and nazev.startswith("Nabidka_") and nazev == "Nabidka_OWF-26-0201-V1.pdf"
     with psycopg.connect(URL) as c:
         prid, obsah = c.execute("SELECT id::text, obsah FROM priloha").fetchone()
     assert bytes(obsah).startswith(b"%PDF")

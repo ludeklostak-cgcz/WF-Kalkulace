@@ -33,17 +33,29 @@ def _pisma():
         _registrovano = True
 
 
+TEXT = colors.HexColor("#1f1d1a")
+PODKLAD = colors.HexColor("#f6f3ee")
+
+
 def _styly():
-    z = dict(fontName="DejaVu", fontSize=9.5, leading=13.5, textColor=colors.HexColor("#1f1d1a"))
+    z = dict(fontName="DejaVu", fontSize=9.2, leading=13.2, textColor=TEXT)
     return {
         "text": ParagraphStyle("text", **z),
-        "maly": ParagraphStyle("maly", **{**z, "fontSize": 8, "leading": 11, "textColor": SEDA}),
+        "maly": ParagraphStyle("maly", **{**z, "fontSize": 7.8, "leading": 10.8, "textColor": SEDA}),
+        "popisek": ParagraphStyle("popisek", **{**z, "fontSize": 7.2, "leading": 9.5, "textColor": SEDA}),
         "tucny": ParagraphStyle("tucny", **{**z, "fontName": "DejaVu-Bold"}),
-        "nadpis": ParagraphStyle("nadpis", **{**z, "fontName": "DejaVu-Bold", "fontSize": 17, "leading": 21,
-                                             "textColor": DREVO}),
-        "firma": ParagraphStyle("firma", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 18}),
+        "polozka": ParagraphStyle("polozka", **{**z, "fontName": "DejaVu-Bold", "fontSize": 9.2}),
+        "nadpis": ParagraphStyle("nadpis", **{**z, "fontName": "DejaVu-Bold", "fontSize": 10.5, "leading": 14,
+                                             "spaceBefore": 4, "spaceAfter": 3}),
+        "firma": ParagraphStyle("firma", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19}),
+        "titul": ParagraphStyle("titul", **{**z, "fontName": "DejaVu-Bold", "fontSize": 13, "leading": 17,
+                                           "alignment": TA_RIGHT, "textColor": DREVO}),
         "vpravo": ParagraphStyle("vpravo", **{**z, "alignment": TA_RIGHT}),
+        "vpravo_maly": ParagraphStyle("vpravo_maly", **{**z, "alignment": TA_RIGHT, "fontSize": 7.8, "leading": 10.8,
+                                                       "textColor": SEDA}),
         "vpravo_tucny": ParagraphStyle("vpravo_tucny", **{**z, "alignment": TA_RIGHT, "fontName": "DejaVu-Bold"}),
+        "cena_velka": ParagraphStyle("cena_velka", **{**z, "fontName": "DejaVu-Bold", "fontSize": 15, "leading": 19,
+                                                     "alignment": TA_RIGHT}),
     }
 
 
@@ -60,8 +72,67 @@ def cislo_nabidky(p, k):
     return f"{p['kod_op'] or p['cislo']}-V{k['verze']}"
 
 
-def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_email, produkt_nazev):
-    """Vrátí bajty PDF."""
+def _datum(d):
+    return f"{d.day}. {d.month}. {d.year}"
+
+
+def _platne_canvas(zapati, navrh):
+    """Canvas s patičkou „strana X z Y“ (počet stran zná až po vykreslení všech)."""
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    class Platno(rl_canvas.Canvas):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            self._stranky = []
+
+        def showPage(self):
+            self._stranky.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            pocet = len(self._stranky)
+            for stav in self._stranky:
+                self.__dict__.update(stav)
+                self.saveState()
+                self.setStrokeColor(LINKA)
+                self.setLineWidth(0.5)
+                self.line(20 * mm, 13 * mm, A4[0] - 20 * mm, 13 * mm)
+                self.setFont("DejaVu", 7)
+                self.setFillColor(SEDA)
+                self.drawString(20 * mm, 9 * mm, zapati)
+                self.drawRightString(A4[0] - 20 * mm, 9 * mm, f"strana {self._pageNumber} z {pocet}")
+                if navrh:
+                    self.setFont("DejaVu-Bold", 38)
+                    self.setFillColor(colors.Color(0.8, 0.2, 0.2, alpha=0.12))
+                    self.translate(A4[0] / 2, A4[1] / 2)
+                    self.rotate(35)
+                    self.drawCentredString(0, 0, "NÁVRH – NESCHVÁLENO")
+                self.restoreState()
+                super().showPage()
+            super().save()
+    return Platno
+
+
+def _skupiny(polozky, produkt):
+    """Položky nabídky do bloků podle produktu (krov: SKUPINY_NABIDKY); bez definice jeden blok."""
+    skupiny = []
+    if produkt == "krov":
+        from .engine.krov import SKUPINY_NABIDKY
+        skupiny = SKUPINY_NABIDKY
+    vysledek, pouzite = [], set()
+    for nazev, cisla in skupiny:
+        radky = [r for r in polozky if r["cislo"] in cisla]
+        pouzite.update(cisla)
+        if radky:
+            vysledek.append((nazev, radky))
+    zbytek = [r for r in polozky if r["cislo"] not in pouzite]
+    if zbytek:
+        vysledek.append(("Ostatní" if vysledek else "", zbytek))
+    return vysledek
+
+
+def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_email, produkt_nazev, obchodnik_tel=""):
+    """Vrátí bajty PDF – čistá šablona bez grafiky (obchodní dopis)."""
     _pisma()
     s = _styly()
     v = k["vysledek"]
@@ -74,101 +145,131 @@ def vytvor(p, z, kontakt, k, firma, texty_vychozi, obchodnik_jmeno, obchodnik_em
         platnost_dni = 30
     platnost = datum + dt.timedelta(days=platnost_dni)
     cislo_n = cislo_nabidky(p, k)
+    sirka = A4[0] - 40 * mm
 
     buf = io.BytesIO()
-
-    def stranka(canvas, doc):
-        canvas.saveState()
-        canvas.setFont("DejaVu", 7.5)
-        canvas.setFillColor(SEDA)
-        canvas.drawString(18 * mm, 10 * mm, f"{firma.get('nazev', '')} · cenová nabídka {cislo_n}")
-        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"strana {doc.page}")
-        if not schvaleno:
-            canvas.setFont("DejaVu-Bold", 38)
-            canvas.setFillColor(colors.Color(0.8, 0.2, 0.2, alpha=0.12))
-            canvas.translate(A4[0] / 2, A4[1] / 2)
-            canvas.rotate(35)
-            canvas.drawCentredString(0, 0, "NÁVRH – NESCHVÁLENO")
-        canvas.restoreState()
-
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
-                            bottomMargin=18 * mm, title=f"Cenová nabídka {cislo_n}", author=firma.get("nazev", ""))
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm,
+                            bottomMargin=20 * mm, title=f"Cenová nabídka {cislo_n}", author=firma.get("nazev", ""))
     obsah = []
 
-    # hlavička: firma vlevo, údaje nabídky vpravo
+    # hlavička: dodavatel vlevo, údaje nabídky vpravo
     firma_radky = [firma.get("adresa", "")]
     if firma.get("ico"):
         firma_radky.append(f"IČO {firma['ico']}" + (f" · DIČ {firma['dic']}" if firma.get("dic") else ""))
     firma_radky.append(" · ".join(x for x in (firma.get("telefon"), firma.get("email"), firma.get("web")) if x))
     levy = [_p(firma.get("nazev", ""), s["firma"])] + [_p(r, s["maly"]) for r in firma_radky if r]
-    pravy = [_p("CENOVÁ NABÍDKA", s["vpravo_tucny"]), _p(f"č. {cislo_n}", s["vpravo"]),
-             _p(f"ze dne {datum.day}. {datum.month}. {datum.year}", s["vpravo"]),
-             _p(f"platnost do {platnost.day}. {platnost.month}. {platnost.year}", s["vpravo"])]
-    t = Table([[levy, pravy]], colWidths=[110 * mm, 64 * mm])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 1.2, DREVO),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 8), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+    pravy = [_p("Cenová nabídka", s["titul"]), _p(f"č. {cislo_n}", s["vpravo_tucny"]),
+             _p(f"Datum: {_datum(datum)}", s["vpravo_maly"]), _p(f"Platnost do: {_datum(platnost)}", s["vpravo_maly"])]
+    t = Table([[levy, pravy]], colWidths=[sirka * 0.6, sirka * 0.4])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, TEXT),
+                           ("BOTTOMPADDING", (0, 0), (-1, -1), 10), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                            ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-    obsah += [t, Spacer(1, 6 * mm)]
+    obsah += [t, Spacer(1, 7 * mm)]
 
-    # odběratel a místo
-    odb = [_p("Odběratel", s["maly"]), _p(z["nazev"], s["tucny"])]
+    # odběratel a předmět nabídky ve dvou rámečcích
+    odb = [_p("ODBĚRATEL", s["popisek"]), Spacer(1, 1.2 * mm), _p(z["nazev"], s["tucny"])]
     if z.get("ico"):
         odb.append(_p(f"IČO {z['ico']}" + (f", DIČ {z['dic']}" if z.get("dic") else ""), s["text"]))
     if z.get("adresa"):
         odb.append(_p(z["adresa"], s["text"]))
     if kontakt:
         odb.append(_p(f"Kontaktní osoba: {kontakt['jmeno']}", s["text"]))
-    spojeni = " · ".join(x for x in ((kontakt or {}).get("email") or z.get("email"), (kontakt or {}).get("telefon") or z.get("telefon")) if x)
+    spojeni = " · ".join(x for x in ((kontakt or {}).get("email") or z.get("email"),
+                                     (kontakt or {}).get("telefon") or z.get("telefon")) if x)
     if spojeni:
-        odb.append(_p(spojeni, s["text"]))
-    misto = [_p("Předmět nabídky", s["maly"]), _p(produkt_nazev, s["tucny"])]
+        odb.append(_p(spojeni, s["maly"]))
+    predmet = [_p("PŘEDMĚT NABÍDKY", s["popisek"]), Spacer(1, 1.2 * mm), _p(produkt_nazev, s["tucny"])]
     if p.get("misto"):
-        misto += [_p("Místo realizace", s["maly"]), _p(p["misto"], s["text"])]
+        predmet.append(_p(f"Místo realizace: {p['misto']}", s["text"]))
     if p.get("termin"):
-        misto += [_p("Požadovaný termín", s["maly"]), _p(p["termin"], s["text"])]
-    t = Table([[odb, misto]], colWidths=[87 * mm, 87 * mm])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    obsah += [t, Spacer(1, 6 * mm)]
+        predmet.append(_p(f"Požadovaný termín: {p['termin']}", s["text"]))
+    t = Table([[odb, "", predmet]], colWidths=[sirka * 0.485, sirka * 0.03, sirka * 0.485])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BACKGROUND", (0, 0), (0, 0), PODKLAD),
+                           ("BACKGROUND", (2, 0), (2, 0), PODKLAD), ("TOPPADDING", (0, 0), (-1, -1), 7),
+                           ("BOTTOMPADDING", (0, 0), (-1, -1), 8), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                           ("RIGHTPADDING", (0, 0), (-1, -1), 8)]))
+    obsah += [t, Spacer(1, 7 * mm)]
 
     # dopis
     obsah.append(_p(texty.get("osloveni", ""), s["text"]))
-    obsah.append(Spacer(1, 2 * mm))
+    obsah.append(Spacer(1, 2.5 * mm))
     obsah.append(_p(texty.get("uvod", ""), s["text"]))
-    obsah.append(Spacer(1, 5 * mm))
+    obsah.append(Spacer(1, 6 * mm))
 
-    # položky
-    radky = [[_p("Č.", s["maly"]), _p("Položka", s["maly"]), _p("Cena bez DPH", ParagraphStyle("h", parent=s["maly"], alignment=TA_RIGHT))]]
-    poradi = 0
-    for r in v["nabidka"]:
-        if not r["zahrnout"]:
-            continue
-        poradi += 1
-        radky.append([_p(str(poradi), s["text"]), [_p(r["nazev"], s["tucny"]), _p(r["popis"], s["maly"])],
-                      _p(kc(r["cena"]), s["vpravo"])])
-    celkem = sum(r["cena"] for r in v["nabidka"] if r["zahrnout"])
+    # celková cena hned na začátku
+    polozky = [r for r in v["nabidka"] if r["zahrnout"]]
+    celkem = sum(r["cena"] for r in polozky)
     sazba = float(v["vystup"].get("dph_sazba") or 21)
     dph = round(celkem * sazba / 100, 2)
-    radky.append(["", _p("Celkem bez DPH", s["tucny"]), _p(kc(celkem), s["vpravo_tucny"])])
-    radky.append(["", _p(f"DPH {cislo(sazba)} %", s["text"]), _p(kc(dph), s["vpravo"])])
-    radky.append(["", _p("Celkem s DPH", s["tucny"]), _p(kc(celkem + dph), s["vpravo_tucny"])])
-    n = len(radky)
-    t = Table(radky, colWidths=[10 * mm, 129 * mm, 35 * mm], repeatRows=1)
-    t.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 0.8, DREVO),
-        ("LINEBELOW", (0, 1), (-1, n - 4), 0.4, LINKA), ("LINEABOVE", (0, n - 3), (-1, n - 3), 1, colors.black),
-        ("BACKGROUND", (0, n - 1), (-1, n - 1), colors.HexColor("#f3e9df")),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)]))
-    obsah += [t, Spacer(1, 2 * mm),
-              _p(f"Sazba DPH {cislo(sazba)} % je orientační podle typu stavby a rozsahu prací; konečnou sazbu "
-                 "potvrdíme ve smlouvě.", s["maly"]),
-              Spacer(1, 5 * mm)]
+    t = Table([[[_p("CELKOVÁ CENA DODÁVKY", s["popisek"]),
+                 _p(f"{kc(celkem + dph)} včetně DPH {cislo(sazba)} %", s["maly"])],
+                _p(f"{kc(celkem)} bez DPH", s["cena_velka"])]], colWidths=[sirka * 0.45, sirka * 0.55])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BOX", (0, 0), (-1, -1), 0.8, DREVO),
+                           ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9)]))
+    obsah += [t, Spacer(1, 8 * mm)]
+
+    # rozpis po blocích
+    obsah.append(_p("Rozpis nabídky", s["nadpis"]))
+    radky, styl = [], [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                       ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 4),
+                       ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]
+    poradi = 0
+    for nazev_bloku, radky_bloku in _skupiny(polozky, p.get("produkt")):
+        if nazev_bloku:
+            i = len(radky)
+            radky.append([_p(nazev_bloku.upper(), s["popisek"]), "",
+                          _p(kc(sum(r["cena"] for r in radky_bloku)), s["vpravo_maly"])])
+            styl += [("BACKGROUND", (0, i), (-1, i), PODKLAD), ("SPAN", (0, i), (1, i)),
+                     ("NOSPLIT", (0, i), (-1, i + 1)),                   # nadpis bloku nezůstane sám na konci strany
+                     ("TOPPADDING", (0, i), (-1, i), 3), ("BOTTOMPADDING", (0, i), (-1, i), 3)]
+        for r in radky_bloku:
+            poradi += 1
+            i = len(radky)
+            radky.append([_p(str(poradi), s["maly"]), [_p(r["nazev"], s["polozka"]), Spacer(1, 0.6 * mm),
+                                                       _p(r["popis"], s["maly"])],
+                          _p(kc(r["cena"]), s["vpravo"])])
+            styl.append(("LINEBELOW", (0, i), (-1, i), 0.4, LINKA))
+    t = Table(radky, colWidths=[8 * mm, sirka - 8 * mm - 32 * mm, 32 * mm], repeatRows=0)
+    t.setStyle(TableStyle(styl))
+    obsah += [t, Spacer(1, 4 * mm)]
+
+    # rekapitulace
+    rek = Table([[_p("Celkem bez DPH", s["text"]), _p(kc(celkem), s["vpravo"])],
+                 [_p(f"DPH {cislo(sazba)} %", s["text"]), _p(kc(dph), s["vpravo"])],
+                 [_p("Celkem včetně DPH", s["tucny"]), _p(kc(celkem + dph), s["vpravo_tucny"])]],
+                colWidths=[45 * mm, 35 * mm], hAlign="RIGHT")
+    rek.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.8, TEXT), ("TOPPADDING", (0, 0), (-1, -1), 3),
+                             ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                             ("RIGHTPADDING", (0, 0), (-1, -1), 4)]))
+    obsah += [KeepTogether([rek, Spacer(1, 1.5 * mm),
+                            _p(f"Sazba DPH {cislo(sazba)} % je stanovena podle typu stavby a rozsahu prací; konečnou "
+                               "sazbu potvrdíme ve smlouvě.", ParagraphStyle("dph", parent=s["popisek"],
+                                                                             alignment=TA_RIGHT))]),
+              Spacer(1, 8 * mm)]
+
+    # podmínky
     if texty.get("zaver"):
-        obsah += [_p(texty["zaver"], s["maly"]), Spacer(1, 6 * mm)]
-    podpis = [_p(texty_vychozi.get("podekovani") or "S pozdravem", s["text"]), Spacer(1, 3 * mm)]
+        blok = [_p("Podmínky a stavební připravenost", s["nadpis"])]
+        for odst in [x.strip() for x in texty["zaver"].split("\n") if x.strip()]:
+            hlava, _, zbytek = odst.partition(":")
+            nazev, zavorka, pozn = hlava.partition(" (")
+            if zbytek and nazev.isupper() and len(nazev) < 60:
+                blok.append(Paragraph(f"<b>{escape(nazev.capitalize())}</b>{escape(zavorka + pozn)}:{escape(zbytek)}",
+                                      s["maly"]))
+            else:
+                blok.append(_p(odst, s["maly"]))
+            blok.append(Spacer(1, 1.8 * mm))
+        obsah += blok + [Spacer(1, 5 * mm)]
+
+    # podpis
+    podpis = [_p(texty_vychozi.get("podekovani") or "S pozdravem", s["text"]), Spacer(1, 4 * mm)]
     if obchodnik_jmeno:
         podpis.append(_p(obchodnik_jmeno, s["tucny"]))
-    podpis.append(_p(" · ".join(x for x in (obchodnik_email, firma.get("nazev")) if x), s["maly"]))
+    podpis.append(_p(" · ".join(x for x in (obchodnik_tel, obchodnik_email) if x), s["maly"]))
+    podpis.append(_p(firma.get("nazev", ""), s["maly"]))
     obsah.append(KeepTogether(podpis))
-    doc.build(obsah, onFirstPage=stranka, onLaterPages=stranka)
+
+    zapati = f"{firma.get('nazev', '')} · Cenová nabídka č. {cislo_n} · platnost do {_datum(platnost)}"
+    doc.build(obsah, canvasmaker=_platne_canvas(zapati, not schvaleno))
     return buf.getvalue()

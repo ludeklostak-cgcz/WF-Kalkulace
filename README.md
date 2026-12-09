@@ -30,6 +30,15 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Nabídka pro klienta (v0.15.0)
+
+- **Pravidlo:** nabídka se klientovi posílá až po přenosu do Raynetu. „Odesláno klientovi“ a „Klient přijal“ jdou
+  jen u poptávky s obchodním případem (do napojení Raynetu = vyplněný kód OP). Bez něj aplikace odeslání odmítne.
+- **Nová čistá šablona PDF** (bez grafiky, obchodní dopis): hlavička dodavatele s číslem, datem a platností,
+  rámečky Odběratel / Předmět nabídky, dopis, celková cena hned pod dopisem, rozpis po blocích s mezisoučty
+  (krov: příprava a projekt, dřevěná konstrukce, střešní plášť, montáž, doprava – `SKUPINY_NABIDKY`), rekapitulace
+  s DPH, oddíl Podmínky a stavební připravenost, podpis, patička „strana X z Y“. Grafická varianta bude následovat.
+
 ## Přílohy poptávky (v0.14.0)
 
 - Záložka **Přílohy** u poptávky: nahrání souborů (max. 25 MB), focení přímo z tabletu / telefonu, druh (výkres / PD,

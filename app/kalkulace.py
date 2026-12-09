@@ -355,10 +355,22 @@ def porovnej(ka, kb):
 
 # --- odeslání a přijetí nabídky
 
+def v_raynetu(p):
+    """Je poptávka přenesená do Raynetu (má obchodní případ)? Do napojení Raynetu = vyplněný kód OP."""
+    return bool(p.get("raynet_op_id") or p.get("kod_op"))
+
+
+def _po_raynetu(p):
+    if not v_raynetu(p):
+        raise HTTPException(status_code=409, detail="Nabídka se klientovi posílá až po přenosu do Raynetu. "
+                                                    "Doplňte u poptávky kód obchodního případu (OWF-…).")
+
+
 def oznac_odeslanou(conn, kdo, p, k):
     """Schválená kalkulace odeslána klientovi; poptávka přejde do stavu „Nabídka odeslána“."""
     if k["stav"] != "schvaleno":
         raise HTTPException(status_code=409, detail="Klientovi lze odeslat jen schválenou kalkulaci.")
+    _po_raynetu(p)
     conn.execute("UPDATE kalkulace SET stav = 'odeslano', odeslal = %s, odeslano = now() WHERE id = %s",
                  (kdo, k["id"]))
     cena = f"{round(float(k['cena'])):,}".replace(",", " ")
@@ -373,6 +385,7 @@ def oznac_prijatou(conn, kdo, p, k):
     """Klient přijal nabídku (verzi); poptávka je vyhraná. Ostatní verze zůstávají beze změny."""
     if k["stav"] not in ("schvaleno", "odeslano"):
         raise HTTPException(status_code=409, detail="Přijmout lze jen schválenou nebo odeslanou kalkulaci.")
+    _po_raynetu(p)
     jina = conn.execute("SELECT verze FROM kalkulace WHERE poptavka_id = %s AND stav = 'prijato' AND id <> %s",
                         (p["id"], k["id"])).fetchone()
     if jina:
