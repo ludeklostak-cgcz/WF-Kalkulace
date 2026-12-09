@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulek %}Poptávky{% endblock %}
+{% block obsah %}
+<h1>Poptávky</h1>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, kód OP, zákazník, IČO, e-mail, místo…"></div>
+  <div style="flex:0 1 190px"><label>Stav</label>
+    <select name="stav" onchange="this.form.submit()">
+      <option value="otevrene" {% if stav == 'otevrene' %}selected{% endif %}>otevřené</option>
+      <option value="" {% if stav == '' %}selected{% endif %}>všechny</option>
+      {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div style="flex:0 1 190px"><label>Produkt</label>
+    <select name="produkt" onchange="this.form.submit()">
+      <option value="">vše</option>
+      {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div style="flex:0 0 auto;align-self:center;margin-top:24px"><label style="margin:0"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/poptavky/nova">Nová poptávka</a></div>{% endif %}
+</form>
+<p class="napoveda">{{ seznam | length }} poptávek</p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Číslo</th><th>Zákazník</th><th>Produkt</th><th>Místo</th><th>Stav</th><th>Změna</th></tr>
+  {% for p in seznam %}
+  <tr>
+    <td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a>{% if p.kod_op %}<br><span class="napoveda">{{ p.kod_op }}</span>{% endif %}</td>
+    <td><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
+      {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>
+    <td>{{ PRODUKTY[p.produkt] }}</td>
+    <td>{{ p.misto }}</td>
+    <td>{% include "_stav.html" %}</td>
+    <td class="napoveda">{{ p.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="napoveda">Nic nenalezeno.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

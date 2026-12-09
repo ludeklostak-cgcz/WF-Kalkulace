@@ -17,7 +17,7 @@ a nahrajte ji sem. Nejdřív uvidíte náhled změn, uloží se až po potvrzen�
   {% if muze_par %}
   <label>Produkt (jen pro parametry šablony)</label>
   <select name="produkt">
-    {% for p in ['krov','pergola','carport','postele','schodiste','dvere','stoly','akustika'] %}<option>{{ p }}</option>{% endfor %}
+    {% for k, n in PRODUKTY.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}
   </select>
   {% endif %}
   <label>Soubor .xlsx</label>

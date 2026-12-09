@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulek %}Zákazníci{% endblock %}
+{% block obsah %}
+<h1>Zákazníci</h1>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="jméno, IČO, e-mail, telefon, kód OP…" autofocus></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/zakaznici/novy">Nový zákazník</a></div>{% endif %}
+</form>
+<p class="napoveda">{% if q %}Nalezeno {{ seznam | length }}{% else %}Naposledy aktivní zákazníci{% endif %}</p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Zákazník</th><th>IČO</th><th>E-mail</th><th>Telefon</th><th class="cislo">Poptávek</th></tr>
+  {% for z in seznam %}
+  <tr>
+    <td><a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
+      {% if z.typ == 'firma' %}<span class="stitek sedy">firma</span>{% endif %}<br>
+      <span class="napoveda">{{ z.adresa }}</span></td>
+    <td>{{ z.ico or '' }}</td>
+    <td class="email">{{ z.email or '' }}</td>
+    <td>{{ z.telefon }}</td>
+    <td class="cislo">{{ z.poptavek }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="napoveda">{% if q %}Nic nenalezeno.{% else %}Zatím žádní zákazníci.{% endif %}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -4,7 +4,20 @@ Jediné místo pro poptávky, ceníky, pracnost a kalkulace. Do Raynetu jdou až
 Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (specifikace a architektura)“.
 
 **Stav:** etapa 0 hotová (přihlášení, role, uživatelé, audit, nasazení). Etapa 1 rozpracovaná:
-**číselníky s verzemi (v0.2.0)** – materiál, práce a sazby, parametry a koeficienty produktů, import z Google Sheets.
+**číselníky s verzemi (v0.2.0)** – materiál, práce a sazby, parametry a koeficienty produktů, import z Google Sheets;
+**zákazníci a poptávky (v0.3.0)**.
+
+## Zákazníci a poptávky (`/zakaznici`, `/poptavky`)
+
+- **Zákazník:** soukromá osoba („Příjmení Jméno“ jako v Raynetu) nebo firma s IČO (načtení z ARES), kontaktní
+  osoby. Kontrola duplicit: stejné IČO nebo Raynet ID založení odmítne, stejný e-mail (i u kontaktní osoby)
+  jen upozorní a nechá potvrdit.
+- **Poptávka:** číslo aplikace `P-RR-NNNN` hned při založení; kód OP z Raynetu (`OWF-RR-NNNN`) se doplní, až OP
+  existuje. Produkt, zdroj, kontaktní osoba, místo, termín, popis klienta, obchodník, technik, složka na Disku.
+  Stavy: nová → v řešení → nabídka odeslána → vyhráno / prohráno / zrušeno.
+- **Historie poptávky:** založení, každá změna údajů (stará → nová hodnota), změny stavu s důvodem, poznámky.
+- **Hledání:** jméno, IČO, e-mail, telefon, kontaktní osoby, číslo poptávky, kód OP, místo, popis.
+- **Kdo co smí:** obchodník a technik zakládají a upravují, čtenář čte.
 
 ## Číselníky (`/cenik`)
 
@@ -97,6 +110,8 @@ app/
   cenik.py        číselníky s verzemi (materiál, práce, parametry)
   import_cenik.py import z .xlsx (společná DB, Parametry šablony)
   ciselniky_web.py stránky číselníků
+  poptavky.py     zákazníci, kontaktní osoby, poptávky, ARES
+  poptavky_web.py stránky zákazníků a poptávek
   db.py           připojení k PostgreSQL, migrace
   nastaveni.py    proměnné prostředí
   templates/      stránky

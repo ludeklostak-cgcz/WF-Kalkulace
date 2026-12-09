@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titulek %}{{ p.cislo }} – {{ z.nazev }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
+<h1>{{ PRODUKTY[p.produkt] }} – {{ z.nazev }}</h1>
+<p class="podnadpis"><strong>{{ p.cislo }}</strong>{% if p.kod_op %} · {{ p.kod_op }}{% endif %} · {% include "_stav.html" %}
+  · založil {{ jmena.get(p.vytvoril, p.vytvoril) }} {{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
+  {% if p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="dva-sloupce">
+<div>
+  <div class="karta">
+    <h2>Zákazník</h2>
+    <p><a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>{% if z.typ == 'firma' %} <span class="stitek sedy">firma</span>{% endif %}<br>
+      <span class="napoveda">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{{ z.adresa }}</span><br>
+      {{ z.email or '' }}{% if z.email and z.telefon %} · {% endif %}{{ z.telefon }}</p>
+    {% for k in kontakty if k.id == p.kontakt_id %}
+    <p>Kontaktní osoba: <strong>{{ k.jmeno }}</strong>{% if k.funkce %} ({{ k.funkce }}){% endif %}<br>
+      <span class="napoveda">{{ k.email or '' }} {{ k.telefon }}</span></p>
+    {% endfor %}
+  </div>
+
+  <div class="karta">
+    <h2>Zadání</h2>
+    <table>
+      <tr><th style="width:34%">Místo realizace</th><td>{{ p.misto or '—' }}</td></tr>
+      <tr><th>Požadovaný termín</th><td>{{ p.termin or '—' }}</td></tr>
+      <tr><th>Zdroj</th><td>{{ ZDROJE[p.zdroj] }}</td></tr>
+      <tr><th>Obchodník</th><td>{{ jmena.get(p.obchodnik, p.obchodnik) or '—' }}</td></tr>
+      <tr><th>Technik</th><td>{{ jmena.get(p.technik, p.technik) or '—' }}</td></tr>
+      <tr><th>Popis od klienta</th><td class="predformat">{{ p.popis or '—' }}</td></tr>
+    </table>
+    {% if muze_pracovat %}
+    <details style="margin-top:10px"><summary><strong>Upravit poptávku</strong></summary>
+      <form method="post" action="/poptavky/{{ p.cislo }}">
+        {% include "_poptavka_form.html" %}
+        <p><button class="btn">Uložit</button></p>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="karta">
+    <h2>Kalkulace</h2>
+    <p class="napoveda">Parametry krovu a kalkulace přibudou v dalším kroku (průvodce zadáním a kalkulační engine).</p>
+  </div>
+</div>
+
+<div>
+  {% if muze_pracovat %}
+  <div class="karta">
+    <h2>Stav</h2>
+    <form method="post" action="/poptavky/{{ p.cislo }}/stav">
+      <div class="volby">
+        {% for k, n in STAVY.items() %}<label><input type="radio" name="stav" value="{{ k }}" {% if p.stav == k %}checked{% endif %}>{{ n }}</label>{% endfor %}
+      </div>
+      <input type="text" name="poznamka" placeholder="důvod (např. proč prohráno)" style="max-width:none;margin-top:8px">
+      <p><button class="btn maly">Změnit stav</button></p>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="karta">
+    <h2>Historie</h2>
+    {% if muze_pracovat %}
+    <form method="post" action="/poptavky/{{ p.cislo }}/poznamka">
+      <textarea name="text" rows="2" placeholder="Poznámka – telefonát, domluva, upřesnění…" required></textarea>
+      <p><button class="btn maly">Přidat poznámku</button></p>
+    </form>
+    {% endif %}
+    {% for h in historie %}
+    <div class="verze-zaznam udalost-{{ h.druh }}">
+      <span class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo_jmeno }}</span>
+      <div class="predformat">{{ h.text }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}

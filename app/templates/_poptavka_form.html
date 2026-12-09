@@ -1,0 +1,30 @@
+<div class="mrizka">
+  <div><label>Produkt *</label>
+    <select name="produkt" required>
+      <option value="">vyberte…</option>
+      {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if p.produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div><label>Odkud poptávka přišla *</label>
+    <select name="zdroj" required>
+      {% for k, n in ZDROJE.items() %}<option value="{{ k }}" {% if p.zdroj == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></div>
+  <div><label>Kontaktní osoba</label>
+    <select name="kontakt_id">
+      <option value="">—</option>
+      {% for k in kontakty %}<option value="{{ k.id }}" {% if p.kontakt_id == k.id %}selected{% endif %}>{{ k.jmeno }}</option>{% endfor %}
+    </select></div>
+  <div><label>Požadovaný termín</label><input type="text" name="termin" value="{{ p.termin or '' }}" placeholder="např. jaro 2027"></div>
+  <div class="cela"><label>Místo realizace</label><input type="text" name="misto" value="{{ p.misto or '' }}" placeholder="obec, ulice / parcela"></div>
+  <div class="cela"><label>Popis od klienta</label><textarea name="popis" rows="5">{{ p.popis or '' }}</textarea></div>
+  <div><label>Obchodník</label>
+    <select name="obchodnik"><option value="">—</option>
+      {% for o in obchodnici %}<option value="{{ o.email }}" {% if p.obchodnik == o.email %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}
+    </select></div>
+  <div><label>Technik</label>
+    <select name="technik"><option value="">—</option>
+      {% for o in technici %}<option value="{{ o.email }}" {% if p.technik == o.email %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}
+    </select></div>
+  <div><label>Kód OP v Raynetu</label><input type="text" name="kod_op" value="{{ p.kod_op or '' }}" placeholder="OWF-26-0054">
+    <div class="napoveda">Doplňte, jakmile OP v Raynetu existuje</div></div>
+  <div><label>Složka na Disku</label><input type="url" name="slozka_url" value="{{ p.slozka_url or '' }}" placeholder="https://drive.google.com/…"></div>
+</div>

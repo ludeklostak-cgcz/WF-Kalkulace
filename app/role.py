@@ -12,7 +12,7 @@ ROLE = {
 
 # Moduly aplikace (specifikace, část Moduly aplikace): kdo je vidí a ve které etapě přibudou.
 MODULY = [
-    {"klic": "poptavky", "nazev": "Zákazníci a poptávky", "etapa": 1,
+    {"klic": "poptavky", "nazev": "Zákazníci a poptávky", "etapa": 1, "url": "/poptavky",
      "role": {"obchodnik", "technik", "ctenar"}},
     {"klic": "material", "nazev": "Číselník materiálu", "etapa": 1, "url": "/cenik/material",
      "role": {"spravce_cen", "technik", "ctenar", "obchodnik"}},

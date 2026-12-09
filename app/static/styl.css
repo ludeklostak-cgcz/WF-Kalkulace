@@ -66,3 +66,11 @@ del{color:var(--bad);text-decoration:line-through}ins{color:var(--ok);text-decor
 .btn.cerveny{background:#fff;color:var(--bad);border:1px solid var(--bad)}
 .hlaska ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 table.seznam td:first-child{white-space:nowrap}
+input[type=tel],input[type=url]{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+textarea{display:block;width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(122,74,30,.15)}
+.predformat{white-space:pre-wrap}
+details>summary{cursor:pointer;margin:2px 0}
+.karta th{font-weight:600;color:var(--quiet);font-size:13px}
+.udalost-poznamka{border-left-color:var(--accent)}.udalost-stav{border-left-color:var(--ok)}
+.btn{white-space:nowrap}

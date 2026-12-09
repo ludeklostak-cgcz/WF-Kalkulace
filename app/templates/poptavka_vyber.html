@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulek %}Nová poptávka{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
+<h1>Nová poptávka</h1>
+<p class="podnadpis">Nejdřív vyberte zákazníka. Hledejte podle jména, IČO, e-mailu nebo telefonu, ať nevznikne duplicita.</p>
+<form method="get" class="radek karta" style="max-width:820px">
+  <div><label>Zákazník</label><input type="search" name="q" value="{{ q }}" placeholder="jméno, IČO, e-mail, telefon…" autofocus></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+{% if q %}
+<div class="karta tabulka" style="max-width:820px">
+  <table>
+    {% for z in nalezeni %}
+    <tr><td><strong>{{ z.nazev }}</strong>{% if z.typ == 'firma' %} <span class="stitek sedy">firma</span>{% endif %}<br>
+      <span class="napoveda">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{{ z.email or '' }} {{ z.telefon }}</span></td>
+      <td class="napoveda">{{ z.poptavek }} poptávek</td>
+      <td style="text-align:right"><a class="btn maly" href="/poptavky/nova?zakaznik={{ z.id }}">Vybrat</a></td></tr>
+    {% else %}
+    <tr><td class="napoveda">Nikoho jsem nenašel.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+<p><a class="btn" href="/zakaznici/novy?pak=poptavka">Nový zákazník</a></p>
+{% endblock %}
