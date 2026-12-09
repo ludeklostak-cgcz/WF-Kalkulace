@@ -38,13 +38,15 @@ Každá změna uživatele i každé přihlášení se zapíše do auditu (`/audi
 
 ## Založení a nasazení (jednou)
 
-1. **Google Cloud projekt** – v [Cloud Shell](https://shell.cloud.google.com):
+1. **Google Cloud projekt** – skript `nastaveni/zalozeni_gcp.sh` stáhněte z GitHubu (otevřít soubor →
+   Download raw file), v [Cloud Shell](https://shell.cloud.google.com) ho nahrajte (menu ⋮ → Upload) a spusťte:
    ```bash
-   git clone https://github.com/ludeklostak-cgcz/WF-Kalkulace.git && cd WF-Kalkulace
-   bash nastaveni/zalozeni_gcp.sh
+   bash zalozeni_gcp.sh
    ```
-   Skript se zeptá na fakturační účet a založí projekt `wf-kalkulace` (jiné ID: `PROJECT_ID=... bash ...`),
-   databázi, tajné klíče, servisní účty a propojení s GitHubem. Je opakovatelný. Na konci vypíše další kroky.
+   Nezáleží na tom, který projekt má Cloud Shell nastavený (např. statika) – skript pracuje jen s novým
+   projektem a výchozí nastavení Cloud Shellu nemění. Zeptá se na fakturační účet a založí projekt
+   `wf-kalkulace` (jiné ID: `PROJECT_ID=... bash zalozeni_gcp.sh`), databázi, tajné klíče, servisní účty
+   a propojení s GitHubem. Je opakovatelný. Na konci vypíše další kroky.
 2. **Proměnné na GitHubu** – Settings → Secrets and variables → Actions → Variables:
    `GCP_PROJECT_ID`, `GCP_PROJECT_NUMBER`, `ADMINI` (váš e-mail), `POVOLENE_DOMENY` (`comfort-group.cz`,
    případně další domény oddělené čárkou). Pak Actions → „Testy a nasazení“ → Run workflow.

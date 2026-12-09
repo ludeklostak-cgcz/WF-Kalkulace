@@ -2,9 +2,10 @@
 # Založení Google Cloud projektu pro kalkulační aplikaci WOOD FORTE.
 #
 # Spouští se jednou v Google Cloud Shell (https://shell.cloud.google.com) účtem s právem zakládat projekty
-# a přiřadit fakturační účet. Skript je opakovatelný: co už existuje, přeskočí.
+# a přiřadit fakturační účet. Nezáleží na tom, který projekt má Cloud Shell nastavený jako výchozí –
+# skript pracuje jen s novým projektem a výchozí nastavení nemění. Je opakovatelný: co už existuje, přeskočí.
 #
-#   bash nastaveni/zalozeni_gcp.sh
+#   bash zalozeni_gcp.sh
 #
 # Hodnoty níže lze přepsat proměnnými prostředí, např.  PROJECT_ID=wf-kalkulace-2 bash nastaveni/zalozeni_gcp.sh
 set -euo pipefail
@@ -32,7 +33,9 @@ if ! gcloud projects describe "$PROJECT_ID" >/dev/null 2>&1; then
   gcloud projects create "$PROJECT_ID" --name="$PROJECT_NAME"
 fi
 gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT" >/dev/null
-gcloud config set project "$PROJECT_ID" >/dev/null
+# Všechny další příkazy jdou do nového projektu jen v rámci tohoto skriptu. Výchozí projekt
+# v Cloud Shellu (např. statika) se nemění.
+export CLOUDSDK_CORE_PROJECT="$PROJECT_ID"
 PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
 
 krok "Zapnutí služeb (API)"
