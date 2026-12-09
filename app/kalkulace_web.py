@@ -329,23 +329,26 @@ async def kalkulace_dopis(request: Request, cislo: str, verze: int, u=Depends(au
     return _zpet(cislo, verze, "Dopis nabídky uložen")
 
 
+def pdf_nabidky(conn, p, k):
+    """PDF nabídky pro klienta z verze kalkulace. Vrací (obsah, název souboru)."""
+    from . import nabidka_pdf, nastaveni_firmy
+    z = pp.zakaznik(conn, p["zakaznik_id"])
+    kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
+    firma = nastaveni_firmy.nacti(conn, "firma")
+    vychozi = _vychozi_texty(conn, p["produkt"])
+    ob = conn.execute("SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel WHERE email = %s",
+                      (p["obchodnik"] or k["vytvoril"],)).fetchone()
+    pdf = nabidka_pdf.vytvor(p, z, kontakt, k, firma, vychozi, ob["jmeno"] if ob else "", ob["email"] if ob else "",
+                             f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}")
+    return pdf, f"Nabidka_{nabidka_pdf.cislo_nabidky(p, k)}.pdf".replace("/", "-")
+
+
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/nabidka.pdf")
 def kalkulace_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CTENI))):
     from fastapi.responses import Response
-
-    from . import nabidka_pdf, nastaveni_firmy
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        z = pp.zakaznik(conn, p["zakaznik_id"])
-        k = kk.kalkulace(conn, p, verze)
-        kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
-        firma = nastaveni_firmy.nacti(conn, "firma")
-        vychozi = _vychozi_texty(conn, p["produkt"])
-        ob = conn.execute("SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel WHERE email = %s",
-                          (p["obchodnik"] or k["vytvoril"],)).fetchone()
-    pdf = nabidka_pdf.vytvor(p, z, kontakt, k, firma, vychozi, ob["jmeno"] if ob else "", ob["email"] if ob else "",
-                             f"{pp.PRODUKTY[p['produkt']]} – {z['nazev']}")
-    nazev = f"Nabidka_{nabidka_pdf.cislo_nabidky(p, k)}.pdf".replace("/", "-")
+        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze))
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
 
 
@@ -377,10 +380,14 @@ async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/odeslano")
 def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    from . import prilohy
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         kk.oznac_odeslanou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
-    return _zpet(cislo, verze, "Nabídka označena jako odeslaná klientovi")
+        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze))     # přesně to, co klient dostal
+        prilohy.uloz(conn, u["email"], p["id"], nazev, "application/pdf", pdf, "nabidka", "nabidka",
+                     popis=f"Odeslaná nabídka V{verze}")
+    return _zpet(cislo, verze, "Nabídka označena jako odeslaná klientovi, PDF uloženo k přílohám")
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/prijato")

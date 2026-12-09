@@ -162,3 +162,9 @@ border-left:1px solid var(--line);box-shadow:-6px 0 24px rgba(0,0,0,.1);display:
 .chat-pata{border-top:1px solid var(--line);padding:10px 14px;margin:0}
 .chat-pata textarea{font-size:14px}
 .modul-cislo{font-size:14px;margin:2px 0}.modul-cislo strong{font-size:20px}
+/* přílohy */
+.prilohy-nahrat{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
+table.prilohy td{vertical-align:middle}
+img.nahled{height:46px;width:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.ikona-souboru{display:inline-flex;width:56px;height:46px;align-items:center;justify-content:center;border-radius:6px;
+background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700}

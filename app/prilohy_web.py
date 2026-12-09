@@ -1,0 +1,50 @@
+"""Přílohy poptávky – nahrání (i fotoaparátem tabletu), náhled, stažení, smazání."""
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse, Response
+
+from . import auth, db, prilohy
+from . import poptavky as pp
+
+router = APIRouter()
+PRACE = ("obchodnik", "technik")
+CTENI = PRACE + ("ctenar", "vyroba")
+
+
+@router.post("/poptavky/{cislo}/prilohy/nahrat")
+async def prilohy_nahrat(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+    form = await request.form()
+    druh, popis = str(form.get("druh", "")), str(form.get("popis", "")).strip()[:300]
+    soubory = []
+    for f in form.getlist("soubory"):
+        if getattr(f, "filename", None):
+            obsah = await f.read(prilohy.MAX_SOUBOR + 1)
+            if obsah:
+                soubory.append((f.filename, f.content_type, obsah))
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        for nazev, mime, obsah in soubory:
+            prilohy.uloz(conn, u["email"], p["id"], nazev, mime, obsah, "nahrano", druh or None, popis=popis)
+    zprava = f"Nahráno {len(soubory)} souborů" if soubory else "Nevybrali jste žádný soubor"
+    return RedirectResponse(f"/poptavky/{cislo}?zprava={quote(zprava)}#prilohy", status_code=303)
+
+
+@router.get("/poptavky/{cislo}/prilohy/{prid}")
+def priloha_zobrazit(cislo: str, prid: str, stahnout: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        r = prilohy.soubor(conn, p["id"], prid)
+    inline = r["mime"] in prilohy.NAHLED and not stahnout
+    jmeno = quote(r["nazev"])
+    return Response(bytes(r["obsah"]), media_type=r["mime"] if inline else "application/octet-stream",
+                    headers={"Content-Disposition": f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{jmeno}",
+                             "Cache-Control": "private, max-age=3600"})
+
+
+@router.post("/poptavky/{cislo}/prilohy/{prid}/smazat")
+def priloha_smazat(cislo: str, prid: str, u=Depends(auth.vyzaduje(*PRACE))):
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        prilohy.smaz(conn, u["email"], p, prid)
+    return RedirectResponse(f"/poptavky/{cislo}?zprava={quote('Příloha smazána')}#prilohy", status_code=303)

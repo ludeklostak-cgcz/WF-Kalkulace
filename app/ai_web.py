@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from psycopg.types.json import Jsonb
 
-from . import ai, auth, db
+from . import ai, auth, db, prilohy
 from . import kalkulace as kk
 from . import poptavky as pp
 from .engine.krov_parametry import PARAMETRY
@@ -91,6 +91,8 @@ async def z_emailu_analyza(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
         nid = conn.execute("INSERT INTO ai_navrh (druh, vstup, vysledek, autor) VALUES ('email', %s, %s, %s) RETURNING id",
                            (Jsonb({"text": text[:50000], "soubory": [s[0] for s in soubory]}), Jsonb(vysledek),
                             u["email"])).fetchone()["id"]
+        for nazev, mime, obsah in soubory:            # přílohy e-mailu se po založení přiřadí poptávce
+            prilohy.uloz(conn, u["email"], None, nazev, mime, obsah, "email", ai_navrh_id=nid)
     return RedirectResponse(f"/poptavky/z-emailu/{nid}", status_code=303)
 
 
@@ -157,6 +159,7 @@ async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(
         pp.udalost(conn, p["id"], u["email"], "poznamka", shrnuti.strip())
         if n["vstup"].get("text"):
             pp.udalost(conn, p["id"], u["email"], "poznamka", "Původní e-mail:\n" + n["vstup"]["text"][:8000])
+        prilohy.prirad_navrhu(conn, u["email"], nid, p)
         conn.execute("UPDATE ai_navrh SET pouzito = now(), poptavka_id = %s WHERE id = %s", (p["id"], nid))
     return RedirectResponse(f"/poptavky/{p['cislo']}?zprava=Popt%C3%A1vka+zalo%C5%BEena+z+e-mailu", status_code=303)
 
@@ -166,11 +169,17 @@ async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(
 @router.post("/poptavky/{cislo}/prilohy")
 async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
     form = await request.form()
-    soubory = await _soubory(form)
+    nove = await _soubory(form)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         stavajici = kk.parametry(conn, p["id"])
         casti = kk.casti(conn, p["id"])
+        ids = [str(i) for i in form.getlist("ulozene") if i]
+        for nazev, mime, obsah in nove:               # nové soubory se rovnou uloží k poptávce
+            ids.append(str(prilohy.uloz(conn, u["email"], p["id"], nazev, mime, obsah, "prilohy_ai")))
+        soubory = [(n, m, o) for _, n, m, o in prilohy.pro_analyzu(conn, p["id"], ids)]
+    if not soubory:
+        raise HTTPException(status_code=400, detail="Vyberte uložené přílohy nebo nahrajte soubory (PDF nebo obrázky).")
     vysledek = ai.z_priloh(p, stavajici, soubory, str(form.get("poznamka", "")), casti)
     with db.spojeni() as conn:
         nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor) "

@@ -1,0 +1,40 @@
+{# Přílohy poptávky; potřebuje prilohy_seznam, DRUHY_PRILOH, ZDROJE_PRILOH, velikost_text #}
+{% if muze_pracovat %}
+<form method="post" action="/poptavky/{{ p.cislo }}/prilohy/nahrat" enctype="multipart/form-data" class="prilohy-nahrat"
+      onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Nahrávám…'">
+  <div class="radek">
+    <div><label>Soubory</label><input type="file" name="soubory" multiple></div>
+    <div><label>Vyfotit <span class="napoveda">(tablet, telefon)</span></label>
+      <input type="file" name="soubory" accept="image/*" capture="environment" multiple></div>
+    <div style="flex:0 1 180px"><label>Druh</label>
+      <select name="druh"><option value="">podle souboru</option>
+        {% for k, n in DRUHY_PRILOH.items() if k != 'nabidka' %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="radek" style="margin-top:6px">
+    <div><input type="text" name="popis" placeholder="popis (nepovinné), např. „řez A-A, revize 2“" style="max-width:none"></div>
+    <div style="flex:0 0 auto"><button class="btn">Nahrát</button></div>
+  </div>
+  <p class="napoveda">Max. 25 MB na soubor. PDF a fotky pak může rozebrat Claude (záložka Parametry krovu → Doplnit z příloh).</p>
+</form>
+{% endif %}
+<table class="seznam prilohy">
+  {% for f in prilohy_seznam %}
+  <tr>
+    <td style="width:60px">{% if f.mime.startswith('image/') %}<a href="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}" target="_blank" rel="noopener"><img
+        src="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}" alt="" loading="lazy" class="nahled"></a>
+      {% else %}<span class="ikona-souboru">{{ (f.nazev.rsplit('.', 1)[-1] if '.' in f.nazev else 'soubor')[:4] | upper }}</span>{% endif %}</td>
+    <td><a href="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}" target="_blank" rel="noopener"><strong>{{ f.nazev }}</strong></a>
+      {% if f.popis %}<br><span class="napoveda">{{ f.popis }}</span>{% endif %}</td>
+    <td><span class="stitek {{ 'ok' if f.druh == 'nabidka' else 'sedy' }}">{{ DRUHY_PRILOH[f.druh] }}</span></td>
+    <td class="napoveda">{{ velikost_text(f.velikost) }}</td>
+    <td class="napoveda">{{ f.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}<br>{{ f.autor_jmeno }} · {{ ZDROJE_PRILOH[f.zdroj] }}</td>
+    <td style="text-align:right;white-space:nowrap">
+      <a class="btn sedy maly" href="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}?stahnout=1">Stáhnout</a>
+      {% if muze_pracovat and f.druh != 'nabidka' %}
+      <form method="post" action="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}/smazat" style="display:inline"
+            onsubmit="return confirm('Smazat přílohu {{ f.nazev }}?')"><button class="btn sedy maly">Smazat</button></form>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td class="napoveda">Zatím žádné přílohy.</td></tr>
+  {% endfor %}
+</table>

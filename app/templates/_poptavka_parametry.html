@@ -2,7 +2,14 @@
   <details class="ai-prilohy"><summary class="btn sedy maly">Doplnit z příloh (Claude)…</summary>
     <form method="post" action="/poptavky/{{ p.cislo }}/prilohy" enctype="multipart/form-data" style="margin-top:8px"
           onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte přílohy… (až 2 minuty)'">
-      <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif" required>
+      {% set k_analyze = prilohy_seznam | selectattr('mime', 'in', PRO_CLAUDE) | list %}
+      {% if k_analyze %}
+      <div class="napoveda" style="margin-bottom:4px">Uložené přílohy:</div>
+      {% for f in k_analyze %}<label class="volba-parametru"><input type="checkbox" name="ulozene" value="{{ f.id }}"
+        {% if f.druh in ('vykres', 'statika') %}checked{% endif %}>{{ f.nazev }} <span class="napoveda">&nbsp;{{ DRUHY_PRILOH[f.druh] }}</span></label>{% endfor %}
+      <div class="napoveda" style="margin:8px 0 4px">a/nebo nové soubory (uloží se k přílohám):</div>
+      {% endif %}
+      <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif">
       <input type="text" name="poznamka" placeholder="poznámka pro Claude, např. „krov jen nad hlavní částí“" style="max-width:none;margin-top:6px">
       <p><button class="btn maly">Analyzovat přílohy</button>
         <span class="napoveda">PD, výkresy, statika, fotky. Návrh uvidíte před uložením.</span></p>

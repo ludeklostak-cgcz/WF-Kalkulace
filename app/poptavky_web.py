@@ -179,6 +179,9 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
         kalk = kalkulace_web.kontext_poptavky(conn, p)
         from .chat_web import kontext_chatu
         kalk.update(kontext_chatu(conn, u, p))
+        from . import prilohy
+        kalk.update(prilohy_seznam=prilohy.seznam(conn, p["id"]), DRUHY_PRILOH=prilohy.DRUHY,
+                    ZDROJE_PRILOH=prilohy.ZDROJE, PRO_CLAUDE=prilohy.PRO_CLAUDE, velikost_text=prilohy.velikost_text)
     return _stranka(request, "poptavka.html", u, p=p, z=z, kontakty=kontakty, historie=historie, zprava=zprava,
                     obchodnici=obchodnici, technici=technici, jmena=jmena, **kalk)
 

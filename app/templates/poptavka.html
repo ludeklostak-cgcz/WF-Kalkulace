@@ -59,6 +59,8 @@
   <button type="button" role="tab" data-panel="casti">{{ ikona('casti') }} Části střechy
     <span class="pocet">{{ casti | length + 1 }}</span></button>
   {% endif %}
+  <button type="button" role="tab" data-panel="prilohy">{{ ikona('nabidka') }} Přílohy
+    <span class="pocet">{{ prilohy_seznam | length }}</span></button>
   <button type="button" role="tab" data-panel="historie">{{ ikona('historie') }} Historie
     <span class="pocet">{{ historie | length }}</span></button>
 </div>
@@ -100,6 +102,10 @@
   {% include "_poptavka_casti.html" %}
 </section>
 {% endif %}
+
+<section class="karta panel" id="prilohy" role="tabpanel">
+  {% include "_poptavka_prilohy.html" %}
+</section>
 
 <section class="karta panel" id="historie" role="tabpanel">
   {% if muze_pracovat %}

@@ -30,6 +30,17 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Přílohy poptávky (v0.14.0)
+
+- Záložka **Přílohy** u poptávky: nahrání souborů (max. 25 MB), focení přímo z tabletu / telefonu, druh (výkres / PD,
+  statika, fotka, e-mail, jiné – odhad podle souboru), popis, náhled (jen PDF a obrázky, ostatní se stahují), smazání
+  (měkké, s historií a auditem). Stejný soubor se k poptávce neuloží dvakrát.
+- Soubory z **Poptávky z e-mailu** se uloží a po potvrzení přiřadí poptávce; **Doplnit z příloh** ukládá nové soubory
+  a umí rozebrat i už uložené přílohy (zaškrtnutím, bez nového nahrávání).
+- **Odesláno klientovi** uloží PDF nabídky přesně v odeslané podobě (druh „Odeslaná nabídka“, nejde smazat).
+- Úložiště: tabulka `priloha` v databázi (migrace 009); přístup k souborům jen přes `app/prilohy.py`, aby šel při
+  napojení Google Disku vyměnit na jednom místě.
+
 ## Kalkulace, kontrola a životní cyklus nabídky (v0.13.0)
 
 - **Modul Kalkulace** (`/kalkulace`, i v horní liště): všechny kalkulace napříč poptávkami – poslední verze každé
