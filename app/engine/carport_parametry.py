@@ -56,8 +56,11 @@ SKUPINY = [
         Par("dodavka", "Dodávka", "volba", volby=("Dodávka s montáží", "Stavebnice")),
         Par("montazniku", "Počet montážníků", jednotka="os.",
             napoveda="Vyplňuje technik. Prázdné = bez práce na stavbě (montáž, patky, vedlejší práce, četa)"),
+        Par("vzdalenost_km", "Vzdálenost od provozovny", jednotka="km",
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat"),
         Par("najezd_km", "Celkový nájezd čety", jednotka="km",
-            napoveda="Vyplňuje technik. Prázdné = doprava čety se nepočítá"),
+            napoveda="Vyplňuje technik. Prázdné = dopočítá se ze vzdálenosti (denně tam a zpět, s ubytováním "
+                     "jednou týdně); bez vzdálenosti se doprava čety nepočítá"),
         Par("ubytovani", "Ubytování čety", "anone"),
         Par("ai_leseni", "Pojízdné lešení", "anone"),
         Par("ai_demontaz", "Demontáž stávající konstrukce", "anone"),
@@ -67,7 +70,7 @@ SKUPINY = [
 ]
 
 PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
-JEN_TECHNIK = ("montazniku", "najezd_km")
+JEN_TECHNIK = ("montazniku", "najezd_km", "vzdalenost_km")
 CASTI = False
 POPIS_PRO_CLAUDE = ("Carport (přístřešek pro auta) ze dřeva: délka = hloubka stání ve směru vaznic, šířka = vjezd "
                     "ve směru krokví (bez sloupu), podjezdná výška pod nosníkem.")

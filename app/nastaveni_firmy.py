@@ -11,6 +11,8 @@ FIRMA_POLE = [
     ("telefon", "Telefon", ""),
     ("email", "E-mail", ""),
     ("web", "Web", ""),
+    ("provozovny", "Provozovny pro výpočet vzdálenosti (oddělené středníkem)",
+     "Bohdanečská 203, 190 17 Praha 9 – Vinoř; Rýmařov"),
 ]
 
 UVOD = ("děkujeme za Vaši poptávku a za zájem o naše řešení. Na základě údajů z Vaší poptávky jsme pro Vás připravili "

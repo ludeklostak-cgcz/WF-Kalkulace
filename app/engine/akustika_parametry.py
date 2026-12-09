@@ -49,7 +49,7 @@ SKUPINY = [
             volby=("Hotel", "Restaurace / bar", "Kancelář / firma", "Wellness", "Domácnost", "Jiné"),
             napoveda="Domácnost s montáží = snížená sazba DPH"),
         Par("vzdalenost_km", "Vzdálenost", jednotka="km",
-            napoveda="Vyplňuje technik (jedna cesta). Prázdné = doprava se nepočítá"),
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat. Prázdné = doprava se nepočítá"),
     ]),
 ]
 

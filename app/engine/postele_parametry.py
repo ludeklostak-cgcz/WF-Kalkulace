@@ -53,7 +53,7 @@ SKUPINY = [
         Par("kontakt", "Zaměření", "volba", volby=("Zavolejte mi", "Pošlete e-mail", "Přijeďte na zaměření"),
             napoveda="„Přijeďte na zaměření“ = zaměření v nabídce"),
         Par("vzdalenost_km", "Vzdálenost", jednotka="km",
-            napoveda="Vyplňuje technik (jedna cesta). Prázdné = doprava se nepočítá"),
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat. Prázdné = doprava se nepočítá"),
     ]),
 ]
 

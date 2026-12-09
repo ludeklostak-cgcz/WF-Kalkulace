@@ -247,8 +247,19 @@ async def poptavka_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        zmena = pp.poptavka_uprav(conn, u["email"], cislo, pp.poptavka_data(conn, form, p["zakaznik_id"]))
-    return _zpet(f"/poptavky/{cislo}", zprava="Uloženo" if zmena else "Beze změny")
+        d = pp.poptavka_data(conn, form, p["zakaznik_id"])
+        zmena = pp.poptavka_uprav(conn, u["email"], cislo, d)
+    zprava = "Uloženo" if zmena else "Beze změny"
+    from . import mapy
+    if zmena and d["misto"] and d["misto"] != p["misto"] and mapy.zapnuto():    # nové místo → nová vzdálenost
+        try:
+            with db.spojeni() as conn:
+                v = mapy.doplnit(conn, u["email"], pp.poptavka(conn, cislo))
+            if v:
+                zprava += f" · vzdálenost {str(v['km']).replace('.', ',')} km z {v['provozovna']}"
+        except Exception as e:  # noqa: BLE001
+            zprava += f" · vzdálenost se nepodařilo spočítat ({e})"
+    return _zpet(f"/poptavky/{cislo}", zprava=zprava)
 
 
 @router.post("/poptavky/{cislo}/stav")

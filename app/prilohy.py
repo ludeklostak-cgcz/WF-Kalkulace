@@ -14,7 +14,8 @@ from . import poptavky as pp
 DRUHY = {"vykres": "Výkres / PD", "statika": "Statika", "foto": "Fotka", "zamereni": "Foto ze zaměření",
          "email": "E-mail",
          "nabidka": "Odeslaná nabídka", "jine": "Jiné"}
-ZDROJE = {"nahrano": "nahráno", "email": "z e-mailu", "prilohy_ai": "analýza příloh", "nabidka": "odeslaná nabídka"}
+ZDROJE = {"nahrano": "nahráno", "email": "z e-mailu", "prilohy_ai": "analýza příloh", "nabidka": "odeslaná nabídka",
+          "formular": "z webového formuláře"}
 MAX_SOUBOR = 25 * 1024 * 1024
 # zobrazit přímo v prohlížeči jen bezpečné typy (ne HTML/SVG – mohly by spustit skript)
 NAHLED = {"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"}

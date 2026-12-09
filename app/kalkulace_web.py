@@ -53,6 +53,24 @@ async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje
     return _zpet(cislo, zprava=f"Uloženo {len(zmeny)} změn parametrů" if zmeny else "Parametry beze změny")
 
 
+@router.post("/poptavky/{cislo}/vzdalenost")
+def vzdalenost_spocitat(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+    from . import mapy
+    if not mapy.zapnuto():
+        raise HTTPException(status_code=503, detail="Výpočet vzdálenosti není nastavený (chybí klíč Google Maps).")
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        if not p["misto"]:
+            raise HTTPException(status_code=400, detail="Vyplňte místo realizace (adresu nebo PSČ a obec).")
+        try:
+            v = mapy.doplnit(conn, u["email"], p)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(status_code=502, detail=f"Vzdálenost se nepodařilo spočítat: {e}")
+    if not v:
+        return _zpet(cislo, zprava="Místo se na mapě nenašlo – upřesněte adresu")
+    return _zpet(cislo, zprava=f"Vzdálenost {str(v['km']).replace('.', ',')} km z provozovny {v['provozovna']}")
+
+
 # --- další části střechy
 
 @router.post("/poptavky/{cislo}/casti")

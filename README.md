@@ -30,6 +30,23 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Příjem poptávek z formulářů a vzdálenost z mapy (v0.22.0)
+
+- **Tally → Make → aplikace:** scénář Make „WF Tally → kalkulační aplikace“ předá odpověď formuláře beze změny na
+  `POST /api/prijem/tally` (hlavička `X-WFK-Token` = Secret Manager `wfk-prijem-token`, zapíná proměnná repozitáře
+  `PRIJEM_ZAPNUTO=1`). Aplikace dohledá nebo založí zákazníka (IČO s ARES + kontaktní osoba, jinak e-mail), založí
+  poptávku se zdrojem „formulář“, převede odpovědi na parametry (štítky polí = list Vstupy matic,
+  `app/prijem_stitky.py`), stáhne soubory do Příloh, spočítá vzdálenost, Claude rozebere přílohy (doplní jen prázdné
+  parametry, rozpory zapíše do historie) a spočítá kalkulaci V1. Stejná odpověď (responseId) se nezaloží dvakrát.
+- Odpověď pro Make: odkaz na poptávku, předmět a HTML e-mailu Luďkovi a údaje pro e-mail klientovi s návodem v PDF
+  (stav „poradit“ / „zaměření“ / „neúplná“ podle stejných pravidel jako dřívější scénáře). Do Raynetu se nic neposílá.
+- **Vzdálenost z mapy** (`app/mapy.py`, Google Maps Distance Matrix API, klíč `wfk-maps-key`, `MAPY_ZAPNUTO=1`):
+  jedna cesta po silnici z nejbližší provozovny (Nastavení → Firma → Provozovny, výchozí Praha 9 – Vinoř a Rýmařov).
+  Počítá se při příjmu z formuláře, při změně místa realizace a tlačítkem u poptávky; vyplní parametr
+  „Vzdálenost“ (zdroj „mapa“, ruční hodnotu technika nepřepíše).
+- U krovu, pergoly a carportu se prázdný **nájezd čety** dopočítá ze vzdálenosti: denně tam a zpět, s ubytováním
+  jednou za každý začatý týden montáže.
+
 ## Schodiště, dveře, stoly a lavice, postele, akustika (v0.21.0)
 
 - Enginy `app/engine/schodiste.py`, `dvere.py`, `stoly.py`, `postele.py`, `akustika.py` = přepis šablon matic

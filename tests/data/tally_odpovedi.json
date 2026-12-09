@@ -1,0 +1,1056 @@
+{
+ "schodiste": {
+  "eventId": "e-R-schod-1",
+  "eventType": "FORM_RESPONSE",
+  "createdAt": "2026-12-09T20:00:00Z",
+  "data": {
+   "responseId": "R-schod-1",
+   "submissionId": "R-schod-1",
+   "formId": "xVY1EG",
+   "formName": "Poptávka Schodiště",
+   "createdAt": "2026-12-09T20:00:00Z",
+   "fields": [
+    {
+     "key": "q0",
+     "label": "produkt",
+     "type": "CALCULATED_FIELDS",
+     "value": "schodiste"
+    },
+    {
+     "key": "q1",
+     "label": "Jméno",
+     "type": "INPUT_TEXT",
+     "value": "Petr"
+    },
+    {
+     "key": "q2",
+     "label": "Příjmení",
+     "type": "INPUT_TEXT",
+     "value": "Svoboda"
+    },
+    {
+     "key": "q3",
+     "label": "Email",
+     "type": "INPUT_EMAIL",
+     "value": "petr@example.cz"
+    },
+    {
+     "key": "q4",
+     "label": "Telefonní číslo",
+     "type": "INPUT_PHONE_NUMBER",
+     "value": "+420777555444"
+    },
+    {
+     "key": "q5",
+     "label": "Město",
+     "type": "INPUT_TEXT",
+     "value": "Olomouc"
+    },
+    {
+     "key": "q6",
+     "label": "Znáte technické parametry své poptávky?",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o6_0",
+       "text": "Ano"
+      },
+      {
+       "id": "o6_1",
+       "text": "znám rozměry a požadavky"
+      }
+     ],
+     "value": [
+      "o6_0",
+      "o6_1"
+     ]
+    },
+    {
+     "key": "q7",
+     "label": "Tvar schodiště",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o7_0",
+       "text": "Do L s podestou"
+      }
+     ],
+     "value": [
+      "o7_0"
+     ]
+    },
+    {
+     "key": "q8",
+     "label": "Konstrukční výška (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 2850.0
+    },
+    {
+     "key": "q9",
+     "label": "Šířka otvoru ve stropě (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 1000.0
+    },
+    {
+     "key": "q10",
+     "label": "Šířka schodiště (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 900.0
+    },
+    {
+     "key": "q11",
+     "label": "Typ konstrukce",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o11_0",
+       "text": "Bočnicové (stupně mezi dvěma bočnicemi)"
+      }
+     ],
+     "value": [
+      "o11_0"
+     ]
+    },
+    {
+     "key": "q12",
+     "label": "Tloušťka stupňů",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o12_0",
+       "text": "40 mm"
+      }
+     ],
+     "value": [
+      "o12_0"
+     ]
+    },
+    {
+     "key": "q13",
+     "label": "Půdorysná délka schodiště (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 3200.0
+    },
+    {
+     "key": "q14",
+     "label": "Půdorysná délka druhého ramene (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 1900.0
+    },
+    {
+     "key": "q15",
+     "label": "Délka otvoru ve stropě (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 2800.0
+    },
+    {
+     "key": "q16",
+     "label": "Počet kusů",
+     "type": "INPUT_NUMBER",
+     "value": 1.0
+    },
+    {
+     "key": "q17",
+     "label": "Druh dřeva",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o17_0",
+       "text": "Dub"
+      }
+     ],
+     "value": [
+      "o17_0"
+     ]
+    },
+    {
+     "key": "q18",
+     "label": "Typ zpracování materiálu",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o18_0",
+       "text": "Spárovka průběžná"
+      }
+     ],
+     "value": [
+      "o18_0"
+     ]
+    },
+    {
+     "key": "q19",
+     "label": "Povrchová úprava",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o19_0",
+       "text": "Bezbarvý lak"
+      }
+     ],
+     "value": [
+      "o19_0"
+     ]
+    },
+    {
+     "key": "q20",
+     "label": "Zábradlí u schodiště",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o20_0",
+       "text": "Pravé"
+      }
+     ],
+     "value": [
+      "o20_0"
+     ]
+    },
+    {
+     "key": "q21",
+     "label": "Krycí bočnice podél zdi",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o21_0",
+       "text": "Bez bočnice"
+      }
+     ],
+     "value": [
+      "o21_0"
+     ]
+    },
+    {
+     "key": "q22",
+     "label": "Podstupnice",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o22_0",
+       "text": "Ano"
+      }
+     ],
+     "value": [
+      "o22_0"
+     ]
+    },
+    {
+     "key": "q23",
+     "label": "Typ zábradlí",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o23_0",
+       "text": "Dřevěné"
+      }
+     ],
+     "value": [
+      "o23_0"
+     ]
+    },
+    {
+     "key": "q24",
+     "label": "Zábradlí v patře kolem otvoru (mm)",
+     "type": "INPUT_NUMBER",
+     "value": 2400.0
+    },
+    {
+     "key": "q25",
+     "label": "Montáž",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o25_0",
+       "text": "S montáží"
+      }
+     ],
+     "value": [
+      "o25_0"
+     ]
+    },
+    {
+     "key": "q26",
+     "label": "Typ stavby",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o26_0",
+       "text": "Novostavba RD"
+      }
+     ],
+     "value": [
+      "o26_0"
+     ]
+    },
+    {
+     "key": "q27",
+     "label": "Madlo na zeď",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o27_0",
+       "text": "Ano"
+      }
+     ],
+     "value": [
+      "o27_0"
+     ]
+    },
+    {
+     "key": "q28",
+     "label": "LED osvětlení stupňů",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o28_0",
+       "text": "Bez osvětlení"
+      }
+     ],
+     "value": [
+      "o28_0"
+     ]
+    },
+    {
+     "key": "q29",
+     "label": "Předběžný termín dodání",
+     "type": "INPUT_DATE",
+     "value": "2027-03-15"
+    },
+    {
+     "key": "q30",
+     "label": "PSČ místa realizace",
+     "type": "INPUT_TEXT",
+     "value": "77900"
+    }
+   ]
+  }
+ },
+ "postele": {
+  "eventId": "e-R-post-1",
+  "eventType": "FORM_RESPONSE",
+  "createdAt": "2026-12-09T20:00:00Z",
+  "data": {
+   "responseId": "R-post-1",
+   "submissionId": "R-post-1",
+   "formId": "VpJBzg",
+   "formName": "Poptávka Postele",
+   "createdAt": "2026-12-09T20:00:00Z",
+   "fields": [
+    {
+     "key": "q0",
+     "label": "produkt",
+     "type": "CALCULATED_FIELDS",
+     "value": "postele"
+    },
+    {
+     "key": "q1",
+     "label": "Jméno",
+     "type": "INPUT_TEXT",
+     "value": "Jana"
+    },
+    {
+     "key": "q2",
+     "label": "Příjmení",
+     "type": "INPUT_TEXT",
+     "value": "Nováková"
+    },
+    {
+     "key": "q3",
+     "label": "Email",
+     "type": "INPUT_EMAIL",
+     "value": "jana@example.cz"
+    },
+    {
+     "key": "q4",
+     "label": "Telefonní číslo",
+     "type": "INPUT_PHONE_NUMBER",
+     "value": "+420777123456"
+    },
+    {
+     "key": "q5",
+     "label": "Město",
+     "type": "INPUT_TEXT",
+     "value": "Brno"
+    },
+    {
+     "key": "q6",
+     "label": "Jak se máme spojit?",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o6_0",
+       "text": "Zavolejte mi"
+      }
+     ],
+     "value": [
+      "o6_0"
+     ]
+    },
+    {
+     "key": "q7",
+     "label": "Typ postele",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o7_0",
+       "text": "Manželská"
+      }
+     ],
+     "value": [
+      "o7_0"
+     ]
+    },
+    {
+     "key": "q8",
+     "label": "Počet kusů",
+     "type": "INPUT_NUMBER",
+     "value": 1.0
+    },
+    {
+     "key": "q9",
+     "label": "Pro koho",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o9_0",
+       "text": "Dospělí"
+      }
+     ],
+     "value": [
+      "o9_0"
+     ]
+    },
+    {
+     "key": "q10",
+     "label": "Umístění postele",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o10_0",
+       "text": "Hlavou ke stěně"
+      }
+     ],
+     "value": [
+      "o10_0"
+     ]
+    },
+    {
+     "key": "q11",
+     "label": "Šířka matrace (mm)",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o11_0",
+       "text": "1800"
+      }
+     ],
+     "value": [
+      "o11_0"
+     ]
+    },
+    {
+     "key": "q12",
+     "label": "Délka matrace (mm)",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o12_0",
+       "text": "2000"
+      }
+     ],
+     "value": [
+      "o12_0"
+     ]
+    },
+    {
+     "key": "q13",
+     "label": "Výška ložné plochy",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o13_0",
+       "text": "Standardní (~450 mm)"
+      }
+     ],
+     "value": [
+      "o13_0"
+     ]
+    },
+    {
+     "key": "q14",
+     "label": "Konstrukce postele",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o14_0",
+       "text": "Na nohách (klasická)"
+      }
+     ],
+     "value": [
+      "o14_0"
+     ]
+    },
+    {
+     "key": "q15",
+     "label": "Hmotnost nejtěžšího uživatele",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o15_0",
+       "text": "100–130 kg"
+      }
+     ],
+     "value": [
+      "o15_0"
+     ]
+    },
+    {
+     "key": "q16",
+     "label": "Počet uživatelů",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o16_0",
+       "text": "2"
+      }
+     ],
+     "value": [
+      "o16_0"
+     ]
+    },
+    {
+     "key": "q17",
+     "label": "Druh dřeva",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o17_0",
+       "text": "Dub"
+      }
+     ],
+     "value": [
+      "o17_0"
+     ]
+    },
+    {
+     "key": "q18",
+     "label": "Typ zpracování materiálu",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o18_0",
+       "text": "Spárovka mikrolamela"
+      }
+     ],
+     "value": [
+      "o18_0"
+     ]
+    },
+    {
+     "key": "q19",
+     "label": "Povrchová úprava",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o19_0",
+       "text": "Olejový lak"
+      }
+     ],
+     "value": [
+      "o19_0"
+     ]
+    },
+    {
+     "key": "q20",
+     "label": "Záhlaví",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o20_0",
+       "text": "Čalouněné"
+      }
+     ],
+     "value": [
+      "o20_0"
+     ]
+    },
+    {
+     "key": "q21",
+     "label": "Potah čalouněného záhlaví",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o21_0",
+       "text": "Prémiová látka (samet"
+      },
+      {
+       "id": "o21_1",
+       "text": "bouclé)"
+      }
+     ],
+     "value": [
+      "o21_0",
+      "o21_1"
+     ]
+    },
+    {
+     "key": "q22",
+     "label": "Úložný prostor",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o22_0",
+       "text": "2 šuplíky"
+      }
+     ],
+     "value": [
+      "o22_0"
+     ]
+    },
+    {
+     "key": "q23",
+     "label": "Rošt",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o23_0",
+       "text": "Lamelový polohovací"
+      }
+     ],
+     "value": [
+      "o23_0"
+     ]
+    },
+    {
+     "key": "q24",
+     "label": "Matrace",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o24_0",
+       "text": "Taštičková pružinová"
+      }
+     ],
+     "value": [
+      "o24_0"
+     ]
+    },
+    {
+     "key": "q25",
+     "label": "Tvrdost matrace",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o25_0",
+       "text": "Středně tvrdá (H3)"
+      }
+     ],
+     "value": [
+      "o25_0"
+     ]
+    },
+    {
+     "key": "q26",
+     "label": "Doplňky (Noční stolky)",
+     "type": "CHECKBOXES",
+     "value": true
+    },
+    {
+     "key": "q27",
+     "label": "Doplňky (Bezpečnostní zábrany)",
+     "type": "CHECKBOXES",
+     "value": false
+    },
+    {
+     "key": "q28",
+     "label": "Doplňky (Schůdky s úložným prostorem)",
+     "type": "CHECKBOXES",
+     "value": false
+    },
+    {
+     "key": "q29",
+     "label": "Doplňky (Gravírování)",
+     "type": "CHECKBOXES",
+     "value": false
+    },
+    {
+     "key": "q30",
+     "label": "Montáž",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o30_0",
+       "text": "S montáží"
+      }
+     ],
+     "value": [
+      "o30_0"
+     ]
+    },
+    {
+     "key": "q31",
+     "label": "PSČ místa realizace",
+     "type": "INPUT_TEXT",
+     "value": "60200"
+    },
+    {
+     "key": "q32",
+     "label": "Předběžný termín dodání",
+     "type": "INPUT_DATE",
+     "value": "březen 2027"
+    }
+   ]
+  }
+ },
+ "stoly": {
+  "eventId": "e-R-stoly-1",
+  "eventType": "FORM_RESPONSE",
+  "createdAt": "2026-12-09T20:00:00Z",
+  "data": {
+   "responseId": "R-stoly-1",
+   "submissionId": "R-stoly-1",
+   "formId": "bZdEdg",
+   "formName": "Poptávka Stoly a lavice",
+   "createdAt": "2026-12-09T20:00:00Z",
+   "fields": [
+    {
+     "key": "q0",
+     "label": "produkt",
+     "type": "CALCULATED_FIELDS",
+     "value": "stoly-lavice"
+    },
+    {
+     "key": "q1",
+     "label": "Jméno",
+     "type": "INPUT_TEXT",
+     "value": "Jan"
+    },
+    {
+     "key": "q2",
+     "label": "Příjmení",
+     "type": "INPUT_TEXT",
+     "value": "Novák"
+    },
+    {
+     "key": "q3",
+     "label": "Email",
+     "type": "INPUT_EMAIL",
+     "value": "jan@example.cz"
+    },
+    {
+     "key": "q4",
+     "label": "Telefonní číslo",
+     "type": "INPUT_PHONE_NUMBER",
+     "value": "+420777123456"
+    },
+    {
+     "key": "q5",
+     "label": "Město",
+     "type": "INPUT_TEXT",
+     "value": "Rýmařov"
+    },
+    {
+     "key": "q6",
+     "label": "Jak se máme spojit?",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o6_0",
+       "text": "Zavolejte mi"
+      }
+     ],
+     "value": [
+      "o6_0"
+     ]
+    },
+    {
+     "key": "q7",
+     "label": "Co poptáváte?",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o7_0",
+       "text": "Stůl s lavicemi (set)"
+      }
+     ],
+     "value": [
+      "o7_0"
+     ]
+    },
+    {
+     "key": "q8",
+     "label": "Použití",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o8_0",
+       "text": "Interiér"
+      }
+     ],
+     "value": [
+      "o8_0"
+     ]
+    },
+    {
+     "key": "q9",
+     "label": "Pro provoz",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o9_0",
+       "text": "Domácnost"
+      }
+     ],
+     "value": [
+      "o9_0"
+     ]
+    },
+    {
+     "key": "q10",
+     "label": "Tvar desky",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o10_0",
+       "text": "Obdélník"
+      }
+     ],
+     "value": [
+      "o10_0"
+     ]
+    },
+    {
+     "key": "q11",
+     "label": "Délka / průměr",
+     "type": "INPUT_NUMBER",
+     "value": 2000.0
+    },
+    {
+     "key": "q12",
+     "label": "Šířka",
+     "type": "INPUT_NUMBER",
+     "value": 900.0
+    },
+    {
+     "key": "q13",
+     "label": "Typ stolu",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o13_0",
+       "text": "Jídelní stůl (výška 750 mm)"
+      }
+     ],
+     "value": [
+      "o13_0"
+     ]
+    },
+    {
+     "key": "q14",
+     "label": "Tloušťka desky",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o14_0",
+       "text": "40 mm"
+      }
+     ],
+     "value": [
+      "o14_0"
+     ]
+    },
+    {
+     "key": "q15",
+     "label": "Konstrukce desky",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o15_0",
+       "text": "Lepené lamely"
+      }
+     ],
+     "value": [
+      "o15_0"
+     ]
+    },
+    {
+     "key": "q16",
+     "label": "Podnož",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o16_0",
+       "text": "Kovová – tvar U"
+      }
+     ],
+     "value": [
+      "o16_0"
+     ]
+    },
+    {
+     "key": "q17",
+     "label": "Počet stolů",
+     "type": "INPUT_NUMBER",
+     "value": 1.0
+    },
+    {
+     "key": "q18",
+     "label": "Barva kovu",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o18_0",
+       "text": "Černá matná"
+      }
+     ],
+     "value": [
+      "o18_0"
+     ]
+    },
+    {
+     "key": "q19",
+     "label": "Skleněná deska / vložka",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o19_0",
+       "text": "Ne"
+      }
+     ],
+     "value": [
+      "o19_0"
+     ]
+    },
+    {
+     "key": "q20",
+     "label": "Kabelová průchodka",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o20_0",
+       "text": "Ne"
+      }
+     ],
+     "value": [
+      "o20_0"
+     ]
+    },
+    {
+     "key": "q21",
+     "label": "Typ lavice",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o21_0",
+       "text": "Lavice bez opěradla"
+      }
+     ],
+     "value": [
+      "o21_0"
+     ]
+    },
+    {
+     "key": "q22",
+     "label": "Čalounění sedáku",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o22_0",
+       "text": "Ne"
+      }
+     ],
+     "value": [
+      "o22_0"
+     ]
+    },
+    {
+     "key": "q23",
+     "label": "Podnož lavice",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o23_0",
+       "text": "Stejná jako u stolu"
+      }
+     ],
+     "value": [
+      "o23_0"
+     ]
+    },
+    {
+     "key": "q24",
+     "label": "Počet lavic",
+     "type": "INPUT_NUMBER",
+     "value": 2.0
+    },
+    {
+     "key": "q25",
+     "label": "Druh dřeva",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o25_0",
+       "text": "Dub"
+      }
+     ],
+     "value": [
+      "o25_0"
+     ]
+    },
+    {
+     "key": "q26",
+     "label": "Povrchová úprava",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o26_0",
+       "text": "Olej"
+      }
+     ],
+     "value": [
+      "o26_0"
+     ]
+    },
+    {
+     "key": "q27",
+     "label": "Odstín",
+     "type": "MULTIPLE_CHOICE",
+     "options": [
+      {
+       "id": "o27_0",
+       "text": "Přírodní"
+      }
+     ],
+     "value": [
+      "o27_0"
+     ]
+    },
+    {
+     "key": "q28",
+     "label": "Montáž",
+     "type": "DROPDOWN",
+     "options": [
+      {
+       "id": "o28_0",
+       "text": "S montáží"
+      }
+     ],
+     "value": [
+      "o28_0"
+     ]
+    },
+    {
+     "key": "q29",
+     "label": "Předběžný termín dodání",
+     "type": "INPUT_DATE",
+     "value": "2027-03-01"
+    },
+    {
+     "key": "q30",
+     "label": "PSČ místa realizace",
+     "type": "INPUT_TEXT",
+     "value": "795 01"
+    }
+   ]
+  }
+ }
+}

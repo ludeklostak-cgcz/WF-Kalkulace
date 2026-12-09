@@ -108,7 +108,10 @@
     <tr><th>Kontaktní osoba</th><td>{{ k.jmeno }}{% if k.funkce %} ({{ k.funkce }}){% endif %}
       <span class="napoveda">{{ k.email or '' }} {{ k.telefon }}</span></td></tr>
     {% endfor %}
-    <tr><th>Místo realizace</th><td>{{ p.misto or '—' }}</td></tr>
+    <tr><th>Místo realizace</th><td>{{ p.misto or '—' }}
+      {% if p.vzdalenost_km %}<span class="napoveda"> · {{ p.vzdalenost_km | cislo(1) }} km z {{ p.provozovna }}</span>{% endif %}
+      {% if muze_pracovat and MAPY_ZAPNUTO() and p.misto %}<form method="post" action="/poptavky/{{ p.cislo }}/vzdalenost" style="display:inline">
+        <button class="btn sedy maly">{{ 'Přepočítat' if p.vzdalenost_km else 'Spočítat' }} vzdálenost</button></form>{% endif %}</td></tr>
     <tr><th>Požadovaný termín</th><td>{{ p.termin or '—' }}</td></tr>
     <tr><th>Zdroj</th><td>{{ ZDROJE[p.zdroj] }}</td></tr>
     <tr><th>Obchodník</th><td>{{ jmena.get(p.obchodnik, p.obchodnik) or '—' }}</td></tr>

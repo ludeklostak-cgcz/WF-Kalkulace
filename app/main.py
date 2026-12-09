@@ -23,7 +23,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import VERZE, ai_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
+from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
+from . import mapy
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -51,6 +52,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            TABULKY=cenik.TABULKY, CTENI_CENIKU=ciselniky_web.CTENI, ma_roli=auth.ma_roli,
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
+                           MAPY_ZAPNUTO=mapy.zapnuto,
                            CTENI_POPTAVEK=poptavky_web.CTENI,
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
@@ -62,6 +64,7 @@ app.include_router(prilohy_web.router)
 app.include_router(poptavky_web.router)
 app.include_router(kalkulace_web.router)
 app.include_router(chat_web.router)
+app.include_router(prijem_web.router)
 
 
 @app.middleware("http")

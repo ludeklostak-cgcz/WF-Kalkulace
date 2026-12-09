@@ -1,0 +1,432 @@
+"""Příjem poptávek z webových formulářů (Tally → Make → aplikace).
+
+Make předá odpověď formuláře beze změny (JSON z webhooku Tally). Aplikace:
+1. dohledá nebo založí zákazníka (IČO s ARES, jinak e-mail), založí poptávku se zdrojem „formulář“,
+2. převede odpovědi na parametry výrobku (štítky polí = list Vstupy matice) a stáhne přiložené soubory,
+3. spočítá vzdálenost z mapy, nechá Clauda rozebrat přílohy (doplní jen prázdné parametry) a spočítá kalkulaci V1,
+4. vrátí Make údaje pro e-mail Luďkovi (oznámení) a pro e-mail klientovi s návodem, když poptávka není úplná
+   (stejná pravidla jako dřívější scénáře Make: „poradit“ / „zaměření“ / „neúplná“).
+Stejná odpověď formuláře (responseId) se podruhé nezaloží.
+"""
+import json
+import logging
+import urllib.request
+
+from fastapi import HTTPException
+from psycopg.types.json import Jsonb
+
+from . import db
+from . import poptavky as pp
+from .engine import produkty
+from .prijem_stitky import STITKY
+
+log = logging.getLogger(__name__)
+KDO = "formular"                                 # autor záznamů z formuláře
+
+FORMULARE = {"4arDBY": "krov", "EqWrdr": "pergola", "aOdP2B": "carport", "xVY1EG": "schodiste", "yXYR8p": "dvere",
+             "bZdEdg": "stoly", "VpJBzg": "postele", "Kp1NlA": "akustika", "jeQLjY": "rd"}
+SKRYTY_PRODUKT = {"krov": "krov", "krovy": "krov", "pergola": "pergola", "pergoly": "pergola", "carport": "carport",
+                  "carporty": "carport", "schodiste": "schodiste", "dvere": "dvere", "stoly-lavice": "stoly",
+                  "stoly": "stoly", "postele": "postele", "akusticke-steny": "akustika", "akustika": "akustika",
+                  "rd": "rd"}
+
+# Texty pro e-mail klientovi (pomocný scénář Make „Neúplná poptávka“) – převzato ze scénářů poptávek
+EMAIL = {
+    "krov": ("krovu", "Krov", "<li>projektovou dokumentaci nebo výkres krovu,</li><li>rozměry objektu (délka a šířka),"
+             "</li><li>tvar a sklon střechy,</li><li>typ krytiny,</li><li>v jaké fázi je stavba,</li>"),
+    "pergola": ("pergoly", "Pergola", "<li>šířku a hloubku pergoly, případně náčrt s rozměry,</li><li>zda bude pergola "
+                "přistavěná k domu, nebo samostatně stojící,</li><li>představu o zastřešení (pevná střecha, polykarbonát, "
+                "bez střechy),</li><li>na čem bude pergola stát (dlažba, beton, trávník),</li><li>fotografie fasády domu "
+                "v místě pergoly,</li>"),
+    "carport": ("carportu", "Carport", "<li>počet aut a přibližné rozměry carportu,</li><li>zda bude carport přistavěný "
+                "k domu, nebo samostatně stojící,</li><li>typ střechy a krytiny,</li><li>na čem bude carport stát "
+                "(dlažba, beton, štěrk),</li><li>přístup pro dopravu materiálu na místo,</li>"),
+    "schodiste": ("schodiště", "Schodiště", "<li>výšku od podlahy k podlaze,</li><li>rozměr otvoru ve stropě,</li><li>tvar "
+                  "schodiště (rovné, do L, do U, točité),</li><li>typ konstrukce a zábradlí,</li><li>stav podlah (hotové / "
+                  "před dokončením),</li>"),
+    "dvere": ("dveří", "Dveře", "<li>počet dveří,</li><li>rozměry stavebních otvorů a tloušťku zdi,</li><li>typ zárubně,"
+              "</li><li>zda mají být dveře plné, nebo prosklené, a směr otevírání,</li><li>zda jde o dveře do interiéru, "
+              "nebo vstupní,</li>"),
+    "stoly": ("stolů a lavic", "Stoly a lavice", "<li>co poptáváte (stůl, lavice, celá sestava),</li><li>rozměry nebo "
+              "počet míst k sezení,</li><li>tvar desky a typ podnože,</li><li>druh dřeva,</li><li>kde bude nábytek "
+              "(domácnost, restaurace, venku),</li>"),
+    "postele": ("postele", "Postel na míru", "<li>rozměr matrace,</li><li>typ postele (jednolůžko, manželská, patrová),"
+                "</li><li>zda chcete úložný prostor, rošt a matraci,</li><li>druh dřeva,</li><li>fotografie místnosti,"
+                "</li>"),
+    "akustika": ("akustického obkladu", "Akustické stěny", "<li>typ prostoru a co chcete vyřešit (ozvěna, hluk, design),"
+                 "</li><li>zda jde o stěnu, strop, nebo zavěšené lamely,</li><li>rozměry ploch a světlou výšku "
+                 "místnosti,</li><li>podklad (zděná stěna, sádrokarton, beton),</li><li>počet zásuvek, vypínačů a světel "
+                 "v ploše obkladu,</li>"),
+}
+
+
+# --- čtení odpovědi Tally
+
+def _text_volby(pole):
+    """Hodnota pole jako text: výběr (id voleb → texty, více voleb „, “), číslo, text."""
+    hodnota = pole.get("value")
+    if hodnota is None:
+        return ""
+    volby = {o.get("id"): o.get("text") for o in pole.get("options") or []}
+    if isinstance(hodnota, list):
+        if hodnota and isinstance(hodnota[0], dict):            # soubory
+            return ""
+        return ", ".join(str(volby.get(h, h)) for h in hodnota if h not in (None, ""))
+    if isinstance(hodnota, bool):
+        return "true" if hodnota else "false"
+    if isinstance(hodnota, float) and hodnota.is_integer():
+        hodnota = int(hodnota)
+    return str(volby.get(hodnota, hodnota)).strip()
+
+
+class Odpoved:
+    def __init__(self, data):
+        self.data = data.get("data") or data
+        self.pole = self.data.get("fields") or []
+        self.podle_stitku = {}
+        for f in self.pole:
+            stitek = (f.get("label") or "").strip()
+            if stitek and stitek not in self.podle_stitku:
+                self.podle_stitku[stitek] = f
+
+    def hodnota(self, *stitky):
+        for s in stitky:
+            f = self.podle_stitku.get(s)
+            if f is not None:
+                t = _text_volby(f)
+                if t:
+                    return t
+        return ""
+
+    def soubory(self):
+        for f in self.pole:
+            if f.get("type") == "FILE_UPLOAD" and isinstance(f.get("value"), list):
+                for s in f["value"]:
+                    if isinstance(s, dict) and s.get("url"):
+                        yield s
+
+    def produkt(self):
+        produkt = FORMULARE.get(self.data.get("formId") or "")
+        if not produkt:
+            produkt = SKRYTY_PRODUKT.get(self.hodnota("produkt").lower())
+        if produkt not in pp.PRODUKTY:
+            raise HTTPException(status_code=400, detail=f"Neznámý formulář {self.data.get('formId')} "
+                                                        f"({self.data.get('formName')}).")
+        return produkt
+
+
+def _cislo(t):
+    try:
+        x = float(str(t).replace(",", ".").replace(" ", "").replace(" ", ""))
+    except ValueError:
+        return ""
+    return f"{x:g}" if x else ""
+
+
+def parametry_z_odpovedi(o, produkt):
+    """Odpovědi formuláře → {klíč: text} jen pro parametry, které výrobek v aplikaci má."""
+    definice = produkty.definice(produkt) if produkt in produkty.DEFINICE else None
+    if definice is None:
+        return {}
+    hodnoty = {}
+    for klic, (stitky, typ) in STITKY.get(produkt, {}).items():
+        par = definice.PARAMETRY.get(klic)
+        if par is None:
+            continue
+        t = o.hodnota(*stitky)
+        if typ == "bool" or par.typ == "anone":
+            if t:
+                hodnoty[klic] = "1" if t.lower() in ("true", "ano", "1") else "0"
+        elif typ == "cislo" or par.typ == "cislo":
+            c = _cislo(t)
+            if c:
+                hodnoty[klic] = c
+        elif t and t != "-":
+            hodnoty[klic] = t
+    if "kontakt" in definice.PARAMETRY and o.hodnota("Jak se máme spojit?"):
+        hodnoty["kontakt"] = o.hodnota("Jak se máme spojit?")
+    return hodnoty
+
+
+def stav_poptavky(produkt, h, znalost, kontakt_zpusob):
+    """Úplnost poptávky jako dřívější scénáře Make → (stav, chybí)."""
+    def chybi_pokud(*dvojice):
+        return [popis for klic, popis in dvojice if not h.get(klic)]
+    if produkt == "krov":
+        chybi = chybi_pokud(("delka_mm", "délka objektu"), ("sirka_mm", "šířka objektu"), ("sklon_st", "sklon střechy"))
+    elif produkt == "pergola":
+        chybi = chybi_pokud(("delka_mm", "délka"), ("sirka_mm", "šířka / hloubka"))
+    elif produkt == "carport":
+        chybi = chybi_pokud(("delka_mm", "délka"), ("sirka_mm", "šířka"))
+    elif produkt == "schodiste":
+        chybi = chybi_pokud(("vyska_mm", "konstrukční výška"))
+    elif produkt == "dvere":
+        chybi = chybi_pokud(("sirka_mm", "šířka otvoru"), ("vyska_mm", "výška otvoru"))
+    elif produkt == "postele":
+        chybi = [popis for volba, jina, popis in (("sirka_volba", "sirka_jina", "šířka matrace"),
+                                                  ("delka_volba", "delka_jina", "délka matrace"))
+                 if not _cislo(h.get(jina, "")) and not _cislo(h.get(volba, ""))]
+    elif produkt == "stoly":
+        typ = (h.get("typ_poptavky") or "").lower()
+        chybi = (["co poptáváte (stůl / lavice)"] if not typ else []) \
+            + (["délka stolu"] if "stůl" in typ and not h.get("delka_mm") else []) \
+            + (["délka lavice"] if "lavic" in typ and not h.get("delka_lav_mm") else [])
+    elif produkt == "akustika":
+        co = (h.get("co") or "").lower()
+        chybi = (["co poptáváte (stěna / strop / lamely)"] if not co else [])
+        if "stěn" in co:
+            chybi += chybi_pokud(("sirka_steny_mm", "šířka stěny"), ("vyska_steny_mm", "výška stěny"))
+        if "strop" in co or "zavěš" in co:
+            chybi += chybi_pokud(("delka_stropu_mm", "délka stropu"), ("sirka_stropu_mm", "šířka stropu"))
+    else:
+        chybi = []
+    if "poradit" in (znalost or "").lower():
+        return "poradit", chybi
+    if not chybi:
+        return "kompletni", chybi
+    return ("zamereni" if "zaměření" in (kontakt_zpusob or "").lower() else "neuplna"), chybi
+
+
+# --- zákazník a poptávka
+
+def _zakaznik(conn, o):
+    ico = "".join(o.hodnota("IČO").split())
+    jmeno, prijmeni = o.hodnota("Jméno"), o.hodnota("Příjmení")
+    osoba = " ".join(x for x in (prijmeni, jmeno) if x)
+    email = o.hodnota("Email").lower() or None
+    telefon = "".join(o.hodnota("Telefonní číslo").split())
+    adresa = ", ".join(x for x in (o.hodnota("Ulice a číslo popisné"),
+                                   " ".join(x for x in (o.hodnota("PSČ"), o.hodnota("Město")) if x)) if x)
+    firma = "firm" in o.hodnota("Typ zákazníka").lower() or "podnikat" in o.hodnota("Typ zákazníka").lower()
+    zprava = ""
+    if ico and pp.ico_platne(ico.zfill(8)):
+        z, _, _, zprava = pp.zakaznik_podle_klice(conn, KDO, ico)
+        if osoba or email:
+            kontakt = conn.execute("SELECT id FROM kontakt WHERE zakaznik_id = %s AND email = %s",
+                                   (z["id"], email)).fetchone() if email else None
+            if kontakt is None:
+                kontakt = {"id": pp.kontakt_uloz(conn, KDO, z["id"], {
+                    "jmeno": osoba or email, "funkce": "z webového formuláře", "email": email, "telefon": telefon,
+                    "raynet_id": None})}
+            return z, kontakt["id"], zprava
+        return z, None, zprava
+    if email:
+        dup = pp.duplicity(conn, {"email": email})
+        if dup:
+            return dup[-1], None, f"Zákazník nalezen podle e-mailu: {dup[-1]['nazev']}" + (
+                f" (shoda u {len(dup)} zákazníků – ověřte)" if len(dup) > 1 else "")
+    nazev = (o.hodnota("Název společnosti") if firma else "") or osoba or email or "Zákazník z formuláře"
+    d = {"typ": "firma" if firma and o.hodnota("Název společnosti") else "osoba", "nazev": nazev, "ico": None,
+         "dic": (o.hodnota("DIČ") or "").upper() or None, "adresa": adresa, "email": email, "telefon": telefon,
+         "raynet_id": None, "poznamka": "založen z webového formuláře"}
+    z, _ = pp.zakaznik_zaloz(conn, KDO, d, prestoze_email=True)
+    return z, None, "Zákazník založen z formuláře"
+
+
+def _popis(o):
+    casti = [o.hodnota("Stručně popište, co potřebujete"), o.hodnota("Další popis k poptávce")]
+    kontakt = ", ".join(x for x in (o.hodnota("Jak se máme spojit?"), o.hodnota("Preferovaný termín kontaktu / zaměření"),
+                                    o.hodnota("Preferovaná doba")) if x and x != "-")
+    if kontakt:
+        casti.append(f"Kontakt: {kontakt}")
+    if o.hodnota("Znáte technické parametry své poptávky?"):
+        casti.append(f"Zná parametry: {o.hodnota('Znáte technické parametry své poptávky?')}")
+    return "\n".join(x for x in casti if x)
+
+
+def _stahni(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "WF-Kalkulace/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read(25 * 1024 * 1024 + 1)
+
+
+def zaloz(data):
+    """Krok 1: zákazník, poptávka, parametry, přílohy (jedna transakce). Vrací (cislo, nová?)."""
+    o = Odpoved(data)
+    rid = o.data.get("responseId") or o.data.get("submissionId")
+    produkt = o.produkt()
+    soubory = []
+    for s in o.soubory():
+        try:
+            soubory.append((s.get("name") or "soubor", s.get("mimeType") or "", _stahni(s["url"])))
+        except Exception as e:  # noqa: BLE001 – soubor se nepodařilo stáhnout, poptávka se založí i tak
+            log.warning("Tally: soubor %s nestažen: %s", s.get("name"), e)
+            soubory.append((s.get("name") or "soubor", None, str(e)))
+    from . import kalkulace as kk
+    from . import prilohy
+    with db.spojeni() as conn:
+        if rid:
+            conn.execute("SELECT pg_advisory_xact_lock(4711_0003, hashtext(%s))", (rid,))
+            stara = conn.execute("SELECT cislo FROM poptavka WHERE externi_id = %s", (rid,)).fetchone()
+            if stara:
+                return stara["cislo"], False
+        z, kontakt_id, zprava_z = _zakaznik(conn, o)
+        psc, mesto, ulice = o.hodnota("PSČ místa realizace"), o.hodnota("Město"), o.hodnota("Ulice a číslo popisné")
+        misto = ", ".join(x for x in (ulice, " ".join(x for x in (psc, mesto) if x)) if x)
+        p = pp.poptavka_zaloz(conn, KDO, z["id"], {
+            "produkt": produkt, "zdroj": "formular", "kontakt_id": kontakt_id, "misto": misto,
+            "termin": o.hodnota("Předběžný termín dodání"), "popis": _popis(o), "kod_op": None, "slozka_url": None,
+            "obchodnik": None, "technik": None})
+        conn.execute("UPDATE poptavka SET externi_id = %s, prijem = %s WHERE id = %s",
+                     (rid, Jsonb(o.data), p["id"]))
+        pp.udalost(conn, p["id"], KDO, "poznamka", f"Webový formulář {o.data.get('formName') or ''}: {zprava_z}")
+        hodnoty = parametry_z_odpovedi(o, produkt)
+        if hodnoty:
+            kk.uloz_parametry(conn, KDO, p, hodnoty, "formular", popis_zdroje="webový formulář")
+        for nazev, mime, obsah in soubory:
+            if mime is None:
+                pp.udalost(conn, p["id"], KDO, "poznamka", f"Soubor {nazev} z formuláře se nepodařilo stáhnout: {obsah}")
+                continue
+            try:
+                prilohy.uloz(conn, KDO, p["id"], nazev, mime, obsah, "formular")
+            except HTTPException as e:
+                pp.udalost(conn, p["id"], KDO, "poznamka", f"Soubor {nazev} z formuláře neuložen: {e.detail}")
+        return p["cislo"], True
+
+
+def _krok(nazev, cislo, fce):
+    """Navazující krok (mapa, Claude, kalkulace): chyba nezastaví příjem, zapíše se do historie poptávky."""
+    try:
+        return fce()
+    except Exception as e:  # noqa: BLE001
+        detail = getattr(e, "detail", None) or str(e)
+        log.warning("Příjem %s – %s: %s", cislo, nazev, detail)
+        with db.spojeni() as conn:
+            p = pp.poptavka(conn, cislo)
+            pp.udalost(conn, p["id"], KDO, "poznamka", f"{nazev} se nepodařil: {detail}")
+        return None
+
+
+def _vzdalenost(cislo):
+    from . import mapy
+    with db.spojeni() as conn:
+        return mapy.doplnit(conn, KDO, pp.poptavka(conn, cislo))
+
+
+def _prilohy_claude(cislo):
+    """Claude rozebere PDF a obrázky z formuláře a doplní jen prázdné parametry (jako matice: AI až za formulářem)."""
+    from . import ai
+    from . import kalkulace as kk
+    from . import prilohy
+    from .ai_web import ZDROJ_PARAMETRU
+    if not ai.zapnuto():
+        return None
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        ids = [str(r["id"]) for r in prilohy.seznam(conn, p["id"]) if r["mime"] in prilohy.PRO_CLAUDE]
+        soubory = [(n, m, o) for _, n, m, o in prilohy.pro_analyzu(conn, p["id"], ids)] if ids else []
+        stavajici = kk.parametry(conn, p["id"])
+    if not soubory or p["produkt"] not in produkty.DEFINICE:
+        return None
+    v = ai.z_priloh(p, stavajici, soubory)
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        stavajici = kk.parametry(conn, p["id"])
+        nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor, pouzito) "
+                           "VALUES ('prilohy', %s, %s, %s, %s, now()) RETURNING id",
+                           (p["id"], Jsonb({"soubory": [s[0] for s in soubory], "poznamka": "příjem z formuláře"}),
+                            Jsonb(v), KDO)).fetchone()["id"]
+        nove = [x for x in v.get("parametry") or [] if x["klic"] not in stavajici]
+        if nove:
+            kk.uloz_parametry(conn, KDO, p, {x["klic"]: x["hodnota"] for x in nove},
+                              {x["klic"]: ZDROJ_PARAMETRU.get(x["zdroj"], "ai") for x in nove},
+                              popis_zdroje="Claude z příloh formuláře",
+                              jistota={x["klic"]: x["jistota"] for x in nove})
+        rozpory = [x for x in v.get("parametry") or []
+                   if x["klic"] in stavajici and x["hodnota"] != stavajici[x["klic"]]["hodnota"]]
+        text = f"Claude – přílohy z formuláře ({', '.join(s[0] for s in soubory)}): {v.get('poznamka') or ''}"
+        if v.get("chybi"):
+            text += "\nChybí: " + "; ".join(v["chybi"])
+        if rozpory:
+            text += "\nRozpor s formulářem (ponechán formulář): " + "; ".join(
+                f"{x['klic']} {stavajici[x['klic']]['hodnota']} × {x['hodnota']}" for x in rozpory)
+        text += f"\nNávrh celý: /poptavky/{cislo}/ai/{nid}"
+        pp.udalost(conn, p["id"], KDO, "poznamka", text)
+    return {"doplneno": len(nove), "rozpory": len(rozpory)}
+
+
+def _kalkulace(cislo):
+    from . import kalkulace as kk
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        if p["produkt"] not in kk.ENGINY:
+            return None
+        k = kk.zaloz_verzi(conn, KDO, p, poznamka="automaticky z formuláře")
+        return {"verze": k["verze"], "cena": float(k["cena"]), "kontrola": k["kontrola"] or ""}
+
+
+def zpracuj(data, zaklad_url=""):
+    """Celý příjem. Vrací údaje pro Make (oznámení Luďkovi, e-mail klientovi s návodem)."""
+    cislo, nova = zaloz(data)
+    o = Odpoved(data)
+    produkt = o.produkt()
+    vysledek = {"ok": True, "cislo": cislo, "nova": nova, "url": f"{zaklad_url.rstrip('/')}/poptavky/{cislo}"}
+    if nova:
+        vysledek["vzdalenost"] = _krok("Výpočet vzdálenosti", cislo, lambda: _vzdalenost(cislo))
+        vysledek["claude"] = _krok("Rozbor příloh Claudem", cislo, lambda: _prilohy_claude(cislo))
+        vysledek["kalkulace"] = _krok("Výpočet kalkulace", cislo, lambda: _kalkulace(cislo))
+    hodnoty = parametry_z_odpovedi(o, produkt)
+    znalost, kontakt_zpusob = o.hodnota("Znáte technické parametry své poptávky?"), o.hodnota("Jak se máme spojit?")
+    stav, chybi = stav_poptavky(produkt, hodnoty, znalost, kontakt_zpusob)
+    text_produktu, nazev_pdf, seznam = EMAIL.get(produkt, (pp.PRODUKTY[produkt].lower(), pp.PRODUKTY[produkt], ""))
+    jmeno = " ".join(x for x in (o.hodnota("Jméno"), o.hodnota("Příjmení")) if x)
+    vysledek.update({
+        "produkt": produkt, "produkt_nazev": nazev_pdf, "produkt_text": text_produktu, "stav": stav,
+        "poslat_navod": nova and stav != "kompletni" and bool(EMAIL.get(produkt)),
+        "chybi": ", ".join(chybi), "seznam_html": seznam, "email": o.hodnota("Email").lower(), "jmeno": jmeno,
+        "kontakt_zpusob": "" if kontakt_zpusob == "-" else kontakt_zpusob,
+        "kontakt_termin": o.hodnota("Preferovaný termín kontaktu / zaměření"),
+        "kontakt_doba": o.hodnota("Preferovaná doba"), "popis": _popis(o),
+    })
+    vysledek["oznameni_predmet"], vysledek["oznameni_html"] = oznameni(vysledek, o, produkt)
+    return vysledek
+
+
+def _e(t):
+    import html
+    return html.escape(str(t or ""))
+
+
+def oznameni(v, o, produkt):
+    """E-mail Luďkovi o nové poptávce (posílá Make)."""
+    from .formaty import cislo as fc
+    k = v.get("kalkulace") or {}
+    vz = v.get("vzdalenost") or {}
+    stav = {"kompletni": "úplná", "neuplna": "neúplná – klientovi jde návod", "zamereni": "klient chce zaměření – "
+            "klientovi jde návod", "poradit": "klient potřebuje poradit – klientovi jde návod"}[v["stav"]]
+    predmet = (f"Nová poptávka {v['cislo']} – {pp.PRODUKTY[produkt]} – {v['jmeno'] or v['email']}"
+               + (f" – {fc(round(k['cena']), 0)} Kč bez DPH" if k.get("cena") else ""))
+    radky = [("Poptávka", f"<a href='{_e(v['url'])}'>{_e(v['cislo'])}</a> – {_e(pp.PRODUKTY[produkt])}"),
+             ("Zákazník", f"{_e(v['jmeno'])}, {_e(v['email'])}, {_e(o.hodnota('Telefonní číslo'))}"),
+             ("Místo", _e(", ".join(x for x in (o.hodnota("Ulice a číslo popisné"), o.hodnota("PSČ místa realizace"),
+                                                 o.hodnota("Město")) if x))),
+             ("Úplnost", _e(stav) + (f" (chybí: {_e(v['chybi'])})" if v["chybi"] else "")),
+             ("Kontakt", _e(", ".join(x for x in (v["kontakt_zpusob"], v["kontakt_termin"], v["kontakt_doba"]) if x))),
+             ("Vzdálenost", f"{fc(vz['km'], 1)} km z {_e(vz['provozovna'])}" if vz else "nespočítána"),
+             ("Kalkulace", (f"V{k['verze']}: {fc(round(k['cena']), 0)} Kč bez DPH"
+                            + (f"<br><span style='color:#b42318'>Kontrola: {_e(k['kontrola'])}</span>"
+                               if k.get("kontrola") else "")) if k else "nespočítána"),
+             ("Přílohy", f"Claude doplnil {v['claude']['doplneno']} parametrů, rozporů {v['claude']['rozpory']}"
+              if v.get("claude") else "–"),
+             ("Popis", _e(v["popis"]).replace("\n", "<br>"))]
+    html = ("<div style='font-family:Arial,sans-serif;font-size:14px'><p>Z webového formuláře přišla nová poptávka.</p>"
+            "<table cellpadding='4' style='border-collapse:collapse'>"
+            + "".join(f"<tr><td style='color:#555;vertical-align:top'>{a}</td><td>{b}</td></tr>" for a, b in radky)
+            + f"</table><p><a href='{_e(v['url'])}'>Otevřít poptávku v aplikaci</a></p></div>")
+    return predmet, html
+
+
+def nacti_telo(telo):
+    """Tělo požadavku: JSON odpovědi Tally (Make může poslat i jako text v poli „data“)."""
+    try:
+        data = json.loads(telo or b"{}")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Tělo požadavku není JSON.")
+    if isinstance(data.get("data"), str):
+        try:
+            data["data"] = json.loads(data["data"])
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Pole data není JSON.")
+    if not isinstance(data, dict) or not (data.get("data") or {}).get("fields") and not data.get("fields"):
+        raise HTTPException(status_code=400, detail="Chybí pole formuláře (data.fields).")
+    return data

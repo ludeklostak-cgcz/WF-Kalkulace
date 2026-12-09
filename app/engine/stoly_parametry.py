@@ -52,7 +52,7 @@ SKUPINY = [
     ("Montáž a doprava", [
         Par("montaz", "Montáž", "volba", volby=("Bez montáže (jen dodávka)", "S montáží")),
         Par("vzdalenost_km", "Vzdálenost", jednotka="km",
-            napoveda="Vyplňuje technik (jedna cesta). Prázdné = doprava se nepočítá"),
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat. Prázdné = doprava se nepočítá"),
     ]),
 ]
 

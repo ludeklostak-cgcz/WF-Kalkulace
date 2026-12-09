@@ -75,8 +75,11 @@ SKUPINY = [
     ("Montáž a doprava", [
         Par("montazniku", "Počet montážníků", jednotka="os.",
             napoveda="Vyplňuje technik. Prázdné = bez montáže na stavbě (montáž, jeřáb, lešení, demontáž, četa)"),
+        Par("vzdalenost_km", "Vzdálenost od provozovny", jednotka="km",
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat"),
         Par("najezd_km", "Celkový nájezd čety", jednotka="km",
-            napoveda="Vyplňuje technik. Prázdné = doprava čety se nepočítá"),
+            napoveda="Vyplňuje technik. Prázdné = dopočítá se ze vzdálenosti (denně tam a zpět, s ubytováním "
+                     "jednou týdně); bez vzdálenosti se doprava čety nepočítá"),
         Par("ubytovani", "Ubytování čety", "anone"),
         Par("ai_leseni", "Lešení zajišťujeme my", "anone"),
         Par("ai_demontaz", "Demontáž stávajícího krovu", "anone"),
@@ -86,7 +89,7 @@ SKUPINY = [
 PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
 CASTI = True                    # krov umí střechu po částech
 # Hodnoty, které určuje jen technik (Claude ani formulář je nevyplňují; prázdné = položka se nepočítá)
-JEN_TECHNIK = ("montazniku", "najezd_km")
+JEN_TECHNIK = ("montazniku", "najezd_km", "vzdalenost_km")
 
 # Další části střechy (část 1 = hlavní střecha se všemi parametry). Část přebírá konstrukci, materiál, rozsah
 # a montáž z hlavní střechy; vlastní má jen geometrii a krytinu.
@@ -97,7 +100,7 @@ CAST_PARAMETRY = [Par("nazev_casti", "Název části", "text", napoveda="Např. 
 NAZEV_HLAVNI = "Hlavní střecha"
 
 ZDROJE = {"technik": "ručně", "formular": "formulář", "email": "e-mail", "pd": "projektová dokumentace",
-          "ai": "přílohy (AI)", "model": "odhad modelu", "matice": "import z matice"}
+          "ai": "přílohy (AI)", "model": "odhad modelu", "matice": "import z matice", "mapy": "mapa"}
 
 
 def na_vstupy(radky, povolene=None, parametry=None):

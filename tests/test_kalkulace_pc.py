@@ -147,3 +147,22 @@ def test_nastaveni_po_zalozkach_texty_a_fotky_vyrobku(admin, technik):
     t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
     assert "Úvod pro carport." in t and "Závěr carportu." in t
     assert technik.get(f"/poptavky/{cislo}/kalkulace/1/nabidka.pdf?sablona=graficka").status_code == 200
+
+
+def test_najezd_cety_ze_vzdalenosti(admin, technik):
+    """Prázdný nájezd čety se dopočítá ze vzdálenosti (z mapy nebo ručně): denně tam a zpět."""
+    from app.mapy import najezd_ceta
+    pripad = json.loads((DATA / PRIPADY["carport"]).read_text(encoding="utf-8"))
+    ulozit_ciselniky("carport", pripad)
+    from test_kalkulace import poptavka_krovu
+    cislo = poptavka_krovu(technik, "carport")
+    vstupy = {k: v for k, v in pripad["vstupy"].items() if k != "najezd_km"}
+    vstupy["vzdalenost_km"] = 85.0
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular("carport", vstupy))
+    assert technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False).status_code == 303
+    with db.spojeni() as conn:
+        v = conn.execute("SELECT vysledek FROM kalkulace").fetchone()["vysledek"]
+    dny = v["vypocet"]["mont_dny"]
+    l01 = {x["kod"]: x for x in v["polozky"]}["L01"]
+    assert dny > 0 and l01["mnozstvi"] == najezd_ceta(85.0, dny, bool(vstupy.get("ubytovani")))
+    assert "nájezd čety nevyplněn" not in v["vystup"]["kontrola_duvod"]

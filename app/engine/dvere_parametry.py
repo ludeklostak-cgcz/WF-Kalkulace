@@ -46,7 +46,7 @@ SKUPINY = [
             volby=("Novostavba RD", "Rekonstrukce RD", "Bytový dům", "Komerční stavba"),
             napoveda="Komerční stavba = základní sazba DPH"),
         Par("vzdalenost_km", "Vzdálenost", jednotka="km",
-            napoveda="Vyplňuje technik (jedna cesta). Prázdné = doprava se nepočítá"),
+            napoveda="Jedna cesta z nejbližší provozovny – spočítá se z mapy, technik může přepsat. Prázdné = doprava se nepočítá"),
     ]),
 ]
 

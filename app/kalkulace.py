@@ -215,6 +215,12 @@ def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
     if dalsi:
         vstupy["casti"] = dalsi
     ai_doplneno = sum(1 for r in pars.values() if r["zdroj"] == "ai")      # jako matice: hodnoty jen z příloh (AI)
+    if "najezd_km" in definice.PARAMETRY and not vstupy.get("najezd_km") and vstupy.get("vzdalenost_km"):
+        # nájezd čety ze vzdálenosti: potřebuje dny montáže, proto dvakrát
+        x = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)["vypocet"]
+        if x.get("ceta", 1) and x.get("mont_dny"):
+            from .mapy import najezd_ceta
+            vstupy["najezd_km"] = najezd_ceta(vstupy["vzdalenost_km"], x["mont_dny"], vstupy.get("ubytovani") == 1)
     vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
                             nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()},
                             ai_doplneno=ai_doplneno)
