@@ -77,6 +77,9 @@ def kalkulace(radky, d, sekce_def, bez_navyseni, plocha_mz, korekce=None, koefic
     cena = sum(s["cena"] for s in sekce.values())
 
     p = d.p
+    naklady_bez = sum(s["naklad"] for k, s in sekce.items() if k not in bez_navyseni)
+    if plocha_mz is None:               # schodiště, dveře, nábytek: min. zisk podle nákladů vlastní výroby
+        plocha_mz = naklady_bez
     if p("mz_zapnuto") != 1:
         min_zisk = 0.0
     elif plocha_mz <= p("mz_x1"):
@@ -89,7 +92,6 @@ def kalkulace(radky, d, sekce_def, bez_navyseni, plocha_mz, korekce=None, koefic
         min_zisk = p("mz_y3") + (plocha_mz - p("mz_x3")) * (p("mz_y4") - p("mz_y3")) / (p("mz_x4") - p("mz_x3"))
     else:
         min_zisk = p("mz_y4")
-    naklady_bez = sum(s["naklad"] for k, s in sekce.items() if k not in bez_navyseni)
     cena_bez = sum(s["cena"] for k, s in sekce.items() if k not in bez_navyseni)
     cilova = max(cena_bez, naklady_bez * (1 + min_zisk))
     navyseni = cilova - cena_bez
@@ -114,10 +116,19 @@ def nabidka(definice, popisy, polozky, sekce, souhrn, d, korekce=None, nazvy=Non
     for cislo, nazev, (druh, zdroj), navysit in definice:
         if druh == "radek":
             zaklad = sum(radek_cena.get(k, 0.0) for k in zdroj)
+        elif druh == "vazene":           # podíly sekcí (akustika: stěna / strop / zavěšené lamely)
+            zaklad = sum(sekce[s]["cena"] * vaha * (souhrn["koef_navyseni"] if nav else 1)
+                         for s, vaha, nav in zdroj if s in sekce)
+            zdroj = list(dict.fromkeys(s for s, vaha, nav in zdroj if vaha))
         else:
             zaklad = sum(sekce[s]["cena"] for s in zdroj if s in sekce)
-        if navysit:
+        if druh == "vazene":
+            pass
+        elif navysit is True:
             zaklad *= souhrn["koef_navyseni"]
+        elif navysit:                    # jen vybrané sekce se násobí navýšením (např. subdodávky ne)
+            zaklad = sum(sekce[s]["cena"] * (souhrn["koef_navyseni"] if s in navysit else 1)
+                         for s in zdroj if s in sekce)
         cena = roundup(zaklad / zaokr) * zaokr
         k = korekce.get(cislo, {})
         zahrnout = cena > 0 if k.get("zahrnout") in (None, "") else bool(k["zahrnout"])

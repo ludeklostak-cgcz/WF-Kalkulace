@@ -1,0 +1,1759 @@
+{
+ "zdroj": "Sablona_Akustika.xlsx",
+ "produkt": "akustika",
+ "vstupy": {
+  "kontakt": "Zavolejte mi",
+  "typ_prostoru": "Kancelář",
+  "co": "Akustická stěna",
+  "cil": "Ozvěna / dlouhý dozvuk, Hlavně design",
+  "faze": "Rekonstrukce",
+  "sirka_steny_mm": 6000.0,
+  "vyska_steny_mm": 3000.0,
+  "pocet_sten": 1.0,
+  "svetla_vyska_mm": 3000.0,
+  "delka_stropu_mm": 0.0,
+  "sirka_stropu_mm": 0.0,
+  "podklad": "Zděná stěna",
+  "prostupy": 3.0,
+  "typ_reseni": "Lamely rovné",
+  "profil": "Obdélníkový",
+  "roztec": "Střední (~20 mm)",
+  "vypocet": "Nepotřebuji",
+  "drevo": "Dub",
+  "drevo_klic": "Dub|Masiv",
+  "povrch": "Přírodní olej",
+  "barva_filc": "Černá",
+  "pozar": "Bez požadavku",
+  "montaz": "S montáží",
+  "typ_stavby": "Kancelář / firma",
+  "vzdalenost_km": 60.0
+ },
+ "param": {
+  "stena_W": 4.0,
+  "stena_H": 2.7,
+  "strop_L": 5.0,
+  "strop_W": 4.0,
+  "svetla_default": 3.0,
+  "lam_w": 0.03,
+  "lam_t": 0.02,
+  "mezera_default": 0.02,
+  "komb_3d": 0.3,
+  "plocha_3d": 1.15,
+  "prorez_lamely": 0.3,
+  "prorez_3d": 0.15,
+  "vata_ano": 1.0,
+  "lat_bm_m2": 2.2,
+  "zav_w": 0.03,
+  "zav_h": 0.1,
+  "zav_roztec": 0.25,
+  "zav_zaves_bm": 2.0,
+  "povrch_3d": 1.3,
+  "osob": 2.0,
+  "vzdalenost_default": 60.0,
+  "leseni_od": 3.2,
+  "zamereni_auto": 0.0,
+  "projekt_ano": 1.0,
+  "zaokrouhleni": 10.0,
+  "dph_zakladni": 21.0,
+  "dph_snizena": 12.0,
+  "mz_x1": 10000.0,
+  "mz_y1": 0.7,
+  "mz_x2": 25000.0,
+  "mz_y2": 0.6,
+  "mz_x3": 50000.0,
+  "mz_y3": 0.5,
+  "mz_x4": 100000.0,
+  "mz_y4": 0.0,
+  "mz_zapnuto": 1.0,
+  "k_P": 1.0,
+  "k_A": 1.6,
+  "k_R": 1.6,
+  "k_Z": 1.6,
+  "k_B": 1.35,
+  "k_F": 1.5,
+  "k_G": 1.6,
+  "k_H": 1.35,
+  "k_M": 1.0,
+  "k_I": 1.0,
+  "k_L": 1.0,
+  "k_J": 1.0,
+  "k_K": 1.0
+ },
+ "cenik": {
+  "DR-001": {
+   "klic_volby": "Řezivo|KVH smrk",
+   "mj": "m³",
+   "cena_mj": 9500.0
+  },
+  "DR-002": {
+   "klic_volby": "Řezivo|BSH lepený",
+   "mj": "m³",
+   "cena_mj": 17500.0
+  },
+  "DR-003": {
+   "klic_volby": "Řezivo|Modřín",
+   "mj": "m³",
+   "cena_mj": 23000.0
+  },
+  "DR-004": {
+   "klic_volby": "Řezivo|Douglaska",
+   "mj": "m³",
+   "cena_mj": 25000.0
+  },
+  "KO-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "KO-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 650.0
+  },
+  "KO-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 690.0
+  },
+  "KO-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 140.0
+  },
+  "BE-001": {
+   "klic_volby": null,
+   "mj": "m³",
+   "cena_mj": 4200.0
+  },
+  "SP-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 13.0
+  },
+  "SP-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 48.0
+  },
+  "SP-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 32.0
+  },
+  "SP-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3.6
+  },
+  "KR-001": {
+   "klic_volby": "Krytina|Polykarbonát čirý",
+   "mj": "m²",
+   "cena_mj": 444.4444444
+  },
+  "KR-002": {
+   "klic_volby": "Krytina|Polykarbonát opál",
+   "mj": "m²",
+   "cena_mj": 468.2539683
+  },
+  "KR-003": {
+   "klic_volby": "Krytina|Bezpečnostní sklo",
+   "mj": "m²",
+   "cena_mj": 2900.0
+  },
+  "KR-004": {
+   "klic_volby": "Krytina|Trapézový plech",
+   "mj": "m²",
+   "cena_mj": 290.0
+  },
+  "KR-005": {
+   "klic_volby": "Krytina|Plech falcovaný",
+   "mj": "m²",
+   "cena_mj": 690.0
+  },
+  "KR-006": {
+   "klic_volby": "Krytina|Taška (jako na domě)",
+   "mj": "m²",
+   "cena_mj": 480.0
+  },
+  "KR-007": {
+   "klic_volby": "Krytina|Asfaltový šindel",
+   "mj": "m²",
+   "cena_mj": 380.0
+  },
+  "KR-008": {
+   "klic_volby": "Krytina|Bednění + fólie",
+   "mj": "m²",
+   "cena_mj": 520.0
+  },
+  "KR-101": {
+   "klic_volby": "Podklad|Polykarbonát čirý",
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "KR-102": {
+   "klic_volby": "Podklad|Polykarbonát opál",
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "KR-103": {
+   "klic_volby": "Podklad|Bezpečnostní sklo",
+   "mj": "m²",
+   "cena_mj": 650.0
+  },
+  "KR-104": {
+   "klic_volby": "Podklad|Trapézový plech",
+   "mj": "m²",
+   "cena_mj": 95.0
+  },
+  "KR-105": {
+   "klic_volby": "Podklad|Plech falcovaný",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "KR-106": {
+   "klic_volby": "Podklad|Taška (jako na domě)",
+   "mj": "m²",
+   "cena_mj": 180.0
+  },
+  "KR-107": {
+   "klic_volby": "Podklad|Asfaltový šindel",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-108": {
+   "klic_volby": "Podklad|Bednění + fólie",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "KR-201": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 950.0
+  },
+  "KL-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 290.0
+  },
+  "KL-002": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 260.0
+  },
+  "KL-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 65.0
+  },
+  "KL-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "PU-000": {
+   "klic_volby": "Povrch|Bez úpravy",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "PU-001": {
+   "klic_volby": "Povrch|Impregnace",
+   "mj": "m²",
+   "cena_mj": 40.0
+  },
+  "PU-002": {
+   "klic_volby": "Povrch|Olej s UV ochranou",
+   "mj": "m²",
+   "cena_mj": 110.0
+  },
+  "DO-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 520.0
+  },
+  "DO-003": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 750.0
+  },
+  "DO-004": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 1950.0
+  },
+  "OB-001": {
+   "klic_volby": null,
+   "mj": "m³",
+   "cena_mj": 400.0
+  },
+  "OB-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 600.0
+  },
+  "KL-005": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 260.0
+  },
+  "SL-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 5000.0
+  },
+  "SL-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 5000.0
+  },
+  "SL-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 15000.0
+  },
+  "KR-009": {
+   "klic_volby": "Krytina|Polykarbonát",
+   "mj": "m²",
+   "cena_mj": 468.2539683
+  },
+  "KR-010": {
+   "klic_volby": "Krytina|EPDM / plochá fólie",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-011": {
+   "klic_volby": "Krytina|Vegetační střecha",
+   "mj": "m²",
+   "cena_mj": 1400.0
+  },
+  "KR-012": {
+   "klic_volby": "Krytina|Zatím nevím",
+   "mj": "m²",
+   "cena_mj": 290.0
+  },
+  "KR-109": {
+   "klic_volby": "Podklad|Polykarbonát",
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "KR-110": {
+   "klic_volby": "Podklad|EPDM / plochá fólie",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "KR-111": {
+   "klic_volby": "Podklad|Vegetační střecha",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-112": {
+   "klic_volby": "Podklad|Zatím nevím",
+   "mj": "m²",
+   "cena_mj": 95.0
+  },
+  "DO-005": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 9500.0
+  },
+  "PO-001": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 480.0
+  },
+  "FV-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3500.0
+  },
+  "SL-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3500.0
+  },
+  "LS-001": {
+   "klic_volby": null,
+   "mj": "den",
+   "cena_mj": 900.0
+  },
+  "KO-005": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "DR-005": {
+   "klic_volby": "Řezivo|Sušené řezivo SM",
+   "mj": "m³",
+   "cena_mj": 7800.0
+  },
+  "VZ-001": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 950.0
+  },
+  "LT-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 22.0
+  },
+  "KR-013": {
+   "klic_volby": "Krytina|Betonová taška",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "KR-014": {
+   "klic_volby": "Krytina|Pálená taška",
+   "mj": "m²",
+   "cena_mj": 690.0
+  },
+  "KR-015": {
+   "klic_volby": "Krytina|Plechová tašková",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-016": {
+   "klic_volby": "Krytina|Plechová falcovaná",
+   "mj": "m²",
+   "cena_mj": 690.0
+  },
+  "KR-017": {
+   "klic_volby": "Krytina|Břidlice",
+   "mj": "m²",
+   "cena_mj": 1650.0
+  },
+  "KR-113": {
+   "klic_volby": "Podklad|Betonová taška",
+   "mj": "m²",
+   "cena_mj": 70.0
+  },
+  "KR-114": {
+   "klic_volby": "Podklad|Pálená taška",
+   "mj": "m²",
+   "cena_mj": 70.0
+  },
+  "KR-115": {
+   "klic_volby": "Podklad|Plechová tašková",
+   "mj": "m²",
+   "cena_mj": 65.0
+  },
+  "KR-116": {
+   "klic_volby": "Podklad|Plechová falcovaná",
+   "mj": "m²",
+   "cena_mj": 430.0
+  },
+  "KR-117": {
+   "klic_volby": "Podklad|Břidlice",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-301": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 290.0
+  },
+  "FO-001": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 34.66666667
+  },
+  "IZ-001": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 520.0
+  },
+  "IZ-002": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 45.0
+  },
+  "KL-006": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 480.0
+  },
+  "KL-007": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3800.0
+  },
+  "KL-008": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 6500.0
+  },
+  "KL-009": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 160.0
+  },
+  "LS-002": {
+   "klic_volby": null,
+   "mj": "den",
+   "cena_mj": 14000.0
+  },
+  "LS-003": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 900.0
+  },
+  "SL-005": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 150.0
+  },
+  "SL-006": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 9000.0
+  },
+  "DR-006": {
+   "klic_volby": null,
+   "mj": "m³",
+   "cena_mj": 1800.0
+  },
+  "PO-002": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "IZ-003": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 1150.0
+  },
+  "IZ-004": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "IZ-005": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "KL-010": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1400.0
+  },
+  "DS-001": {
+   "klic_volby": "Deska|Dub|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 3400.0
+  },
+  "DS-002": {
+   "klic_volby": "Deska|Dub|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 2500.0
+  },
+  "DS-003": {
+   "klic_volby": "Deska|Dub|Masiv",
+   "mj": "m²",
+   "cena_mj": 2900.0
+  },
+  "DS-004": {
+   "klic_volby": "Deska|Buk|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 2000.0
+  },
+  "DS-005": {
+   "klic_volby": "Deska|Buk|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 1350.0
+  },
+  "DS-006": {
+   "klic_volby": "Deska|Buk|Masiv",
+   "mj": "m²",
+   "cena_mj": 1700.0
+  },
+  "DS-007": {
+   "klic_volby": "Deska|Jasan|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 2900.0
+  },
+  "DS-008": {
+   "klic_volby": "Deska|Jasan|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 2100.0
+  },
+  "DS-009": {
+   "klic_volby": "Deska|Jasan|Masiv",
+   "mj": "m²",
+   "cena_mj": 2500.0
+  },
+  "DS-010": {
+   "klic_volby": "Deska|Modřín|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 2100.0
+  },
+  "DS-011": {
+   "klic_volby": "Deska|Modřín|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 1500.0
+  },
+  "DS-012": {
+   "klic_volby": "Deska|Modřín|Masiv",
+   "mj": "m²",
+   "cena_mj": 1800.0
+  },
+  "DS-013": {
+   "klic_volby": "Deska|Smrk|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 1300.0
+  },
+  "DS-014": {
+   "klic_volby": "Deska|Smrk|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 900.0
+  },
+  "DS-015": {
+   "klic_volby": "Deska|Smrk|Masiv",
+   "mj": "m²",
+   "cena_mj": 1100.0
+  },
+  "DS-016": {
+   "klic_volby": "Deska|Borovice|Spárovka průběžná",
+   "mj": "m²",
+   "cena_mj": 1400.0
+  },
+  "DS-017": {
+   "klic_volby": "Deska|Borovice|Spárovka mikrolamela",
+   "mj": "m²",
+   "cena_mj": 1000.0
+  },
+  "DS-018": {
+   "klic_volby": "Deska|Borovice|Masiv",
+   "mj": "m²",
+   "cena_mj": 1200.0
+  },
+  "DE-021": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 650.0
+  },
+  "DE-022": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 380.0
+  },
+  "DE-023": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "LI-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 70.0
+  },
+  "KV-001": {
+   "klic_volby": null,
+   "mj": "pár",
+   "cena_mj": 450.0
+  },
+  "KV-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 90.0
+  },
+  "KV-003": {
+   "klic_volby": null,
+   "mj": "pár",
+   "cena_mj": 1200.0
+  },
+  "KV-004": {
+   "klic_volby": null,
+   "mj": "sada",
+   "cena_mj": 280.0
+  },
+  "KV-005": {
+   "klic_volby": null,
+   "mj": "sada",
+   "cena_mj": 250.0
+  },
+  "KV-006": {
+   "klic_volby": null,
+   "mj": "sada",
+   "cena_mj": 350.0
+  },
+  "KV-007": {
+   "klic_volby": null,
+   "mj": "sada",
+   "cena_mj": 450.0
+  },
+  "CA-001": {
+   "klic_volby": "Čalounění|Standardní potahová látka",
+   "mj": "m²",
+   "cena_mj": 2800.0
+  },
+  "CA-002": {
+   "klic_volby": "Čalounění|Prémiová látka (samet, bouclé)",
+   "mj": "m²",
+   "cena_mj": 3600.0
+  },
+  "CA-003": {
+   "klic_volby": "Čalounění|Ekokůže",
+   "mj": "m²",
+   "cena_mj": 3200.0
+  },
+  "PN-000": {
+   "klic_volby": "Povrch nábytek|Bez úpravy",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "PN-001": {
+   "klic_volby": "Povrch nábytek|Bezbarvý lak",
+   "mj": "m²",
+   "cena_mj": 140.0
+  },
+  "PN-002": {
+   "klic_volby": "Povrch nábytek|Olejový lak",
+   "mj": "m²",
+   "cena_mj": 190.0
+  },
+  "PN-003": {
+   "klic_volby": "Povrch nábytek|Moření + lak",
+   "mj": "m²",
+   "cena_mj": 240.0
+  },
+  "RO-000": {
+   "klic_volby": "Rošt|Bez roštu (mám vlastní)",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "RO-001": {
+   "klic_volby": "Rošt|Lamelový pevný",
+   "mj": "m²",
+   "cena_mj": 800.0
+  },
+  "RO-002": {
+   "klic_volby": "Rošt|Lamelový polohovací",
+   "mj": "m²",
+   "cena_mj": 1500.0
+  },
+  "MA-000": {
+   "klic_volby": "Matrace|Bez matrace (mám vlastní)",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "MA-001": {
+   "klic_volby": "Matrace|Pěnová (studená pěna)",
+   "mj": "m²",
+   "cena_mj": 1300.0
+  },
+  "MA-002": {
+   "klic_volby": "Matrace|Taštičková pružinová",
+   "mj": "m²",
+   "cena_mj": 2000.0
+  },
+  "MA-003": {
+   "klic_volby": "Matrace|Latexová",
+   "mj": "m²",
+   "cena_mj": 2700.0
+  },
+  "MA-004": {
+   "klic_volby": "Matrace|Hybridní (pěna + taštičky)",
+   "mj": "m²",
+   "cena_mj": 2300.0
+  },
+  "SL-007": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "SL-008": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "OB-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 250.0
+  },
+  "SL-009": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 2500.0
+  },
+  "SL-010": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3500.0
+  },
+  "SC-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 8500.0
+  },
+  "SC-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 650.0
+  },
+  "SC-003": {
+   "klic_volby": null,
+   "mj": "sada",
+   "cena_mj": 900.0
+  },
+  "SC-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 140.0
+  },
+  "SC-005": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 180.0
+  },
+  "ZA-000": {
+   "klic_volby": "Zábradlí|Dřevěné",
+   "mj": "bm",
+   "cena_mj": 180.0
+  },
+  "ZA-001": {
+   "klic_volby": "Zábradlí|Kovové",
+   "mj": "bm",
+   "cena_mj": 3900.0
+  },
+  "ZA-002": {
+   "klic_volby": "Zábradlí|Skleněné",
+   "mj": "bm",
+   "cena_mj": 7800.0
+  },
+  "ZA-003": {
+   "klic_volby": "Zábradlí|Kombinované",
+   "mj": "bm",
+   "cena_mj": 2600.0
+  },
+  "MD-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 220.0
+  },
+  "LE-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 480.0
+  },
+  "LE-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 690.0
+  },
+  "LE-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 2900.0
+  },
+  "PS-000": {
+   "klic_volby": "Povrch schody|Bez úpravy",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "PS-001": {
+   "klic_volby": "Povrch schody|Bezbarvý lak",
+   "mj": "m²",
+   "cena_mj": 210.0
+  },
+  "PS-002": {
+   "klic_volby": "Povrch schody|Olejový lak",
+   "mj": "m²",
+   "cena_mj": 240.0
+  },
+  "PS-003": {
+   "klic_volby": "Povrch schody|Moření + lak",
+   "mj": "m²",
+   "cena_mj": 290.0
+  },
+  "SL-011": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "SL-012": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "SL-013": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 350.0
+  },
+  "DV-S00": {
+   "klic_volby": "Sklo dveře|Bez skla",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "DV-S01": {
+   "klic_volby": "Sklo dveře|Čiré sklo",
+   "mj": "m²",
+   "cena_mj": 1400.0
+  },
+  "DV-S02": {
+   "klic_volby": "Sklo dveře|Satinované sklo",
+   "mj": "m²",
+   "cena_mj": 1800.0
+  },
+  "DV-S03": {
+   "klic_volby": "Sklo dveře|Bezpečnostní vrstvené sklo",
+   "mj": "m²",
+   "cena_mj": 2200.0
+  },
+  "DV-S04": {
+   "klic_volby": "Sklo dveře|Izolační dvojsklo",
+   "mj": "m²",
+   "cena_mj": 2900.0
+  },
+  "DV-S05": {
+   "klic_volby": "Sklo dveře|Izolační trojsklo",
+   "mj": "m²",
+   "cena_mj": 4200.0
+  },
+  "DV-Z01": {
+   "klic_volby": "Zárubeň sub|skr",
+   "mj": "ks",
+   "cena_mj": 4900.0
+  },
+  "DV-Z02": {
+   "klic_volby": "Zárubeň sub|pou",
+   "mj": "ks",
+   "cena_mj": 7900.0
+  },
+  "DV-K01": {
+   "klic_volby": "Panty|obl",
+   "mj": "ks",
+   "cena_mj": 250.0
+  },
+  "DV-K02": {
+   "klic_volby": "Panty|skr",
+   "mj": "ks",
+   "cena_mj": 1400.0
+  },
+  "DV-K03": {
+   "klic_volby": "Panty|blk",
+   "mj": "ks",
+   "cena_mj": 650.0
+  },
+  "DV-K04": {
+   "klic_volby": "Panty|pou",
+   "mj": "ks",
+   "cena_mj": 0.0
+  },
+  "DV-K05": {
+   "klic_volby": "Panty|bez",
+   "mj": "ks",
+   "cena_mj": 250.0
+  },
+  "DV-K10": {
+   "klic_volby": "Zámek|Interiérový",
+   "mj": "ks",
+   "cena_mj": 350.0
+  },
+  "DV-K11": {
+   "klic_volby": "Zámek|Standardní",
+   "mj": "ks",
+   "cena_mj": 1600.0
+  },
+  "DV-K12": {
+   "klic_volby": "Zámek|Bezpečnostní vícebodový",
+   "mj": "ks",
+   "cena_mj": 7500.0
+  },
+  "DV-K13": {
+   "klic_volby": "Zámek|Posuvné",
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "DV-K20": {
+   "klic_volby": "Klika|Nerez",
+   "mj": "ks",
+   "cena_mj": 900.0
+  },
+  "DV-K21": {
+   "klic_volby": "Klika|Černá matná",
+   "mj": "ks",
+   "cena_mj": 1200.0
+  },
+  "DV-K22": {
+   "klic_volby": "Klika|Mosaz",
+   "mj": "ks",
+   "cena_mj": 1600.0
+  },
+  "DV-K23": {
+   "klic_volby": "Klika|Jiná",
+   "mj": "ks",
+   "cena_mj": 1400.0
+  },
+  "DV-K24": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 2400.0
+  },
+  "DV-K25": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1400.0
+  },
+  "DV-K30": {
+   "klic_volby": "Práh|Dřevěný práh",
+   "mj": "bm",
+   "cena_mj": 650.0
+  },
+  "DV-K31": {
+   "klic_volby": "Práh|Hliníkový práh s přerušeným tepelným mostem",
+   "mj": "bm",
+   "cena_mj": 1900.0
+  },
+  "DV-K32": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "DV-K40": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 60.0
+  },
+  "DV-V01": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 1100.0
+  },
+  "DV-M01": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 350.0
+  },
+  "DV-M02": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1200.0
+  },
+  "OB-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 300.0
+  },
+  "SL-014": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1200.0
+  },
+  "SL-015": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1000.0
+  },
+  "ST-ODU": {
+   "klic_volby": "Organická deska|Dub",
+   "mj": "m²",
+   "cena_mj": 11000.0
+  },
+  "ST-OJA": {
+   "klic_volby": "Organická deska|Jasan",
+   "mj": "m²",
+   "cena_mj": 9000.0
+  },
+  "ST-OBU": {
+   "klic_volby": "Organická deska|Buk",
+   "mj": "m²",
+   "cena_mj": 7500.0
+  },
+  "ST-OMO": {
+   "klic_volby": "Organická deska|Modřín",
+   "mj": "m²",
+   "cena_mj": 6500.0
+  },
+  "ST-OSM": {
+   "klic_volby": "Organická deska|Smrk",
+   "mj": "m²",
+   "cena_mj": 5000.0
+  },
+  "ST-OBO": {
+   "klic_volby": "Organická deska|Borovice",
+   "mj": "m²",
+   "cena_mj": 5000.0
+  },
+  "ST-K01": {
+   "klic_volby": "Podnož kov|Kovová – tvar U",
+   "mj": "ks",
+   "cena_mj": 4500.0
+  },
+  "ST-K02": {
+   "klic_volby": "Podnož kov|Kovová – tvar X",
+   "mj": "ks",
+   "cena_mj": 5500.0
+  },
+  "ST-K03": {
+   "klic_volby": "Podnož kov|Kovová – centrální noha",
+   "mj": "ks",
+   "cena_mj": 6500.0
+  },
+  "ST-K04": {
+   "klic_volby": "Podnož kov|Kombinace dřevo + kov",
+   "mj": "ks",
+   "cena_mj": 3200.0
+  },
+  "ST-K05": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 2800.0
+  },
+  "ST-K06": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "ST-S01": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 2800.0
+  },
+  "ST-S02": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 600.0
+  },
+  "ST-S03": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 350.0
+  },
+  "ST-S04": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 200.0
+  },
+  "ST-C01": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 3500.0
+  },
+  "PS-19": {
+   "klic_volby": "Povrch stoly|Olej",
+   "mj": "m²",
+   "cena_mj": 160.0
+  },
+  "PS-20": {
+   "klic_volby": "Povrch stoly|Tvrdý voskový olej (gastro)",
+   "mj": "m²",
+   "cena_mj": 230.0
+  },
+  "PS-21": {
+   "klic_volby": "Povrch stoly|Lak",
+   "mj": "m²",
+   "cena_mj": 140.0
+  },
+  "PS-22": {
+   "klic_volby": "Povrch stoly|Venkovní olej s UV",
+   "mj": "m²",
+   "cena_mj": 210.0
+  },
+  "PS-23": {
+   "klic_volby": "Povrch stoly|Bez úpravy (sauna)",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "OB-005": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 250.0
+  },
+  "SL-016": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "SL-017": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 6500.0
+  },
+  "SL-018": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 1500.0
+  },
+  "AK-F01": {
+   "klic_volby": "Filc akustika|Černá",
+   "mj": "m²",
+   "cena_mj": 380.0
+  },
+  "AK-F02": {
+   "klic_volby": "Filc akustika|Antracit",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "AK-F03": {
+   "klic_volby": "Filc akustika|Šedá",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "AK-V01": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 160.0
+  },
+  "AK-B01": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 22.0
+  },
+  "AK-K00": {
+   "klic_volby": "Kotvení akustika|Zděná stěna",
+   "mj": "m²",
+   "cena_mj": 60.0
+  },
+  "AK-K01": {
+   "klic_volby": "Kotvení akustika|Sádrokarton",
+   "mj": "m²",
+   "cena_mj": 95.0
+  },
+  "AK-K02": {
+   "klic_volby": "Kotvení akustika|Beton / strop",
+   "mj": "m²",
+   "cena_mj": 70.0
+  },
+  "AK-K03": {
+   "klic_volby": "Kotvení akustika|Dřevo",
+   "mj": "m²",
+   "cena_mj": 35.0
+  },
+  "AK-L01": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 95.0
+  },
+  "AK-Z01": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 280.0
+  },
+  "AK-M01": {
+   "klic_volby": null,
+   "mj": "den",
+   "cena_mj": 1200.0
+  },
+  "PA-00": {
+   "klic_volby": "Povrch akustika|Přírodní olej",
+   "mj": "m²",
+   "cena_mj": 130.0
+  },
+  "PA-01": {
+   "klic_volby": "Povrch akustika|Bezbarvý lak",
+   "mj": "m²",
+   "cena_mj": 120.0
+  },
+  "PA-02": {
+   "klic_volby": "Povrch akustika|Moření + lak",
+   "mj": "m²",
+   "cena_mj": 190.0
+  },
+  "PA-03": {
+   "klic_volby": "Povrch akustika|Protipožární nátěr",
+   "mj": "m²",
+   "cena_mj": 480.0
+  },
+  "OB-006": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 40.0
+  }
+ },
+ "prace": {
+  "sazba_vyroba": 350.0,
+  "sazba_montaz": 650.0,
+  "h_m3_sroub": 5.0,
+  "h_m3_tesar": 7.0,
+  "h_natĕr": 0.15,
+  "h_priprava": 3.0,
+  "h_m2_montaz": 1.4,
+  "h_m2_krytina": 0.4,
+  "h_patka": 1.0,
+  "h_doplnky": 4.0,
+  "hod_den": 8.0,
+  "kc_km_osobni": 9.0,
+  "dieta": 250.0,
+  "ubyt_km": 120.0,
+  "ubytovani": 800.0,
+  "kc_km_nakl": 35.0,
+  "nakladka": 800.0,
+  "h_m3_krov": 4.0,
+  "h_m2_impregnace": 0.05,
+  "h_m2_krov": 0.9,
+  "h_m2_vaznik": 0.35,
+  "h_m2_latovani": 0.18,
+  "h_m2_folie": 0.08,
+  "h_m2_izolace": 0.35,
+  "h_m2_podhled": 0.8,
+  "h_bm_klempir": 0.35,
+  "h_vikyr": 16.0,
+  "h_vymena": 3.0,
+  "h_m2_demontaz_krov": 1.0,
+  "h_m2_nadkrokev": 0.6,
+  "h_m2_podbiti": 0.5,
+  "h_prostup": 1.5,
+  "h_m3_pohled": 2.0,
+  "h_m2_postel": 2.2,
+  "h_m2_lak": 0.25,
+  "h_suplik": 1.5,
+  "h_kompletace_luzko": 2.0,
+  "h_gravir": 1.5,
+  "h_montaz_luzko": 1.5,
+  "h_montaz_vyvys": 2.0,
+  "kc_km_dodavka": 14.0,
+  "k_masiv_prace": 1.35,
+  "h_stupen": 1.8,
+  "h_stupen_zab": 1.2,
+  "h_podstupnice": 0.4,
+  "h_schodnice_bm": 2.0,
+  "h_podesta": 5.0,
+  "h_bocnice_bm": 1.0,
+  "h_zabradli_dr_bm": 3.0,
+  "h_zabradli_komb_bm": 1.2,
+  "h_madlo_bm": 0.8,
+  "h_m2_lak_schody": 0.3,
+  "h_priprava_schody": 5.0,
+  "h_kompletace_schody": 4.0,
+  "h_montaz_zaklad": 4.0,
+  "h_montaz_stupen": 1.0,
+  "h_montaz_stupen_samo": 1.6,
+  "h_montaz_stupen_obklad": 1.2,
+  "h_montaz_podesta": 3.0,
+  "h_montaz_zabradli_bm": 1.0,
+  "h_montaz_madlo_bm": 0.4,
+  "h_montaz_led": 0.4,
+  "h_demontaz_schody": 8.0,
+  "h_priprava_dvere": 3.0,
+  "h_kridlo": 6.0,
+  "h_kridlo_kazety": 4.0,
+  "h_kridlo_sklo": 2.0,
+  "h_kridlo_jadro": 2.5,
+  "k_vchod_prace": 1.6,
+  "h_zarubne_obl": 3.0,
+  "h_zarubne_blk": 5.0,
+  "h_zarubne_pou": 1.5,
+  "h_svetlik": 5.0,
+  "h_kompletace_dvere": 1.5,
+  "h_montaz_dvere_obl": 2.5,
+  "h_montaz_dvere_skr": 4.0,
+  "h_montaz_dvere_pou": 3.0,
+  "h_montaz_dvere_blk": 6.0,
+  "h_montaz_dvere_bez": 1.5,
+  "h_montaz_svetlik": 2.0,
+  "h_demontaz_dvere_int": 1.0,
+  "h_demontaz_dvere_vchod": 3.0,
+  "h_priprava_stoly": 2.0,
+  "h_deska": 3.0,
+  "h_m2_deska": 1.8,
+  "h_deska_tvar": 1.5,
+  "h_deska_organicka": 4.0,
+  "h_podnoz_drevo": 6.0,
+  "h_podnoz_komb": 3.0,
+  "h_doplnek_stul": 1.5,
+  "h_lavice": 4.0,
+  "h_m2_lavice": 2.0,
+  "h_operadlo": 2.5,
+  "h_podnoz_lavice": 2.5,
+  "h_sauna_lavice": 2.0,
+  "h_kompletace_stoly": 0.6,
+  "h_montaz_stul": 1.0,
+  "h_montaz_lavice": 0.5,
+  "h_priprava_akustika": 3.0,
+  "h_bm_lamela": 0.04,
+  "h_bm_profil": 0.03,
+  "h_bm_vlna": 0.08,
+  "h_m2_panel": 0.6,
+  "h_m2_3d": 3.0,
+  "h_bm_zaves": 0.1,
+  "h_m2_kompletace_ak": 0.15,
+  "h_m2_mont_stena": 0.9,
+  "h_m2_mont_strop": 1.5,
+  "h_bm_mont_zaves": 0.25
+ },
+ "korekce": {},
+ "ocekavano": {
+  "vypocet": {
+   "ma_stena": 1.0,
+   "ma_strop": 0.0,
+   "strop_zaves": 0.0,
+   "typ_k": "lam",
+   "podil_3d": 0.0,
+   "montaz": 1.0,
+   "H_mist": 3.0,
+   "sten": 1.0,
+   "W_st": 6.0,
+   "H_st": 3.0,
+   "A_stena": 18.0,
+   "L_str": 5.0,
+   "W_str": 4.0,
+   "A_strop": 0.0,
+   "A_strop_panel": 0.0,
+   "A_zaves": 0.0,
+   "A_panel": 18.0,
+   "A_lam": 18.0,
+   "A_3d": 0.0,
+   "A_celkem": 18.0,
+   "mezera": 0.02,
+   "n_m": 20.0,
+   "bm_lam": 360.0,
+   "m2_lam": 5.4,
+   "profil_k": "obd",
+   "deska3d_klic": "Dub|Spárovka průběžná",
+   "m2_3d": 0.0,
+   "n_zav": 0.0,
+   "bm_zav": 0.0,
+   "m2_zav": 0.0,
+   "zavesy": 0.0,
+   "filc_k": "Černá",
+   "filc_m2": 18.0,
+   "vata_m2": 18.0,
+   "lat_bm": 39.6,
+   "podklad_k": "Zděná stěna",
+   "obvod": 18.0,
+   "povrch_k": "Přírodní olej",
+   "povrch_lam": 25.2,
+   "povrch_3d": 0.0,
+   "povrch_zav": 0.0,
+   "povrch_m2": 25.2,
+   "h_lamely": 25.2,
+   "h_3d": 0.0,
+   "h_zaves": 0.0,
+   "h_povrch": 6.3,
+   "h_kompletace": 2.7,
+   "h_montaz": 20.7,
+   "osob": 2.0,
+   "mont_dny": 2.0,
+   "leseni": 0.0,
+   "leseni_dny": 0.0,
+   "km": 60.0,
+   "kontrola_auto": 0.0,
+   "zamereni": 0.0,
+   "navrh": 0.0,
+   "dph": 21.0,
+   "pp_stena": 1.0,
+   "pp_strop": 0.0,
+   "pc_stena": 1.0,
+   "pc_strop": 0.0,
+   "pc_zaves": 0.0,
+   "pf_stena": 1.0,
+   "pf_strop": 0.0,
+   "pf_zaves": 0.0,
+   "reseni_popis": "masivní lamely 30 × 20 mm, profil obdélníkový, mezera 20 mm"
+  },
+  "statika": {},
+  "radky": {
+   "P01": {
+    "D": "SL-016",
+    "E": 0.0,
+    "I": 1500.0,
+    "K": 0.0
+   },
+   "P02": {
+    "D": "SL-017",
+    "E": 0.0,
+    "I": 6500.0,
+    "K": 0.0
+   },
+   "P03": {
+    "D": "SL-018",
+    "E": 1.0,
+    "I": 1500.0,
+    "K": 1500.0
+   },
+   "A01": {
+    "D": "DS-003",
+    "E": 5.4,
+    "I": 2900.0,
+    "K": 20358.0
+   },
+   "A02": {
+    "D": null,
+    "E": 25.2,
+    "I": 350.0,
+    "K": 8820.0
+   },
+   "R01": {
+    "D": "DS-001",
+    "E": 0.0,
+    "I": 3400.0,
+    "K": 0.0
+   },
+   "R02": {
+    "D": null,
+    "E": 0.0,
+    "I": 350.0,
+    "K": 0.0
+   },
+   "Z01": {
+    "D": "DS-003",
+    "E": 0.0,
+    "I": 2900.0,
+    "K": 0.0
+   },
+   "Z02": {
+    "D": null,
+    "E": 0.0,
+    "I": 350.0,
+    "K": 0.0
+   },
+   "Z03": {
+    "D": "AK-Z01",
+    "E": 0.0,
+    "I": 280.0,
+    "K": 0.0
+   },
+   "B01": {
+    "D": "AK-F01",
+    "E": 18.0,
+    "I": 380.0,
+    "K": 6840.0
+   },
+   "B02": {
+    "D": "AK-V01",
+    "E": 18.0,
+    "I": 160.0,
+    "K": 2880.0
+   },
+   "B03": {
+    "D": "AK-B01",
+    "E": 39.6,
+    "I": 22.0,
+    "K": 871.2
+   },
+   "B04": {
+    "D": "AK-K00",
+    "E": 18.0,
+    "I": 60.0,
+    "K": 1080.0
+   },
+   "B05": {
+    "D": "AK-L01",
+    "E": 18.0,
+    "I": 95.0,
+    "K": 1710.0
+   },
+   "F01": {
+    "D": "PA-00",
+    "E": 25.2,
+    "I": 130.0,
+    "K": 3276.0
+   },
+   "F02": {
+    "D": null,
+    "E": 6.3,
+    "I": 350.0,
+    "K": 2205.0
+   },
+   "G01": {
+    "D": null,
+    "E": 3.0,
+    "I": 350.0,
+    "K": 1050.0
+   },
+   "G02": {
+    "D": null,
+    "E": 2.7,
+    "I": 350.0,
+    "K": 945.0
+   },
+   "H01": {
+    "D": null,
+    "E": 20.7,
+    "I": 650.0,
+    "K": 13455.0
+   },
+   "M01": {
+    "D": "AK-M01",
+    "E": 0.0,
+    "I": 1200.0,
+    "K": 0.0
+   },
+   "I01": {
+    "D": null,
+    "E": 120.0,
+    "I": 14.0,
+    "K": 1680.0
+   },
+   "L01": {
+    "D": null,
+    "E": 4.0,
+    "I": 250.0,
+    "K": 1000.0
+   },
+   "L02": {
+    "D": null,
+    "E": 0.0,
+    "I": 800.0,
+    "K": 0.0
+   },
+   "J01": {
+    "D": "OB-006",
+    "E": 18.0,
+    "I": 40.0,
+    "K": 720.0
+   },
+   "K01": {
+    "D": null,
+    "E": 0.0,
+    "I": 0.0,
+    "K": 0.0
+   }
+  },
+  "sekce": {
+   "P": {
+    "naklad": 1500,
+    "koef": 1,
+    "cena": 1500
+   },
+   "A": {
+    "naklad": 29178,
+    "koef": 1.6,
+    "cena": 46684.8
+   },
+   "R": {
+    "naklad": 0,
+    "koef": 1.6,
+    "cena": 0
+   },
+   "Z": {
+    "naklad": 0,
+    "koef": 1.6,
+    "cena": 0
+   },
+   "B": {
+    "naklad": 13381.2,
+    "koef": 1.35,
+    "cena": 18064.62
+   },
+   "F": {
+    "naklad": 5481,
+    "koef": 1.5,
+    "cena": 8221.5
+   },
+   "G": {
+    "naklad": 1995,
+    "koef": 1.6,
+    "cena": 3192
+   },
+   "H": {
+    "naklad": 13455,
+    "koef": 1.35,
+    "cena": 18164.25
+   },
+   "M": {
+    "naklad": 0,
+    "koef": 1,
+    "cena": 0
+   },
+   "I": {
+    "naklad": 1680,
+    "koef": 1,
+    "cena": 1680
+   },
+   "L": {
+    "naklad": 1000,
+    "koef": 1,
+    "cena": 1000
+   },
+   "J": {
+    "naklad": 720,
+    "koef": 1,
+    "cena": 720
+   },
+   "K": {
+    "naklad": 0,
+    "koef": 1,
+    "cena": 0
+   }
+  },
+  "souhrn": {
+   "naklady": 68390.2,
+   "min_zisk": 0.357898,
+   "koef_navyseni": 1
+  },
+  "nabidka": [
+   {
+    "nazev": "Konzultace a zaměření",
+    "popis": "Konzultace řešení a zaměření prostoru na místě technikem WOOD FORTE.",
+    "F": 0
+   },
+   {
+    "nazev": "Akustický návrh",
+    "popis": "Posouzení prostoru a návrh akustického řešení s výpočtem doby dozvuku, protokol s doporučením.",
+    "F": 0
+   },
+   {
+    "nazev": "Výrobní dokumentace",
+    "popis": "Kladečský plán obkladu, výkresy a data pro CNC výrobu.",
+    "F": 1500
+   },
+   {
+    "nazev": "Akustická stěna",
+    "popis": "Akustický obklad stěn – 18,0 m²: masivní lamely 30 × 20 mm, profil obdélníkový, mezera 20 mm na akustické plsti (černá); dub, přírodní olej, podkonstrukce z latí s akustickou vatou, ukončovací lišty.",
+    "F": 76170
+   },
+   {
+    "nazev": "Akustický strop",
+    "popis": null,
+    "F": 0
+   },
+   {
+    "nazev": "Zavěšené lamely",
+    "popis": null,
+    "F": 0
+   },
+   {
+    "nazev": "Balení",
+    "popis": "Ochranné balení panelů a lamel pro přepravu (18,0 m²).",
+    "F": 720
+   },
+   {
+    "nazev": "Doprava",
+    "popis": "Doprava dodávkou na místo (60 km), vynesení a vybalení.",
+    "F": 1680
+   },
+   {
+    "nazev": "Montáž",
+    "popis": "Montáž podkonstrukce, absorpční vrstvy a obkladu, 3 prostupů (zásuvky, světla), 2 montážníci, předpoklad 2 pracovní dny, úklid a odvoz obalů.",
+    "F": 19170
+   }
+  ],
+  "celkem": 99240,
+  "vystup": {
+   "produkt": "akusticke-steny",
+   "cena_bez_dph": 99240.0,
+   "cena_m2_bez_dph": 5513.333333,
+   "s_montazi": 1.0,
+   "dph_sazba": 21.0,
+   "cena_navrh_bez_dph": 1500.0,
+   "cena_stena_bez_dph": 76170.0,
+   "cena_strop_bez_dph": 0.0,
+   "cena_zaves_bez_dph": 0.0,
+   "cena_doprava_bez_dph": 1680.0,
+   "cena_montaz_bez_dph": 19170.0,
+   "porizovaci_naklady": 68390.2,
+   "mala_zakazka_min_zisk": 0.357898,
+   "mala_zakazka_navyseni": 0.0,
+   "hruby_zisk": 30849.8,
+   "hruby_zisk_pct": 0.3108605401,
+   "sortiment_vypocet": "stěny 18,0 m²",
+   "plocha_stena_m2": 18.0,
+   "plocha_strop_m2": 0.0,
+   "plocha_celkem_m2": 18.0,
+   "rozmery_souhrn": "stěna 6000 × 3000 mm",
+   "reseni_vypocet": "masivní lamely 30 × 20 mm, profil obdélníkový, mezera 20 mm",
+   "drevo_vypocet": "Dub",
+   "povrch_vypocet": "Přírodní olej",
+   "filc_vypocet": "PET plsť 9 mm černá, minerální vata 40 mm",
+   "montaznici": 2.0,
+   "montaz_dny": 2.0,
+   "vyroba_h": 37.2,
+   "ai_doplneno": 0.0,
+   "ai_rozpory": 0.0,
+   "chybi_ceny": 0.0,
+   "kontrola_nutna": 0.0
+  }
+ }
+}

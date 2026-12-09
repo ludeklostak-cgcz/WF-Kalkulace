@@ -21,7 +21,7 @@
 
 <div class="moduly cisla">
   <div class="modul"><div class="napoveda">Cena bez DPH</div><div class="velke">{{ KC(vy.cena_bez_dph) }} Kč</div>
-    <div class="napoveda">{{ KC(vy.cena_m2_bez_dph) }} Kč/m² {{ 'půdorysu' if vy.karty else 'střechy' }} · DPH {{ vy.dph_sazba | cislo }} %</div></div>
+    <div class="napoveda">{% if vy.cena_na %}{{ KC(vy.cena_na.hodnota) }} Kč / {{ vy.cena_na.jednotka }} · {% elif vy.cena_m2_bez_dph is defined %}{{ KC(vy.cena_m2_bez_dph) }} Kč/m² {{ 'půdorysu' if vy.karty else 'střechy' }} · {% endif %}DPH {{ vy.dph_sazba | cislo }} %</div></div>
   <div class="modul"><div class="napoveda">Pořizovací náklady</div><div class="velke">{{ KC(s.naklady) }} Kč</div>
     <div class="napoveda">hrubý zisk {{ KC(vy.hruby_zisk) }} Kč ({{ (vy.hruby_zisk_pct * 100) | cislo(1) }} %)</div></div>
   {% if vy.karty %}
@@ -174,7 +174,8 @@
   <table id="tab-kalk" class="kalk skryt-nulove">
     <tr><th>Kód</th><th>Zahrnout</th><th>Položka</th><th>Ceník</th><th class="cislo">Množství</th><th>MJ</th><th class="cislo">Prořez</th>
       <th class="cislo">Jedn. cena</th><th class="cislo">Náklad</th>{% if muze_korigovat %}<th>Důvod korekce</th>{% endif %}</tr>
-    {% for pismeno, sek in v.sekce.items() %}
+    {% set poradi = (poradi_sekci | select('in', v.sekce) | list) + (v.sekce.keys() | reject('in', poradi_sekci) | list) %}
+    {% for pismeno in poradi %}{% set sek = v.sekce[pismeno] %}
     <tr class="skupina"><td colspan="{{ 10 if muze_korigovat else 9 }}">{{ pismeno }} – {{ sek.nazev }}</td></tr>
     {% for r in v.polozky if r.sekce == pismeno %}
     {% set zahrnuto = r.zahrnout is not defined or r.zahrnout %}
@@ -233,6 +234,7 @@
      ('povrch_m2','Povrch k nátěru','m²'),('plocha_krytiny','Krytina','m²'),('zlab_bm','Žlab','bm'),('lem_bm','Oplechování okrajů','bm'),
      ('osob','Montážníků','os.'),('mont_h','Práce na stavbě','h'),('mont_dny','Práce na stavbě','dny')] %}
   {% endif %}
+  {% if veliciny %}{% set popisky = veliciny %}{% endif %}
   <div class="mrizka">
   {% for kl, popis, j in popisky if x[kl] is defined %}<div class="veliciny"><span class="napoveda">{{ popis }}</span> <strong>{{ x[kl] | cislo(2) }}</strong> {{ j }}</div>{% endfor %}
   </div>

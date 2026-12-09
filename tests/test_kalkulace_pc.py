@@ -9,7 +9,9 @@ from app.engine import produkty
 from test_kalkulace import technik  # noqa: F401  (fixture)
 
 DATA = Path(__file__).parent / "data"
-PRIPADY = {"carport": "carport_owf_26_0061.json", "pergola": "pergola_sablona_v11.json"}
+PRIPADY = {"carport": "carport_owf_26_0061.json", "pergola": "pergola_sablona_v11.json",
+           "schodiste": "schodiste_sablona_v1.json", "dvere": "dvere_sablona_v1.json", "stoly": "stoly_sablona_v1.json",
+           "postele": "postele_sablona_v1.json", "akustika": "akustika_sablona_v1.json"}
 
 
 def ulozit_ciselniky(produkt, pripad):
@@ -74,6 +76,37 @@ def test_kalkulace_v_aplikaci_jako_matice(produkt, admin, technik):
     assert radky["D04"]["naklad"] == 0 and not radky["D04"]["zahrnout"]
     strecha = next(x for x in v["nabidka"] if x["nazev"] == "Střešní krytina a klempířské prvky")
     assert "okapy a svody" not in strecha["popis"]
+
+
+@pytest.mark.parametrize("produkt", ["schodiste", "dvere", "stoly", "postele", "akustika"])
+def test_dalsi_vyrobky_v_aplikaci_jako_matice(produkt, admin, technik):
+    """Schodiště, dveře, stoly, postele, akustika: parametry → kalkulace → cena matice na korunu → PDF."""
+    pripad = json.loads((DATA / PRIPADY[produkt]).read_text(encoding="utf-8"))
+    ulozit_ciselniky(produkt, pripad)
+    from test_kalkulace import poptavka_krovu
+    cislo = poptavka_krovu(technik, produkt)
+    t = technik.get(f"/poptavky/{cislo}").text
+    assert f"Parametry {produkty.GENITIV[produkt]}" in t and "Části střechy" not in t
+    r = technik.post(f"/poptavky/{cislo}/parametry", data=formular(produkt, pripad["vstupy"]), follow_redirects=False)
+    assert r.status_code == 303
+    r = technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False)
+    assert r.status_code == 303, r.text
+    with db.spojeni() as conn:
+        k = conn.execute("SELECT cena FROM kalkulace").fetchone()
+    assert float(k["cena"]) == pripad["ocekavano"]["celkem"]
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Výroba a montáž" in t or "Montáž" in t
+    for url in ("nabidka.pdf?sablona=jednoducha", "nabidka.pdf?sablona=graficka", "zhodnoceni.pdf"):
+        r = technik.get(f"/poptavky/{cislo}/kalkulace/1/{url}")
+        assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    # prázdná vzdálenost = doprava se nepočítá a nabídka jde ke kontrole
+    vstupy = {k: v for k, v in pripad["vstupy"].items() if k != "vzdalenost_km"}
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular(produkt, vstupy))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+    with db.spojeni() as conn:
+        v = conn.execute("SELECT vysledek FROM kalkulace ORDER BY verze DESC LIMIT 1").fetchone()["vysledek"]
+    assert {x["kod"]: x for x in v["polozky"]}["I01"]["naklad"] == 0
+    assert "vzdálenost nevyplněna" in v["vystup"]["kontrola_duvod"]
 
 
 def test_casti_strechy_jen_u_krovu(admin, technik):

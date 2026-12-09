@@ -66,7 +66,7 @@
   {% for p in seznam %}
   <tr class="{{ 'v-archivu' if p.archivovano }}">
     {% if muze_pracovat %}<td class="vyber"><input type="checkbox" name="cisla" value="{{ p.cislo }}" form="hromadne"></td>{% endif %}
-    <td><a href="/poptavky/{{ p.cislo }}" class="cislo-poptavky"><span class="produkt-ikona" title="{{ PRODUKTY[p.produkt] }}">{{ ikona(p.produkt if p.produkt in ('krov', 'pergola', 'carport') else 'produkt', 18) }}</span>
+    <td><a href="/poptavky/{{ p.cislo }}" class="cislo-poptavky"><span class="produkt-ikona" title="{{ PRODUKTY[p.produkt] }}">{{ ikona(p.produkt if p.produkt in PRODUKTY_S_IKONOU else 'produkt', 18) }}</span>
       <span><strong>{{ p.cislo }}</strong><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></span></a></td>
     <td><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
       {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>

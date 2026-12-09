@@ -85,7 +85,7 @@
 <div class="zalozky" role="tablist">
   <button type="button" role="tab" data-panel="zadani">{{ ikona('zadani') }} Zadání</button>
   {% if ma_engine %}
-  <button type="button" role="tab" data-panel="parametry">{{ ikona('parametry') }} Parametry {{ {'krov': 'krovu', 'pergola': 'pergoly', 'carport': 'carportu'}.get(p.produkt, '') }}
+  <button type="button" role="tab" data-panel="parametry">{{ ikona('parametry') }} Parametry {{ GENITIV.get(p.produkt, '') }}
     <span class="pocet">{{ parametry | length }}</span></button>
   {% if ma_casti %}
   <button type="button" role="tab" data-panel="casti">{{ ikona('casti') }} Části střechy

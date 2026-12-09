@@ -30,10 +30,25 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Schodiště, dveře, stoly a lavice, postele, akustika (v0.21.0)
+
+- Enginy `app/engine/schodiste.py`, `dvere.py`, `stoly.py`, `postele.py`, `akustika.py` = přepis šablon matic
+  (listy Výpočet, Kalkulace, Nabídka, Výstup), parametry poptávky v `*_parametry.py`. Shoda na korunu se vzorovou
+  poptávkou šablony: schodiště 187 680 Kč, dveře 101 020 Kč, stoly a lavice 54 450 Kč, postele 78 690 Kč,
+  akustika 99 240 Kč (`tests/data/*_sablona_v1.json`, test i hodnot listu Výstup).
+- Minimální zisk malé zakázky se u těchto výrobků řídí **náklady vlastní výroby** (bez dokumentace, dopravy
+  a subdodávek), ne plochou; položky nabídky navyšují jen vybrané sekce (subdodávky ne), akustika dělí společné
+  sekce mezi stěnu, strop a zavěšené lamely podle podílu ploch.
+- Pravidlo aplikace: prázdná **vzdálenost** (vyplňuje technik) = doprava a ubytování se nepočítají, nabídka jde ke
+  kontrole. Chybějící rozměry dosadí engine z Parametrů a pošle nabídku ke kontrole (jako matice).
+- Import matice funguje pro všechny výrobky; Nastavení má záložku každého výrobku (úvod, závěr, fotka, kontrola
+  číselníků). Číselníky → Import → Šablona kalkulace načte i tabulky Parametrů s více sloupci (tvar schodiště,
+  provedení dveří, zárubně, typ postele).
+
 ## Pergoly a carporty (v0.20.0)
 
 - **Nastavení po záložkách** (v0.20.1): Firma · Nabídka obecně (platnost, oslovení, obecný úvod, šablona, logo,
-  výchozí fotka) · Krov · Pergola · Carport. Záložka výrobku má vlastní úvod dopisu (prázdné = obecný), velké pole
+  výchozí fotka) · Krov · Pergola · Carport · Schodiště · Dveře · Stoly a lavice · Postele · Akustika. Záložka výrobku má vlastní úvod dopisu (prázdné = obecný), velké pole
   pro závěr nabídky s tlačítkem „vrátit výchozí text“ a vlastní fotku do grafické nabídky (bez ní se použije
   výchozí). Každá záložka ukládá jen svá pole. Nahoře je kontrola číselníků: počet parametrů výrobku a zkušební
   výpočet vzorové poptávky (chybějící parametry, ceny v ceníku nebo klíče pracnosti se ukážou červeně).

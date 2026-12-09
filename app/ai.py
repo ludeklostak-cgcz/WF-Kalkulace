@@ -37,7 +37,7 @@ Postup:
   nepoptává izolaci; klempířské prvky…). Co o nich projekt uvádí, napiš jen do poznámky.
 - Typ krytiny vyplň jen když klient krytinu poptává A typ je v podkladech konkrétně určen (jinak nech prázdné).
   Totéž u krytiny částí střechy.
-- Počet montážníků a nájezd čety (montazniku, najezd_km) nevyplňuj – určuje je technik.
+- Počet montážníků, nájezd čety a vzdálenost (montazniku, najezd_km, vzdalenost_km) nevyplňuj – určuje je technik.
 - U voleb použij přesně jeden z povolených textů. Ano/ne parametry vyplň „1“ nebo „0“.
 - Rozpory mezi podklady (např. jiný průřez ve výkresu a ve statice, jiné rozměry v e-mailu) popiš v poznámce.
 - Střecha po částech: má-li objekt víc střešních ploch s jiným tvarem, sklonem, výškou nebo krytinou (garáž, zádveří,
@@ -50,6 +50,9 @@ Postup:
 - Pergola / carport: délka = rozměr podél vaznic (u carportu hloubka stání), šířka = směr krokví (u carportu šířka
   vjezdu, vjezd je bez sloupu); výšku ber průchozí / podjezdnou (pod nosníkem). Doplňky, stěny a sklad jen podle
   požadavku klienta.
+- Schodiště: konstrukční výška = podlaha – podlaha, šířka = šířka ramene, půdorysná délka u L a U = delší rameno
+  vč. podesty. Dveře: rozměr stavebního otvoru vč. světlíků. Postele: rozměr matrace (šířka × délka). Stoly a lavice:
+  rozměr desky a lavic. Akustika: plocha stěn (šířka × výška × počet) a stropu (délka × šířka) v mm.
 - Piš česky, věcně."""
 
 
@@ -265,9 +268,9 @@ def z_emailu(text, soubory):
         "Vyplň zákazníka, produkt, místo, termín, shrnutí požadavku a všechny parametry, které z podkladů plynou. "
         "U krovu s více střešními plochami vyplň i další části střechy.\n\n"
         "Parametry vyplň podle zvoleného produktu (pro ostatní produkty vyplň jen zákazníka a poptávku).\n"
-        f"KROV:\n{_popis_parametru('krov')}\n\nPERGOLA – {produkty.definice('pergola').POPIS_PRO_CLAUDE}\n"
-        f"{_popis_parametru('pergola')}\n\nCARPORT – {produkty.definice('carport').POPIS_PRO_CLAUDE}\n"
-        f"{_popis_parametru('carport')}\n\n"
+        f"KROV:\n{_popis_parametru('krov')}\n\n"
+        + "".join(f"{PRODUKTY[kl].upper()} (produkt „{kl}“) – {produkty.definice(kl).POPIS_PRO_CLAUDE}\n"
+                  f"{_popis_parametru(kl)}\n\n" for kl in produkty.DEFINICE if kl != "krov") +
         f"--- E-MAIL ---\n{text.strip()[:30000]}"}]
     data, meta = zavolej(obsah)
     return {**_ocisti(data), "_meta": meta}

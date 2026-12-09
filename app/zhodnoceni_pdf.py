@@ -33,9 +33,16 @@ SKUPINY = [
     ("doprava", "Doprava materiálu a cestovné čety", colors.HexColor("#9d9d9b")),
     ("ostatni", "Ostatní", colors.HexColor("#c9d3dd")),
 ]
-SEKCE_SLUZBY = {"P", "M"}
 SEKCE_DOPRAVA = {"I", "L"}
-SEKCE_VYROBA = {"E", "G"}          # práce v dílně (sazba výroby); ostatní hodiny = montáž na stavbě
+SLUZBY_CENIK = ("SL-", "LS-", "AK-M")   # zaměření, projekty, likvidace, lešení / jeřáb, pronájem plošiny
+SEKCE_VYROBA = {"E", "G"}           # krov, pergola, carport: práce v dílně; ostatní hodiny = montáž na stavbě
+SEKCE_STAVBA = {"H", "M", "X"}      # ostatní výrobky: montáž, vedlejší práce a demontáž; ostatní hodiny = dílna
+
+
+def v_dilne(r, produkt):
+    if produkt in ("krov", "pergola", "carport"):
+        return r["sekce"] in SEKCE_VYROBA
+    return r["sekce"] not in SEKCE_STAVBA
 
 
 def skupina(r):
@@ -47,7 +54,7 @@ def skupina(r):
         if r.get("mj") == "h":
             return "prace"
         return "ostatni"
-    if r["sekce"] in SEKCE_SLUZBY:
+    if r["sekce"] == "P" or str(cid).startswith(SLUZBY_CENIK):
         return "sluzby"
     return "material"
 
@@ -114,6 +121,9 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
     vy, souhrn = v["vystup"], v["souhrn"]
     polozky = v.get("polozky") or []
     sekce = v.get("sekce") or {}
+    from .engine import produkty
+    poradi = [x for x in produkty.poradi_sekci(p["produkt"]) if x in sekce]
+    sekce = {x: sekce[x] for x in poradi + [x for x in sekce if x not in poradi]}   # pořadí listu Kalkulace
     sirka = A4[0] - 30 * mm
     cena = float(vy["cena_bez_dph"])
     naklady = float(vy["porizovaci_naklady"])
@@ -168,9 +178,14 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
         return [_p(popisek.upper(), s["popisek"]), _p(hodnota, s[styl]), _p(pod, s["maly"])]
 
     pudorys_vyrobku = vy.get("pudorys_m2")                     # pergola, carport: ceny na m² půdorysu
+    karty = vy.get("karty") or []
+    bez_plochy = pudorys_vyrobku is None and vy.get("plocha_strechy_m2") is None   # schodiště, dveře, nábytek …
     plocha = float((pudorys_vyrobku if pudorys_vyrobku is not None else vy.get("plocha_strechy_m2")) or 0)
     jednotka = "půdorysu" if pudorys_vyrobku is not None else "střechy"
-    if pudorys_vyrobku is not None:
+    if bez_plochy:
+        k0 = karty[0] if karty else {"nadpis": "Rozsah", "hodnota": "–", "pod": ""}
+        dlazdice_plochy = dlazdice(k0["nadpis"], k0["hodnota"], k0.get("pod") or "")
+    elif pudorys_vyrobku is not None:
         dlazdice_plochy = dlazdice("Půdorys", f"{_mn(plocha, 1)} m²",
                                    f"střecha {_mn(vy.get('plocha_strechy_m2'), 1)} m²"
                                    + (f" · {_mn(vy.get('pocet_sloupu'))} sloupů" if vy.get("pocet_sloupu") else ""))
@@ -185,7 +200,8 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
             dlazdice("Cena s DPH", kc(cena * (1 + float(vy.get('dph_sazba') or 21) / 100)),
                      f"DPH {cislo(float(vy.get('dph_sazba') or 21))} %")],
            [dlazdice_plochy,
-            dlazdice("Řezivo", f"{_mn(vy.get('reziva_m3'), 2)} m³", vy.get("konstrukce_vypocet") or ""),
+            (dlazdice(karty[2]["nadpis"], karty[2]["hodnota"], karty[2].get("pod") or "") if bez_plochy and len(karty) > 2
+             else dlazdice("Řezivo", f"{_mn(vy.get('reziva_m3'), 2)} m³", vy.get("konstrukce_vypocet") or "")),
             dlazdice("Montáž", f"{_mn(vy.get('montaz_dny'), 1)} dní",
                      f"{_mn(vy.get('montaznici'))}členná četa" if vy.get("montaznici") else "bez montáže na stavbě"),
             dlazdice("Průměrný koeficient", cislo(round(float(souhrn.get("prumerny_koef") or 0), 3), 3),
@@ -239,10 +255,10 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
     if prace:
         radky = [[_p("Kód", s["h"]), _p("Práce", s["h"]), _p("Hodin", s["hv"]), _p("Sazba", s["hv"]),
                   _p("Náklad", s["hv"])]]
-        h_vyroba = sum(float(r["mnozstvi"]) for r in prace if r["sekce"] in SEKCE_VYROBA)
-        h_stavba = sum(float(r["mnozstvi"]) for r in prace if r["sekce"] not in SEKCE_VYROBA)
+        h_vyroba = sum(float(r["mnozstvi"]) for r in prace if v_dilne(r, p["produkt"]))
+        h_stavba = sum(float(r["mnozstvi"]) for r in prace if not v_dilne(r, p["produkt"]))
         for r in prace:
-            radky.append([_p(r["kod"], s["b"]), _p(r["nazev"] + (" (dílna)" if r["sekce"] in SEKCE_VYROBA else ""),
+            radky.append([_p(r["kod"], s["b"]), _p(r["nazev"] + (" (dílna)" if v_dilne(r, p["produkt"]) else ""),
                                                    s["b"]),
                           _p(_mn(r["mnozstvi"], 1), s["bv"]), _p(kc(r["cena"]), s["bv"]), _p(kc(r["naklad"]), s["bv"])])
         radky.append([_p("", s["bt"]), _p("Celkem", s["bt"]), _p(_mn(h_vyroba + h_stavba, 1), s["btv"]),

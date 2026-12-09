@@ -137,7 +137,8 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
     v = k["vysledek"]
     upravitelna = k["stav"] in kk.UPRAVITELNE
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
-                   **chat_k,
+                   **chat_k, veliciny=produkty.veliciny(p["produkt"]),
+                   poradi_sekci=produkty.poradi_sekci(p["produkt"]),
                    texty=texty,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
                    muze_pracovat=auth.ma_roli(u, *PRACE) and upravitelna,

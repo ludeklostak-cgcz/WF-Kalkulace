@@ -20,7 +20,8 @@ KOREKCE = ("technik",)
 HISTORIE_ZPRAV = 30
 MAX_DOTAZ = 4000
 
-SYSTEM = """Jsi Claude, asistent technika a obchodníka firmy WOOD FORTE (dřevostavby, krovy, pergoly, carporty).
+SYSTEM = """Jsi Claude, asistent technika a obchodníka firmy WOOD FORTE (dřevostavby, krovy, pergoly, carporty,
+schodiště, dveře, nábytek a akustické obklady).
 Pracuješ v kalkulační aplikaci nad jednou poptávkou. Níže máš aktuální data poptávky: zadání, parametry hlavní střechy
 a dalších částí střechy (se zdrojem: ručně / formulář / e-mail / PD / přílohy AI) a kalkulaci (řádky interní kalkulace
 s náklady, sekce s koeficienty zisku, položky nabídky pro klienta, kontrolní důvody).
@@ -104,10 +105,12 @@ def kontext(conn, p, k):
             "verze": k["verze"], "varianta": k["varianta"], "stav": kk.STAVY[k["stav"]],
             "lze_upravit": k["stav"] in kk.UPRAVITELNE, "cenik_verze": k["cenik_verze"],
             "vystup": v["vystup"],
-            "veliciny": {kl: x.get(kl) for kl in ("plocha_st", "pudorys_st", "sklon", "m3_celkem", "m3_pd", "krok_ks",
+            "veliciny": ({kl: x.get(kl) for kl, _, _ in produkty.veliciny(p["produkt"])}
+                         if produkty.veliciny(p["produkt"]) else
+                         {kl: x.get(kl) for kl in ("plocha_st", "pudorys_st", "sklon", "m3_celkem", "m3_pd", "krok_ks",
                                                    "roztec", "hamb_ks", "nvaz", "osob", "osob_navrh", "najezd_navrh",
                                                    "mont_h", "mont_dny", "krytina_urcena", "pudorys",
-                                                   "sloupy", "plocha_krytiny")},
+                                                   "sloupy", "plocha_krytiny")}),
             "statika": {kl: val for kl, val in (x.get("statika") or {}).items()
                         if kl.endswith(("_b", "_h", "_mat", "_util", "_ok")) or kl in ("s_k", "stat_ok")} or None,
             "casti": x.get("casti"),

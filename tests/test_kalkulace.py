@@ -144,7 +144,7 @@ def test_bez_rozmeru_nelze_pocitat(cenik_krovu, technik):
 
 
 def test_produkt_bez_enginu(cenik_krovu, technik):
-    cislo = poptavka_krovu(technik, "schodiste")
+    cislo = poptavka_krovu(technik, "rd")
     assert "zatím kalkulace v aplikaci není" in technik.get(f"/poptavky/{cislo}").text
     assert technik.post(f"/poptavky/{cislo}/kalkulace").status_code == 400
 

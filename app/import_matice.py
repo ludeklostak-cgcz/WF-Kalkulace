@@ -11,7 +11,7 @@ from fastapi import HTTPException
 
 from .engine import produkty
 
-INTERNI_CISLA = {"montazniku", "najezd_km"}      # automatika matice – převzít spočtenou hodnotu (zdroj matice)
+INTERNI_CISLA = {"montazniku", "najezd_km", "vzdalenost_km"}      # automatika matice – převzít spočtenou hodnotu (zdroj matice)
 
 
 def _sesity(obsah):
@@ -172,7 +172,7 @@ def nacti(obsah, nazev_souboru, param, material, prace, produkt="krov"):
         ws = mv["Vstupy"]
         produkt_matice = next((str(ws.cell(r, 3).value or "").strip().lower() for r in range(5, 15)
                                if ws.cell(r, 1).value == "produkt"), "")
-    ocekavany = {"krov": "krov", "pergola": "pergol", "carport": "carport"}[produkt]
+    ocekavany = produkty.PRODUKT_MATICE.get(produkt, produkt)
     if produkt_matice and not produkt_matice.startswith(ocekavany):
         raise HTTPException(status_code=400, detail=f"Matice je pro produkt „{produkt_matice}“, poptávka je "
                                                     f"{produkt}.")
@@ -185,7 +185,7 @@ def nacti(obsah, nazev_souboru, param, material, prace, produkt="krov"):
     s_korekcemi = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)
     nab_korekce, ceny, celkem = nabidka_z_matice(mv, s_korekcemi)
     kv = mv["Kalkulace"]
-    naklady = next((kv.cell(r, 13).value for r in range(90, 160)
+    naklady = next((kv.cell(r, 13).value for r in range(40, 200)
                     if str(kv.cell(r, 3).value or "").startswith("Pořizovací náklady celkem")), None)
     porovnani = {"soubor": nazev_souboru, "cena": celkem, "naklady": naklady, "sekce": sekce, "nabidka": ceny}
     return pars, korekce, koeficienty, nab_korekce, porovnani

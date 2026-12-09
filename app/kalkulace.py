@@ -200,7 +200,8 @@ def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
     pars = parametry(conn, p["id"])
     definice = produkty.definice(p["produkt"])
     vstupy = definice.na_vstupy({k: r["hodnota"] for k, r in pars.items()})
-    if not vstupy.get("delka_mm") or not vstupy.get("sirka_mm"):
+    povinne = getattr(definice, "POVINNE", ("delka_mm", "sirka_mm"))
+    if any(not vstupy.get(k) for k in povinne):
         raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
     dalsi = []
     for cislo, radky in (casti(conn, p["id"]) if definice.CASTI else {}).items():

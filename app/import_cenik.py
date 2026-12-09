@@ -196,7 +196,7 @@ def nacti_parametry(obsah, produkt):
             "jednotka": jednotka, "poznamka": poznamka}))
 
     for cislo_radku, r in enumerate(radky, start=1):
-        r = list(r) + [None] * 5
+        r = list(r) + [None] * 14
         a = _text(r[0])
         if not a or cislo_radku <= 3 or a == "Klíč":
             continue
@@ -208,12 +208,12 @@ def nacti_parametry(obsah, produkt):
             continue
         if tabulka is not None:
             if not sloupce_tabulky:                           # první řádek tabulky = hlavička
-                sloupce_tabulky = [(i, _slug(_text(h))) for i, h in enumerate(r[1:4], start=1) if _text(h)]
+                sloupce_tabulky = [(i, _slug(_text(h))) for i, h in enumerate(r[1:13], start=1) if _text(h)]
                 continue
             for i, sloupec in sloupce_tabulky:
                 if r[i] not in (None, ""):
                     pridej(f"{tabulka}.{sloupec}|{a}", f"{a} – {sloupec.replace('_', ' ')}", r[i], "",
-                           _text(r[4]), cislo_radku)
+                           _text(r[4]) if len(sloupce_tabulky) <= 3 else "", cislo_radku)
             continue
         if not KLIC_PARAMETRU.match(a):
             varovani.append(f"Parametry ř. {cislo_radku}: „{a}“ nevypadá jako klíč – přeskočeno.")

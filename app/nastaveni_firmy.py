@@ -42,6 +42,39 @@ ZAVER_CARPORT = (
     "a plocha pro jeho složení; přístup k elektřině 230 V. Betonové patky zajišťuje objednatel, není-li v nabídce "
     "uvedeno jinak.")
 
+ZAVER_SCHODISTE = (
+    "Ceny jsou uvedeny bez DPH. Připojení LED osvětlení na elektroinstalaci (provede elektrikář), stavební úpravy "
+    "otvoru ve stropě a dokončovací práce na omítkách nejsou součástí dodávky. Rozměry a tvar schodiště upřesní "
+    "zaměření technikem.\n"
+    "STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): hotové podlahy v obou podlažích (nebo známá výška jejich skladeb), "
+    "dokončené omítky a obklady stěn v prostoru schodiště, nosná zeď nebo strop pro kotvení, volný přístup a vynesení "
+    "materiálu, přístup k elektřině 230 V.")
+
+ZAVER_DVERE = (
+    "Ceny jsou uvedeny bez DPH. Stavební úpravy otvorů, zednické zapravení, malby a elektroinstalace nejsou součástí "
+    "dodávky. Rozměry upřesní zaměření stavebních otvorů technikem.\n"
+    "STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): stavební otvory v rozměrech dle zaměření, hotové omítky a podlahy "
+    "(u skryté zárubně a stavebního pouzdra osazení před omítkou dle domluvy), volný přístup k otvorům, přístup "
+    "k elektřině 230 V.")
+
+ZAVER_STOLY = (
+    "Ceny jsou uvedeny bez DPH. Masivní dřevo je živý materiál – drobné rozdíly v kresbě a barvě mezi vzorkem "
+    "a výrobkem nejsou vadou. Před výrobou zašleme výkres ke schválení.\n"
+    "DODÁNÍ: volný přístup a vynesení na místo určení; u nadrozměrných desek je potřeba ověřit průchodnost dveří "
+    "a schodiště.")
+
+ZAVER_POSTELE = (
+    "Ceny jsou uvedeny bez DPH. Masivní dřevo je živý materiál – drobné rozdíly v kresbě a barvě mezi vzorkem "
+    "a výrobkem nejsou vadou. Před výrobou zašleme výkres ke schválení.\n"
+    "DODÁNÍ: volný přístup a vynesení na místo určení; u patrových a zvýšených postelí je potřeba ověřit výšku stropu "
+    "a u montáže ke stěně nosnost stěny pro kotvení.")
+
+ZAVER_AKUSTIKA = (
+    "Ceny jsou uvedeny bez DPH. Přeložení elektroinstalace, úpravy podkladu a akustické měření po realizaci nejsou "
+    "součástí dodávky, není-li v nabídce uvedeno jinak. Požadovanou třídu reakce na oheň je nutné sdělit předem.\n"
+    "STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): rovný a suchý podklad (stěna / strop) s nosností pro kotvení, "
+    "dokončené mokré procesy a malby, vyklizený prostor v místě montáže, přístup k elektřině 230 V.")
+
 NABIDKA_POLE = [
     ("platnost_dni", "Platnost nabídky (dní)", "30"),
     ("osloveni", "Výchozí oslovení", "Dobrý den,"),
@@ -49,14 +82,25 @@ NABIDKA_POLE = [
     ("zaver_krov", "Závěr nabídky – krov (stavební připravenost, co není v ceně)", ZAVER_KROV),
     ("zaver_pergola", "Závěr nabídky – pergola", ZAVER_PERGOLA),
     ("zaver_carport", "Závěr nabídky – carport", ZAVER_CARPORT),
+    ("zaver_schodiste", "Závěr nabídky – schodiště", ZAVER_SCHODISTE),
+    ("zaver_dvere", "Závěr nabídky – dveře", ZAVER_DVERE),
+    ("zaver_stoly", "Závěr nabídky – stoly a lavice", ZAVER_STOLY),
+    ("zaver_postele", "Závěr nabídky – postele", ZAVER_POSTELE),
+    ("zaver_akustika", "Závěr nabídky – akustické stěny", ZAVER_AKUSTIKA),
     ("uvod_krov", "Úvod dopisu – krov (prázdné = obecný úvod)", ""),
     ("uvod_pergola", "Úvod dopisu – pergola (prázdné = obecný úvod)", ""),
     ("uvod_carport", "Úvod dopisu – carport (prázdné = obecný úvod)", ""),
+    ("uvod_schodiste", "Úvod dopisu – schodiště (prázdné = obecný úvod)", ""),
+    ("uvod_dvere", "Úvod dopisu – dveře (prázdné = obecný úvod)", ""),
+    ("uvod_stoly", "Úvod dopisu – stoly a lavice (prázdné = obecný úvod)", ""),
+    ("uvod_postele", "Úvod dopisu – postele (prázdné = obecný úvod)", ""),
+    ("uvod_akustika", "Úvod dopisu – akustické stěny (prázdné = obecný úvod)", ""),
     ("podekovani", "Rozloučení", "S pozdravem"),
     ("sablona", "Výchozí šablona PDF nabídky", "jednoducha"),
 ]
 # Záložky nastavení s texty a obrázky jednotlivých výrobků
-PRODUKTY_NASTAVENI = {"krov": "Krov", "pergola": "Pergola", "carport": "Carport"}
+PRODUKTY_NASTAVENI = {"krov": "Krov", "pergola": "Pergola", "carport": "Carport", "schodiste": "Schodiště",
+                      "dvere": "Dveře", "stoly": "Stoly a lavice", "postele": "Postele", "akustika": "Akustika"}
 SABLONY = {"jednoducha": "Čistá (bez grafiky)", "graficka": "Grafická (logo, barevná hlavička, fotka)"}
 
 
@@ -92,6 +136,11 @@ OBRAZKY = {
     "foto_krov": ("Fotografie – krov", "Realizace krovu pro grafickou nabídku krovů.", 8 * 1024 * 1024),
     "foto_pergola": ("Fotografie – pergola", "Realizace pergoly pro grafickou nabídku pergol.", 8 * 1024 * 1024),
     "foto_carport": ("Fotografie – carport", "Realizace carportu pro grafickou nabídku carportů.", 8 * 1024 * 1024),
+    "foto_schodiste": ("Fotografie – schodiště", "Realizace schodiště pro grafickou nabídku.", 8 * 1024 * 1024),
+    "foto_dvere": ("Fotografie – dveře", "Realizace dveří pro grafickou nabídku.", 8 * 1024 * 1024),
+    "foto_stoly": ("Fotografie – stoly a lavice", "Realizace stolu / lavic pro grafickou nabídku.", 8 * 1024 * 1024),
+    "foto_postele": ("Fotografie – postele", "Realizace postele pro grafickou nabídku.", 8 * 1024 * 1024),
+    "foto_akustika": ("Fotografie – akustika", "Realizace akustického obkladu pro grafickou nabídku.", 8 * 1024 * 1024),
 }
 
 

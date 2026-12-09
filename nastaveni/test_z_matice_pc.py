@@ -1,6 +1,6 @@
 """Vytvoří testovací případ enginu pergoly / carportu z vyplněné kalkulační matice (Google Sheets → .xlsx).
 
-    python nastaveni/test_z_matice_pc.py pergola|carport MATICE.xlsx tests/data/carport_NAZEV.json
+    python nastaveni/test_z_matice_pc.py PRODUKT MATICE.xlsx tests/data/PRODUKT_NAZEV.json
 
 Z matice vezme použité vstupy (Vstupy!C), parametry, kopii Ceníku a Pracnosti, ruční hodnoty technika
 v Kalkulaci (sloupce F a J) a očekávané výsledky (Statika, Výpočet, Kalkulace, Nabídka, Výstup).
