@@ -167,15 +167,24 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
     def dlazdice(popisek, hodnota, pod, styl="kpi"):
         return [_p(popisek.upper(), s["popisek"]), _p(hodnota, s[styl]), _p(pod, s["maly"])]
 
-    plocha = float(vy.get("plocha_strechy_m2") or 0)
-    kpi = [[dlazdice("Cena bez DPH", kc(cena), f"{kc(cena / plocha)}/m² střechy" if plocha else ""),
+    pudorys_vyrobku = vy.get("pudorys_m2")                     # pergola, carport: ceny na m² půdorysu
+    plocha = float((pudorys_vyrobku if pudorys_vyrobku is not None else vy.get("plocha_strechy_m2")) or 0)
+    jednotka = "půdorysu" if pudorys_vyrobku is not None else "střechy"
+    if pudorys_vyrobku is not None:
+        dlazdice_plochy = dlazdice("Půdorys", f"{_mn(plocha, 1)} m²",
+                                   f"střecha {_mn(vy.get('plocha_strechy_m2'), 1)} m²"
+                                   + (f" · {_mn(vy.get('pocet_sloupu'))} sloupů" if vy.get("pocet_sloupu") else ""))
+    else:
+        dlazdice_plochy = dlazdice("Střecha", f"{_mn(plocha, 1)} m²",
+                                   f"půdorys {_mn(vy.get('pudorys_strechy_m2'), 1)} m²"
+                                   + (f" · {vy['casti_strechy']} části" if (vy.get("casti_strechy") or 1) > 1 else ""))
+    kpi = [[dlazdice("Cena bez DPH", kc(cena), f"{kc(cena / plocha)}/m² {jednotka}" if plocha else ""),
             dlazdice("Pořizovací náklady", kc(naklady), f"{kc(naklady / plocha)}/m²" if plocha else ""),
             dlazdice("Hrubý zisk", kc(zisk), f"marže {_pct(zisk_pct)} · přirážka "
                      f"{_pct(zisk / naklady) if naklady else '—'}", "kpi_cerv" if zisk_pct < 0.15 else "kpi"),
             dlazdice("Cena s DPH", kc(cena * (1 + float(vy.get('dph_sazba') or 21) / 100)),
                      f"DPH {cislo(float(vy.get('dph_sazba') or 21))} %")],
-           [dlazdice("Střecha", f"{_mn(plocha, 1)} m²", f"půdorys {_mn(vy.get('pudorys_strechy_m2'), 1)} m²"
-                     + (f" · {vy['casti_strechy']} části" if (vy.get("casti_strechy") or 1) > 1 else "")),
+           [dlazdice_plochy,
             dlazdice("Řezivo", f"{_mn(vy.get('reziva_m3'), 2)} m³", vy.get("konstrukce_vypocet") or ""),
             dlazdice("Montáž", f"{_mn(vy.get('montaz_dny'), 1)} dní",
                      f"{_mn(vy.get('montaznici'))}členná četa" if vy.get("montaznici") else "bez montáže na stavbě"),

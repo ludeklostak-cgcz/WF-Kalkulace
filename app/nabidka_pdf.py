@@ -127,10 +127,8 @@ def _platne_canvas(zapati, navrh, barva=None, pruh=True, navrh_text="NÁVRH – 
 
 def _skupiny(polozky, produkt):
     """Položky nabídky do bloků podle produktu (krov: SKUPINY_NABIDKY); bez definice jeden blok."""
-    skupiny = []
-    if produkt == "krov":
-        from .engine.krov import SKUPINY_NABIDKY
-        skupiny = SKUPINY_NABIDKY
+    from .engine.produkty import skupiny_nabidky
+    skupiny = skupiny_nabidky(produkt) or []
     vysledek, pouzite = [], set()
     for nazev, cisla in skupiny:
         radky = [r for r in polozky if r["cislo"] in cisla]

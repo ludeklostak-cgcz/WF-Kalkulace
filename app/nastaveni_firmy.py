@@ -26,11 +26,29 @@ ZAVER_KROV = (
     "uvedeno jinak; přístup k elektřině 230/400 V a vodě. Přesun hmot nad rámec skládky u objektu a manipulace "
     "s břemeny mimo dosah autojeřábu nejsou zahrnuty.")
 
+ZAVER_PERGOLA = (
+    "Ceny jsou uvedeny bez DPH. Elektroinstalace, LED osvětlení (není-li v nabídce) a stavební práce nejsou součástí "
+    "dodávky.\n"
+    "STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): rovný a přístupný terén nebo hotový podklad (terasa, dlažba) v místě "
+    "stavby; u přistavěné pergoly nosná fasáda pro kotvení nástěnné vaznice; přístup pro dodávku materiálu a plocha "
+    "pro jeho složení; přístup k elektřině 230 V. Betonové patky zajišťuje objednatel, není-li v nabídce uvedeno "
+    "jinak. Případné stavební povolení / ohlášení není součástí nabídky.")
+
+ZAVER_CARPORT = (
+    "Ceny jsou uvedeny bez DPH. Dodávka fotovoltaiky, elektroinstalace a stavební práce nejsou součástí dodávky. "
+    "Průřezy nosníků vycházejí z předběžného statického návrhu – před výrobou je ověří statik.\n"
+    "STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): rovný a přístupný terén nebo hotová zpevněná plocha v místě "
+    "stavby; u přistavěného carportu nosná zeď domu pro kotvení nástěnné vaznice; přístup pro dodávku materiálu "
+    "a plocha pro jeho složení; přístup k elektřině 230 V. Betonové patky zajišťuje objednatel, není-li v nabídce "
+    "uvedeno jinak.")
+
 NABIDKA_POLE = [
     ("platnost_dni", "Platnost nabídky (dní)", "30"),
     ("osloveni", "Výchozí oslovení", "Dobrý den,"),
     ("uvod", "Výchozí úvod dopisu", UVOD),
     ("zaver_krov", "Závěr nabídky – krov (stavební připravenost, co není v ceně)", ZAVER_KROV),
+    ("zaver_pergola", "Závěr nabídky – pergola", ZAVER_PERGOLA),
+    ("zaver_carport", "Závěr nabídky – carport", ZAVER_CARPORT),
     ("podekovani", "Rozloučení", "S pozdravem"),
     ("sablona", "Výchozí šablona PDF nabídky", "jednoducha"),
 ]

@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 from . import ai, auth
 from . import kalkulace as kk
 from . import poptavky as pp
-from .engine.krov_parametry import CAST_KLICE, PARAMETRY
+from .engine import produkty
 
 PRACE = ("obchodnik", "technik")
 KOREKCE = ("technik",)
@@ -106,7 +106,10 @@ def kontext(conn, p, k):
             "vystup": v["vystup"],
             "veliciny": {kl: x.get(kl) for kl in ("plocha_st", "pudorys_st", "sklon", "m3_celkem", "m3_pd", "krok_ks",
                                                    "roztec", "hamb_ks", "nvaz", "osob", "osob_navrh", "najezd_navrh",
-                                                   "mont_h", "mont_dny", "krytina_urcena")},
+                                                   "mont_h", "mont_dny", "krytina_urcena", "pudorys",
+                                                   "sloupy", "plocha_krytiny")},
+            "statika": {kl: val for kl, val in (x.get("statika") or {}).items()
+                        if kl.endswith(("_b", "_h", "_mat", "_util", "_ok")) or kl in ("s_k", "stat_ok")} or None,
             "casti": x.get("casti"),
             "sekce": {s: {"nazev": d["nazev"], "naklad": round(d["naklad"]), "koeficient": d["koef"],
                           "koeficient_auto": d["koef_auto"], "cena": round(d["cena"])} for s, d in v["sekce"].items()},
@@ -157,7 +160,7 @@ def _ocisti_navrhy(conn, p, k, zmeny):
         if druh == "parametr":
             cast = int(z.get("cast") or 1)
             klic, hodnota = z.get("klic"), str(z.get("hodnota") or "").strip()
-            pole = PARAMETRY if cast == 1 else kk.POLE_CASTI
+            pole = produkty.definice(p["produkt"]).PARAMETRY if cast == 1 else kk.POLE_CASTI
             if klic not in pole or (cast != 1 and cast not in casti):
                 spatne.append(f"parametr {klic} (část {cast})")
                 continue
@@ -285,7 +288,7 @@ def odeslat(conn, u, p, text, verze=None):
     k = kalkulace_pro_kontext(conn, p, verze)
     conn.execute("INSERT INTO chat_zprava (poptavka_id, kalkulace_verze, role, autor, text) VALUES (%s, %s, 'uzivatel', "
                  "%s, %s)", (p["id"], k["verze"] if k else None, u["email"], text))
-    system = SYSTEM.format(parametry=ai._popis_parametru()) + "\n\nDATA POPTÁVKY (JSON):\n" + json.dumps(
+    system = SYSTEM.format(parametry=ai._popis_parametru(p["produkt"])) + "\n\nDATA POPTÁVKY (JSON):\n" + json.dumps(
         kontext(conn, p, k), ensure_ascii=False, default=str)
     odpoved, zmeny, meta = zavolej(system, _historie_pro_api(zpravy(conn, p["id"])))
     navrhy, spatne = _ocisti_navrhy(conn, p, k, zmeny)

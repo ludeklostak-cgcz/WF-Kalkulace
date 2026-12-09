@@ -85,10 +85,12 @@
 <div class="zalozky" role="tablist">
   <button type="button" role="tab" data-panel="zadani">{{ ikona('zadani') }} Zadání</button>
   {% if ma_engine %}
-  <button type="button" role="tab" data-panel="parametry">{{ ikona('parametry') }} Parametry krovu
+  <button type="button" role="tab" data-panel="parametry">{{ ikona('parametry') }} Parametry {{ {'krov': 'krovu', 'pergola': 'pergoly', 'carport': 'carportu'}.get(p.produkt, '') }}
     <span class="pocet">{{ parametry | length }}</span></button>
+  {% if ma_casti %}
   <button type="button" role="tab" data-panel="casti">{{ ikona('casti') }} Části střechy
     <span class="pocet">{{ casti | length + 1 }}</span></button>
+  {% endif %}
   {% endif %}
   <button type="button" role="tab" data-panel="prilohy">{{ ikona('nabidka') }} Přílohy
     <span class="pocet">{{ prilohy_seznam | length }}</span></button>
@@ -129,9 +131,11 @@
   {% include "_poptavka_parametry.html" %}
 </section>
 
+{% if ma_casti %}
 <section class="karta panel" id="casti" role="tabpanel">
   {% include "_poptavka_casti.html" %}
 </section>
+{% endif %}
 {% endif %}
 
 <section class="karta panel" id="prilohy" role="tabpanel">

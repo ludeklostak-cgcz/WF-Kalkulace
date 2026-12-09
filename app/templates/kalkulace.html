@@ -21,13 +21,20 @@
 
 <div class="moduly cisla">
   <div class="modul"><div class="napoveda">Cena bez DPH</div><div class="velke">{{ KC(vy.cena_bez_dph) }} Kč</div>
-    <div class="napoveda">{{ KC(vy.cena_m2_bez_dph) }} Kč/m² střechy · DPH {{ vy.dph_sazba | cislo }} %</div></div>
+    <div class="napoveda">{{ KC(vy.cena_m2_bez_dph) }} Kč/m² {{ 'půdorysu' if vy.karty else 'střechy' }} · DPH {{ vy.dph_sazba | cislo }} %</div></div>
   <div class="modul"><div class="napoveda">Pořizovací náklady</div><div class="velke">{{ KC(s.naklady) }} Kč</div>
     <div class="napoveda">hrubý zisk {{ KC(vy.hruby_zisk) }} Kč ({{ (vy.hruby_zisk_pct * 100) | cislo(1) }} %)</div></div>
+  {% if vy.karty %}
+  {% for kt in vy.karty %}
+  <div class="modul"><div class="napoveda">{{ kt.nadpis }}</div><div class="velke">{{ kt.hodnota }}</div>
+    <div class="napoveda">{{ kt.pod }}</div></div>
+  {% endfor %}
+  {% else %}
   <div class="modul"><div class="napoveda">Střecha{% if x.casti %} ({{ x.casti | length }} {{ "části" if x.casti | length < 5 else "částí" }}){% endif %}</div><div class="velke">{{ x.plocha_st | cislo(1) }} m²</div>
     <div class="napoveda">{{ vy.konstrukce_vypocet }}, řezivo {{ x.m3_celkem | cislo(2) }} m³{% if x.m3_pd %} (z PD){% endif %}</div></div>
   <div class="modul"><div class="napoveda">Montáž</div><div class="velke">{{ vy.montaz_dny | cislo }} dní</div>
     <div class="napoveda">{{ vy.montaznici | cislo }}členná četa · krov {{ x.dny_krov | cislo }}, zateplení {{ x.dny_zatepleni | cislo }}, krytina {{ x.dny_krytina | cislo }}</div></div>
+  {% endif %}
 </div>
 
 {% if x.casti %}
@@ -219,9 +226,28 @@
      ('pd_odchylka','Odchylka výpočtu od PD','×'),('povrch_m2','Povrch k impregnaci','m²'),('kontralate_bm','Kontralatě','bm'),
      ('nadkrok_m2','Nadkrokevní izolace','m²'),('izol_m2','Izolace mezi krokve','m²'),('zlab_bm','Žlab','bm'),('svody_ks','Svody','ks'),
      ('osob','Montážníků','os.'),('mont_h','Práce na stavbě','h'),('mont_dny','Práce na stavbě','dny')] %}
+  {% if p.produkt in ('pergola', 'carport') %}
+  {% set popisky = [('pudorys','Půdorys','m²'),('plocha_st','Plocha střechy','m²'),('sklon','Sklon','°'),('H','Výška (podjezdná / průchozí)','m'),
+     ('sloupy','Sloupy','ks'),('l_sloup','Délka sloupu','m'),('vaz_ks','Vaznice','ks'),('krok_ks','Krokve','ks'),('krok_l','Délka krokve','m'),
+     ('str_ks2','Střední vaznice','ks'),('pric_ks','Příčle','ks'),('pasky_ks','Šikmé pásky','ks'),('m3_celkem','Řezivo','m³'),
+     ('povrch_m2','Povrch k nátěru','m²'),('plocha_krytiny','Krytina','m²'),('zlab_bm','Žlab','bm'),('lem_bm','Oplechování okrajů','bm'),
+     ('osob','Montážníků','os.'),('mont_h','Práce na stavbě','h'),('mont_dny','Práce na stavbě','dny')] %}
+  {% endif %}
   <div class="mrizka">
-  {% for kl, popis, j in popisky %}<div class="veliciny"><span class="napoveda">{{ popis }}</span> <strong>{{ x[kl] | cislo(2) }}</strong> {{ j }}</div>{% endfor %}
+  {% for kl, popis, j in popisky if x[kl] is defined %}<div class="veliciny"><span class="napoveda">{{ popis }}</span> <strong>{{ x[kl] | cislo(2) }}</strong> {{ j }}</div>{% endfor %}
   </div>
+  {% if x.statika %}{% set st = x.statika %}
+  <h3 style="margin-top:14px">Předběžná statika (orientační, nenahrazuje statický výpočet)</h3>
+  <table>
+    <tr><th>Nosník</th><th class="cislo">Rozpětí</th><th>Průřez</th><th>Materiál</th><th class="cislo">Využití</th></tr>
+    {% for kl, nazev, rozp in [('k', 'Krokve', st.span_k), ('v', 'Podélné vaznice', st.span_v), ('s', 'Střední / hřebenová vaznice', st.span_v if st.snb > 0 else 0), ('p', 'Příčle přes vjezd', st.span_p)] %}
+    <tr><td>{{ nazev }}</td><td class="cislo">{{ rozp | cislo(2) }} m</td><td>{{ (st[kl ~ '_b'] * 1000) | cislo(0) }} × {{ (st[kl ~ '_h'] * 1000) | cislo(0) }} mm</td>
+      <td>{{ st[kl ~ '_mat'] }}</td><td class="cislo">{% if st[kl ~ '_ok'] %}{{ (st[kl ~ '_util'] * 100) | cislo(0) }} %{% else %}<span class="stitek pozor">{{ (st[kl ~ '_util'] * 100) | cislo(0) }} %</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="napoveda">Sněhová oblast {{ v.vstupy.snehova_oblast }} (s<sub>k</sub> {{ st.s_k | cislo(2) }} kN/m²), stálé zatížení
+    {{ st.g_roof | cislo(2) }} kN/m² půdorysu. Ohyb (1,35 g + 1,5 s) a průhyb L/200; nejdřív materiál klienta, když nestačí, BSH GL24h.</p>
+  {% endif %}
 </details>
 {% include "_chat.html" %}
 {% endblock %}

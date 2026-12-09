@@ -17,7 +17,7 @@
     {% endfor %}
   </table>
   {% else %}
-  <p class="napoveda">Zatím žádná kalkulace. Vyplňte záložku Parametry krovu (případně Části střechy) a spusťte výpočet, nebo načtěte existující matici.</p>
+  <p class="napoveda">Zatím žádná kalkulace. Vyplňte záložku Parametry{% if ma_casti %} (případně Části střechy){% endif %} a spusťte výpočet, nebo načtěte existující matici.</p>
   {% endif %}
   {% if muze_pracovat %}
   <div class="radek" style="margin-top:12px">

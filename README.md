@@ -30,6 +30,27 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Pergoly a carporty (v0.20.0)
+
+- **Engine pergoly** (`app/engine/pergola.py`) = přepis matice WF_Sablona_Kalkulace_Pergola (šablona v11);
+  **engine carportu** (`app/engine/carport.py`) = přepis matice WF_Sablona_Kalkulace_Carport včetně listu Statika
+  (předběžný návrh průřezů krokví, podélných, středních / hřebenových vaznic a příčlí: ohyb 1,35 g + 1,5 s, průhyb
+  L/200, sníh dle oblasti, nejdřív materiál klienta, pak BSH GL24h). Společná část (řádky kalkulace, sekce,
+  minimální zisk malé zakázky, položky nabídky) je v `app/engine/zaklad.py`, registr výrobků v `app/engine/produkty.py`.
+- Shoda na korunu: carport OWF-26-0060 (157 990 Kč) a OWF-26-0061 (157 870 Kč), pergola – vzorová poptávka šablony
+  v11 (215 300 Kč); statika carportu dává stejné průřezy jako testovací výpočty matice
+  (`tests/test_engine_pc.py`, data `tests/data/carport_*.json`, `pergola_*.json`, generuje
+  `nastaveni/test_z_matice_pc.py`).
+- Carport ze šablony v3 přebírá blok AI (lešení, demontáž, svah, kotvy do zateplení – sekce M „Vedlejší práce“, řádek
+  B10); doprava je podle logiky od 8. 12. 2026 (paušály za dodávky, celkový nájezd čety, ubytování ručně).
+- Stejná pravidla jako u krovu: prázdní montážníci = bez prací na stavbě, prázdný nájezd = bez dopravy čety, krytina
+  jen konkrétní typ. Návrh čety a km se ukáže jako nápověda.
+- U poptávky záložka „Parametry pergoly / carportu“ podle formulářů Tally, Claude (e-mail, přílohy, chat) pracuje
+  s parametry daného výrobku, import vyplněné matice funguje i pro pergoly a carporty, PDF nabídky mají bloky
+  podle výrobku, výchozí závěr nabídky pro pergolu a carport je v Nastavení.
+- **Před prvním použitím** naimportuje administrátor parametry: Číselníky → Import → Šablona kalkulace – list
+  Parametry, produkt Pergola (WF_Sablona_Kalkulace_Pergola) a Carport (WF_Sablona_Kalkulace_Carport).
+
 ## Ekonomické zhodnocení a PDF v barvách (v0.19.0)
 
 - **Ekonomické zhodnocení** (interní PDF, tlačítko u kalkulace, `/poptavky/{číslo}/kalkulace/{verze}/zhodnoceni.pdf`):

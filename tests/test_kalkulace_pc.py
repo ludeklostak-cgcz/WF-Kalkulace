@@ -1,0 +1,84 @@
+"""Kalkulace pergoly a carportu v aplikaci: parametry poptávky → výpočet → stejná cena jako matice → PDF."""
+import json
+from pathlib import Path
+
+import pytest
+
+from app import cenik, db
+from app.engine import produkty
+from test_kalkulace import technik  # noqa: F401  (fixture)
+
+DATA = Path(__file__).parent / "data"
+PRIPADY = {"carport": "carport_owf_26_0061.json", "pergola": "pergola_sablona_v11.json"}
+
+
+def ulozit_ciselniky(produkt, pripad):
+    zmeny = []
+    for cid, c in pripad["cenik"].items():
+        z = cenik.normalizuj(cenik.MATERIAL, {"id": cid, "nazev": f"Položka {cid}", "mj": c["mj"] or "ks",
+                                              "cena_nj": c["cena_mj"], "mnozstvi_nj": 1, "klic_volby": c["klic_volby"]})
+        zmeny.append(cenik.Zmena(cenik.MATERIAL, (cid,), z))
+    for i, (klic, h) in enumerate(pripad["prace"].items()):
+        z = cenik.normalizuj(cenik.PRACE, {"id": f"PR-{i:03d}", "klic": klic, "nazev": klic, "hodnota": h,
+                                           "produkty": "pergola, carport"})
+        zmeny.append(cenik.Zmena(cenik.PRACE, (z["id"],), z))
+    for klic, h in pripad["param"].items():
+        cislo = isinstance(h, (int, float))
+        z = cenik.normalizuj(cenik.PARAMETR, {"produkt": produkt, "klic": klic, "hodnota": h if cislo else None,
+                                              "hodnota_text": None if cislo else h})
+        zmeny.append(cenik.Zmena(cenik.PARAMETR, (produkt, klic), z))
+    with db.spojeni() as conn:
+        cenik.uloz(conn, "test", zmeny, zdroj="test")
+
+
+def formular(produkt, vstupy):
+    data = {}
+    for klic, par in produkty.definice(produkt).PARAMETRY.items():
+        h = vstupy.get(klic)
+        if par.typ == "anone":
+            data[f"{klic}__zobrazeno"] = "1"
+            if h:
+                data[klic] = "1"
+        elif h not in (None, ""):
+            data[klic] = str(int(h)) if isinstance(h, float) and h.is_integer() else str(h)
+    return data
+
+
+@pytest.mark.parametrize("produkt", ["carport", "pergola"])
+def test_kalkulace_v_aplikaci_jako_matice(produkt, admin, technik):
+    pripad = json.loads((DATA / PRIPADY[produkt]).read_text(encoding="utf-8"))
+    ulozit_ciselniky(produkt, pripad)
+    from test_kalkulace import poptavka_krovu
+    cislo = poptavka_krovu(technik, produkt)
+    t = technik.get(f"/poptavky/{cislo}").text
+    assert ("Parametry carportu" if produkt == "carport" else "Parametry pergoly") in t
+    assert "Části střechy" not in t
+    r = technik.post(f"/poptavky/{cislo}/parametry", data=formular(produkt, pripad["vstupy"]), follow_redirects=False)
+    assert r.status_code == 303
+    r = technik.post(f"/poptavky/{cislo}/kalkulace", follow_redirects=False)
+    assert r.status_code == 303, r.text
+    with db.spojeni() as conn:
+        k = conn.execute("SELECT cena, vysledek FROM kalkulace").fetchone()
+    assert float(k["cena"]) == pripad["ocekavano"]["celkem"]
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Montáž" in t and ("Předběžná statika" in t if produkt == "carport" else "Zastřešení" in t)
+    for url in ("nabidka.pdf?sablona=jednoducha", "nabidka.pdf?sablona=graficka", "zhodnoceni.pdf"):
+        r = technik.get(f"/poptavky/{cislo}/kalkulace/1/{url}")
+        assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    # vypnutý řádek a ruční název položky nabídky
+    r = technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"z_D04": "0"}, follow_redirects=False)
+    assert r.status_code == 303
+    with db.spojeni() as conn:
+        v = conn.execute("SELECT vysledek FROM kalkulace").fetchone()["vysledek"]
+    radky = {x["kod"]: x for x in v["polozky"]}
+    assert radky["D04"]["naklad"] == 0 and not radky["D04"]["zahrnout"]
+    strecha = next(x for x in v["nabidka"] if x["nazev"] == "Střešní krytina a klempířské prvky")
+    assert "okapy a svody" not in strecha["popis"]
+
+
+def test_casti_strechy_jen_u_krovu(admin, technik):
+    pripad = json.loads((DATA / PRIPADY["pergola"]).read_text(encoding="utf-8"))
+    ulozit_ciselniky("pergola", pripad)
+    from test_kalkulace import poptavka_krovu
+    cislo = poptavka_krovu(technik, "pergola")
+    assert technik.post(f"/poptavky/{cislo}/casti", data={"nazev": "Garáž"}).status_code == 400

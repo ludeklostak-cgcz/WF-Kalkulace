@@ -1,0 +1,977 @@
+{
+ "zdroj": "Sablona_Pergola.xlsx",
+ "produkt": "pergola",
+ "vstupy": {
+  "typ_pergoly": "Samostatně stojící",
+  "delka_mm": 5000.0,
+  "sirka_mm": 4000.0,
+  "vyska_mm": 2400.0,
+  "kotveni": "Betonové patky – zajistíme my",
+  "podklad": "Tráva / zemina",
+  "pocet_sloupu": 0.0,
+  "typ_zastreseni": "Pevná střecha",
+  "tvar_strechy": "Pultová",
+  "sklon_st": 8.0,
+  "okapy": "Ano",
+  "krytina": "Polykarbonát opál",
+  "oplechovani": "Ano",
+  "material": "KVH smrk",
+  "profil_sloupu": "140 × 140 mm",
+  "spoje": "Šroubované (vruty, svorníky)",
+  "doplnky": "Boční stěna z lamel",
+  "povrch": "Olej s UV ochranou",
+  "odstin": "Přírodní",
+  "dodavka": "Dodávka s montáží",
+  "ai_leseni": 0.0,
+  "ai_demontaz": 0.0,
+  "ai_svah_cm": 0.0,
+  "ai_zatepleni": 0.0,
+  "montazniku": 2.0,
+  "najezd_km": 480.0,
+  "ubytovani": 0.0
+ },
+ "param": {
+  "max_rozpeti": 4.0,
+  "presah": 0.3,
+  "sklon_default": 8.0,
+  "sklon_plocha": 3.0,
+  "rezerva_sloup": 0.1,
+  "vaz_b": 0.12,
+  "vaz_h": 0.2,
+  "nvaz_b": 0.1,
+  "nvaz_h": 0.16,
+  "roztec_krokvi": 0.6,
+  "krok_b": 0.08,
+  "krok_h": 0.16,
+  "koef_valba": 1.08,
+  "pasky_roh": 2.0,
+  "pasky_mezi": 3.0,
+  "pric_b": 0.12,
+  "pric_h": 0.2,
+  "krok_max": 4.0,
+  "hreb_b": 0.12,
+  "hreb_h": 0.2,
+  "sloupek_hreb": 0.12,
+  "pasek_delka": 0.9,
+  "pasek_profil": 0.1,
+  "roztec_lamel": 0.12,
+  "lamela_b": 0.04,
+  "lamela_h": 0.12,
+  "prorez_drevo": 0.15,
+  "prorez_krytina": 0.08,
+  "svorn_sloup": 2.0,
+  "svorn_pasek": 2.0,
+  "spojky_krokev": 2.0,
+  "vruty_krokev": 4.0,
+  "vruty_pasek": 2.0,
+  "koef_tesar": 0.5,
+  "vruty_krytina_m2": 6.0,
+  "beton_patka": 0.128,
+  "roztec_kotev": 0.6,
+  "roztec_haku": 0.8,
+  "svod_navic": 0.3,
+  "zamereni_ano": 1.0,
+  "projekt_ano": 1.0,
+  "h_demontaz_m2": 0.6,
+  "statika_ano": 0.0,
+  "statika_cena": 3500.0,
+  "zaokrouhleni": 10.0,
+  "nab_led": 0.0,
+  "nab_stena": 1.0,
+  "nab_zastena": 1.0,
+  "h_bm_lem": 0.15,
+  "osob_prah": 20.0,
+  "osob_male": 2.0,
+  "osob_velke": 3.0,
+  "k_osob2": 1.0,
+  "k_osob3": 0.9,
+  "k_osob4": 0.85,
+  "mz_x1": 6.0,
+  "mz_y1": 1.2,
+  "mz_x2": 12.0,
+  "mz_y2": 0.8,
+  "mz_x3": 20.0,
+  "mz_y3": 0.5,
+  "mz_x4": 30.0,
+  "mz_y4": 0.0,
+  "mz_zapnuto": 1.0,
+  "k_P": 1.0,
+  "k_A": 1.5,
+  "k_B": 1.2,
+  "k_C": 1.5,
+  "k_D": 1.3,
+  "k_E": 1.3,
+  "k_F": 1.3,
+  "k_G": 1.5,
+  "k_H": 1.35,
+  "k_I": 1.0,
+  "k_L": 1.0,
+  "k_J": 1.0,
+  "k_M": 1.2,
+  "k_K": 1.0,
+  "profil_sloupu.strana_profilu|120 × 120 mm": 120.0,
+  "profil_sloupu.strana_profilu|140 × 140 mm": 140.0,
+  "profil_sloupu.strana_profilu|160 × 160 mm": 160.0,
+  "profil_sloupu.strana_profilu|200 × 200 mm": 200.0,
+  "profil_sloupu.strana_profilu|Navrhněte": 140.0,
+  "tvar_strechy.koef_plochy|Pultová": 1.0,
+  "tvar_strechy.okapove_strany_podel_delky|Pultová": 1.0,
+  "tvar_strechy.okapove_strany_podel_sirky|Pultová": 0.0,
+  "tvar_strechy.koef_plochy|Plochá (min. sklon)": 1.0,
+  "tvar_strechy.okapove_strany_podel_delky|Plochá (min. sklon)": 1.0,
+  "tvar_strechy.okapove_strany_podel_sirky|Plochá (min. sklon)": 0.0,
+  "tvar_strechy.koef_plochy|Sedlová": 1.0,
+  "tvar_strechy.okapove_strany_podel_delky|Sedlová": 2.0,
+  "tvar_strechy.okapove_strany_podel_sirky|Sedlová": 0.0,
+  "tvar_strechy.koef_plochy|Valbová": 1.05,
+  "tvar_strechy.okapove_strany_podel_delky|Valbová": 2.0,
+  "tvar_strechy.okapove_strany_podel_sirky|Valbová": 2.0
+ },
+ "cenik": {
+  "DR-001": {
+   "klic_volby": "Řezivo|KVH smrk",
+   "mj": "m³",
+   "cena_mj": 9500.0
+  },
+  "DR-002": {
+   "klic_volby": "Řezivo|BSH lepený",
+   "mj": "m³",
+   "cena_mj": 17500.0
+  },
+  "DR-003": {
+   "klic_volby": "Řezivo|Modřín",
+   "mj": "m³",
+   "cena_mj": 23000.0
+  },
+  "DR-004": {
+   "klic_volby": "Řezivo|Douglaska",
+   "mj": "m³",
+   "cena_mj": 25000.0
+  },
+  "KO-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "KO-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 650.0
+  },
+  "KO-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 690.0
+  },
+  "KO-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 140.0
+  },
+  "BE-001": {
+   "klic_volby": null,
+   "mj": "m³",
+   "cena_mj": 4200.0
+  },
+  "SP-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 13.0
+  },
+  "SP-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 48.0
+  },
+  "SP-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 32.0
+  },
+  "SP-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3.6
+  },
+  "KR-001": {
+   "klic_volby": "Krytina|Polykarbonát čirý",
+   "mj": "m²",
+   "cena_mj": 444.4444444
+  },
+  "KR-002": {
+   "klic_volby": "Krytina|Polykarbonát opál",
+   "mj": "m²",
+   "cena_mj": 468.2539683
+  },
+  "KR-003": {
+   "klic_volby": "Krytina|Bezpečnostní sklo",
+   "mj": "m²",
+   "cena_mj": 2900.0
+  },
+  "KR-004": {
+   "klic_volby": "Krytina|Trapézový plech",
+   "mj": "m²",
+   "cena_mj": 290.0
+  },
+  "KR-005": {
+   "klic_volby": "Krytina|Plech falcovaný",
+   "mj": "m²",
+   "cena_mj": 690.0
+  },
+  "KR-006": {
+   "klic_volby": "Krytina|Taška (jako na domě)",
+   "mj": "m²",
+   "cena_mj": 480.0
+  },
+  "KR-007": {
+   "klic_volby": "Krytina|Asfaltový šindel",
+   "mj": "m²",
+   "cena_mj": 380.0
+  },
+  "KR-008": {
+   "klic_volby": "Krytina|Bednění + fólie",
+   "mj": "m²",
+   "cena_mj": 520.0
+  },
+  "KR-101": {
+   "klic_volby": "Podklad|Polykarbonát čirý",
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "KR-102": {
+   "klic_volby": "Podklad|Polykarbonát opál",
+   "mj": "m²",
+   "cena_mj": 320.0
+  },
+  "KR-103": {
+   "klic_volby": "Podklad|Bezpečnostní sklo",
+   "mj": "m²",
+   "cena_mj": 650.0
+  },
+  "KR-104": {
+   "klic_volby": "Podklad|Trapézový plech",
+   "mj": "m²",
+   "cena_mj": 95.0
+  },
+  "KR-105": {
+   "klic_volby": "Podklad|Plech falcovaný",
+   "mj": "m²",
+   "cena_mj": 420.0
+  },
+  "KR-106": {
+   "klic_volby": "Podklad|Taška (jako na domě)",
+   "mj": "m²",
+   "cena_mj": 180.0
+  },
+  "KR-107": {
+   "klic_volby": "Podklad|Asfaltový šindel",
+   "mj": "m²",
+   "cena_mj": 450.0
+  },
+  "KR-108": {
+   "klic_volby": "Podklad|Bednění + fólie",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "KR-201": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 950.0
+  },
+  "KL-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 290.0
+  },
+  "KL-002": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 260.0
+  },
+  "KL-003": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 65.0
+  },
+  "KL-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "KL-005": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 260.0
+  },
+  "PU-000": {
+   "klic_volby": "Povrch|Bez úpravy",
+   "mj": "m²",
+   "cena_mj": 0.0
+  },
+  "PU-001": {
+   "klic_volby": "Povrch|Impregnace",
+   "mj": "m²",
+   "cena_mj": 40.0
+  },
+  "PU-002": {
+   "klic_volby": "Povrch|Olej s UV ochranou",
+   "mj": "m²",
+   "cena_mj": 110.0
+  },
+  "DO-001": {
+   "klic_volby": null,
+   "mj": "bm",
+   "cena_mj": 520.0
+  },
+  "DO-003": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 2100.0
+  },
+  "DO-004": {
+   "klic_volby": null,
+   "mj": "m²",
+   "cena_mj": 3200.0
+  },
+  "OB-001": {
+   "klic_volby": null,
+   "mj": "m³",
+   "cena_mj": 400.0
+  },
+  "OB-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 600.0
+  },
+  "SL-001": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 5000.0
+  },
+  "SL-002": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 5000.0
+  },
+  "SL-004": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 3500.0
+  },
+  "LS-001": {
+   "klic_volby": null,
+   "mj": "den",
+   "cena_mj": 900.0
+  },
+  "KO-005": {
+   "klic_volby": null,
+   "mj": "ks",
+   "cena_mj": 450.0
+  },
+  "Struktura sloupců = pole centrální databáze (id, kategorie, klic, nazev, jednotka_nakup, cena_nakup, mnozstvi_v_jednotce, mj, dodavatel, url, aktualizovano, stav, pouziti). Klíč volby vyplňte jen u položek vybíraných podle odpovědi ve formuláři (Kategorie|text volby).": {
+   "klic_volby": null,
+   "mj": null,
+   "cena_mj": 0.0
+  }
+ },
+ "prace": {
+  "sazba_vyroba": 350.0,
+  "sazba_montaz": 650.0,
+  "h_m3_sroub": 5.0,
+  "h_m3_tesar": 7.0,
+  "h_natĕr": 0.15,
+  "h_priprava": 3.0,
+  "h_m2_montaz": 1.4,
+  "h_m2_krytina": 0.4,
+  "h_patka": 1.0,
+  "h_doplnky": 4.0,
+  "hod_den": 8.0,
+  "kc_km_osobni": 9.0,
+  "dieta": 250.0,
+  "ubyt_km": 120.0,
+  "ubytovani": 800.0,
+  "kc_km_nakl": 35.0,
+  "nakladka": 800.0,
+  "dop_konstrukce": 15000.0,
+  "dop_krytina": 15000.0,
+  "dop_izol_1": 10000.0,
+  "dop_izol_2": 15000.0,
+  "dop_izol_3": 20000.0,
+  "dop_izol_m2_1": 150.0,
+  "dop_izol_m2_2": 300.0,
+  "najezd_km_den": 120.0,
+  "dop_krytina_pc_1": 5000.0,
+  "dop_krytina_pc_2": 6500.0,
+  "dop_krytina_pc_3": 8000.0,
+  "dop_krytina_pc_m2_1": 30.0,
+  "dop_krytina_pc_m2_2": 60.0
+ },
+ "korekce": {},
+ "ocekavano": {
+  "vypocet": {
+   "L": 5.0,
+   "W": 4.0,
+   "H": 2.4,
+   "p": 0.3,
+   "pudorys": 20.0,
+   "sklon": 8.0,
+   "cos": 0.9902680687,
+   "pevna": 1.0,
+   "montaz": 1.0,
+   "prist": 0.0,
+   "rady": 2.0,
+   "n_L": 3.0,
+   "n_W": 2.0,
+   "sloupy_auto": 6.0,
+   "sloupy": 6.0,
+   "a": 0.14,
+   "l_sloup": 2.5,
+   "m3_sloupy": 0.294,
+   "vaz_ks": 2.0,
+   "vaz_l": 5.6,
+   "m3_vaz": 0.2688,
+   "nvaz_ks": 0.0,
+   "m3_nvaz": 0.0,
+   "krok_ks": 11.0,
+   "krok_l": 4.645206834,
+   "m3_krok": 0.6540451222,
+   "sedl": 0.0,
+   "str_ks": 0.0,
+   "str_ks2": 0.0,
+   "pric_ks": 0.0,
+   "m3_pric": 0.0,
+   "m3_str": 0.0,
+   "sl_str_h": 0.0,
+   "m3_slstr": 0.0,
+   "hreb_ks": 0.0,
+   "m3_hreb": 0.0,
+   "sl_h": 0.0,
+   "m3_slh": 0.0,
+   "rohy": 4.0,
+   "pasky_ks": 14.0,
+   "m3_pasky": 0.126,
+   "lam_ks": 0.0,
+   "m3_lam": 0.0,
+   "m3_celkem": 1.342845122,
+   "koef_tvar": 1.0,
+   "plocha_st": 26.01315827,
+   "plocha_krytiny": 26.01315827,
+   "povrch_m2": 45.13469208,
+   "ok_str_L": 1.0,
+   "ok_str_W": 0.0,
+   "okapy": 1.0,
+   "zlab_bm": 5.6,
+   "svody_ks": 1.0,
+   "svod_bm": 2.7,
+   "oplech": 1.0,
+   "lem_stit": 9.290413667,
+   "lem_horni": 5.6,
+   "lem_okap": 0.0,
+   "lem_bm": 14.89041367,
+   "haky_ks": 8.0,
+   "kotvy_ks": 0.0,
+   "koef_spoj": 1.0,
+   "d_led": 0.0,
+   "d_stena": 1.0,
+   "d_zast": 0.0,
+   "d_any": 1.0,
+   "patky_h": 6.0,
+   "osob": 2.0,
+   "k_rychl": 1.0,
+   "mont_h": 50.63882536,
+   "mont_dny": 4.0
+  },
+  "statika": {},
+  "radky": {
+   "P01": {
+    "D": "SL-001",
+    "E": 1.0,
+    "I": 5000.0,
+    "K": 5000.0
+   },
+   "P02": {
+    "D": "SL-002",
+    "E": 1.0,
+    "I": 5000.0,
+    "K": 5000.0
+   },
+   "A01": {
+    "D": "DR-001",
+    "E": 0.294,
+    "I": 9500.0,
+    "K": 3211.95
+   },
+   "A02": {
+    "D": "DR-001",
+    "E": 0.2688,
+    "I": 9500.0,
+    "K": 2936.64
+   },
+   "A03": {
+    "D": "DR-001",
+    "E": 0.0,
+    "I": 9500.0,
+    "K": 0.0
+   },
+   "A04": {
+    "D": "DR-001",
+    "E": 0.6540451222,
+    "I": 9500.0,
+    "K": 7145.44296
+   },
+   "A05": {
+    "D": "DR-001",
+    "E": 0.126,
+    "I": 9500.0,
+    "K": 1376.55
+   },
+   "A06": {
+    "D": "DR-001",
+    "E": 0.0,
+    "I": 9500.0,
+    "K": 0.0
+   },
+   "A07": {
+    "D": "DR-001",
+    "E": 0.0,
+    "I": 9500.0,
+    "K": 0.0
+   },
+   "A09": {
+    "D": "DR-001",
+    "E": 0.0,
+    "I": 9500.0,
+    "K": 0.0
+   },
+   "A08": {
+    "D": "DR-001",
+    "E": 0.0,
+    "I": 9500.0,
+    "K": 0.0
+   },
+   "B01": {
+    "D": "KO-001",
+    "E": 6.0,
+    "I": 450.0,
+    "K": 2700.0
+   },
+   "B02": {
+    "D": "KO-002",
+    "E": 0.0,
+    "I": 650.0,
+    "K": 0.0
+   },
+   "B03": {
+    "D": "KO-003",
+    "E": 0.0,
+    "I": 690.0,
+    "K": 0.0
+   },
+   "B04": {
+    "D": "KO-004",
+    "E": 0.0,
+    "I": 140.0,
+    "K": 0.0
+   },
+   "B10": {
+    "D": "KO-005",
+    "E": 0.0,
+    "I": 450.0,
+    "K": 0.0
+   },
+   "B05": {
+    "D": "SP-002",
+    "E": 40.0,
+    "I": 48.0,
+    "K": 1920.0
+   },
+   "B06": {
+    "D": "SP-003",
+    "E": 22.0,
+    "I": 32.0,
+    "K": 704.0
+   },
+   "B07": {
+    "D": "SP-001",
+    "E": 72.0,
+    "I": 13.0,
+    "K": 936.0
+   },
+   "B08": {
+    "D": "SP-004",
+    "E": 157.0,
+    "I": 3.6,
+    "K": 565.2
+   },
+   "C01": {
+    "D": "BE-001",
+    "E": 0.768,
+    "I": 4200.0,
+    "K": 3225.6
+   },
+   "C02": {
+    "D": null,
+    "E": 6.0,
+    "I": 650.0,
+    "K": 3900.0
+   },
+   "D01": {
+    "D": "KR-002",
+    "E": 26.01315827,
+    "I": 468.2539683,
+    "K": 13155.22575
+   },
+   "D02": {
+    "D": "KR-102",
+    "E": 26.01315827,
+    "I": 320.0,
+    "K": 8324.210646
+   },
+   "D03": {
+    "D": "KR-201",
+    "E": 0.0,
+    "I": 950.0,
+    "K": 0.0
+   },
+   "D04": {
+    "D": "KL-001",
+    "E": 5.6,
+    "I": 290.0,
+    "K": 1624.0
+   },
+   "D05": {
+    "D": "KL-002",
+    "E": 2.7,
+    "I": 260.0,
+    "K": 702.0
+   },
+   "D06": {
+    "D": "KL-003",
+    "E": 8.0,
+    "I": 65.0,
+    "K": 520.0
+   },
+   "D07": {
+    "D": "KL-004",
+    "E": 1.0,
+    "I": 450.0,
+    "K": 450.0
+   },
+   "D08": {
+    "D": "KL-005",
+    "E": 14.89041367,
+    "I": 260.0,
+    "K": 4181.228158
+   },
+   "E01": {
+    "D": "PU-002",
+    "E": 45.13469208,
+    "I": 110.0,
+    "K": 4964.816129
+   },
+   "E02": {
+    "D": null,
+    "E": 6.770203812,
+    "I": 350.0,
+    "K": 2369.571334
+   },
+   "F01": {
+    "D": "DO-001",
+    "E": 0.0,
+    "I": 520.0,
+    "K": 0.0
+   },
+   "F02": {
+    "D": "DO-003",
+    "E": 9.6,
+    "I": 2100.0,
+    "K": 20160.0
+   },
+   "F03": {
+    "D": "DO-004",
+    "E": 0.0,
+    "I": 3200.0,
+    "K": 0.0
+   },
+   "G01": {
+    "D": null,
+    "E": 6.714225611,
+    "I": 350.0,
+    "K": 2349.978964
+   },
+   "G02": {
+    "D": null,
+    "E": 3.0,
+    "I": 350.0,
+    "K": 1050.0
+   },
+   "H01": {
+    "D": null,
+    "E": 28.0,
+    "I": 650.0,
+    "K": 18200.0
+   },
+   "H02": {
+    "D": null,
+    "E": 10.40526331,
+    "I": 650.0,
+    "K": 6763.42115
+   },
+   "H07": {
+    "D": null,
+    "E": 2.23356205,
+    "I": 650.0,
+    "K": 1451.815333
+   },
+   "H03": {
+    "D": null,
+    "E": 4.0,
+    "I": 650.0,
+    "K": 2600.0
+   },
+   "H05": {
+    "D": null,
+    "E": 8.0,
+    "I": 250.0,
+    "K": 2000.0
+   },
+   "H06": {
+    "D": null,
+    "E": 0.0,
+    "I": 800.0,
+    "K": 0.0
+   },
+   "M01": {
+    "D": "LS-001",
+    "E": 0.0,
+    "I": 900.0,
+    "K": 0.0
+   },
+   "M02": {
+    "D": null,
+    "E": 0.0,
+    "I": 650.0,
+    "K": 0.0
+   },
+   "M03": {
+    "D": "SL-004",
+    "E": 0.0,
+    "I": 3500.0,
+    "K": 0.0
+   },
+   "I01": {
+    "D": null,
+    "E": 1.0,
+    "I": 15000.0,
+    "K": 15000.0
+   },
+   "I02": {
+    "D": null,
+    "E": 1.0,
+    "I": 5000.0,
+    "K": 5000.0
+   },
+   "L01": {
+    "D": null,
+    "E": 480.0,
+    "I": 9.0,
+    "K": 4320.0
+   },
+   "J01": {
+    "D": "OB-001",
+    "E": 1.342845122,
+    "I": 400.0,
+    "K": 537.1380489
+   },
+   "J02": {
+    "D": "OB-002",
+    "E": 1.0,
+    "I": 600.0,
+    "K": 600.0
+   },
+   "K01": {
+    "D": null,
+    "E": 0.0,
+    "I": 3500.0,
+    "K": 0.0
+   },
+   "K02": {
+    "D": null,
+    "E": 0.0,
+    "I": 0.0,
+    "K": 0.0
+   }
+  },
+  "sekce": {
+   "P": {
+    "naklad": 10000,
+    "koef": 1,
+    "cena": 10000
+   },
+   "A": {
+    "naklad": 14670.58296,
+    "koef": 1.5,
+    "cena": 22005.87444
+   },
+   "B": {
+    "naklad": 6825.2,
+    "koef": 1.2,
+    "cena": 8190.24
+   },
+   "C": {
+    "naklad": 7125.6,
+    "koef": 1.5,
+    "cena": 10688.4
+   },
+   "D": {
+    "naklad": 28956.66456,
+    "koef": 1.3,
+    "cena": 37643.66392
+   },
+   "E": {
+    "naklad": 7334.387463,
+    "koef": 1.3,
+    "cena": 9534.703702
+   },
+   "F": {
+    "naklad": 20160,
+    "koef": 1.3,
+    "cena": 26208
+   },
+   "G": {
+    "naklad": 3399.978964,
+    "koef": 1.5,
+    "cena": 5099.968446
+   },
+   "H": {
+    "naklad": 31015.23648,
+    "koef": 1.35,
+    "cena": 41870.56925
+   },
+   "M": {
+    "naklad": 0,
+    "koef": 1.2,
+    "cena": 0
+   },
+   "I": {
+    "naklad": 20000,
+    "koef": 1,
+    "cena": 20000
+   },
+   "L": {
+    "naklad": 4320,
+    "koef": 1,
+    "cena": 4320
+   },
+   "J": {
+    "naklad": 1137.138049,
+    "koef": 1,
+    "cena": 1137.138049
+   },
+   "K": {
+    "naklad": 0,
+    "koef": 1,
+    "cena": 0
+   }
+  },
+  "souhrn": {
+   "naklady": 154944.7885,
+   "min_zisk": 0.5,
+   "koef_navyseni": 1.114292337
+  },
+  "nabidka": [
+   {
+    "nazev": "Zaměření stavby",
+    "popis": "Zaměření místa stavby technikem WOOD FORTE.",
+    "F": 5000
+   },
+   {
+    "nazev": "Projekt na výrobu",
+    "popis": "Výrobní projekt konstrukce (výkresy, kusovník, data pro výrobu).",
+    "F": 5000
+   },
+   {
+    "nazev": "Dřevěná konstrukce pergoly",
+    "popis": "Sloupy 140 × 140 mm (6 ks), vaznice, krokve a šikmé zavětrování z materiálu KVH smrk, celkem 1,34 m³ řeziva. Půdorys 5000 × 4000 mm, průchozí výška 2400 mm.",
+    "F": 24530
+   },
+   {
+    "nazev": "Spojovací a kotevní materiál",
+    "popis": "Kotvení sloupů (Betonové patky – zajistíme my), svorníky, krokvové spojky a konstrukční vruty, spoje: Šroubované (vruty, svorníky).",
+    "F": 9130
+   },
+   {
+    "nazev": "Zemní práce a betonové patky",
+    "popis": "Výkop, betonáž a osazení patek pro 6 sloupů.",
+    "F": 11920
+   },
+   {
+    "nazev": "Střešní krytina a klempířské prvky",
+    "popis": "Pultová střecha, sklon 8°, krytina Polykarbonát opál 26,0 m², okapy a svody, oplechování okrajů 14,9 bm.",
+    "F": 41950
+   },
+   {
+    "nazev": "Povrchová úprava dřeva",
+    "popis": "Olej s UV ochranou – 45,1 m² povrchu dřeva, odstín Přírodní.",
+    "F": 10630
+   },
+   {
+    "nazev": "Doplňky",
+    "popis": "Boční stěna z lamel.",
+    "F": 29210
+   },
+   {
+    "nazev": "Zpracování dřeva, výroba a balení",
+    "popis": "Přířez, opracování a příprava všech prvků konstrukce v dílně, včetně balení a ochrany materiálu pro přepravu.",
+    "F": 6950
+   },
+   {
+    "nazev": "Montáž pergoly na místě",
+    "popis": "Kompletní montáž na místě, 2členná montážní četa, předpoklad 4 pracovní dny, vč. stravného.",
+    "F": 46660
+   },
+   {
+    "nazev": "Vedlejší práce a zařízení staveniště",
+    "popis": "Bez vedlejších prací.",
+    "F": 0
+   },
+   {
+    "nazev": "Doprava materiálu",
+    "popis": "Doprava materiálu na místo stavby – paušál za dodávku konstrukce a krytiny, vč. nakládky a vykládky.",
+    "F": 20000
+   },
+   {
+    "nazev": "Doprava pracovníků na montáž",
+    "popis": "Doprava montážní čety – celkový nájezd 480 km.",
+    "F": 4320
+   }
+  ],
+  "celkem": 215300,
+  "vystup": {
+   "produkt": "pergoly",
+   "cena_bez_dph": 215300.0,
+   "cena_m2_bez_dph": 10765.0,
+   "s_montazi": 1.0,
+   "cena_zamereni_bez_dph": 5000.0,
+   "cena_projekt_bez_dph": 5000.0,
+   "cena_montaz_bez_dph": 46660.0,
+   "cena_doprava_material_bez_dph": 20000.0,
+   "cena_doprava_pracovnici_bez_dph": 4320.0,
+   "porizovaci_naklady": 154944.7885,
+   "mala_zakazka_min_zisk": 0.5,
+   "mala_zakazka_navyseni": 18558.6249,
+   "hruby_zisk": 60355.21153,
+   "hruby_zisk_pct": 0.2803307549,
+   "pudorys_m2": 20.0,
+   "plocha_krytiny_m2": 26.01315827,
+   "reziva_m3": 1.342845122,
+   "pocet_sloupu": 6.0,
+   "montaznici": 2.0,
+   "montaz_dny": 4.0,
+   "ai_doplneno": 0.0,
+   "ai_rozpory": 0.0,
+   "kontrola_nutna": 0.0,
+   "chybi_ceny": 0.0
+  }
+ }
+}

@@ -11,12 +11,12 @@ from psycopg.types.json import Jsonb
 
 from . import audit, cenik
 from . import poptavky as pp
-from .engine import krov
-from .engine.krov_parametry import CAST_KLICE, CAST_PARAMETRY, NAZEV_HLAVNI, PARAMETRY, ZDROJE, na_vstupy
+from .engine import produkty
+from .engine.krov_parametry import CAST_KLICE, CAST_PARAMETRY, NAZEV_HLAVNI, ZDROJE
 
 POLE_CASTI = {par.klic: par for par in CAST_PARAMETRY}
 
-ENGINY = {"krov": krov}
+ENGINY = produkty.ENGINY
 STAVY = {"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno", "odeslano": "Odesláno",
          "prijato": "Přijato"}
 UPRAVITELNE = ("koncept", "ke_kontrole")
@@ -126,7 +126,7 @@ def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, ji
 
     cast: 1 = hlavní střecha (všechny parametry), 2+ = další část (jen geometrie, krytina a název)."""
     jistota = jistota or {}
-    povolene = PARAMETRY if cast == 1 else POLE_CASTI
+    povolene = produkty.definice(p["produkt"]).PARAMETRY if cast == 1 else POLE_CASTI
     stare = parametry(conn, p["id"], cast)
     zmeny = []
     for klic, hodnota in hodnoty.items():
@@ -173,12 +173,14 @@ def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
     eng = engine_pro(p["produkt"])
     param, material, prace, cv = ciselniky(conn, p["produkt"])
     pars = parametry(conn, p["id"])
-    vstupy = na_vstupy({k: r["hodnota"] for k, r in pars.items()})
+    definice = produkty.definice(p["produkt"])
+    vstupy = definice.na_vstupy({k: r["hodnota"] for k, r in pars.items()})
     if not vstupy.get("delka_mm") or not vstupy.get("sirka_mm"):
         raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
     dalsi = []
-    for cislo, radky in casti(conn, p["id"]).items():
-        c = na_vstupy({k: r["hodnota"] for k, r in radky.items()}, povolene=set(CAST_KLICE) | {"nazev_casti"})
+    for cislo, radky in (casti(conn, p["id"]) if definice.CASTI else {}).items():
+        c = definice.na_vstupy({k: r["hodnota"] for k, r in radky.items()},
+                               povolene=set(CAST_KLICE) | {"nazev_casti"})
         if not c.get("delka_mm") or not c.get("sirka_mm"):
             raise HTTPException(status_code=400, detail=f"Část střechy „{nazev_casti(cislo, radky)}“: vyplňte délku "
                                                         "a šířku, nebo část smažte.")
@@ -295,7 +297,7 @@ def _duvod_zahrnuti(a, b):
 def porovnej(ka, kb):
     """Porovnání dvou verzí kalkulace: parametry, položky nabídky, sekce (náklady, cena, marže) a řádky."""
     va, vb = ka["vysledek"], kb["vysledek"]
-    from .engine.krov_parametry import PARAMETRY as P
+    P = produkty.definice(ka["produkt"]).PARAMETRY
     parametry = []
     for klic in sorted(set(ka["vstupy"]) | set(kb["vstupy"]), key=lambda x: list(P).index(x) if x in P else 999):
         a, b = ka["vstupy"].get(klic), kb["vstupy"].get(klic)

@@ -6,17 +6,17 @@ from psycopg.types.json import Jsonb
 from . import ai, auth, db, prilohy
 from . import kalkulace as kk
 from . import poptavky as pp
-from .engine.krov_parametry import PARAMETRY
+from .engine import produkty
 
 router = APIRouter()
 PRACE = ("obchodnik", "technik")
 ZDROJ_PARAMETRU = {"email": "email", "pd": "pd", "foto": "ai"}
 
 
-def _stranka(request, sablona, u, **kontext):
+def _stranka(request, sablona, u, produkt=None, **kontext):
     from .main import stranka
-    return stranka(request, sablona, u, PARAMETRY=PARAMETRY, POLE_CASTI=kk.POLE_CASTI, ai_zapnuto=ai.zapnuto(),
-                   **kontext)
+    return stranka(request, sablona, u, PARAMETRY=produkty.definice(produkt or "krov").PARAMETRY,
+                   POLE_CASTI=kk.POLE_CASTI, ai_zapnuto=ai.zapnuto(), **kontext)
 
 
 def _casti_navrhu(v, stavajici_casti=None):
@@ -29,7 +29,10 @@ def _casti_navrhu(v, stavajici_casti=None):
 
 def _bez_krytiny_mimo_rozsah(conn, p, pars):
     """Typ krytiny z podkladů se převezme jen tehdy, když klient krytinu poptává (r_krytina = 1 v návrhu nebo
-    u poptávky). Projekt může krytinu popisovat, i když ji od nás klient nechce."""
+    u poptávky). Projekt může krytinu popisovat, i když ji od nás klient nechce. Jen krov – u pergoly a carportu
+    je krytina součástí výrobku."""
+    if p["produkt"] != "krov":
+        return pars, False
     r = next((x["hodnota"] for x in pars if x["klic"] == "r_krytina"), None)
     if r is None:
         ulozeny = kk.parametry(conn, p["id"]).get("r_krytina")
@@ -41,7 +44,7 @@ def _bez_krytiny_mimo_rozsah(conn, p, pars):
 
 def _uloz_casti(conn, kdo, p, v, form, popis_zdroje):
     """Uloží zaškrtnuté navržené části (jen u produktu s výpočtem po částech). Vrací počet."""
-    if p["produkt"] not in kk.ENGINY:
+    if p["produkt"] not in kk.ENGINY or not produkty.definice(p["produkt"]).CASTI:
         return 0
     navrh = v.get("casti_strechy") or []
     vybrane = sorted({int(i) for i in form.getlist("cast") if str(i).isdigit() and int(i) < len(navrh)})
@@ -117,7 +120,8 @@ def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE)))
         obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
         technici = pp.lide_s_rolemi(conn, "technik")
     v = n["vysledek"]
-    return _stranka(request, "ai_email_navrh.html", u, n=n, v=v, z=z, duplicity=dup, obchodnici=obchodnici,
+    return _stranka(request, "ai_email_navrh.html", u, produkt=v.get("produkt"), n=n, v=v, z=z, duplicity=dup,
+                    obchodnici=obchodnici,
                     technici=technici, casti_navrh=_casti_navrhu(v))
 
 
@@ -209,7 +213,7 @@ def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduj
         casti = kk.casti(conn, p["id"])
     radky = [{**x, "stary": stavajici.get(x["klic"]), "vybrat": predvybrat(x, stavajici.get(x["klic"]))}
              for x in n["vysledek"]["parametry"]]
-    return _stranka(request, "ai_prilohy_navrh.html", u, p=p, n=n, v=n["vysledek"], radky=radky,
+    return _stranka(request, "ai_prilohy_navrh.html", u, produkt=p["produkt"], p=p, n=n, v=n["vysledek"], radky=radky,
                     zdroj_popis=kk.zdroj_popis, casti_navrh=_casti_navrhu(n["vysledek"], casti), casti=casti)
 
 

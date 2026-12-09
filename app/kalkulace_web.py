@@ -5,8 +5,7 @@ from fastapi.responses import RedirectResponse
 from . import auth, cenik, db, import_matice
 from . import kalkulace as kk
 from . import poptavky as pp
-from .engine.krov import NABIDKA
-from .engine.krov_parametry import PARAMETRY, SKUPINY
+from .engine import produkty
 
 router = APIRouter()
 
@@ -47,9 +46,9 @@ def _cislo_nebo_prazdno(text, popis):
 @router.post("/poptavky/{cislo}/parametry")
 async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
     form = await request.form()
-    hodnoty = _hodnoty_z_formulare(form, PARAMETRY)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
+        hodnoty = _hodnoty_z_formulare(form, produkty.definice(p["produkt"]).PARAMETRY)
         zmeny = kk.uloz_parametry(conn, u["email"], p, hodnoty, "technik")
     return _zpet(cislo, zprava=f"Uloženo {len(zmeny)} změn parametrů" if zmeny else "Parametry beze změny")
 
@@ -60,8 +59,8 @@ async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje
 def cast_pridat(cislo: str, nazev: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        if p["produkt"] not in kk.ENGINY:
-            raise HTTPException(status_code=400, detail="Části střechy jsou jen u produktů s kalkulací v aplikaci.")
+        if not produkty.definice(p["produkt"]).CASTI or p["produkt"] not in kk.ENGINY:
+            raise HTTPException(status_code=400, detail="Části střechy jsou jen u krovů.")
         n = kk.pridej_cast(conn, u["email"], p, nazev.strip())
     return _zpet(cislo, zprava=f"Přidána část střechy č. {n} – vyplňte rozměry", kotva=f"cast-{n}")
 
@@ -98,10 +97,11 @@ async def matice_import(cislo: str, soubor: UploadFile = File(...), u=Depends(au
         raise HTTPException(status_code=400, detail="Soubor je větší než 15 MB.")
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        if p["produkt"] != "krov":
-            raise HTTPException(status_code=400, detail="Import matice je zatím jen pro krovy.")
+        if p["produkt"] not in kk.ENGINY:
+            raise HTTPException(status_code=400, detail="Pro tento produkt zatím kalkulace v aplikaci není.")
         param, material, prace, _ = kk.ciselniky(conn, p["produkt"])
-        pars, korekce, koef, nab, porovnani = import_matice.nacti(obsah, soubor.filename or "", param, material, prace)
+        pars, korekce, koef, nab, porovnani = import_matice.nacti(obsah, soubor.filename or "", param, material, prace,
+                                                                  p["produkt"])
         kk.uloz_parametry(conn, u["email"], p, {k: h for k, (h, _) in pars.items()},
                           {k: z for k, (_, z) in pars.items()}, popis_zdroje=f"import matice {soubor.filename}")
         k = kk.zaloz_verzi(conn, u["email"], pp.poptavka(conn, cislo), korekce, koef, nab, porovnani,
@@ -210,7 +210,8 @@ async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(
         nab = {}
         for r in k["vysledek"]["nabidka"]:
             c = r["cislo"]
-            puvodni_nazev = next(n for (cc, n, _, _) in NABIDKA if cc == c)
+            puvodni_nazev = r.get("nazev_auto") or next(
+                n for (cc, n, _, _) in kk.engine_pro(p["produkt"]).NABIDKA if cc == c)
             nazev = str(form.get(f"nn_{c}", "")).strip()
             popis = str(form.get(f"np_{c}", "")).strip().replace("\r\n", "\n")
             zahrnout = str(form.get(f"nz_{c}", ""))
@@ -295,7 +296,9 @@ def _navrh_hodnot(conn, p):
 
 def kontext_poptavky(conn, p):
     """Data pro sekci Kalkulace na detailu poptávky."""
-    return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": SKUPINY, "kalkulace_seznam": kk.seznam(conn, p["id"]),
+    definice = produkty.definice(p["produkt"])
+    return {"parametry": kk.parametry(conn, p["id"]), "SKUPINY_PAR": definice.SKUPINY,
+            "ma_casti": definice.CASTI, "kalkulace_seznam": kk.seznam(conn, p["id"]),
             "casti": kk.casti(conn, p["id"]), "POLE_CASTI": list(kk.POLE_CASTI.values()),
             "navrh_hodnot": _navrh_hodnot(conn, p),
             "STAVY_K": kk.STAVY, "ma_engine": p["produkt"] in kk.ENGINY, "zdroj_popis": kk.zdroj_popis}

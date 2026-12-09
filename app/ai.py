@@ -9,7 +9,8 @@ import os
 
 from fastapi import HTTPException
 
-from .engine.krov_parametry import CAST_KLICE, JEN_TECHNIK, KRYTINY, PARAMETRY, TVARY
+from .engine import produkty
+from .engine.krov_parametry import CAST_KLICE, KRYTINY, PARAMETRY, TVARY
 from .poptavky import PRODUKTY
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
@@ -45,6 +46,10 @@ Postup:
   v mm (délka podél hřebene / delší strana, šířka = rozpětí), sklon, tvar a krytina z výkresů (řezy, pohledy,
   výkres střechy, skladby). Části se nesmí překrývat s hlavní střechou ani mezi sebou – plochu neuváděj dvakrát.
   Plochou střechu (sklon do cca 5°) zapiš jako tvar „Plochá“. Jednoduchá střecha = „casti_strechy“ prázdné.
+  Části střechy jsou jen u krovů; u pergol a carportů „casti_strechy“ nevyplňuj.
+- Pergola / carport: délka = rozměr podél vaznic (u carportu hloubka stání), šířka = směr krokví (u carportu šířka
+  vjezdu, vjezd je bez sloupu); výšku ber průchozí / podjezdnou (pod nosníkem). Doplňky, stěny a sklad jen podle
+  požadavku klienta.
 - Piš česky, věcně."""
 
 
@@ -52,10 +57,11 @@ def zapnuto():
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
-def _popis_parametru():
+def _popis_parametru(produkt="krov"):
+    definice = produkty.definice(produkt)
     radky = []
-    for klic, p in PARAMETRY.items():
-        if klic in JEN_TECHNIK:
+    for klic, p in definice.PARAMETRY.items():
+        if klic in definice.JEN_TECHNIK:
             continue
         r = f"- {klic}: {p.popis}"
         if p.jednotka:
@@ -95,7 +101,8 @@ NASTROJ = {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "klic": {"type": "string", "enum": list(PARAMETRY)},
+                        "klic": {"type": "string", "enum": sorted({k for d in produkty.DEFINICE.values()
+                                                                   for k in d.PARAMETRY})},
                         "hodnota": {"type": "string"},
                         "jistota": {"type": "number", "minimum": 0, "maximum": 1},
                         "zdroj": {"type": "string", "enum": ["email", "pd", "foto"],
@@ -221,13 +228,16 @@ def _ocisti_casti(casti):
     return vysledek
 
 
-def _ocisti(data):
-    """Ponechá jen známé parametry a platné volby; jistotu omezí na 0–1."""
+def _ocisti(data, produkt=None):
+    """Ponechá jen známé parametry výrobku a platné volby; jistotu omezí na 0–1."""
+    if data.get("produkt") not in PRODUKTY:
+        data["produkt"] = None
+    definice = produkty.definice(produkt or data.get("produkt") or "krov")
     parametry = []
     for p in data.get("parametry") or []:
-        par = PARAMETRY.get(p.get("klic"))
+        par = definice.PARAMETRY.get(p.get("klic"))
         hodnota = str(p.get("hodnota", "")).strip()
-        if par is None or not hodnota or par.klic in JEN_TECHNIK:
+        if par is None or not hodnota or par.klic in definice.JEN_TECHNIK:
             continue
         if par.typ == "volba" and hodnota not in par.volby:
             continue
@@ -241,9 +251,7 @@ def _ocisti(data):
                           "zdroj": p.get("zdroj") if p.get("zdroj") in ("email", "pd", "foto") else "email",
                           "poznamka": str(p.get("poznamka", ""))[:300]})
     data["parametry"] = parametry
-    data["casti_strechy"] = _ocisti_casti(data.get("casti_strechy"))
-    if data.get("produkt") not in PRODUKTY:
-        data["produkt"] = None
+    data["casti_strechy"] = _ocisti_casti(data.get("casti_strechy")) if definice.CASTI else []
     return data
 
 
@@ -256,7 +264,10 @@ def z_emailu(text, soubory):
         "Toto je poptávka, která přišla e-mailem (text níže) a její přílohy (výše).\n"
         "Vyplň zákazníka, produkt, místo, termín, shrnutí požadavku a všechny parametry, které z podkladů plynou. "
         "U krovu s více střešními plochami vyplň i další části střechy.\n\n"
-        f"Parametry krovu (pro jiné produkty vyplň jen zákazníka a poptávku):\n{_popis_parametru()}\n\n"
+        "Parametry vyplň podle zvoleného produktu (pro ostatní produkty vyplň jen zákazníka a poptávku).\n"
+        f"KROV:\n{_popis_parametru('krov')}\n\nPERGOLA – {produkty.definice('pergola').POPIS_PRO_CLAUDE}\n"
+        f"{_popis_parametru('pergola')}\n\nCARPORT – {produkty.definice('carport').POPIS_PRO_CLAUDE}\n"
+        f"{_popis_parametru('carport')}\n\n"
         f"--- E-MAIL ---\n{text.strip()[:30000]}"}]
     data, meta = zavolej(obsah)
     return {**_ocisti(data), "_meta": meta}
@@ -279,6 +290,8 @@ def z_priloh(poptavka, stavajici, soubory, poznamka="", casti=None):
         + "Z příloh výše vytáhni parametry pro kalkulaci (uveď i ty, které potvrzují známé hodnoty, s jistotou), "
         "kusovník z výpisu prvků, další části střechy (u známé části použij stejný název), chybějící údaje "
         "a rozpory se známými hodnotami.\n\n"
-        f"Parametry krovu:\n{_popis_parametru()}"}]
+        f"Parametry ({PRODUKTY.get(poptavka['produkt'], poptavka['produkt'])}):\n"
+        f"{getattr(produkty.definice(poptavka['produkt']), 'POPIS_PRO_CLAUDE', '')}\n"
+        f"{_popis_parametru(poptavka['produkt'])}"}]
     data, meta = zavolej(obsah)
-    return {**_ocisti(data), "_meta": meta}
+    return {**_ocisti(data, poptavka["produkt"]), "_meta": meta}

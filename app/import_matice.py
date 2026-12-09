@@ -9,8 +9,7 @@ import io
 
 from fastapi import HTTPException
 
-from .engine import krov
-from .engine.krov_parametry import PARAMETRY
+from .engine import produkty
 
 INTERNI_CISLA = {"montazniku", "najezd_km"}      # automatika matice – převzít spočtenou hodnotu (zdroj matice)
 
@@ -37,10 +36,10 @@ def _text(v):
     return str(v).strip()
 
 
-def nacti_vstupy(mv):
+def nacti_vstupy(mv, PARAMETRY):
     """Vstupy!A:key, C použitá, D ručně, E formulář, H přílohy → {klíč: (hodnota, zdroj)}."""
     if "Vstupy" not in mv.sheetnames or "Kalkulace" not in mv.sheetnames:
-        raise HTTPException(status_code=400, detail="Soubor nevypadá jako kalkulační matice krovu (chybí list Vstupy / Kalkulace).")
+        raise HTTPException(status_code=400, detail="Soubor nevypadá jako kalkulační matice (chybí list Vstupy / Kalkulace).")
     ws = mv["Vstupy"]
     vysledek = {}
     for r in range(5, 120):
@@ -67,7 +66,7 @@ def nacti_vstupy(mv):
     return vysledek
 
 
-def korekce_z_matice(mf, mv, auto):
+def korekce_z_matice(mf, mv, auto, puvodni_nazvy=()):
     """Porovná řádky Kalkulace s automatikou enginu (auto = výsledek bez korekcí)."""
     radky = {r["kod"]: r for r in auto["polozky"]}
     kf, kv = mf["Kalkulace"], mv["Kalkulace"]
@@ -92,7 +91,7 @@ def korekce_z_matice(mf, mv, auto):
             k["mnozstvi"] = float(f)
         if isinstance(j, (int, float)):
             k["cena"] = float(j)
-        if isinstance(nazev, str) and nazev.strip() and nazev.strip() not in (a["nazev_auto"], krov.A03_PUVODNI):
+        if isinstance(nazev, str) and nazev.strip() and nazev.strip() not in (a["nazev_auto"], *puvodni_nazvy):
             k["nazev"] = nazev.strip()
         d_vzorec, d = kf.cell(r, 4).value, kv.cell(r, 4).value
         if d and not _je_vzorec(d_vzorec) and d != a["cenik_id"]:
@@ -112,12 +111,17 @@ def korekce_z_matice(mf, mv, auto):
 def nabidka_z_matice(mv, auto):
     ws = mv["Nabídka"]
     popisy = {r["cislo"]: r for r in auto["nabidka"]}
+    podle_nazvu = {r.get("nazev_auto") or r["nazev"]: r["cislo"] for r in auto["nabidka"]}
     korekce, ceny = {}, {}
     for r in range(5, 30):
         cislo = ws.cell(r, 1).value
-        if not isinstance(cislo, (int, float)) or int(cislo) not in popisy:
+        nazev_m = ws.cell(r, 2).value
+        if not isinstance(cislo, (int, float)):
             continue
-        cislo = int(cislo)
+        # číslování položek se mezi verzemi matice může lišit (carport v aplikaci má navíc vedlejší práce)
+        cislo = podle_nazvu.get(str(nazev_m).strip(), int(cislo))
+        if cislo not in popisy:
+            continue
         ceny[str(cislo)] = ws.cell(r, 6).value
         k = {}
         nazev, popis = ws.cell(r, 2).value, ws.cell(r, 3).value
@@ -131,7 +135,7 @@ def nabidka_z_matice(mv, auto):
     return korekce, ceny, celkem
 
 
-def ciselniky_matice(obsah, mv, param, material, prace):
+def ciselniky_matice(obsah, mv, param, material, prace, produkt="krov"):
     """Kopie Parametrů, Ceníku a Pracnosti uložená v matici (stav v době výpočtu matice).
 
     Korekce a ručně upravené texty se hledají proti automatice spočtené s těmito hodnotami – jinak by se
@@ -141,7 +145,7 @@ def ciselniky_matice(obsah, mv, param, material, prace):
     if "Parametry" in mv.sheetnames:
         try:
             param = {p["klic"]: float(p["hodnota"]) if p["hodnota"] is not None else p["hodnota_text"]
-                     for p in nacti_parametry(obsah, "krov")[0]["parametr"]}
+                     for p in nacti_parametry(obsah, produkt)[0]["parametr"]}
         except HTTPException:
             pass
     if "Ceník" in mv.sheetnames:
@@ -159,17 +163,29 @@ def ciselniky_matice(obsah, mv, param, material, prace):
     return param, material, prace
 
 
-def nacti(obsah, nazev_souboru, param, material, prace):
+def nacti(obsah, nazev_souboru, param, material, prace, produkt="krov"):
     """Vrací (parametry {klíč: (hodnota, zdroj)}, korekce, koeficienty, nabidka_korekce, porovnani)."""
-    from .engine.krov_parametry import na_vstupy
+    definice, eng = produkty.definice(produkt), produkty.engine(produkt)
     mf, mv = _sesity(obsah)
-    pars = nacti_vstupy(mv)
-    vstupy = na_vstupy({k: h for k, (h, _) in pars.items()})
-    param, material, prace = ciselniky_matice(obsah, mv, param, material, prace)
-    auto = krov.spocitej(vstupy, param, material, prace)
-    korekce, koeficienty, sekce = korekce_z_matice(mf, mv, auto)
-    s_korekcemi = krov.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)
+    produkt_matice = ""
+    if "Vstupy" in mv.sheetnames:
+        ws = mv["Vstupy"]
+        produkt_matice = next((str(ws.cell(r, 3).value or "").strip().lower() for r in range(5, 15)
+                               if ws.cell(r, 1).value == "produkt"), "")
+    ocekavany = {"krov": "krov", "pergola": "pergol", "carport": "carport"}[produkt]
+    if produkt_matice and not produkt_matice.startswith(ocekavany):
+        raise HTTPException(status_code=400, detail=f"Matice je pro produkt „{produkt_matice}“, poptávka je "
+                                                    f"{produkt}.")
+    pars = nacti_vstupy(mv, definice.PARAMETRY)
+    vstupy = definice.na_vstupy({k: h for k, (h, _) in pars.items()})
+    param, material, prace = ciselniky_matice(obsah, mv, param, material, prace, produkt)
+    auto = eng.spocitej(vstupy, param, material, prace)
+    puvodni = tuple(x for x in (getattr(eng, "A03_PUVODNI", None),) if x)
+    korekce, koeficienty, sekce = korekce_z_matice(mf, mv, auto, puvodni)
+    s_korekcemi = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)
     nab_korekce, ceny, celkem = nabidka_z_matice(mv, s_korekcemi)
-    naklady = mv["Kalkulace"]["M122"].value
+    kv = mv["Kalkulace"]
+    naklady = next((kv.cell(r, 13).value for r in range(90, 160)
+                    if str(kv.cell(r, 3).value or "").startswith("Pořizovací náklady celkem")), None)
     porovnani = {"soubor": nazev_souboru, "cena": celkem, "naklady": naklady, "sekce": sekce, "nabidka": ceny}
     return pars, korekce, koeficienty, nab_korekce, porovnani

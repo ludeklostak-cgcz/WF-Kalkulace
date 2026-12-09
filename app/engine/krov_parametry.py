@@ -84,6 +84,7 @@ SKUPINY = [
 ]
 
 PARAMETRY = {p.klic: p for _, ps in SKUPINY for p in ps}
+CASTI = True                    # krov umí střechu po částech
 # Hodnoty, které určuje jen technik (Claude ani formulář je nevyplňují; prázdné = položka se nepočítá)
 JEN_TECHNIK = ("montazniku", "najezd_km")
 
@@ -99,8 +100,9 @@ ZDROJE = {"technik": "ručně", "formular": "formulář", "email": "e-mail", "pd
           "ai": "přílohy (AI)", "model": "odhad modelu", "matice": "import z matice"}
 
 
-def na_vstupy(radky, povolene=None):
+def na_vstupy(radky, povolene=None, parametry=None):
     """Uložené parametry (klíč → text) → vstupy enginu (čísla, 1/0, texty)."""
+    parametry = PARAMETRY if parametry is None else parametry
     v = {}
     for klic, hodnota in radky.items():
         if povolene is not None and klic not in povolene:
@@ -108,7 +110,7 @@ def na_vstupy(radky, povolene=None):
         if klic == "nazev_casti" and hodnota:
             v[klic] = str(hodnota)
             continue
-        p = PARAMETRY.get(klic)
+        p = parametry.get(klic)
         if p is None or hodnota in (None, ""):
             continue
         if p.typ == "cislo":
