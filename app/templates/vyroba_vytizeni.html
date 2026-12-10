@@ -7,7 +7,7 @@
   <form method="get" class="radek" style="gap:6px"><select name="tydnu" onchange="this.form.submit()">
     {% for n in (8, 12, 26, 52) %}<option value="{{ n }}" {% if n == tydnu %}selected{% endif %}>{{ n }} týdnů</option>{% endfor %}</select></form>
 </div>
-<p class="podnadpis">Naplánované hodiny / kapacita týdne (pracovní dny, svátky ČR a odstávky). Týden na 100 % znamená, že další zakázky
+<p class="podnadpis">Naplánované hodiny / kapacita týdne (pracovní dny, státní svátky ČR / SR podle provozu a odstávky). Týden na 100 % znamená, že další zakázky
   se na tomto stroji posouvají dál. Aktuální týden se počítá od dneška.</p>
 <div class="karta tabulka">
 <table class="seznam vytizeni">

@@ -8,7 +8,7 @@
 </div>
 <p class="podnadpis">{{ DRUHY[z.druh] }}
   {% if z.druh == 'ceta' %}{% if z.vychozi_misto %} · {{ z.vychozi_misto }}{% endif %}
-  {% else %} · {{ z.sklad_nazev or '—' }} · {{ z.hodin_den | cislo(1) }} h/den ({% for d in z.dny %}{{ DNY[d] }}{% if not loop.last %} {% endif %}{% endfor %}{% if z.svatky %}, bez svátků{% endif %})
+  {% else %} · {{ z.sklad_nazev or '—' }} · {{ z.hodin_den | cislo(1) }} h/den ({% for d in z.dny %}{{ DNY[d] }}{% if not loop.last %} {% endif %}{% endfor %}{% if z.svatky %}, bez svátků {{ "SR" if z.zeme == "SK" else "ČR" }}{% endif %})
   · {% for o in z.operace %}{{ OPERACE.get(o, o) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
   {% if z.email %} · <a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · {{ z.telefon }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}

@@ -23,7 +23,7 @@
     <label>Pracovní dny</label>
     <div class="radek" style="gap:6px 16px">{% for d, n in DNY.items() %}
       <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="den_{{ d }}" value="1" {% if (z and d in z.dny) or (not z and d <= 5) %}checked{% endif %}> {{ n }}</label>{% endfor %}
-      <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="svatky" value="1" {% if not z or z.svatky %}checked{% endif %}> státní svátky ČR volno</label></div>
+      <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="svatky" value="1" {% if not z or z.svatky %}checked{% endif %}> státní svátky volno (podle země provozu: Rýmařov ČR, Snina SR)</label></div>
   </div>
   <div class="mrizka" data-druh="ceta" {% if druh != 'ceta' %}hidden{% endif %}>
     <div class="cela"><label>Výchozí místo (adresa, odkud četa vyjíždí)</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"></div>

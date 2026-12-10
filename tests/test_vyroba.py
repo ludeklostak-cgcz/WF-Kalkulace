@@ -55,6 +55,14 @@ def test_svatky_a_kapacita():
     assert dt.date(2026, 4, 3) in s26 and dt.date(2026, 4, 6) in s26            # Velký pátek, Velikonoční pondělí
     assert dt.date(2026, 9, 28) in s26 and dt.date(2026, 12, 24) in s26
     assert {dt.date(2027, 3, 26), dt.date(2027, 3, 29)} <= vyroba.svatky_cr(2027)
+    sk26, sk27 = vyroba.svatky("SK", 2026), vyroba.svatky("SK", 2027)
+    assert {dt.date(2026, 1, 6), dt.date(2026, 4, 3), dt.date(2026, 4, 6), dt.date(2026, 8, 29)} <= sk26
+    assert not {dt.date(2026, 5, 8), dt.date(2026, 9, 15), dt.date(2026, 9, 1), dt.date(2026, 11, 17)} & sk26
+    assert {dt.date(2027, 5, 8), dt.date(2027, 9, 15)} <= sk27 and dt.date(2027, 11, 17) not in sk27
+    assert dt.date(2026, 7, 6) in s26 and dt.date(2026, 7, 6) not in sk26           # Jan Hus jen v ČR
+    snina = {"dny": [1, 2, 3, 4, 5], "svatky": True, "hodin_den": 8, "zeme": "SK"}
+    assert vyroba.kapacita(snina, dt.date(2027, 1, 6)) == 0                        # Tri králi (středa)
+    assert vyroba.kapacita(snina, dt.date(2027, 9, 28)) == 8                       # sv. Václav na Slovensku ne
     z = {"dny": [1, 2, 3, 4, 5], "svatky": True, "hodin_den": 15}
     assert vyroba.kapacita(z, PONDELI) == 15
     assert vyroba.kapacita(z, dt.date(2027, 1, 1)) == 0                           # Nový rok

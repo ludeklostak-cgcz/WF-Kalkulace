@@ -1,7 +1,7 @@
 """Výroba (etapa 3c): číselník ZDROJŮ, operace zakázek, fronta a plán na zdrojích.
 
 Zdroj = stroj, pracoviště nebo montážní četa (jeden číselník, Luděk 10. 12. 2026). Stroj a pracoviště mají
-kapacitu v hodinách za pracovní den, pracovní dny v týdnu, státní svátky ČR a odstávky.
+kapacitu v hodinách za pracovní den, pracovní dny v týdnu, státní svátky země provozu (ČR / SR) a odstávky.
 
 Zakázka má operace v pořadí (formátování → obrábění → broušení → povrchová úprava → balení → expedice), každou na
 zdroji s počtem hodin. Do příchodu XML kusovníku (krok 3b) se hodiny zadávají odhadem; dílce z XML je pak doplní.
@@ -54,21 +54,41 @@ _SVATKY = {}
 
 
 def svatky_cr(rok):
-    """Státní svátky a ostatní svátky ČR (zákon č. 245/2000 Sb.), dny pracovního klidu."""
-    if rok not in _SVATKY:
+    """Dny pracovního klidu v ČR (zákon č. 245/2000 Sb.): státní a ostatní svátky."""
+    return svatky("CZ", rok)
+
+
+def svatky(zeme, rok):
+    """Dny pracovního klidu podle země provozu.
+
+    ČR: zákon č. 245/2000 Sb. SR: zákon č. 241/1993 Z. z. ve znění konsolidačních novel – 1. 9. není dnem
+    pracovního klidu od roku 2024, 17. 11. od roku 2025, 8. 5. a 15. 9. jen v roce 2026 (zákon č. 261/2025 Z. z.).
+    """
+    klic = (zeme, rok)
+    if klic not in _SVATKY:
         v = _velikonoce(rok)
-        pevne = [(1, 1), (5, 1), (5, 8), (7, 5), (7, 6), (9, 28), (10, 28), (11, 17), (12, 24), (12, 25), (12, 26)]
-        _SVATKY[rok] = {dt.date(rok, m, d) for m, d in pevne} | {v - dt.timedelta(days=2), v + dt.timedelta(days=1)}
-    return _SVATKY[rok]
+        pohyblive = {v - dt.timedelta(days=2), v + dt.timedelta(days=1)}       # Velký pátek, Velikonoční pondělí
+        if zeme == "SK":
+            pevne = [(1, 1), (1, 6), (5, 1), (7, 5), (8, 29), (11, 1), (12, 24), (12, 25), (12, 26)]
+            if rok != 2026:
+                pevne += [(5, 8), (9, 15)]
+            if rok < 2024:
+                pevne.append((9, 1))
+            if rok < 2025:
+                pevne.append((11, 17))
+        else:
+            pevne = [(1, 1), (5, 1), (5, 8), (7, 5), (7, 6), (9, 28), (10, 28), (11, 17), (12, 24), (12, 25), (12, 26)]
+        _SVATKY[klic] = {dt.date(rok, m, d) for m, d in pevne} | pohyblive
+    return _SVATKY[klic]
 
 
 def kapacita(z, den, volna=None):
-    """Hodiny, které zdroj má v daný den (pracovní dny, svátky, odstávky)."""
+    """Hodiny, které zdroj má v daný den (pracovní dny, svátky země provozu, odstávky)."""
     if volna and den in volna:
         return volna[den]
     if den.isoweekday() not in (z["dny"] or []):
         return Decimal(0)
-    if z["svatky"] and den in svatky_cr(den.year):
+    if z["svatky"] and den in svatky(z.get("zeme") or "CZ", den.year):
         return Decimal(0)
     return Decimal(z["hodin_den"] or 0)
 
@@ -83,13 +103,13 @@ def zdroje(conn, jen_aktivni=True, druh=""):
     if druh:
         podminky.append("z.druh = %s")
         arg.append(druh)
-    return conn.execute("SELECT z.*, s.nazev AS sklad_nazev FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id" +
+    return conn.execute("SELECT z.*, s.nazev AS sklad_nazev, s.zeme FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id" +
                         (" WHERE " + " AND ".join(podminky) if podminky else "") +
                         " ORDER BY z.aktivni DESC, z.druh = 'ceta', z.poradi, z.kod", arg).fetchall()
 
 
 def zdroj(conn, zid):
-    z = conn.execute("SELECT z.*, s.nazev AS sklad_nazev FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id "
+    z = conn.execute("SELECT z.*, s.nazev AS sklad_nazev, s.zeme FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id "
                      "WHERE z.id = %s", (zid,)).fetchone()
     if z is None:
         raise HTTPException(status_code=404, detail="Zdroj nenalezen.")

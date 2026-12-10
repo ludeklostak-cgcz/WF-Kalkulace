@@ -48,6 +48,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   požadovaném termínu.
 - **Vytížení** (`/vyroba/vytizeni`): hodiny / kapacita po týdnech (8–52 týdnů), barvy 75 % a 95 %.
 - Role: plánovač = fronta a zdroje; technik + plánovač = časy operací; výroba + plánovač = hotové operace.
+- v0.25.1: svátky podle země provozu (sklad.zeme: Rýmařov CZ, Snina SK; SR bez 1. 9. od 2024 a 17. 11. od 2025,
+  8. 5. a 15. 9. jen v roce 2026 pracovní dny); výchozí pracoviště PR-01–PR-06 Rýmařov a PR-07–PR-12 Snina
+  (jedna operace, 8 h/den) – založí se jen do prázdného číselníku, přejmenují se v aplikaci.
 
 ## Levé menu (v0.24.1)
 
