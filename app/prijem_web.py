@@ -42,3 +42,11 @@ async def raynet_synchronizace(request: Request):
     from . import raynet
     _over_klic(request)
     return await run_in_threadpool(raynet.synchronizuj)
+
+
+@router.get("/api/raynet/vystup")
+async def raynet_vystup(request: Request, op: int):
+    """Hodnoty listu Výstup kalkulace v obchodním případu – pro scénáře Nabídka v Make (místo listu matice)."""
+    from . import raynet
+    _over_klic(request)
+    return await run_in_threadpool(raynet.vystup_op, op)

@@ -46,6 +46,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Obchodní případy / rok / klient / „kód – výrobek“ / 01–03, PDF nabídky každé přenesené verze do 01 a přílohy
   poptávky do 02. Odkaz se uloží k poptávce i do popisu OP.
 - Chyba přenosu nezastaví schválení: uloží se k poptávce (červeně u kalkulace) a do historie, přenos jde zopakovat.
+- **Nabídky v Raynetu:** scénáře Make „Nabídka … – vygenerovat nabídku z OP“ berou hodnoty listu Výstup z aplikace
+  (`GET /api/raynet/vystup?op=<id OP>`, stejný klíč, tvar odpovědi jako Google Sheets values:batchGet).
 - **Stav zpět:** `POST /api/raynet/synchronizace` (stejný klíč jako příjem, volá Make každou hodinu) – výhra OP v
   Raynetu = poptávka vyhraná a přenesená verze přijatá; prohra / storno = poptávka prohraná / zrušená.
 

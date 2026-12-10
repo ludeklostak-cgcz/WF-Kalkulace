@@ -197,3 +197,60 @@ def test_firma_s_kontaktni_osobou_a_existujici_op(klient, admin, technik, prijem
     assert firma["person"] is False and firma["regNumber"] == "27074358"
     (osoba,) = ray.osoby.values()
     assert osoba["lastName"] == "Svoboda" and osoba["relationship"]["company"] == firma["id"]
+
+
+POTREBNE = {  # klíče, které čtou scénáře „Nabídka … – vygenerovat nabídku z OP“ (modul 5)
+    "krov": "s_montazi montaz_dny montaznici plocha_strechy_m2 reziva_m3 konstrukce_vypocet provedeni_vypocet krokve_vypocet",
+    "pergola": "s_montazi montaz_dny montaznici pocet_sloupu pudorys_m2",
+    "carport": "s_montazi montaz_dny montaznici pocet_sloupu pudorys_m2 vaznice_profil krokve_profil snehova_oblast",
+    "schodiste": "s_montazi montaz_dny montaznici rozmery stupnu drevo_vypocet tvar_vypocet konstrukce_vypocet tloustky "
+                 "zabradli_bm",
+    "postele": "s_montazi montaz_dny montaznici rozmer_matrace luzek drevo_vypocet typ_vypocet",
+    "dvere": "s_montazi montaz_dny montaznici rozmery rozmer_kridla pocet_dveri drevo_vypocet typ_vypocet "
+             "provedeni_vypocet zarubne_vypocet vypln_sklo tl_kridla_mm",
+    "stoly": "s_montazi montaz_dny montaznici sortiment_vypocet pocet_stolu pocet_lavic rozmery_stolu rozmery_lavic "
+             "drevo_vypocet povrch_vypocet",
+    "akustika": "s_montazi montaz_dny montaznici sortiment_vypocet rozmery_souhrn reseni_vypocet plocha_celkem_m2 "
+                "drevo_vypocet povrch_vypocet filc_vypocet",
+}
+
+
+def _jako_make(sloupce, klic):
+    """Stejný výraz jako modul 5 scénářů Nabídka: pozice klíče = počet „|“ před prvním výskytem v join(klíče)."""
+    klice, _, hodnoty = sloupce["valueRanges"][0]["values"]
+    spojene = "|".join(klice)
+    i = spojene.index(klic)
+    pred = spojene[:i]
+    poradi = len([x for x in pred.split("|") if x]) + 1      # split v Make vynechá prázdné části
+    return hodnoty[poradi - 1] if poradi <= len(hodnoty) else None
+
+
+@pytest.mark.parametrize("produkt", sorted(POTREBNE))
+def test_vystup_pro_scenare_nabidka(produkt):
+    from test_engine_pc import ENGINY, nacti
+    from pathlib import Path
+    data = Path(__file__).parent / "data"
+    if produkt == "krov":
+        from app.engine import krov
+        d = json.loads((data / "krov_owf_26_0058.json").read_text(encoding="utf-8"))
+        v = krov.spocitej(d["vstupy"], d["param"], d["cenik"], d["prace"], korekce=d.get("korekce"),
+                          koeficienty=d.get("koeficienty"))
+    else:
+        assert produkt in ENGINY
+        _, v = nacti(sorted(data.glob(f"{produkt}_*.json"))[0])
+    sloupce = raynet.vystup_sloupce(v["vystup"])
+    for klic in POTREBNE[produkt].split():
+        assert klic in v["vystup"], f"{produkt}: engine nemá {klic}"
+        assert _jako_make(sloupce, klic) == (1 if v["vystup"][klic] is True else 0 if v["vystup"][klic] is False
+                                             else "" if v["vystup"][klic] is None else v["vystup"][klic]), klic
+
+
+def test_vystup_api(klient, admin, technik, prijem_zapnuty, ray):  # noqa: F811
+    cislo = _poptavka_z_formulare(klient)
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    (op,) = ray.op.values()
+    assert klient.get(f"/api/raynet/vystup?op={op['id']}").status_code == 401
+    r = klient.get(f"/api/raynet/vystup?op={op['id']}", headers={"x-wfk-token": "tajny-klic"})
+    assert r.status_code == 200 and r.json()["verze"] == 1
+    assert _jako_make(r.json(), "s_montazi") in (0, 1)
+    assert klient.get("/api/raynet/vystup?op=999", headers={"x-wfk-token": "tajny-klic"}).status_code == 404

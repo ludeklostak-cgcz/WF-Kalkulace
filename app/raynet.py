@@ -533,3 +533,33 @@ def overit_pristup():
     if not zapnuto():
         raise HTTPException(status_code=409, detail="Raynet není zapnutý.")
     return _volej("GET", "company/", params={"limit": 1})
+
+
+# --- hodnoty listu Výstup pro scénáře „Nabídka … – vygenerovat nabídku z OP“ v Make
+
+def vystup_sloupce(vystup):
+    """Výstup kalkulace ve tvaru odpovědi Google Sheets values:batchGet (majorDimension COLUMNS):
+    sloupec klíčů, popisů a hodnot – scénáře Nabídka ho čtou stejně jako dřív list Výstup matice."""
+    klice, popisy, hodnoty = [], [], []
+    for k, v in vystup.items():
+        if isinstance(v, (dict, list)):
+            continue
+        if isinstance(v, bool):
+            v = 1 if v else 0
+        klice.append(k)
+        popisy.append(k)
+        hodnoty.append("" if v is None else v)
+    return {"valueRanges": [{"range": "Výstup!A5:C", "majorDimension": "COLUMNS", "values": [klice, popisy, hodnoty]}]}
+
+
+def vystup_op(op_id):
+    """Výstup kalkulace přenesené do obchodního případu (verze raynet_verze)."""
+    with db.spojeni() as conn:
+        p = conn.execute("SELECT * FROM poptavka WHERE raynet_op_id = %s AND smazano IS NULL", (op_id,)).fetchone()
+        if not p:
+            raise HTTPException(status_code=404, detail="Obchodní případ není z kalkulační aplikace.")
+        k = conn.execute("SELECT verze, vysledek FROM kalkulace WHERE poptavka_id = %s AND verze = %s",
+                         (p["id"], p["raynet_verze"])).fetchone() if p["raynet_verze"] else None
+        if not k:
+            raise HTTPException(status_code=404, detail="Obchodní případ zatím nemá přenesenou kalkulaci.")
+    return {**vystup_sloupce(k["vysledek"]["vystup"]), "poptavka": p["cislo"], "verze": k["verze"]}
