@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulek %}Střediska{% endblock %}
+{% block obsah %}
+<h1>Střediska</h1>
+<p class="podnadpis">Středisko = provoz. Patří pod něj sklady, zdroje výroby (stroje, pracoviště), fronta výroby, nákup na jeho sklady a zakázky.
+  Společné pro všechna střediska jsou skladové karty, dodavatelé, obchod a číselníky. Uživatele ke střediskům přiřadíte v <a href="/uzivatele">Uživatelích</a>.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Středisko</th><th>Země</th><th>Měna</th><th>Sklady</th><th class="cislo">Zdrojů</th><th class="cislo">Uživatelů</th></tr>
+  {% for s in strediska %}
+  <tr class="{{ 'napoveda' if not s.aktivni }}"><td><a href="/strediska/{{ s.id }}"><strong>{{ s.kod }}</strong> · {{ s.nazev }}</a>{% if not s.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}
+      {% if s.adresa %}<br><span class="napoveda">{{ s.adresa }}</span>{% endif %}</td>
+    <td>{{ ZEME[s.zeme] }}</td><td>{{ s.mena }}</td>
+    <td>{% for k in sklady if k.stredisko_id == s.id %}{{ k.nazev }} ({{ k.mena }}){% if not k.aktivni %} – neaktivní{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    <td class="cislo">{{ zdroje.get(s.id, 0) }}</td><td class="cislo">{{ lide.get(s.id, 0) }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+<div class="karta" style="max-width:860px">
+  <h2>Nové středisko</h2>
+  <form method="post" action="/strediska/nove" class="mrizka">
+    <div><label>Kód</label><input type="text" name="kod" required placeholder="např. OLO" maxlength="10"></div>
+    <div><label>Název</label><input type="text" name="nazev" required placeholder="např. Olomouc"></div>
+    <div><label>Země (státní svátky)</label><select name="zeme">{% for k, n in ZEME.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Měna skladu</label><select name="mena">{% for m in MENY %}<option>{{ m }}</option>{% endfor %}</select></div>
+    <div class="cela"><label>Adresa</label><input type="text" name="adresa"></div>
+    <div><label>Název skladu</label><input type="text" name="sklad_nazev" placeholder="stejný jako středisko"></div>
+    <div><label>Pořadí</label><input type="text" name="poradi" inputmode="numeric" value="{{ strediska | length + 1 }}"></div>
+    <div class="cela"><button class="btn">Založit středisko se skladem</button></div>
+  </form>
+</div>
+{% endblock %}

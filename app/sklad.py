@@ -62,8 +62,9 @@ def _zaokr(x, mista="0.0001"):
 # --- sklady a kurzy
 
 def sklady(conn, jen_aktivni=True):
-    return conn.execute("SELECT * FROM sklad" + (" WHERE aktivni" if jen_aktivni else "") +
-                        " ORDER BY poradi, id").fetchall()
+    return conn.execute("SELECT s.*, st.nazev AS stredisko_nazev, st.zeme FROM sklad s "
+                        "JOIN stredisko st ON st.id = s.stredisko_id" + (" WHERE s.aktivni" if jen_aktivni else "") +
+                        " ORDER BY st.poradi, st.id, s.poradi, s.id").fetchall()
 
 
 def sklad(conn, sid):
@@ -108,7 +109,14 @@ def kurz(conn, den, mena, rucne=None):
 # --- skladové karty
 
 KARTA_POLE = ("kod", "nazev", "druh", "delka_mm", "sirka_mm", "tloustka_mm", "nakupni_mj", "ks_na_mj", "dodavatel",
-              "dodaci_lhuta_tydny", "material_id", "typy_vyrobku", "poznamka", "aktivni", "dodavatel_id")
+              "dodaci_lhuta_tydny", "material_id", "typy_vyrobku", "poznamka", "aktivni", "dodavatel_id",
+              "kategorie_id", "vaha_ks_kg", "vaha_mj_kg", "url_produktu")
+# výrobky, pro které může být materiál určený (ikony na kartě)
+VYROBKY_KARTY = ("krov", "pergola", "carport", "schodiste", "dvere", "stoly", "postele", "akustika")
+_VYROBKY_TEXT = {"krov": "krov", "krovy": "krov", "pergola": "pergola", "pergoly": "pergola", "carport": "carport",
+                 "carporty": "carport", "schodiště": "schodiste", "schodiste": "schodiste", "dveře": "dvere",
+                 "dvere": "dvere", "stoly": "stoly", "stůl": "stoly", "stoly a lavice": "stoly", "lavice": "stoly",
+                 "postele": "postele", "postel": "postele", "akustika": "akustika", "akustické stěny": "akustika"}
 OTEVRENE_OBJEDNAVKY = ("navrh", "odeslana", "potvrzena", "castecne")
 
 
@@ -135,8 +143,20 @@ def karta_data(form):
     nazev = str(form.get("nazev") or "").strip()
     if not kod or not nazev:
         raise HTTPException(status_code=400, detail="Vyplňte kód a název karty.")
-    typy = [t.strip() for t in re.split(r"[,;]", str(form.get("typy_vyrobku") or "")) if t.strip()]
+    typy = [v for v in VYROBKY_KARTY if form.get(f"vyr_{v}")]
+    for t in re.split(r"[,;]", str(form.get("typy_vyrobku") or "")):          # starší zápis textem (import)
+        klic = _VYROBKY_TEXT.get(t.strip().lower())
+        if klic and klic not in typy:
+            typy.append(klic)
+    typy = [v for v in VYROBKY_KARTY if v in typy]
     lhuta = cislo(form.get("dodaci_lhuta_tydny"), "Dodací lhůta")
+    url = str(form.get("url_produktu") or "").strip()[:500]
+    if url and not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    try:
+        kategorie_id = int(form["kategorie_id"]) if form.get("kategorie_id") else None
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Neplatná kategorie sortimentu.")
     return {"kod": kod[:60], "nazev": nazev[:250], "druh": str(form.get("druh") or "").strip()[:120],
             "delka_mm": cislo(form.get("delka_mm"), "Délka"), "sirka_mm": cislo(form.get("sirka_mm"), "Šířka"),
             "tloustka_mm": cislo(form.get("tloustka_mm"), "Tloušťka"),
@@ -145,7 +165,10 @@ def karta_data(form):
             "dodavatel": str(form.get("dodavatel") or "").strip()[:200], "dodaci_lhuta_tydny": lhuta,
             "material_id": str(form.get("material_id") or "").strip() or None, "typy_vyrobku": typy,
             "poznamka": str(form.get("poznamka") or "").strip()[:2000],
-            "aktivni": form.get("aktivni") == "1" if form.get("aktivni_pole") else True}
+            "aktivni": form.get("aktivni") == "1" if form.get("aktivni_pole") else True,
+            "kategorie_id": kategorie_id, "url_produktu": url,
+            "vaha_ks_kg": cislo(form.get("vaha_ks_kg"), "Váha kusu"), "vaha_mj_kg": cislo(form.get("vaha_mj_kg"),
+                                                                                          "Váha nákupní jednotky")}
 
 
 def _bez_duplicity(conn, kod, kid=None):
@@ -155,9 +178,31 @@ def _bez_duplicity(conn, kod, kid=None):
         raise HTTPException(status_code=409, detail=f"Karta s kódem {kod} už existuje.")
 
 
+def _doplnit(conn, kdo, d):
+    """Kategorie (název do „druh“, starý text → číselník), dodavatel, lhůta od dodavatele, váha nákupní jednotky."""
+    from . import kategorie
+    d = dict(d)
+    if d.get("kategorie_id"):
+        d["druh"] = kategorie.hodnota(conn, d["kategorie_id"], "kategorie_sortimentu")["nazev"]
+    elif d.get("druh"):
+        h, _ = kategorie.pridej(conn, kdo, "kategorie_sortimentu", d["druh"])
+        d["kategorie_id"], d["druh"] = h["id"], h["nazev"]
+    else:
+        d["druh"] = ""
+    d["dodavatel_id"] = dodavatel_pro(conn, d["dodavatel"])
+    if d["dodavatel_id"]:
+        dod = conn.execute("SELECT nazev, dodaci_lhuta_tydny FROM dodavatel WHERE id = %s", (d["dodavatel_id"],)).fetchone()
+        d["dodavatel"] = dod["nazev"]
+        if d["dodaci_lhuta_tydny"] is None:
+            d["dodaci_lhuta_tydny"] = dod["dodaci_lhuta_tydny"]            # výchozí lhůta dodavatele se propíše
+    if d.get("vaha_mj_kg") is None and d.get("vaha_ks_kg") is not None:
+        d["vaha_mj_kg"] = _zaokr(d["vaha_ks_kg"] * d["ks_na_mj"], "0.001")   # bez obalu / palety; jde přepsat
+    return d
+
+
 def karta_zaloz(conn, kdo, d, minima=None):
     _bez_duplicity(conn, d["kod"])
-    d = {**d, "dodavatel_id": dodavatel_pro(conn, d["dodavatel"])}
+    d = _doplnit(conn, kdo, d)
     k = conn.execute(f"INSERT INTO skladova_karta ({', '.join(KARTA_POLE)}, vytvoril) VALUES "
                      f"({', '.join(['%s'] * len(KARTA_POLE))}, %s) RETURNING *",
                      [d[p] for p in KARTA_POLE] + [kdo]).fetchone()
@@ -169,7 +214,7 @@ def karta_zaloz(conn, kdo, d, minima=None):
 def karta_uprav(conn, kdo, kid, d, minima=None):
     stara = karta(conn, kid)
     _bez_duplicity(conn, d["kod"], kid)
-    d = {**d, "dodavatel_id": dodavatel_pro(conn, d["dodavatel"])}
+    d = _doplnit(conn, kdo, d)
     conn.execute(f"UPDATE skladova_karta SET {', '.join(p + ' = %s' for p in KARTA_POLE)}, zmeneno = now() "
                  "WHERE id = %s", [d[p] for p in KARTA_POLE] + [kid])
     if minima is not None:
@@ -226,7 +271,7 @@ def stav(conn, kid, sid=None):
     return rows[0] if sid else rows
 
 
-def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=True):
+def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=True, sklad_ids=None):
     """Karty se stavem: jeden řádek na kartu, stavy skladů ve slovníku po id skladu."""
     podminky, arg = [], []
     if jen_aktivni:
@@ -247,6 +292,8 @@ def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=Tr
     vysledek = []
     for k in karty:
         s = stavy.get(k["id"], {})
+        if sklad_ids is not None:
+            s = {sid: x for sid, x in s.items() if sid in sklad_ids}
         pod = [x for x in s.values() if x["min_zasoba"] and x["volne"] < x["min_zasoba"]]
         if sklad_id and pod_minimem:
             pod = [x for x in pod if x["sklad_id"] == sklad_id]
@@ -254,6 +301,55 @@ def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=Tr
             continue
         vysledek.append({**k, "stavy": s, "pod_minimem": bool(pod)})
     return vysledek
+
+
+# --- obrázek produktu
+
+OBRAZEK_MAX = 10 * 1024 * 1024
+
+
+def uloz_obrazek(conn, kdo, kid, obsah, mime=""):
+    """Obrázek produktu ke kartě: zmenší se na nejvýš 1600 px (JPEG, s průhledností PNG)."""
+    karta(conn, kid)
+    if not obsah:
+        return
+    if len(obsah) > OBRAZEK_MAX:
+        raise HTTPException(status_code=400, detail="Obrázek je větší než 10 MB.")
+    import io
+
+    from PIL import Image, ImageOps, UnidentifiedImageError
+    try:
+        img = Image.open(io.BytesIO(obsah))
+        img = ImageOps.exif_transpose(img)
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="Soubor není obrázek (JPEG, PNG, WebP).")
+    img.thumbnail((1600, 1600))
+    vystup = io.BytesIO()
+    if img.mode in ("RGBA", "LA", "P") and "transparency" in img.info or img.mode in ("RGBA", "LA"):
+        img.save(vystup, "PNG", optimize=False)
+        mime = "image/png"
+    else:
+        img.convert("RGB").save(vystup, "JPEG", quality=85)
+        mime = "image/jpeg"
+    conn.execute("INSERT INTO karta_obrazek (karta_id, mime, data, kdo) VALUES (%s, %s, %s, %s) "
+                 "ON CONFLICT (karta_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, kdo = EXCLUDED.kdo, "
+                 "zmeneno = now()", (kid, mime, vystup.getvalue(), kdo))
+    audit.zapis(conn, kdo, "skladova_karta", karta(conn, kid)["kod"], "zmena", None, {"obrazek": mime})
+
+
+def smaz_obrazek(conn, kdo, kid):
+    if conn.execute("DELETE FROM karta_obrazek WHERE karta_id = %s", (kid,)).rowcount:
+        audit.zapis(conn, kdo, "skladova_karta", karta(conn, kid)["kod"], "zmena", {"obrazek": True}, {"obrazek": None})
+
+
+def obrazek(conn, kid):
+    return conn.execute("SELECT mime, data, zmeneno FROM karta_obrazek WHERE karta_id = %s", (kid,)).fetchone()
+
+
+def ma_obrazek(conn, kid):
+    r = conn.execute("SELECT extract(epoch FROM zmeneno)::bigint AS v FROM karta_obrazek WHERE karta_id = %s",
+                     (kid,)).fetchone()
+    return r["v"] if r else None
 
 
 # --- pohyby
@@ -392,8 +488,11 @@ def inventura(conn, kdo, kid, sid, skutecne, cena_ks=None, den=None, poznamka=""
     return p
 
 
-def pohyby(conn, kid=None, sid=None, zakazka_id=None, limit=300):
+def pohyby(conn, kid=None, sid=None, zakazka_id=None, limit=300, sklad_ids=None):
     podminky, arg = [], []
+    if sklad_ids is not None:
+        podminky.append("p.sklad_id = ANY(%s)")
+        arg.append(list(sklad_ids))
     for sloupec, hodnota in (("p.karta_id", kid), ("p.sklad_id", sid), ("p.zakazka_id", zakazka_id)):
         if hodnota:
             podminky.append(f"{sloupec} = %s")

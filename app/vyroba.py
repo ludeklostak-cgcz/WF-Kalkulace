@@ -95,22 +95,27 @@ def kapacita(z, den, volna=None):
 
 # --- zdroje
 
-def zdroje(conn, jen_aktivni=True, druh=""):
+def zdroje(conn, jen_aktivni=True, druh="", strediska=None):
+    """Zdroje; strediska = id středisek v pohledu (čety bez střediska se ukazují vždy)."""
     podminky = []
     arg = []
+    if strediska is not None:
+        podminky.append("(z.stredisko_id = ANY(%s) OR z.stredisko_id IS NULL)")
+        arg.append(list(strediska))
     if jen_aktivni:
         podminky.append("z.aktivni")
     if druh:
         podminky.append("z.druh = %s")
         arg.append(druh)
-    return conn.execute("SELECT z.*, s.nazev AS sklad_nazev, s.zeme FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id" +
+    return conn.execute("SELECT z.*, st.nazev AS stredisko_nazev, st.zeme FROM zdroj z "
+                        "LEFT JOIN stredisko st ON st.id = z.stredisko_id" +
                         (" WHERE " + " AND ".join(podminky) if podminky else "") +
-                        " ORDER BY z.aktivni DESC, z.druh = 'ceta', z.poradi, z.kod", arg).fetchall()
+                        " ORDER BY z.aktivni DESC, z.druh = 'ceta', st.poradi, z.poradi, z.kod", arg).fetchall()
 
 
 def zdroj(conn, zid):
-    z = conn.execute("SELECT z.*, s.nazev AS sklad_nazev, s.zeme FROM zdroj z LEFT JOIN sklad s ON s.id = z.sklad_id "
-                     "WHERE z.id = %s", (zid,)).fetchone()
+    z = conn.execute("SELECT z.*, st.nazev AS stredisko_nazev, st.zeme FROM zdroj z "
+                     "LEFT JOIN stredisko st ON st.id = z.stredisko_id WHERE z.id = %s", (zid,)).fetchone()
     if z is None:
         raise HTTPException(status_code=404, detail="Zdroj nenalezen.")
     return z
@@ -132,10 +137,12 @@ def zdroj_data(f):
         hodin = Decimal(0) if druh == "ceta" else Decimal(8)
     if hodin < 0 or hodin > 24:
         raise HTTPException(status_code=400, detail="Kapacita musí být 0–24 hodin za den.")
+    if druh != "ceta" and not f.get("stredisko_id"):
+        raise HTTPException(status_code=400, detail="Vyberte středisko stroje / pracoviště.")
     if druh != "ceta" and not operace:
         raise HTTPException(status_code=400, detail="Vyberte aspoň jednu operaci, kterou stroj nebo pracoviště dělá.")
     return {"kod": kod[:40], "nazev": nazev[:200], "druh": druh, "operace": operace,
-            "sklad_id": int(f["sklad_id"]) if f.get("sklad_id") and druh != "ceta" else None,
+            "stredisko_id": int(f["stredisko_id"]) if f.get("stredisko_id") and druh != "ceta" else None,
             "hodin_den": hodin, "dny": dny or [1, 2, 3, 4, 5], "svatky": bool(f.get("svatky")),
             "vychozi_misto": (f.get("vychozi_misto") or "").strip()[:300],
             "email": (f.get("email") or "").strip()[:200], "telefon": (f.get("telefon") or "").strip()[:50],
@@ -207,10 +214,10 @@ def _mapa_volna(conn, od):
     return m
 
 
-def vychozi_zdroj(seznam, druh, sklad_id=None):
-    """Zdroj pro operaci: aktivní stroj/pracoviště s touto operací, přednostně ve výrobním skladu zakázky."""
+def vychozi_zdroj(seznam, druh, stredisko_id=None):
+    """Zdroj pro operaci: aktivní stroj/pracoviště s touto operací, přednostně v hlavním středisku zakázky."""
     kandidati = [z for z in seznam if z["aktivni"] and z["druh"] != "ceta" and druh in (z["operace"] or [])]
-    kandidati.sort(key=lambda z: (z["sklad_id"] != sklad_id, z["poradi"], z["kod"]))
+    kandidati.sort(key=lambda z: (z["stredisko_id"] != stredisko_id, z["poradi"], z["kod"]))
     return kandidati[0] if kandidati else None
 
 
@@ -298,7 +305,8 @@ def planuj(conn, dnes=None):
     pouzito = defaultdict(lambda: defaultdict(Decimal))
     po_zdrojich = defaultdict(list)
     fronta = conn.execute(
-        "SELECT z.*, p.cislo AS poptavka_cislo, p.produkt, zk.nazev AS zakaznik FROM zakazka z "
+        "SELECT z.*, p.cislo AS poptavka_cislo, p.produkt, zk.nazev AS zakaznik, "
+        "(SELECT nazev FROM stredisko WHERE id = z.stredisko_id) AS stredisko_nazev FROM zakazka z "
         "JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik zk ON zk.id = p.zakaznik_id "
         "WHERE z.fronta_poradi IS NOT NULL AND (z.zaloha_uhrazena IS NOT NULL OR z.vyjimka IS NOT NULL) "
         "ORDER BY z.fronta_poradi").fetchall()
@@ -321,7 +329,7 @@ def planuj(conn, dnes=None):
                 plan_ops.append({"o": o, "zdroj": zdr.get(o["zdroj_id"]), "od": None, "do": None, "hotovo": True})
                 continue
             hodiny = Decimal(o["hodiny"])
-            zr = zdr.get(o["zdroj_id"]) or vychozi_zdroj(seznam_zdroju, o["druh"], z["sklad_id"])
+            zr = zdr.get(o["zdroj_id"]) or vychozi_zdroj(seznam_zdroju, o["druh"], z["stredisko_id"])
             if hodiny <= 0:
                 continue
             zbyva += hodiny
@@ -375,12 +383,14 @@ def tydny(dnes, pocet=12):
     return [pondeli + dt.timedelta(weeks=i) for i in range(pocet)]
 
 
-def vytizeni_tydny(plan, pocet=12):
+def vytizeni_tydny(plan, pocet=12, strediska=None):
     """Vytížení zdrojů (strojů a pracovišť) po týdnech: {zdroj_id: [{tyden, hodin, kapacita, procent}]}."""
     dnes = plan["dnes"]
     vysledek = {}
     for zid, z in plan["zdroje"].items():
         if z["druh"] == "ceta" or not z["aktivni"]:
+            continue
+        if strediska is not None and z["stredisko_id"] not in strediska:
             continue
         radek = []
         for pondeli in tydny(dnes, pocet):
@@ -399,3 +409,10 @@ def vytizeni_tydny(plan, pocet=12):
 
 def plan_zakazky(plan, zakazka_id):
     return next((x for x in plan["zakazky"] if x["z"]["id"] == zakazka_id), None)
+
+
+def v_pohledu(x, strediska):
+    """Patří zakázka z plánu do pohledu střediska (hlavní středisko nebo operace na jeho zdroji)?"""
+    if strediska is None or x["z"]["stredisko_id"] in strediska:
+        return True
+    return any(p["zdroj"] and p["zdroj"]["stredisko_id"] in strediska for p in x["operace"])

@@ -2,7 +2,7 @@
 {% block titulek %}Co objednat{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek">
-  <h1>Co objednat</h1>
+  <h1>Co objednat{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
   <div><a class="btn sedy" href="/nakup/objednavky">Objednávky</a>{% if muze %} <a class="btn sedy" href="/nakup/objednavky/nova">Ruční objednávka</a>{% endif %}</div>
 </div>
 <p class="podnadpis">Potřeba = rezervace zakázek (k datu potřeby nebo k plánovanému začátku výroby) + minimální zásoba − sklad − objednáno.

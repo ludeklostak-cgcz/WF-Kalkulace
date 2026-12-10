@@ -2,15 +2,27 @@
 {% block titulek %}{{ k.kod }}{% endblock %}
 {% block obsah %}
 <p class="napoveda"><a href="/sklad">Sklad</a> ›</p>
-<h1>{{ k.kod }} <span class="napoveda" style="font-weight:400">{{ k.nazev }}</span>
-  {% if not k.aktivni %}<span class="stitek sedy">vyřazená</span>{% endif %}</h1>
-<p class="podnadpis">{{ k.druh or 'bez druhu' }}
-  {% if k.delka_mm or k.sirka_mm or k.tloustka_mm %} · {{ k.delka_mm | cislo(1) }} × {{ k.sirka_mm | cislo(1) }} × {{ k.tloustka_mm | cislo(1) }} mm{% endif %}
-  · nákup po {{ k.nakupni_mj }}{% if k.nakupni_mj != 'ks' %} ({{ k.ks_na_mj | cislo(3) }} ks){% endif %}
-  {% if k.dodavatel %} · {% if k.dodavatel_id %}<a href="/nakup/dodavatele/{{ k.dodavatel_id }}">{{ k.dodavatel }}</a>{% else %}{{ k.dodavatel }}{% endif %}{% endif %}{% if k.dodaci_lhuta_tydny %} · dodání {{ k.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}
-  {% if k.material_id %} · ceník {{ k.material_id }}{% endif %}
-  {% if k.typy_vyrobku %} · pro {{ k.typy_vyrobku | join(', ') }}{% endif %}
-  {% if muze_upravit %} · <a href="/sklad/karta/{{ k.id }}?upravit=1">upravit kartu</a>{% endif %}</p>
+{% from "_ikony.html" import ikona %}
+<div class="nadpis-radek">
+  <h1>{{ k.kod }} <span class="napoveda" style="font-weight:400">{{ k.nazev }}</span>
+    {% if not k.aktivni %}<span class="stitek sedy">vyřazená</span>{% endif %}</h1>
+  {% if muze_upravit %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}?upravit=1">Upravit kartu</a>{% endif %}
+</div>
+<div class="karta karta-hlavicka">
+  {% if obrazek_verze %}<a href="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}" target="_blank"><img class="obrazek-karty" src="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}" alt="{{ k.nazev }}"></a>{% endif %}
+  <div class="karta-udaje">
+    <div><span>Kategorie</span>{{ k.druh or '—' }}</div>
+    <div><span>Rozměry (mm)</span>{% if k.delka_mm or k.sirka_mm or k.tloustka_mm %}{{ k.delka_mm | cislo(1) }} × {{ k.sirka_mm | cislo(1) }} × {{ k.tloustka_mm | cislo(1) }}{% else %}—{% endif %}</div>
+    <div><span>Nákup</span>po {{ k.nakupni_mj }}{% if k.nakupni_mj != 'ks' %} ({{ k.ks_na_mj | cislo(3) }} ks){% endif %}</div>
+    <div><span>Váha</span>{% if k.vaha_ks_kg is not none %}{{ k.vaha_ks_kg | cislo(3) }} kg/ks{% else %}—{% endif %}{% if k.vaha_mj_kg is not none and k.nakupni_mj != 'ks' %} · {{ k.vaha_mj_kg | cislo(1) }} kg/{{ k.nakupni_mj }}{% endif %}</div>
+    <div><span>Dodavatel</span>{% if k.dodavatel %}{% if k.dodavatel_id %}<a href="/nakup/dodavatele/{{ k.dodavatel_id }}">{{ k.dodavatel }}</a>{% else %}{{ k.dodavatel }}{% endif %}{% else %}—{% endif %}
+      {% if k.dodaci_lhuta_tydny is not none %} · {{ k.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}</div>
+    <div><span>Obchodní zástupce</span>{% if dod and (dod.zastupce or dod.zastupce_telefon) %}{{ dod.zastupce }}{% if dod.zastupce_telefon %} · <a href="tel:{{ dod.zastupce_telefon | replace(' ', '') }}">{{ dod.zastupce_telefon }}</a>{% endif %}{% if dod.zastupce_email %} · <a href="mailto:{{ dod.zastupce_email }}">{{ dod.zastupce_email }}</a>{% endif %}{% else %}—{% endif %}</div>
+    {% if k.url_produktu %}<div><span>Produkt u dodavatele</span><a href="{{ k.url_produktu }}" target="_blank" rel="noopener">otevřít odkaz ↗</a></div>{% endif %}
+    {% if k.material_id %}<div><span>Ceník</span>{{ k.material_id }}</div>{% endif %}
+    <div><span>Pro výrobky</span>{% if k.typy_vyrobku %}<span class="vyrobky-ikony">{% for v in k.typy_vyrobku %}<span>{{ ikona(v, 14) }}{{ PRODUKTY.get(v, v) }}</span>{% endfor %}</span>{% else %}všechny{% endif %}</div>
+  </div>
+</div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta tabulka">

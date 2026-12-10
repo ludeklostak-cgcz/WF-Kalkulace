@@ -2,7 +2,7 @@
 {% block titulek %}Pohyby skladu{% endblock %}
 {% block obsah %}
 <p class="napoveda"><a href="/sklad">Sklad</a> ›</p>
-<h1>Pohyby skladu</h1>
+<h1>Pohyby skladu{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
 <form method="get" class="radek" style="margin:8px 0 4px">
   <div style="flex:0 1 260px"><label>Sklad</label><select name="sklad" onchange="this.form.submit()"><option value="0">všechny</option>
     {% for s in sklady %}<option value="{{ s.id }}" {% if s.id == vybrany %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>

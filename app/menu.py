@@ -80,8 +80,10 @@ MENU = [
          ("Import", "/cenik/import", ("spravce_cen",)),
      ]},
     {"klic": "sprava", "text": "Správa", "ikona": "sprava", "url": "/uzivatele", "role": ADMIN,
-     "prefixy": ("/uzivatele", "/nastaveni", "/audit"), "deti": [
+     "prefixy": ("/uzivatele", "/nastaveni", "/audit", "/strediska", "/kategorie"), "deti": [
          ("Uživatelé a role", "/uzivatele", ADMIN),
+         ("Střediska", "/strediska", ADMIN),
+         ("Číselníky kategorií", "/kategorie", ADMIN),
          ("Nastavení", "/nastaveni", ADMIN),
          ("Auditní záznam", "/audit", ADMIN),
      ]},

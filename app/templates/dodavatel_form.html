@@ -9,7 +9,12 @@
     <div><label>IČO</label><input type="text" name="ico" value="{{ d.ico if d else '' }}"></div>
     <div><label>E-mail pro objednávky</label><input type="email" name="email" value="{{ d.email if d else '' }}"></div>
     <div><label>Telefon</label><input type="text" name="telefon" value="{{ d.telefon if d else '' }}"></div>
-    <div><label>Kontaktní osoba</label><input type="text" name="kontakt" value="{{ d.kontakt if d else '' }}"></div>
+    <div><label>Kontaktní osoba (objednávky)</label><input type="text" name="kontakt" value="{{ d.kontakt if d else '' }}"></div>
+    <div><label>Web</label><input type="url" name="web" value="{{ d.web if d else '' }}" placeholder="https://…"></div>
+    <div class="cela nadpis-maly" style="margin-top:14px">Obchodní zástupce</div>
+    <div><label>Jméno</label><input type="text" name="zastupce" value="{{ d.zastupce if d else '' }}"></div>
+    <div><label>Telefon</label><input type="text" name="zastupce_telefon" value="{{ d.zastupce_telefon if d else '' }}"></div>
+    <div><label>E-mail</label><input type="email" name="zastupce_email" value="{{ d.zastupce_email if d else '' }}"></div>
     <div><label>Výchozí dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ d.dodaci_lhuta_tydny | vstup if d and d.dodaci_lhuta_tydny is not none else '' }}">
       <span class="napoveda">Platí pro karty bez vlastní lhůty.</span></div>
     <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ d.poznamka if d else '' }}</textarea></div>

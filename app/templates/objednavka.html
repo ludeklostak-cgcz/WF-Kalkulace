@@ -8,7 +8,7 @@
   <div><a class="btn sedy" href="/nakup/objednavky/{{ o.cislo }}/tisk" target="_blank">Tisk / PDF</a>
     {% if o.dodavatel_email %}<a class="btn sedy" href="mailto:{{ o.dodavatel_email }}?subject={{ ('Objednávka ' ~ o.cislo) | urlencode }}">E-mail dodavateli</a>{% endif %}</div>
 </div>
-<p class="podnadpis">Na sklad {{ o.sklad_nazev }} ({{ o.mena }}) · dodavatel <a href="/nakup/dodavatele/{{ o.dodavatel_id }}">{{ o.dodavatel_nazev }}</a>{% if o.dodavatel_email %} · {{ o.dodavatel_email }}{% endif %}
+<p class="podnadpis">Středisko {{ o.stredisko_nazev }} · na sklad {{ o.sklad_nazev }} ({{ o.mena }}) · dodavatel <a href="/nakup/dodavatele/{{ o.dodavatel_id }}">{{ o.dodavatel_nazev }}</a>{% if o.dodavatel_email %} · {{ o.dodavatel_email }}{% endif %}
   {% if o.odeslano %} · odesláno {{ o.odeslano | datum }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if o.stav == 'navrh' %}<p class="hlaska warn">Návrh: zkontrolujte množství a ceny, objednávku vytiskněte nebo pošlete e-mailem dodavateli a pak ji označte jako odeslanou.

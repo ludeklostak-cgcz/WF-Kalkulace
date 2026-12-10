@@ -2,7 +2,7 @@
 {% block titulek %}Objednávky{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek">
-  <h1>Objednávky</h1>
+  <h1>Objednávky{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
   <div><a class="btn sedy" href="/nakup">Co objednat</a>{% if muze %} <a class="btn" href="/nakup/objednavky/nova">Nová objednávka</a>{% endif %}</div>
 </div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
@@ -19,7 +19,7 @@
   <tr><th>Objednávka</th><th>Dodavatel</th><th>Sklad</th><th>Stav</th><th>Termín<br><span class="napoveda">potvrzený · požadovaný</span></th><th class="cislo">Položek</th><th class="cislo">Hodnota</th></tr>
   {% for o in objednavky %}
   <tr><td><a href="/nakup/objednavky/{{ o.cislo }}"><strong>{{ o.cislo }}</strong></a><br><span class="napoveda">{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span></td>
-    <td>{{ o.dodavatel_nazev }}</td><td>{{ o.sklad_nazev }}</td>
+    <td>{{ o.dodavatel_nazev }}</td><td>{{ o.stredisko_nazev }} – {{ o.sklad_nazev }}</td>
     <td><span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></td>
     <td>{% if o.potvrzeny_termin %}<strong>{{ o.potvrzeny_termin | datum }}</strong>{% else %}—{% endif %}<br><span class="napoveda">{{ o.pozadovany_termin | datum }}</span></td>
     <td class="cislo">{{ o.polozek }}</td>

@@ -30,6 +30,25 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Střediska a skladová karta (v0.27.0)
+
+- **Střediska** (`/strediska`, `app/strediska.py`, migrace 018): provoz = středisko (Rýmařov CZ/CZK, Snina SK/EUR,
+  další kdykoli – nové středisko si rovnou založí sklad). Pod středisko patří sklady, zdroje výroby (svátky podle
+  země střediska), fronta (pohled), nákup na jeho sklady a zakázky (hlavní středisko; operace mohou běžet na
+  zdrojích jiného střediska). Společné: skladové karty, dodavatelé, obchod, číselníky kategorií.
+- **Přístup**: uživatel má přiřazená střediska (Uživatelé), admin vidí všechna; bez přiřazení zatím všechna
+  („bez omezení“). **Přepínač** v záhlaví (cookie `wfk_stredisko`): jedno středisko nebo „všechna“; filtruje
+  sklad (sloupce skladů, pohyby), zakázky (hlavní středisko nebo operace na jeho zdrojích), výrobu (fronta,
+  vytížení, zdroje), nákup (potřeba, objednávky). Zápisy do nepřístupného skladu / střediska = 403.
+- **Fronta** zůstává jedna společná priorita; v pohledu střediska se ↑ ↓ posouvá vůči sousední zobrazené zakázce.
+- **Skladová karta v záložkách** (migrace 019): Základ (kód, kategorie z číselníku s tlačítkem +, rozměry,
+  nákupní jednotka, váha kusu a nákupní jednotky – prázdná = kusy × váha), Dodavatel (lhůta se propíše
+  z dodavatele, obchodní zástupce dodavatele), Web a obrázek (URL produktu, obrázek ≤ 10 MB, zmenšený na
+  1600 px v DB), Výrobky (ikony, klíče výrobků), Sklady a minima.
+- **Číselníky kategorií** (`app/kategorie.py`, tabulka `ciselnik_hodnota`): hodnota se přidá z formuláře
+  (`POST /api/ciselnik/<číselník>`, komponenta `_ciselnik.html` + `static/ciselnik.js`), správa v Správa →
+  Číselníky kategorií; nový číselník = řádek v `kategorie.CISELNIKY`.
+
 ## Etapa 3d – nákup (v0.26.0)
 
 - **Dodavatelé** (`/nakup/dodavatele`): název, IČO, e-mail pro objednávky, telefon, kontakt, výchozí dodací lhůta.

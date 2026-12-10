@@ -26,7 +26,8 @@ NULA = Decimal(0)
 
 # --- dodavatelé
 
-DODAVATEL_POLE = ("nazev", "ico", "email", "telefon", "kontakt", "dodaci_lhuta_tydny", "poznamka", "aktivni")
+DODAVATEL_POLE = ("nazev", "ico", "email", "telefon", "kontakt", "dodaci_lhuta_tydny", "poznamka", "aktivni", "web",
+                  "zastupce", "zastupce_telefon", "zastupce_email")
 
 
 def dodavatele(conn, jen_aktivni=True):
@@ -52,7 +53,15 @@ def dodavatel_data(f):
             "telefon": (f.get("telefon") or "").strip()[:50], "kontakt": (f.get("kontakt") or "").strip()[:200],
             "dodaci_lhuta_tydny": sk.cislo(f.get("dodaci_lhuta_tydny"), "Dodací lhůta"),
             "poznamka": (f.get("poznamka") or "").strip()[:2000],
-            "aktivni": bool(f.get("aktivni")) if f.get("aktivni_pole") else True}
+            "aktivni": bool(f.get("aktivni")) if f.get("aktivni_pole") else True,
+            "web": _url(f.get("web")), "zastupce": (f.get("zastupce") or "").strip()[:200],
+            "zastupce_telefon": (f.get("zastupce_telefon") or "").strip()[:50],
+            "zastupce_email": (f.get("zastupce_email") or "").strip()[:200]}
+
+
+def _url(v):
+    v = (v or "").strip()[:300]
+    return v if not v or v.lower().startswith(("http://", "https://")) else "https://" + v
 
 
 def _dodavatel_duplicita(conn, nazev, krome=0):
@@ -100,7 +109,7 @@ def _datumy_zakazek(conn, dnes):
     return vysledek
 
 
-def potreba(conn, dnes=None, sklad_id=None, dodavatel_id=None):
+def potreba(conn, dnes=None, sklad_id=None, dodavatel_id=None, sklad_ids=None):
     """Potřeba materiálu po kartě a skladu, jen řádky, kde něco chybí. Seřazeno podle „objednat do“."""
     dnes = dnes or dt.date.today()
     karty = {k["id"]: k for k in conn.execute("SELECT * FROM skladova_karta WHERE aktivni").fetchall()}
@@ -130,6 +139,8 @@ def potreba(conn, dnes=None, sklad_id=None, dodavatel_id=None):
     radky = []
     for kid, sid in klice:
         if kid not in karty or sid not in sklady or (sklad_id and sid != sklad_id):
+            continue
+        if sklad_ids is not None and sid not in sklad_ids:
             continue
         k = karty[kid]
         if dodavatel_id and k["dodavatel_id"] != dodavatel_id:
@@ -190,7 +201,8 @@ def udalost(conn, oid, kdo, text):
 def objednavka(conn, cislo, zamknout=False):
     o = conn.execute("SELECT o.*, d.nazev AS dodavatel_nazev, d.email AS dodavatel_email, d.ico AS dodavatel_ico, "
                      "d.telefon AS dodavatel_telefon, d.kontakt AS dodavatel_kontakt, s.nazev AS sklad_nazev, "
-                     "s.mena FROM objednavka o JOIN dodavatel d ON d.id = o.dodavatel_id JOIN sklad s ON s.id = o.sklad_id "
+                     "s.mena, s.stredisko_id, (SELECT nazev FROM stredisko WHERE id = s.stredisko_id) AS stredisko_nazev "
+                     "FROM objednavka o JOIN dodavatel d ON d.id = o.dodavatel_id JOIN sklad s ON s.id = o.sklad_id "
                      "WHERE o.cislo = %s" + (" FOR UPDATE OF o" if zamknout else ""), (cislo,)).fetchone()
     if o is None:
         raise HTTPException(status_code=404, detail="Objednávka nenalezena.")
@@ -203,8 +215,11 @@ def polozky(conn, oid):
                         (oid,)).fetchall()
 
 
-def seznam(conn, stav="otevrene", dodavatel_id=None):
+def seznam(conn, stav="otevrene", dodavatel_id=None, sklad_ids=None):
     podminky, arg = [], []
+    if sklad_ids is not None:
+        podminky.append("o.sklad_id = ANY(%s)")
+        arg.append(list(sklad_ids))
     if stav == "otevrene":
         podminky.append("o.stav = ANY(%s)")
         arg.append(list(OTEVRENE))
@@ -216,6 +231,7 @@ def seznam(conn, stav="otevrene", dodavatel_id=None):
         arg.append(dodavatel_id)
     return conn.execute(
         "SELECT o.*, d.nazev AS dodavatel_nazev, s.nazev AS sklad_nazev, s.mena, "
+        "(SELECT nazev FROM stredisko WHERE id = s.stredisko_id) AS stredisko_nazev, "
         "(SELECT count(*) FROM objednavka_polozka op WHERE op.objednavka_id = o.id) AS polozek, "
         "(SELECT sum(op.mnozstvi_mj * op.cena_mj) FROM objednavka_polozka op WHERE op.objednavka_id = o.id) AS hodnota "
         "FROM objednavka o JOIN dodavatel d ON d.id = o.dodavatel_id JOIN sklad s ON s.id = o.sklad_id" +

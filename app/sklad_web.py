@@ -2,11 +2,12 @@
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from . import auth, db
 from . import poptavky as pp
 from . import sklad as sk
+from . import strediska as st
 from . import zakazky as zk
 
 router = APIRouter()
@@ -48,8 +49,44 @@ def _minima(form, sklady):
     return {s["id"]: sk.cislo(form.get(f"min_{s['id']}"), f"Minimální zásoba {s['nazev']}") or 0 for s in sklady}
 
 
+def _ctx(conn, request, u):
+    """Zvolené středisko a sklady v pohledu (přepínač v záhlaví)."""
+    return st.z_requestu(conn, request, u)
+
+
+def _sklad_pristupny(ctx, *sklad_ids):
+    povolene = {s["id"] for s in ctx["sklady_pristupne"]}
+    for sid in sklad_ids:
+        if sid not in povolene:
+            raise HTTPException(status_code=403, detail="K tomuto skladu (středisku) nemáte přístup.")
+
+
 def _dodavatele(conn):
-    return conn.execute("SELECT nazev FROM dodavatel WHERE aktivni ORDER BY nazev").fetchall()
+    return conn.execute("SELECT id, nazev, dodaci_lhuta_tydny, zastupce, zastupce_telefon, zastupce_email, email, "
+                        "telefon, web FROM dodavatel WHERE aktivni ORDER BY nazev").fetchall()
+
+
+def _formular_karty(conn, u, k=None):
+    """Kontext formuláře skladové karty (záložky, číselník kategorií, dodavatelé, výrobky)."""
+    import json
+
+    from . import kategorie
+    dodavatele = _dodavatele(conn)
+    dod_json = json.dumps([{**d, "dodaci_lhuta_tydny": float(d["dodaci_lhuta_tydny"])
+                            if d["dodaci_lhuta_tydny"] is not None else None} for d in dodavatele],
+                          ensure_ascii=False).replace("<", "\\u003c")
+    return {"dodavatele_json": dod_json, "kategorie": kategorie.hodnoty(conn, "kategorie_sortimentu", vcetne=k["kategorie_id"] if k else None),
+            "muze_kategorie": kategorie.muze_pridat(u, "kategorie_sortimentu"), "dodavatele": _dodavatele(conn),
+            "VYROBKY": sk.VYROBKY_KARTY, "PRODUKTY": pp.PRODUKTY,
+            "obrazek_verze": sk.ma_obrazek(conn, k["id"]) if k else None}
+
+
+async def _obrazek_z_formulare(conn, kdo, kid, form):
+    soubor = form.get("obrazek")
+    if form.get("smazat_obrazek"):
+        sk.smaz_obrazek(conn, kdo, kid)
+    if soubor is not None and hasattr(soubor, "read") and getattr(soubor, "filename", ""):
+        sk.uloz_obrazek(conn, kdo, kid, await soubor.read(), getattr(soubor, "content_type", ""))
 
 
 # --- sklad
@@ -58,8 +95,9 @@ def _dodavatele(conn):
 def sklad_prehled(request: Request, q: str = "", druh: str = "", minimum: str = "", zprava: str = "",
                   u=Depends(auth.vyzaduje(*SKLAD_CTENI))):
     with db.spojeni() as conn:
-        karty = sk.seznam(conn, q.strip(), druh, pod_minimem=bool(minimum))
-        return _stranka(request, "sklad.html", u, karty=karty, sklady=sk.sklady(conn), druhy=sk.druhy(conn),
+        ctx = _ctx(conn, request, u)
+        karty = sk.seznam(conn, q.strip(), druh, pod_minimem=bool(minimum), sklad_ids=ctx["sklad_ids"])
+        return _stranka(request, "sklad.html", u, karty=karty, sklady=ctx["sklady"], druhy=sk.druhy(conn), STR=ctx,
                         q=q, druh=druh, minimum=minimum, zprava=zprava, muze_upravit=auth.ma_roli(u, *SKLAD_UPRAVY),
                         ceny=vidi_ceny(u))
 
@@ -67,15 +105,18 @@ def sklad_prehled(request: Request, q: str = "", druh: str = "", minimum: str = 
 @router.get("/sklad/karta/nova")
 def karta_nova(request: Request, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     with db.spojeni() as conn:
-        return _stranka(request, "sklad_karta_form.html", u, k=None, sklady=sk.sklady(conn), minima={},
-                        druhy=sk.druhy(conn), dodavatele=_dodavatele(conn))
+        ctx = _ctx(conn, request, u)
+        return _stranka(request, "sklad_karta_form.html", u, k=None, sklady=ctx["sklady_pristupne"], minima={}, STR=ctx,
+                        **_formular_karty(conn, u))
 
 
 @router.post("/sklad/karta/nova")
 async def karta_zaloz(request: Request, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     form = await _form(request)
     with db.spojeni() as conn:
-        k = sk.karta_zaloz(conn, u["email"], sk.karta_data(form), _minima(form, sk.sklady(conn)))
+        k = sk.karta_zaloz(conn, u["email"], sk.karta_data(form),
+                           _minima(form, _ctx(conn, request, u)["sklady_pristupne"]))
+        await _obrazek_z_formulare(conn, u["email"], k["id"], form)
     return _zpet(f"/sklad/karta/{k['id']}", "Karta založena – zadejte počáteční stav")
 
 
@@ -84,27 +125,43 @@ def karta_detail(request: Request, kid: int, zprava: str = "", upravit: str = ""
                  u=Depends(auth.vyzaduje(*SKLAD_CTENI))):
     with db.spojeni() as conn:
         k = sk.karta(conn, kid)
-        stavy = sk.stav(conn, kid)
+        ctx = _ctx(conn, request, u)
+        prist = {x["id"] for x in ctx["sklady_pristupne"]}
+        stavy = [x for x in sk.stav(conn, kid) if x["sklad_id"] in prist]
         rez = conn.execute(
             "SELECT r.*, z.cislo, s.nazev AS sklad_nazev FROM rezervace r JOIN zakazka z ON z.id = r.zakazka_id "
-            "JOIN sklad s ON s.id = r.sklad_id WHERE r.karta_id = %s AND r.stav = 'aktivni' ORDER BY r.potreba_do "
-            "NULLS LAST, r.id", (kid,)).fetchall()
+            "JOIN sklad s ON s.id = r.sklad_id WHERE r.karta_id = %s AND r.stav = 'aktivni' AND r.sklad_id = ANY(%s) "
+            "ORDER BY r.potreba_do NULLS LAST, r.id", (kid, list(prist))).fetchall()
         if upravit and auth.ma_roli(u, *SKLAD_UPRAVY):
-            return _stranka(request, "sklad_karta_form.html", u, k=k, sklady=sk.sklady(conn),
-                            minima={s["sklad_id"]: s["min_zasoba"] for s in stavy}, druhy=sk.druhy(conn),
-                            dodavatele=_dodavatele(conn))
+            return _stranka(request, "sklad_karta_form.html", u, k=k, sklady=ctx["sklady_pristupne"], STR=ctx,
+                            minima={s["sklad_id"]: s["min_zasoba"] for s in stavy}, **_formular_karty(conn, u, k))
         zakazky = zk.seznam(conn) if auth.ma_roli(u, *VYDEJ) else []
-        return _stranka(request, "sklad_karta.html", u, k=k, stavy=stavy, rezervace=rez,
-                        pohyby=sk.pohyby(conn, kid=kid, limit=200), sklady=sk.sklady(conn), zprava=zprava,
+        dod = conn.execute("SELECT * FROM dodavatel WHERE id = %s", (k["dodavatel_id"],)).fetchone() \
+            if k["dodavatel_id"] else None
+        return _stranka(request, "sklad_karta.html", u, k=k, stavy=stavy, rezervace=rez, dod=dod,
+                        obrazek_verze=sk.ma_obrazek(conn, kid), PRODUKTY=pp.PRODUKTY,
+                        pohyby=sk.pohyby(conn, kid=kid, limit=200, sklad_ids=list(prist)),
+                        sklady=ctx["sklady_pristupne"], STR=ctx, zprava=zprava,
                         zakazky=zakazky, muze_upravit=auth.ma_roli(u, *SKLAD_UPRAVY),
                         muze_vydat=auth.ma_roli(u, *VYDEJ), ceny=vidi_ceny(u), DRUHY=sk.DRUHY_POHYBU)
+
+
+@router.get("/sklad/karta/{kid}/obrazek")
+def karta_obrazek(kid: int, u=Depends(auth.vyzaduje(*SKLAD_CTENI))):
+    with db.spojeni() as conn:
+        o = sk.obrazek(conn, kid)
+    if o is None:
+        raise HTTPException(status_code=404, detail="Karta nemá obrázek.")
+    return Response(bytes(o["data"]), media_type=o["mime"], headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.post("/sklad/karta/{kid}")
 async def karta_uloz(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     form = await _form(request)
     with db.spojeni() as conn:
-        sk.karta_uprav(conn, u["email"], kid, sk.karta_data(form), _minima(form, sk.sklady(conn)))
+        sk.karta_uprav(conn, u["email"], kid, sk.karta_data(form),
+                       _minima(form, _ctx(conn, request, u)["sklady_pristupne"]))
+        await _obrazek_z_formulare(conn, u["email"], kid, form)
     return _zpet(f"/sklad/karta/{kid}", "Karta uložena")
 
 
@@ -112,6 +169,7 @@ async def karta_uloz(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLAD_
 async def karta_prijem(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     f = await _form(request)
     with db.spojeni() as conn:
+        _sklad_pristupny(_ctx(conn, request, u), _cele(f.get("sklad_id"), "sklad"))
         p = sk.prijem(conn, u["email"], kid, _cele(f.get("sklad_id"), "sklad"),
                       sk.cislo(f.get("mnozstvi"), "Množství", povinne=True, kladne=True),
                       jednotka=f.get("jednotka") or "mj", ks_na_mj=sk.cislo(f.get("ks_na_mj"), "Kusů na jednotku"),
@@ -126,6 +184,7 @@ async def karta_prijem(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLA
 async def karta_vydej(request: Request, kid: int, u=Depends(auth.vyzaduje(*VYDEJ))):
     f = await _form(request)
     with db.spojeni() as conn:
+        _sklad_pristupny(_ctx(conn, request, u), _cele(f.get("sklad_id"), "sklad"))
         zid = None
         if f.get("zakazka"):
             z = zk.zakazka(conn, f["zakazka"])
@@ -141,6 +200,8 @@ async def karta_vydej(request: Request, kid: int, u=Depends(auth.vyzaduje(*VYDEJ
 async def karta_prevod(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     f = await _form(request)
     with db.spojeni() as conn:
+        _sklad_pristupny(_ctx(conn, request, u), _cele(f.get("z_sklad"), "zdrojový sklad"),
+                         _cele(f.get("do_sklad"), "cílový sklad"))
         sk.prevod(conn, u["email"], kid, _cele(f.get("z_sklad"), "zdrojový sklad"),
                   _cele(f.get("do_sklad"), "cílový sklad"), sk.cislo(f.get("kusy"), "Kusy", povinne=True, kladne=True),
                   den=sk.datum(f.get("datum")), kurz_rucne=sk.cislo(f.get("kurz"), "Kurz"),
@@ -152,6 +213,7 @@ async def karta_prevod(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLA
 async def karta_inventura(request: Request, kid: int, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     f = await _form(request)
     with db.spojeni() as conn:
+        _sklad_pristupny(_ctx(conn, request, u), _cele(f.get("sklad_id"), "sklad"))
         p = sk.inventura(conn, u["email"], kid, _cele(f.get("sklad_id"), "sklad"),
                          sk.cislo(f.get("skutecne"), "Skutečný stav", povinne=True),
                          cena_ks=sk.cislo(f.get("cena_ks"), "Cena za kus"), den=sk.datum(f.get("datum")),
@@ -163,8 +225,10 @@ async def karta_inventura(request: Request, kid: int, u=Depends(auth.vyzaduje(*S
 @router.get("/sklad/pohyby")
 def sklad_pohyby(request: Request, sklad: int = 0, u=Depends(auth.vyzaduje(*SKLAD_CTENI))):
     with db.spojeni() as conn:
-        return _stranka(request, "sklad_pohyby.html", u, pohyby=sk.pohyby(conn, sid=sklad or None, limit=500),
-                        sklady=sk.sklady(conn), vybrany=sklad, ceny=vidi_ceny(u), DRUHY=sk.DRUHY_POHYBU)
+        ctx = _ctx(conn, request, u)
+        return _stranka(request, "sklad_pohyby.html", u, STR=ctx,
+                        pohyby=sk.pohyby(conn, sid=sklad or None, limit=500, sklad_ids=ctx["sklad_ids"]),
+                        sklady=ctx["sklady"], vybrany=sklad, ceny=vidi_ceny(u), DRUHY=sk.DRUHY_POHYBU)
 
 
 # --- zakázky
@@ -172,7 +236,9 @@ def sklad_pohyby(request: Request, sklad: int = 0, u=Depends(auth.vyzaduje(*SKLA
 @router.get("/zakazky")
 def zakazky_seznam(request: Request, stav: str = "otevrene", q: str = "", u=Depends(auth.vyzaduje(*ZAKAZKY_CTENI))):
     with db.spojeni() as conn:
-        return _stranka(request, "zakazky.html", u, zakazky=zk.seznam(conn, stav, q.strip()), stav=stav, q=q,
+        ctx = _ctx(conn, request, u)
+        return _stranka(request, "zakazky.html", u, zakazky=zk.seznam(conn, stav, q.strip(), strediska=ctx["ids"]),
+                        stav=stav, q=q, STR=ctx,
                         STAVY=zk.STAVY, ceny=vidi_ceny(u))
 
 
@@ -182,6 +248,8 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
         z = zk.detail(conn, cislo)
         if z is None:
             raise HTTPException(status_code=404, detail="Zakázka nenalezena.")
+        ctx = _ctx(conn, request, u)
+        st.over_pristup(ctx, zk.strediska_zakazky(conn, z))
         rez = zk.rezervace(conn, z["id"])
         stavy_rez = {(r["karta_id"], r["sklad_id"]): sk.stav(conn, r["karta_id"], r["sklad_id"])
                      for r in rez if r["stav"] == "aktivni"}
@@ -190,7 +258,8 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
         vyr = detail_zakazky(conn, z, u)
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
-                        sklady=sk.sklady(conn), karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI,
+                        sklady=ctx["sklady_pristupne"], karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI, STR=ctx,
+                        strediska_vse=ctx["pristupna"],
                         brana=zk.brana_otevrena(z), zprava=zprava, ceny=vidi_ceny(u),
                         muze_pracovat=auth.ma_roli(u, *ZAKAZKY_PRACE), muze_vydat=auth.ma_roli(u, *VYDEJ),
                         admin="admin" in u["role"], PRODUKTY=pp.PRODUKTY)
@@ -213,6 +282,7 @@ async def zakazka_nastaveni(request: Request, cislo: str, u=Depends(auth.vyzaduj
             "termin_vyroby": sk.datum(f.get("termin_vyroby")) if f.get("termin_vyroby") else None,
             "termin_expedice": sk.datum(f.get("termin_expedice")) if f.get("termin_expedice") else None,
             "material_od": sk.datum(f.get("material_od")) if f.get("material_od") else None,
+            "stredisko_id": int(f["stredisko_id"]) if f.get("stredisko_id") else None,
             "poznamka": f.get("poznamka")})
     return _zpet(f"/zakazky/{cislo}", "Uloženo")
 

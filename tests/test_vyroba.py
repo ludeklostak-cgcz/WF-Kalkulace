@@ -23,7 +23,7 @@ def planovac(admin, novy_klient):
 
 
 def _zdroj(k, kod, operace, hodin="8", **dalsi):
-    data = {"kod": kod, "nazev": f"Stroj {kod}", "druh": "stroj", "sklad_id": "1", "hodin_den": hodin,
+    data = {"kod": kod, "nazev": f"Stroj {kod}", "druh": "stroj", "stredisko_id": "1", "hodin_den": hodin,
             "svatky": "1", **{f"den_{d}": "1" for d in range(1, 6)}, **{f"op_{o}": "1" for o in operace}, **dalsi}
     r = k.post("/zdroje/novy", data=data, follow_redirects=False)
     assert r.status_code == 303, r.text
@@ -74,8 +74,8 @@ def test_fronta_plan_posun_odstavka(klient, admin, technik, planovac, dilna, pri
     form = _zdroj(planovac, "FORM-1", ["formatovani"])
     _zdroj(planovac, "CNC-1", ["obrabeni"])
     _zdroj(planovac, "EXP", ["expedice"])
-    assert _zdroj(planovac, "PILA-SN", ["formatovani"], sklad_id="2") > form     # jiný provoz – nevybere se sám
-    assert planovac.post("/zdroje/novy", data={"kod": "form-1", "nazev": "x", "druh": "stroj", "op_brouseni": "1"}
+    assert _zdroj(planovac, "PILA-SN", ["formatovani"], stredisko_id="2") > form     # jiný provoz – nevybere se sám
+    assert planovac.post("/zdroje/novy", data={"kod": "form-1", "nazev": "x", "druh": "stroj", "op_brouseni": "1", "stredisko_id": "1"}
                          ).status_code == 409                                     # duplicitní kód
     assert technik.post("/zdroje/novy", data={"kod": "X", "nazev": "x"}).status_code == 403
 

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulek %}Číselníky kategorií{% endblock %}
+{% block obsah %}
+<h1>Číselníky kategorií</h1>
+<p class="podnadpis">Hodnoty pro třídění a filtrování. Nové hodnoty se běžně přidávají přímo ve formuláři tlačítkem +;
+  tady je jde přejmenovat, seřadit nebo vyřadit (vyřazená zůstane u stávajících záznamů, do nových se nenabízí).</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% for c, hodnoty in data.items() %}
+<div class="karta tabulka" style="max-width:820px">
+  <h2>{{ CISELNIKY[c].nazev }}</h2>
+  <table class="seznam">
+    <tr><th>Název</th><th class="cislo">Pořadí</th><th class="cislo">Použito</th><th>Aktivní</th><th></th></tr>
+    {% for h in hodnoty %}{% set f = 'h' ~ h.id %}
+    <tr class="{{ 'napoveda' if not h.aktivni }}"><td><input form="{{ f }}" type="text" name="nazev" value="{{ h.nazev }}"></td>
+      <td class="cislo"><input form="{{ f }}" type="text" name="poradi" value="{{ h.poradi }}" inputmode="numeric" style="width:70px;text-align:right"></td>
+      <td class="cislo">{{ pouziti.get(h.id, 0) if c == 'kategorie_sortimentu' else '' }}</td>
+      <td><input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if h.aktivni %}checked{% endif %}></td>
+      <td><form id="{{ f }}" method="post" action="/kategorie/{{ h.id }}"><button class="btn maly sedy">Uložit</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="/kategorie/nova/{{ c }}" class="radek" style="margin-top:10px">
+    <div><label>Nová hodnota</label><input type="text" name="nazev" required></div>
+    <div style="flex:0 0 auto"><button class="btn sedy">Přidat</button></div>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

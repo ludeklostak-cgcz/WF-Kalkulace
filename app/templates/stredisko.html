@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulek %}{{ s.nazev }} – středisko{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/strediska">Střediska</a> ›</p>
+<h1>{{ s.kod }} · {{ s.nazev }}{% if not s.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</h1>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="dva-sloupce">
+<form method="post" action="/strediska/{{ s.id }}" class="karta">
+  <h2>Údaje střediska</h2>
+  <div class="mrizka">
+    <div><label>Kód</label><input type="text" name="kod" required value="{{ s.kod }}" maxlength="10"></div>
+    <div><label>Název</label><input type="text" name="nazev" required value="{{ s.nazev }}"></div>
+    <div><label>Země (státní svátky zdrojů)</label><select name="zeme">{% for k, n in ZEME.items() %}<option value="{{ k }}" {% if k == s.zeme %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Výchozí měna skladů</label><select name="mena">{% for m in MENY %}<option {% if m == s.mena %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="cela"><label>Adresa</label><input type="text" name="adresa" value="{{ s.adresa }}"></div>
+    <div><label>Pořadí</label><input type="text" name="poradi" inputmode="numeric" value="{{ s.poradi }}"></div>
+    <div><label><input type="checkbox" name="aktivni" value="1" {% if s.aktivni %}checked{% endif %}> středisko je aktivní</label><input type="hidden" name="aktivni_pole" value="1"></div>
+    <div class="cela"><button class="btn">Uložit</button></div>
+  </div>
+</form>
+<div class="karta tabulka">
+  <h2>Sklady střediska</h2>
+  <table class="seznam">
+    <tr><th>Kód</th><th>Název</th><th>Měna</th><th>Aktivní</th><th></th></tr>
+    {% for k in sklady %}{% set f = 'sk' ~ k.id %}
+    <tr><td><strong>{{ k.kod }}</strong></td><td><input form="{{ f }}" type="text" name="nazev" value="{{ k.nazev }}"></td><td>{{ k.mena }}</td>
+      <td><input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}></td>
+      <td><form id="{{ f }}" method="post" action="/strediska/{{ s.id }}/sklad/{{ k.id }}"><button class="btn maly sedy">Uložit</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="/strediska/{{ s.id }}/sklad" class="radek" style="margin-top:10px">
+    <div style="flex:0 1 110px"><label>Kód</label><input type="text" name="kod" required maxlength="10"></div>
+    <div><label>Název nového skladu</label><input type="text" name="nazev" required></div>
+    <div style="flex:0 1 110px"><label>Měna</label><select name="mena">{% for m in MENY %}<option {% if m == s.mena %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    <div style="flex:0 0 auto"><button class="btn sedy">Přidat sklad</button></div>
+  </form>
+  <p class="napoveda">Zdroje výroby střediska spravujete ve <a href="/zdroje">Výrobě → Zdroje</a>.</p>
+</div>
+</div>
+{% endblock %}

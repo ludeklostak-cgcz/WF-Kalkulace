@@ -2,7 +2,7 @@
 {% block titulek %}Fronta a plán výroby{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek">
-  <h1>Fronta a plán výroby</h1>
+  <h1>Fronta a plán výroby{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
   <div><a class="btn sedy" href="/vyroba/vytizeni">Vytížení zdrojů</a> <a class="btn sedy" href="/zdroje">Zdroje</a></div>
 </div>
 <p class="podnadpis">Zakázky se plánují podle pořadí ve frontě: operace jdou za sebou a berou volné hodiny svých zdrojů den po dni.
@@ -12,13 +12,13 @@
   <a href="/zdroje/novy">Založit první zdroj</a>.</p>{% endif %}
 
 <div class="karta tabulka">
-<h2>Fronta ({{ plan.zakazky | length }})</h2>
+<h2>Fronta ({{ fronta | length }}){% if STR.vybrane and fronta | length != plan.zakazky | length %} <span class="napoveda">z {{ plan.zakazky | length }} ve společné frontě</span>{% endif %}</h2>
 <table class="seznam fronta">
   <tr><th class="cislo">#</th><th>Zakázka</th><th>Výrobek</th><th class="cislo">Zbývá h</th><th>Plán výroby</th><th>Expedice<br><span class="napoveda">plán · požadovaná</span></th><th>Upozornění</th>{% if muze_fronta %}<th></th>{% endif %}</tr>
-  {% for x in plan.zakazky %}{% set z = x.z %}
+  {% for x in fronta %}{% set z = x.z %}
   <tr>
     <td class="cislo"><strong>{{ z.fronta_poradi }}</strong></td>
-    <td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a> <span class="stitek modra">{{ STAVY[z.stav] }}</span><br><span class="napoveda">{{ z.zakaznik }}</span></td>
+    <td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a> <span class="stitek modra">{{ STAVY[z.stav] }}</span><br><span class="napoveda">{{ z.zakaznik }}{% if not STR.vybrane or STR.vybrane.id != z.stredisko_id %} · {{ z.stredisko_nazev }}{% endif %}</span></td>
     <td>{{ PRODUKTY[z.produkt] }}</td>
     <td class="cislo">{{ x.zbyva | cislo(1) }}</td>
     <td>{% if x.zacatek %}{{ x.zacatek | datum }} – {{ x.konec | datum }}{% else %}<span class="napoveda">—</span>{% endif %}
@@ -29,8 +29,11 @@
     {% if muze_fronta %}<td class="posun">
       <form method="post" action="/vyroba/fronta/{{ z.cislo }}/posun" class="radek" style="gap:3px;flex-wrap:nowrap">
         <button class="btn maly sedy" name="kam" value="zacatek" title="Na začátek fronty" {% if loop.first %}disabled{% endif %}>⇈</button>
-        <button class="btn maly sedy" name="kam" value="nahoru" title="O jedno výš" {% if loop.first %}disabled{% endif %}>↑</button>
-        <button class="btn maly sedy" name="kam" value="dolu" title="O jedno níž" {% if loop.last %}disabled{% endif %}>↓</button>
+        <button class="btn maly sedy" name="kam" value="nahoru" title="O jedno výš" {% if loop.first %}disabled{% endif %}
+          onclick="this.form.vedle.value='{{ loop.previtem.z.cislo if not loop.first }}'">↑</button>
+        <button class="btn maly sedy" name="kam" value="dolu" title="O jedno níž" {% if loop.last %}disabled{% endif %}
+          onclick="this.form.vedle.value='{{ loop.nextitem.z.cislo if not loop.last }}'">↓</button>
+        <input type="hidden" name="vedle" value="">
       </form></td>{% endif %}
   </tr>
   {% else %}

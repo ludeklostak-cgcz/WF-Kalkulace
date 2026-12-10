@@ -2,12 +2,13 @@
 {% block titulek %}Uživatelé{% endblock %}
 {% block obsah %}
 <h1>Uživatelé a role</h1>
-<p class="podnadpis">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.</p>
+<p class="podnadpis">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.
+  Střediska: uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek (administrátor všechna).</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta tabulka">
 <table>
-  <tr><th>Uživatel</th><th>Role</th><th>Stav</th><th>Poslední přihlášení</th><th></th></tr>
+  <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Stav</th><th>Poslední přihlášení</th><th></th></tr>
   {% for x in lide %}{% set f = 'u' ~ loop.index %}
   <tr>
     <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span>
@@ -18,6 +19,11 @@
       <label title="{{ popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ klic }}" {% if klic in x.role %}checked{% endif %}>{{ nazev }}</label>
       {% endfor %}
     </div></td>
+    <td><div class="volby">
+      {% for st in vsechna_strediska %}
+      <label><input form="{{ f }}" type="checkbox" name="stredisko" value="{{ st.id }}" {% if st.id in prirazeni.get(x.email, []) %}checked{% endif %}>{{ st.nazev }}</label>
+      {% endfor %}<input form="{{ f }}" type="hidden" name="strediska_pole" value="1"></div>
+      {% if 'admin' in x.role %}<span class="napoveda">admin vidí všechna</span>{% elif not prirazeni.get(x.email) %}<span class="stitek warn">bez omezení</span>{% endif %}</td>
     <td><label style="font-weight:400;display:flex;align-items:center;margin:4px 0">
       <input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %}>aktivní</label>
       {% if not x.aktivni %}<span class="stitek bad">zablokován</span>
@@ -44,6 +50,11 @@
       <label title="{{ popis }}"><input type="checkbox" name="role" value="{{ klic }}">{{ nazev }}</label>
       {% endfor %}
     </div>
+    <label>Střediska</label>
+    <div class="volby">
+      {% for st in vsechna_strediska %}<label><input type="checkbox" name="stredisko" value="{{ st.id }}">{{ st.nazev }}</label>{% endfor %}
+    </div>
+    <p class="napoveda">Bez zaškrtnutého střediska uživatel zatím vidí všechna.</p>
     <p><button class="btn">Založit</button></p>
   </form>
 </div>

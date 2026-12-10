@@ -5,9 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from . import auth, db
 from . import poptavky as pp
 from . import sklad as sk
+from . import strediska as st
 from . import vyroba as vy
 from . import zakazky as zk
-from .sklad_web import _cele, _form, _stranka, _zpet
+from .sklad_web import _cele, _ctx, _form, _stranka, _zpet
 
 router = APIRouter()
 
@@ -21,11 +22,14 @@ ZDROJE_UPRAVY = ("planovac",)                  # číselník zdrojů a odstávky
 @router.get("/vyroba")
 def fronta(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*VYROBA_CTENI))):
     with db.spojeni() as conn:
+        ctx = _ctx(conn, request, u)
         plan = vy.planuj(conn)
-        k_zarazeni = [z for z in zk.seznam(conn, "priprava") if zk.brana_otevrena(z)]
-        ceka = len(zk.seznam(conn, "ceka_zaloha"))
-        pocet_zdroju = len([z for z in plan["zdroje"].values() if z["aktivni"] and z["druh"] != "ceta"])
-        return _stranka(request, "vyroba.html", u, plan=plan, k_zarazeni=k_zarazeni, ceka=ceka,
+        fronta = [x for x in plan["zakazky"] if vy.v_pohledu(x, ctx["ids"])]
+        k_zarazeni = [z for z in zk.seznam(conn, "priprava", strediska=ctx["ids"]) if zk.brana_otevrena(z)]
+        ceka = len(zk.seznam(conn, "ceka_zaloha", strediska=ctx["ids"]))
+        pocet_zdroju = len([z for z in plan["zdroje"].values() if z["aktivni"] and z["druh"] != "ceta"
+                            and z["stredisko_id"] in ctx["ids"]])
+        return _stranka(request, "vyroba.html", u, plan=plan, fronta=fronta, k_zarazeni=k_zarazeni, ceka=ceka, STR=ctx,
                         pocet_zdroju=pocet_zdroju, STAVY=zk.STAVY, PRODUKTY=pp.PRODUKTY, OPERACE=vy.OPERACE,
                         muze_fronta=auth.ma_roli(u, *FRONTA), zprava=zprava)
 
@@ -34,8 +38,10 @@ def fronta(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*VYROBA_C
 def vytizeni(request: Request, tydnu: int = 12, u=Depends(auth.vyzaduje(*VYROBA_CTENI))):
     tydnu = max(4, min(52, tydnu))
     with db.spojeni() as conn:
+        ctx = _ctx(conn, request, u)
         plan = vy.planuj(conn)
-        return _stranka(request, "vyroba_vytizeni.html", u, plan=plan, vytizeni=vy.vytizeni_tydny(plan, tydnu),
+        return _stranka(request, "vyroba_vytizeni.html", u, plan=plan, STR=ctx,
+                        vytizeni=vy.vytizeni_tydny(plan, tydnu, ctx["ids"]),
                         tydny=vy.tydny(plan["dnes"], tydnu), tydnu=tydnu, OPERACE=vy.OPERACE)
 
 
@@ -50,7 +56,8 @@ def zaradit(cislo: str, u=Depends(auth.vyzaduje(*FRONTA))):
 async def posun(request: Request, cislo: str, u=Depends(auth.vyzaduje(*FRONTA))):
     f = await _form(request)
     with db.spojeni() as conn:
-        pred, po = zk.posun_ve_fronte(conn, u["email"], cislo, (f.get("kam") or "").strip())
+        pred, po = zk.posun_ve_fronte(conn, u["email"], cislo, (f.get("kam") or "").strip(),
+                                      (f.get("vedle") or "").strip() or None)
     zpet = f.get("zpet") if (f.get("zpet") or "").startswith("/") else "/vyroba"
     return _zpet(zpet, f"{cislo}: pozice {pred} → {po}, termíny přepočítány" if pred != po else "")
 
@@ -60,7 +67,9 @@ async def posun(request: Request, cislo: str, u=Depends(auth.vyzaduje(*FRONTA)))
 @router.get("/zdroje")
 def zdroje_seznam(request: Request, vse: str = "", zprava: str = "", u=Depends(auth.vyzaduje(*VYROBA_CTENI))):
     with db.spojeni() as conn:
-        return _stranka(request, "zdroje.html", u, zdroje=vy.zdroje(conn, jen_aktivni=not vse), vse=vse,
+        ctx = _ctx(conn, request, u)
+        return _stranka(request, "zdroje.html", u, zdroje=vy.zdroje(conn, jen_aktivni=not vse, strediska=ctx["ids"]),
+                        vse=vse, STR=ctx,
                         DRUHY=vy.DRUHY, OPERACE=vy.OPERACE, DNY=vy.DNY, zprava=zprava,
                         muze_upravit=auth.ma_roli(u, *ZDROJE_UPRAVY))
 
@@ -68,15 +77,18 @@ def zdroje_seznam(request: Request, vse: str = "", zprava: str = "", u=Depends(a
 @router.get("/zdroje/novy")
 def zdroj_novy(request: Request, druh: str = "stroj", u=Depends(auth.vyzaduje(*ZDROJE_UPRAVY))):
     with db.spojeni() as conn:
-        return _stranka(request, "zdroj_form.html", u, z=None, druh=druh if druh in vy.DRUHY else "stroj",
-                        sklady=sk.sklady(conn), DRUHY=vy.DRUHY, OPERACE=vy.OPERACE, DNY=vy.DNY)
+        ctx = _ctx(conn, request, u)
+        return _stranka(request, "zdroj_form.html", u, z=None, druh=druh if druh in vy.DRUHY else "stroj", STR=ctx,
+                        strediska=ctx["pristupna"], DRUHY=vy.DRUHY, OPERACE=vy.OPERACE, DNY=vy.DNY)
 
 
 @router.post("/zdroje/novy")
 async def zdroj_zaloz(request: Request, u=Depends(auth.vyzaduje(*ZDROJE_UPRAVY))):
     f = await _form(request)
     with db.spojeni() as conn:
-        z = vy.zdroj_zaloz(conn, u["email"], vy.zdroj_data(f))
+        d = vy.zdroj_data(f)
+        st.over_pristup(_ctx(conn, request, u), [d["stredisko_id"]] if d["stredisko_id"] else [])
+        z = vy.zdroj_zaloz(conn, u["email"], d)
     return _zpet(f"/zdroje/{z['id']}", "Zdroj založen")
 
 
@@ -85,11 +97,13 @@ def zdroj_detail(request: Request, zid: int, upravit: str = "", zprava: str = ""
                  u=Depends(auth.vyzaduje(*VYROBA_CTENI))):
     with db.spojeni() as conn:
         z = vy.zdroj(conn, zid)
+        ctx = _ctx(conn, request, u)
+        st.over_pristup(ctx, [z["stredisko_id"]] if z["stredisko_id"] else [])
         if upravit and auth.ma_roli(u, *ZDROJE_UPRAVY):
-            return _stranka(request, "zdroj_form.html", u, z=z, druh=z["druh"], sklady=sk.sklady(conn),
+            return _stranka(request, "zdroj_form.html", u, z=z, druh=z["druh"], strediska=ctx["pristupna"], STR=ctx,
                             DRUHY=vy.DRUHY, OPERACE=vy.OPERACE, DNY=vy.DNY)
         plan = vy.planuj(conn)
-        return _stranka(request, "zdroj.html", u, z=z, volna=vy.volna(conn, zid, od=plan["dnes"]),
+        return _stranka(request, "zdroj.html", u, z=z, volna=vy.volna(conn, zid, od=plan["dnes"]), STR=ctx,
                         operace=sorted(plan["operace"].get(zid, []), key=lambda x: (x["od"], x["zakazka"]["fronta_poradi"])),
                         vytizeni=vy.vytizeni_tydny(plan, 12).get(zid, []), DRUHY=vy.DRUHY, OPERACE=vy.OPERACE,
                         DNY=vy.DNY, zprava=zprava, muze_upravit=auth.ma_roli(u, *ZDROJE_UPRAVY))
@@ -99,7 +113,10 @@ def zdroj_detail(request: Request, zid: int, upravit: str = "", zprava: str = ""
 async def zdroj_uloz(request: Request, zid: int, u=Depends(auth.vyzaduje(*ZDROJE_UPRAVY))):
     f = await _form(request)
     with db.spojeni() as conn:
-        vy.zdroj_uprav(conn, u["email"], zid, vy.zdroj_data(f))
+        d = vy.zdroj_data(f)
+        ctx = _ctx(conn, request, u)
+        st.over_pristup(ctx, [x for x in (vy.zdroj(conn, zid)["stredisko_id"], d["stredisko_id"]) if x])
+        vy.zdroj_uprav(conn, u["email"], zid, d)
     return _zpet(f"/zdroje/{zid}", "Uloženo")
 
 
@@ -149,6 +166,6 @@ def detail_zakazky(conn, z, u):
     plan = vy.planuj(conn)
     seznam = vy.zdroje(conn)
     return {"vyr_operace": vy.operace(conn, z["id"]), "vyr_plan": vy.plan_zakazky(plan, z["id"]),
-            "vyr_zdroje": seznam, "vyr_vychozi": {d: vy.vychozi_zdroj(seznam, d, z["sklad_id"]) for d in vy.OPERACE},
+            "vyr_zdroje": seznam, "vyr_vychozi": {d: vy.vychozi_zdroj(seznam, d, z["stredisko_id"]) for d in vy.OPERACE},
             "OPERACE": vy.OPERACE, "muze_operace": auth.ma_roli(u, *OPERACE_UPRAVY),
             "muze_hotovo": auth.ma_roli(u, *HOTOVO), "muze_fronta": auth.ma_roli(u, *FRONTA)}

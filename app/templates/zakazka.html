@@ -4,7 +4,7 @@
 <p class="napoveda"><a href="/zakazky">Zakázky</a> ›</p>
 <h1>{{ z.cislo }} · {{ z.zakaznik }}
   {% if z.stav == 'ceka_zaloha' %}<span class="stitek pozor">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</h1>
-<p class="podnadpis">{{ PRODUKTY[z.produkt] }} · poptávka <a href="/poptavky/{{ z.poptavka_cislo }}">{{ z.poptavka_cislo }}</a>
+<p class="podnadpis">{{ PRODUKTY[z.produkt] }} · středisko {{ z.stredisko_nazev }} · poptávka <a href="/poptavky/{{ z.poptavka_cislo }}">{{ z.poptavka_cislo }}</a>
   · <a href="/poptavky/{{ z.poptavka_cislo }}/kalkulace/{{ z.verze }}">kalkulace V{{ z.verze }}</a>
   {% if z.kod_op %} · {% if z.raynet_op_id %}<a href="{{ RAYNET_ODKAZ(z.raynet_op_id) }}" target="_blank" rel="noopener">{{ z.kod_op }}</a>{% else %}{{ z.kod_op }}{% endif %}{% endif %}
   {% if ceny %} · {{ KC(z.cena) }} Kč bez DPH{% endif %}{% if z.misto %} · {{ z.misto }}{% endif %}</p>
@@ -75,8 +75,8 @@
         <td>{{ nazev }}</td>
         <td>{% if lze_upravit and not (o and o.hotovo) %}
           <select name="z_{{ druh }}" form="operace-form" style="min-width:150px">
-            <option value="">{{ ('automaticky: ' ~ vyr_vychozi[druh].kod) if vyr_vychozi[druh] else '— žádný zdroj —' }}</option>
-            {% for zr in vyr_zdroje if druh in zr.operace %}<option value="{{ zr.id }}" {% if o and o.zdroj_id == zr.id %}selected{% endif %}>{{ zr.kod }} – {{ zr.nazev }}</option>{% endfor %}</select>
+            <option value="">{{ ('automaticky: ' ~ vyr_vychozi[druh].stredisko_nazev ~ ' · ' ~ vyr_vychozi[druh].kod) if vyr_vychozi[druh] else '— žádný zdroj —' }}</option>
+            {% for zr in vyr_zdroje if druh in zr.operace %}<option value="{{ zr.id }}" {% if o and o.zdroj_id == zr.id %}selected{% endif %}>{{ zr.stredisko_nazev }} · {{ zr.kod }} – {{ zr.nazev }}</option>{% endfor %}</select>
           {% else %}{{ o.zdroj_kod or (vyr_vychozi[druh].kod if vyr_vychozi[druh] else '—') }}{% endif %}</td>
         <td class="cislo">{% if lze_upravit and not (o and o.hotovo) %}<input type="text" name="h_{{ druh }}" form="operace-form" inputmode="decimal" style="width:80px;text-align:right" value="{{ o.hodiny | vstup if o else '' }}">{% else %}{{ o.hodiny | cislo(1) }}{% endif %}</td>
         <td>{% if o and o.hotovo %}<span class="stitek ok">hotovo</span>{% elif px and px.od %}{{ px.od | datum }}{% if px.do and px.do != px.od %} – {{ px.do | datum }}{% endif %}{% elif o %}<span class="napoveda">—</span>{% endif %}</td>
@@ -123,7 +123,7 @@
     <form method="post" action="/zakazky/{{ z.cislo }}/rezervace" class="mrizka" style="margin-top:12px">
       <div class="cela"><label>Skladová karta</label><select name="karta_id" required><option value="">vyberte…</option>
         {% for k in karty %}<option value="{{ k.id }}">{{ k.kod }} – {{ k.nazev }}{% for s in sklady %}{% set x = k.stavy.get(s.id) %}{% if x %} · {{ s.kod }} volné {{ x.volne | cislo(3) }}{% endif %}{% endfor %}</option>{% endfor %}</select></div>
-      <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+      <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.stredisko_nazev }} – {{ s.nazev }}</option>{% endfor %}</select></div>
       <div><label>Kusy</label><input type="text" name="kusy" inputmode="decimal" required></div>
       <div><label>Potřeba do</label><input type="date" name="potreba_do"></div>
       <div class="cela"><button class="btn">Rezervovat</button></div>
@@ -157,7 +157,9 @@
       <div style="flex:0 0 auto"><button class="btn">Změnit stav</button></div>
     </form>
     <form method="post" action="/zakazky/{{ z.cislo }}/nastaveni" class="mrizka" style="margin-top:12px">
-      <div><label>Výrobní sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+      <div><label>Hlavní středisko</label><select name="stredisko_id">{% for st in strediska_vse %}<option value="{{ st.id }}" {% if st.id == z.stredisko_id %}selected{% endif %}>{{ st.nazev }}</option>{% endfor %}</select>
+        <span class="napoveda">Operace mohou běžet i na zdrojích jiného střediska.</span></div>
+      <div><label>Výrobní sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.stredisko_nazev }} – {{ s.nazev }}</option>{% endfor %}</select></div>
       <div><label>Termín výroby</label><input type="date" name="termin_vyroby" value="{{ z.termin_vyroby or '' }}" {% if not brana %}disabled{% endif %}></div>
       <div><label>Termín expedice</label><input type="date" name="termin_expedice" value="{{ z.termin_expedice or '' }}" {% if not brana %}disabled{% endif %}></div>
       <div><label>Materiál k dispozici od</label><input type="date" name="material_od" value="{{ z.material_od or '' }}">
@@ -168,6 +170,7 @@
   </div>
   {% else %}
   <div class="karta"><table>
+    <tr><th>Hlavní středisko</th><td>{{ z.stredisko_nazev }}</td></tr>
     <tr><th>Výrobní sklad</th><td>{{ z.sklad_nazev or '—' }}</td></tr>
     <tr><th>Termín výroby</th><td>{{ z.termin_vyroby | datum }}</td></tr>
     <tr><th>Termín expedice</th><td>{{ z.termin_expedice | datum }}</td></tr>

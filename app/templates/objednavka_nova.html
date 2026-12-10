@@ -9,7 +9,7 @@
     <div><label>Dodavatel</label><select name="dodavatel_id" required><option value="">vyberte…</option>
       {% for d in dodavatele %}<option value="{{ d.id }}" {% if d.id == vybrany_dodavatel %}selected{% endif %}>{{ d.nazev }}</option>{% endfor %}</select>
       <span class="napoveda"><a href="/nakup/dodavatele/novy">Nový dodavatel</a></span></div>
-    <div><label>Cílový sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}">{{ s.nazev }} ({{ s.mena }})</option>{% endfor %}</select></div>
+    <div><label>Cílový sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}">{{ s.stredisko_nazev }} – {{ s.nazev }} ({{ s.mena }})</option>{% endfor %}</select></div>
     <div><label>Požadovaný termín dodání</label><input type="date" name="pozadovany_termin"></div>
     <div class="cela"><label>Poznámka pro dodavatele</label><textarea name="poznamka" rows="2"></textarea></div>
   </div>

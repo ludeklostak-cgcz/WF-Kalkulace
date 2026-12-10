@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import mapy, menu, nakup_web, raynet, sklad_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -69,6 +69,8 @@ app.include_router(prijem_web.router)
 app.include_router(sklad_web.router)
 app.include_router(vyroba_web.router)
 app.include_router(nakup_web.router)
+app.include_router(strediska_web.router)
+app.include_router(kategorie_web.router)
 
 
 @app.middleware("http")
@@ -81,6 +83,9 @@ async def bezpecnostni_hlavicky(request: Request, call_next):
 
 
 def stranka(request, sablona, u=None, status_code=200, **kontext):
+    if u and u.get("role") and "STR" not in kontext:
+        with db.spojeni() as conn:                      # zvolené středisko pro přepínač v záhlaví
+            kontext["STR"] = strediska.z_requestu(conn, request, u)
     return sablony.TemplateResponse(request, sablona, {"u": u, **kontext}, status_code=status_code)
 
 
@@ -168,22 +173,29 @@ def prehled(request: Request, u=Depends(auth.prihlaseny)):
 def uzivatele_seznam(request: Request, zprava: str = "", u=Depends(auth.vyzaduje("admin"))):
     with db.spojeni() as conn:
         lide = uzivatele.seznam(conn)
-    return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava)
+        vsechna = strediska.strediska(conn)
+        prirazeni = strediska.prirazeni_vsech(conn)
+    return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava, vsechna_strediska=vsechna,
+                   prirazeni=prirazeni)
 
 
 @app.post("/uzivatele/pozvat")
 def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[str] = Form(default=[]),
-                     u=Depends(auth.vyzaduje("admin"))):
+                     stredisko: list[int] = Form(default=[]), u=Depends(auth.vyzaduje("admin"))):
     with db.spojeni() as conn:
         uzivatele.pozvi(conn, u["email"], email, jmeno, role)
+        strediska.nastav_prirazeni(conn, u["email"], email.strip().lower(), stredisko)
     return RedirectResponse("/uzivatele?zprava=Uživatel+založen", status_code=303)
 
 
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
-                      raynet_id: str = Form(""), u=Depends(auth.vyzaduje("admin"))):
+                      raynet_id: str = Form(""), stredisko: list[int] = Form(default=[]),
+                      strediska_pole: str = Form(""), u=Depends(auth.vyzaduje("admin"))):
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
+        if strediska_pole:
+            strediska.nastav_prirazeni(conn, u["email"], email, stredisko)
         uzivatele.raynet_id(conn, u["email"], email, raynet_id)
     return RedirectResponse("/uzivatele?zprava=Uloženo", status_code=303)
 

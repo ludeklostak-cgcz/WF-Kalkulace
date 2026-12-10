@@ -52,10 +52,12 @@ def zaloz(conn, kdo, p, k):
             udalost(conn, z["id"], kdo, "zmena", f"Přijatá verze kalkulace: V{k['verze']}")
         return z
     cislo = dalsi_cislo(conn)
-    vyrobni = conn.execute("SELECT id FROM sklad WHERE aktivni ORDER BY poradi, id LIMIT 1").fetchone()
-    z = conn.execute("INSERT INTO zakazka (cislo, poptavka_id, kalkulace_id, sklad_id, vytvoril) "
-                     "VALUES (%s, %s, %s, %s, %s) RETURNING *",
-                     (cislo, p["id"], k["id"], vyrobni["id"] if vyrobni else None, kdo)).fetchone()
+    stredisko = conn.execute("SELECT id FROM stredisko WHERE aktivni ORDER BY poradi, id LIMIT 1").fetchone()
+    vyrobni = conn.execute("SELECT id FROM sklad WHERE aktivni AND stredisko_id = %s ORDER BY poradi, id LIMIT 1",
+                           (stredisko["id"],)).fetchone()
+    z = conn.execute("INSERT INTO zakazka (cislo, poptavka_id, kalkulace_id, sklad_id, stredisko_id, vytvoril) "
+                     "VALUES (%s, %s, %s, %s, %s, %s) RETURNING *",
+                     (cislo, p["id"], k["id"], vyrobni["id"] if vyrobni else None, stredisko["id"], kdo)).fetchone()
     udalost(conn, z["id"], kdo, "stav", f"Zakázka založena z přijaté kalkulace V{k['verze']} poptávky {p['cislo']}; "
                                         "čeká na uhrazení zálohy")
     pp.udalost(conn, p["id"], kdo, "zmena", f"Založena zakázka {cislo}")
@@ -75,13 +77,28 @@ def detail(conn, cislo):
     return conn.execute(
         "SELECT z.*, p.cislo AS poptavka_cislo, p.produkt, p.kod_op, p.raynet_op_id, p.misto, p.obchodnik, "
         "p.technik, zk.nazev AS zakaznik, zk.id AS zakaznik_id, k.verze, k.cena, k.naklady, "
-        "s.nazev AS sklad_nazev, s.mena AS sklad_mena FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id "
+        "s.nazev AS sklad_nazev, s.mena AS sklad_mena, st.nazev AS stredisko_nazev FROM zakazka z "
+        "JOIN poptavka p ON p.id = z.poptavka_id JOIN stredisko st ON st.id = z.stredisko_id "
         "JOIN zakaznik zk ON zk.id = p.zakaznik_id JOIN kalkulace k ON k.id = z.kalkulace_id "
         "LEFT JOIN sklad s ON s.id = z.sklad_id WHERE z.cislo = %s", (cislo,)).fetchone()
 
 
-def seznam(conn, stav="", q=""):
+def strediska_zakazky(conn, z):
+    """Hlavní středisko zakázky + střediska zdrojů jejích operací."""
+    ids = {z["stredisko_id"]}
+    ids |= {r["stredisko_id"] for r in conn.execute(
+        "SELECT DISTINCT d.stredisko_id FROM zakazka_operace o JOIN zdroj d ON d.id = o.zdroj_id "
+        "WHERE o.zakazka_id = %s AND d.stredisko_id IS NOT NULL", (z["id"],)).fetchall()}
+    return ids
+
+
+def seznam(conn, stav="", q="", strediska=None):
+    """Zakázky; strediska = id středisek v pohledu (hlavní středisko nebo operace na zdrojích střediska)."""
     podminky, arg = [], []
+    if strediska is not None:
+        podminky.append("(z.stredisko_id = ANY(%s) OR EXISTS (SELECT 1 FROM zakazka_operace o JOIN zdroj d "
+                        "ON d.id = o.zdroj_id WHERE o.zakazka_id = z.id AND d.stredisko_id = ANY(%s)))")
+        arg += [list(strediska), list(strediska)]
     if stav == "otevrene" or not stav:
         podminky.append("z.stav <> ALL(%s)")
         arg.append(["uzavreno", "storno"])
@@ -93,6 +110,7 @@ def seznam(conn, stav="", q=""):
         arg += [f"%{q}%"] * 4
     return conn.execute(
         "SELECT z.*, p.cislo AS poptavka_cislo, p.produkt, p.kod_op, zk.nazev AS zakaznik, k.verze, k.cena, "
+        "(SELECT nazev FROM stredisko WHERE id = z.stredisko_id) AS stredisko_nazev, "
         "(SELECT count(*) FROM rezervace r WHERE r.zakazka_id = z.id AND r.stav = 'aktivni') AS rezervaci "
         "FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik zk ON zk.id = p.zakaznik_id "
         "JOIN kalkulace k ON k.id = z.kalkulace_id" + (" WHERE " + " AND ".join(podminky) if podminky else "") +
@@ -147,8 +165,11 @@ def prerovnej_frontu(conn):
                  "WHERE z.id = r.id AND z.fronta_poradi IS DISTINCT FROM r.n")
 
 
-def posun_ve_fronte(conn, kdo, cislo, kam):
-    """Posun zakázky ve frontě: nahoru / dolu / zacatek / konec nebo číslo pozice (1 = první)."""
+def posun_ve_fronte(conn, kdo, cislo, kam, vedle=None):
+    """Posun zakázky ve frontě: nahoru / dolu / zacatek / konec nebo číslo pozice (1 = první).
+
+    Fronta je jedna společná priorita všech středisek; v pohledu střediska se posouvá vůči sousední zobrazené
+    zakázce (vedle = její číslo): nahoru = těsně před ni, dolu = těsně za ni."""
     conn.execute("LOCK TABLE zakazka IN SHARE ROW EXCLUSIVE MODE")
     z = zakazka(conn, cislo, zamknout=True)
     _over_branu(z)
@@ -160,6 +181,16 @@ def posun_ve_fronte(conn, kdo, cislo, kam):
                                              "ORDER BY fronta_poradi").fetchall()]
     i = poradi.index(z["id"])
     cil = {"nahoru": i - 1, "dolu": i + 1, "zacatek": 0, "konec": len(poradi) - 1}.get(kam)
+    if vedle and kam in ("nahoru", "dolu"):
+        sousedni = conn.execute("SELECT id FROM zakazka WHERE cislo = %s AND fronta_poradi IS NOT NULL",
+                                (vedle,)).fetchone()
+        if sousedni and sousedni["id"] in poradi and sousedni["id"] != z["id"]:
+            j = poradi.index(sousedni["id"])
+            cil = j if kam == "nahoru" else j
+            if kam == "nahoru" and j > i:
+                cil = j - 1
+            if kam == "dolu" and j < i:
+                cil = j + 1
     if cil is None:
         try:
             cil = int(kam) - 1
@@ -225,6 +256,15 @@ def nastav(conn, kdo, cislo, d):
             "termin_expedice": d.get("termin_expedice"), "poznamka": (d.get("poznamka") or "")[:2000]}
     if "material_od" in d:
         nove["material_od"] = d.get("material_od")
+    if d.get("stredisko_id"):
+        nove["stredisko_id"] = d["stredisko_id"]
+    if nove["sklad_id"] and nove.get("stredisko_id", z["stredisko_id"]):
+        sklad_st = conn.execute("SELECT stredisko_id FROM sklad WHERE id = %s", (nove["sklad_id"],)).fetchone()
+        if sklad_st and sklad_st["stredisko_id"] != nove.get("stredisko_id", z["stredisko_id"]):
+            # výrobní sklad musí patřit hlavnímu středisku – vezme se první sklad střediska
+            nahrada = conn.execute("SELECT id FROM sklad WHERE stredisko_id = %s AND aktivni ORDER BY poradi, id LIMIT 1",
+                                   (nove.get("stredisko_id", z["stredisko_id"]),)).fetchone()
+            nove["sklad_id"] = nahrada["id"] if nahrada else None
     if (nove["termin_vyroby"] or nove["termin_expedice"]) and (
             nove["termin_vyroby"] != z["termin_vyroby"] or nove["termin_expedice"] != z["termin_expedice"]):
         _over_branu(z)

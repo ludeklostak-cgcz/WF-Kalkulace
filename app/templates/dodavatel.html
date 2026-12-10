@@ -9,6 +9,8 @@
 <p class="podnadpis">{% if d.ico %}IČO {{ d.ico }} · {% endif %}{% if d.email %}<a href="mailto:{{ d.email }}">{{ d.email }}</a>{% else %}e-mail pro objednávky chybí{% endif %}
   {% if d.telefon %} · {{ d.telefon }}{% endif %}{% if d.kontakt %} · {{ d.kontakt }}{% endif %}
   {% if d.dodaci_lhuta_tydny is not none %} · dodací lhůta {{ d.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}</p>
+{% if d.web or d.zastupce or d.zastupce_telefon %}<p>{% if d.web %}<a href="{{ d.web }}" target="_blank" rel="noopener">{{ d.web }}</a>{% endif %}
+  {% if d.zastupce or d.zastupce_telefon %}{% if d.web %} · {% endif %}obchodní zástupce {{ d.zastupce }}{% if d.zastupce_telefon %} · <a href="tel:{{ d.zastupce_telefon | replace(' ', '') }}">{{ d.zastupce_telefon }}</a>{% endif %}{% if d.zastupce_email %} · <a href="mailto:{{ d.zastupce_email }}">{{ d.zastupce_email }}</a>{% endif %}{% endif %}</p>{% endif %}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if d.poznamka %}<p>{{ d.poznamka }}</p>{% endif %}
 <div class="dva-sloupce">

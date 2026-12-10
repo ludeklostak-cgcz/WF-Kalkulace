@@ -1,34 +1,134 @@
 {% extends "base.html" %}
+{% from "_ciselnik.html" import vyber %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}{{ k.kod if k else 'Nová skladová karta' }}{% endblock %}
 {% block obsah %}
 <p class="napoveda"><a href="/sklad">Sklad</a> ›{% if k %} <a href="/sklad/karta/{{ k.id }}">{{ k.kod }}</a> ›{% endif %}</p>
 <h1>{{ 'Upravit kartu ' ~ k.kod if k else 'Nová skladová karta' }}</h1>
-<form method="post" action="{{ '/sklad/karta/' ~ k.id if k else '/sklad/karta/nova' }}" class="karta">
-  <div class="mrizka">
-    <div><label>Kód karty</label><input type="text" name="kod" required value="{{ k.kod if k else '' }}" placeholder="např. BSH-140x200-13"></div>
-    <div class="cela"><label>Název</label><input type="text" name="nazev" required value="{{ k.nazev if k else '' }}"></div>
-    <div><label>Druh sortimentu</label><input type="text" name="druh" list="druhy" value="{{ k.druh if k else '' }}" placeholder="např. BSH hranoly">
-      <datalist id="druhy">{% for d in druhy %}<option value="{{ d }}">{% endfor %}</datalist></div>
-    <div><label>Délka (mm)</label><input type="text" name="delka_mm" inputmode="decimal" value="{{ k.delka_mm | vstup if k else '' }}"></div>
-    <div><label>Šířka (mm)</label><input type="text" name="sirka_mm" inputmode="decimal" value="{{ k.sirka_mm | vstup if k else '' }}"></div>
-    <div><label>Tloušťka (mm)</label><input type="text" name="tloustka_mm" inputmode="decimal" value="{{ k.tloustka_mm | vstup if k else '' }}"></div>
-    <div><label>Nákupní jednotka</label><input type="text" name="nakupni_mj" value="{{ k.nakupni_mj if k else 'paleta' }}" placeholder="paleta, balík, ks"></div>
-    <div><label>Kusů na nákupní jednotku</label><input type="text" name="ks_na_mj" inputmode="decimal" required value="{{ k.ks_na_mj | vstup if k else '1' }}">
-      <span class="napoveda">Kolik kusů je na paletě / v balíku. Zadává se ručně, při příjmu jde přepsat.</span></div>
-    <div><label>Dodavatel</label><input type="text" name="dodavatel" list="dodavatele" value="{{ k.dodavatel if k else '' }}">
-      <datalist id="dodavatele">{% for d in dodavatele %}<option value="{{ d.nazev }}">{% endfor %}</datalist>
-      <span class="napoveda">Nový název založí dodavatele v Nákupu.</span></div>
-    <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k else '' }}">
-      <span class="napoveda">Prázdné = výchozí lhůta dodavatele.</span></div>
-    <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
-    <div class="cela"><label>Určeno pro výrobky (čárkou)</label><input type="text" name="typy_vyrobku" value="{{ k.typy_vyrobku | join(', ') if k else '' }}" placeholder="schodiště, stoly"></div>
-    {% for s in sklady %}
-    <div><label>Minimální zásoba – {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>
-    {% endfor %}
-    <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ k.poznamka if k else '' }}</textarea></div>
-    {% if k %}<div><label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}> karta je aktivní</label>
-      <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
+<form method="post" action="{{ '/sklad/karta/' ~ k.id if k else '/sklad/karta/nova' }}" enctype="multipart/form-data" class="karta karta-zalozky">
+  <div class="karta-taby" role="tablist">
+    <button type="button" role="tab" class="zalozka aktivni" aria-selected="true" data-panel="p-zaklad">Základ</button>
+    <button type="button" role="tab" class="zalozka" data-panel="p-dodavatel">Dodavatel</button>
+    <button type="button" role="tab" class="zalozka" data-panel="p-web">Web a obrázek</button>
+    <button type="button" role="tab" class="zalozka" data-panel="p-vyrobky">Výrobky</button>
+    <button type="button" role="tab" class="zalozka" data-panel="p-sklady">Sklady a minima</button>
   </div>
-  <p><button class="btn">{{ 'Uložit' if k else 'Založit kartu' }}</button></p>
+
+  <section class="panel" id="p-zaklad">
+    <div class="mrizka">
+      <div><label>Kód karty</label><input type="text" name="kod" required value="{{ k.kod if k else '' }}" placeholder="např. BSH-140x200-13"></div>
+      <div><label>Kategorie sortimentu</label>{{ vyber('kategorie_id', 'kategorie_sortimentu', kategorie, k.kategorie_id if k else none, muze_kategorie) }}</div>
+      <div class="cela"><label>Název</label><input type="text" name="nazev" required value="{{ k.nazev if k else '' }}"></div>
+      <div><label>Délka (mm)</label><input type="text" name="delka_mm" inputmode="decimal" value="{{ k.delka_mm | vstup if k else '' }}"></div>
+      <div><label>Šířka (mm)</label><input type="text" name="sirka_mm" inputmode="decimal" value="{{ k.sirka_mm | vstup if k else '' }}"></div>
+      <div><label>Tloušťka (mm)</label><input type="text" name="tloustka_mm" inputmode="decimal" value="{{ k.tloustka_mm | vstup if k else '' }}"></div>
+      <div><label>Nákupní jednotka</label><input type="text" name="nakupni_mj" id="nakupni_mj" value="{{ k.nakupni_mj if k else 'paleta' }}" placeholder="paleta, balík, ks"></div>
+      <div><label>Kusů na nákupní jednotku</label><input type="text" name="ks_na_mj" id="ks_na_mj" inputmode="decimal" required value="{{ k.ks_na_mj | vstup if k else '1' }}">
+        <span class="napoveda">Kolik kusů je na paletě / v balíku. Při příjmu jde přepsat.</span></div>
+      <div><label>Váha kusu (kg)</label><input type="text" name="vaha_ks_kg" id="vaha_ks_kg" inputmode="decimal" value="{{ k.vaha_ks_kg | vstup if k and k.vaha_ks_kg is not none else '' }}"></div>
+      <div><label>Váha nákupní jednotky (kg)</label><input type="text" name="vaha_mj_kg" id="vaha_mj_kg" inputmode="decimal" value="{{ k.vaha_mj_kg | vstup if k and k.vaha_mj_kg is not none else '' }}">
+        <span class="napoveda" id="vaha_mj_napoveda">Prázdné = kusy × váha kusu; paletu s obalem (brutto) přepište.</span></div>
+      <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
+      <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ k.poznamka if k else '' }}</textarea></div>
+      {% if k %}<div><label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}> karta je aktivní</label>
+        <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
+    </div>
+  </section>
+
+  <section class="panel" id="p-dodavatel" hidden>
+    <div class="mrizka">
+      <div><label>Dodavatel</label><input type="text" name="dodavatel" id="dodavatel" list="dodavatele-seznam" value="{{ k.dodavatel if k else '' }}" autocomplete="off">
+        <datalist id="dodavatele-seznam">{% for d in dodavatele %}<option value="{{ d.nazev }}">{% endfor %}</datalist>
+        <span class="napoveda">Vyberte ze seznamu; nový název založí dodavatele v Nákupu.</span></div>
+      <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" id="lhuta" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k and k.dodaci_lhuta_tydny is not none else '' }}">
+        <span class="napoveda">Předvyplní se výchozí lhůtou dodavatele, jde přepsat.</span></div>
+    </div>
+    <div class="dodavatel-info" id="dodavatel-info" hidden>
+      <div class="nadpis-maly">Obchodní zástupce dodavatele</div>
+      <div id="dodavatel-zastupce"></div>
+      <div class="napoveda" id="dodavatel-odkaz"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-web" hidden>
+    <div class="mrizka">
+      <div class="cela"><label>Odkaz na produkt u dodavatele (URL)</label><input type="url" name="url_produktu" value="{{ k.url_produktu if k else '' }}" placeholder="https://…">
+        {% if k and k.url_produktu %}<span class="napoveda"><a href="{{ k.url_produktu }}" target="_blank" rel="noopener">otevřít v novém okně</a></span>{% endif %}</div>
+      <div class="cela"><label>Obrázek produktu</label>
+        <div class="obrazek-pole">
+          <img id="obrazek-nahled" class="obrazek-karty" alt="" {% if obrazek_verze %}src="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}"{% else %}hidden{% endif %}>
+          <div><input type="file" name="obrazek" accept="image/*" onchange="wfNahled(this)">
+            <span class="napoveda">JPEG, PNG nebo WebP do 10 MB; zmenší se na 1600 px.</span>
+            {% if obrazek_verze %}<br><label style="font-weight:400"><input type="checkbox" name="smazat_obrazek" value="1"> smazat obrázek</label>{% endif %}</div>
+        </div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-vyrobky" hidden>
+    <p class="napoveda">Pro jaké výrobky je materiál určený – klikněte na ikony. Podle toho se bude nabízet při přípravě výroby.</p>
+    <div class="vyrobky-volba">
+      {% for v in VYROBKY %}
+      <label class="vyrobek-dlazdice"><input type="checkbox" name="vyr_{{ v }}" value="1" {% if k and v in k.typy_vyrobku %}checked{% endif %}>
+        <span>{{ ikona(v, 30) }}<b>{{ PRODUKTY[v] }}</b></span></label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel" id="p-sklady" hidden>
+    <p class="napoveda">Karta je společná pro všechna střediska; minimální zásoba se nastavuje po skladech.</p>
+    <div class="mrizka">
+      {% for s in sklady %}
+      <div><label>Minimum – {{ s.stredisko_nazev }} / {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if k else 'Založit kartu' }}</button>
+    {% if k %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}">Zpět</a>{% endif %}</p>
 </form>
+<script>
+(function () {
+  const dodavatele = {{ dodavatele_json | safe }};
+  const najdi = n => dodavatele.find(d => d.nazev.toLowerCase() === (n || '').trim().toLowerCase());
+  const lhuta = document.getElementById('lhuta'), pole = document.getElementById('dodavatel');
+  function info() {
+    const d = najdi(pole.value), box = document.getElementById('dodavatel-info');
+    if (!d) { box.hidden = true; return; }
+    box.hidden = false;
+    const casti = [d.zastupce, d.zastupce_telefon, d.zastupce_email].filter(Boolean);
+    document.getElementById('dodavatel-zastupce').textContent = casti.length ? casti.join(' · ') : 'Zástupce zatím není vyplněný.';
+    const odkaz = document.getElementById('dodavatel-odkaz');
+    odkaz.innerHTML = '';
+    const a = document.createElement('a'); a.href = '/nakup/dodavatele/' + d.id; a.textContent = 'Upravit dodavatele ' + d.nazev;
+    odkaz.append(a);
+    if (d.web) { const w = document.createElement('a'); w.href = d.web; w.target = '_blank'; w.rel = 'noopener'; w.textContent = d.web; odkaz.append(' · ', w); }
+  }
+  pole.addEventListener('change', () => {
+    const d = najdi(pole.value);
+    if (d && d.dodaci_lhuta_tydny !== null && !lhuta.value.trim()) lhuta.value = String(d.dodaci_lhuta_tydny).replace('.', ',');
+    info();
+  });
+  info();
+  const ks = document.getElementById('ks_na_mj'), vk = document.getElementById('vaha_ks_kg'), vm = document.getElementById('vaha_mj_kg');
+  const cislo = v => parseFloat(String(v).replace(/\s/g, '').replace(',', '.'));
+  function napoveda() {
+    const a = cislo(ks.value), b = cislo(vk.value);
+    vm.placeholder = (a > 0 && b >= 0) ? (Math.round(a * b * 1000) / 1000).toString().replace('.', ',') + ' (kusy × váha)' : '';
+  }
+  ks.addEventListener('input', napoveda); vk.addEventListener('input', napoveda); napoveda();
+  document.querySelectorAll('.zalozka').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.zalozka').forEach(x => { x.classList.toggle('aktivni', x === b); x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('.karta-zalozky .panel').forEach(p => p.hidden = p.id !== b.dataset.panel);
+  }));
+  // neplatné povinné pole v jiné záložce: přepnout na ni
+  document.querySelector('.karta-zalozky').addEventListener('invalid', e => {
+    const p = e.target.closest('.panel');
+    if (p && p.hidden) document.querySelector('.zalozka[data-panel="' + p.id + '"]').click();
+  }, true);
+})();
+function wfNahled(vstup) {
+  const img = document.getElementById('obrazek-nahled'), f = vstup.files[0];
+  if (f) { img.src = URL.createObjectURL(f); img.hidden = false; }
+}
+</script>
 {% endblock %}
