@@ -340,13 +340,14 @@ border-radius:9px;color:var(--accent);background:var(--accent-soft);min-height:3
 .stredisko-jedno{padding:0 12px;color:var(--ink)}
 @media(max-width:640px){.stredisko-volba svg{display:none}.stredisko-volba select{max-width:130px}}
 .h1-stredisko{color:var(--quiet);font-weight:600}
-/* číselník s tlačítkem + */
-.ciselnik-pole{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ciselnik-pole select{flex:1 1 200px}
-.ciselnik-plus{flex:0 0 auto;width:40px;min-height:40px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);
-border-radius:9px;font-size:22px;line-height:1;cursor:pointer;font-weight:600}
+/* číselník s tlačítkem + (malé tlačítko vpravo vedle pole, nový záznam pod polem) */
+.ciselnik-pole{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.ciselnik-pole select{width:100%;min-width:0}
+.ciselnik-plus{width:22px;height:22px;min-height:0;padding:0;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);
+border-radius:6px;font-size:16px;line-height:1;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 .ciselnik-plus:hover{background:var(--accent);color:#fff}
-.ciselnik-novy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 100%}
+.ciselnik-plus[hidden]{display:none}
+.ciselnik-novy{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ciselnik-novy[hidden]{display:none}
 .ciselnik-novy input{flex:1 1 120px;min-width:0}
 /* záložky formuláře (skladová karta) */
