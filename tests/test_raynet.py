@@ -252,5 +252,5 @@ def test_vystup_api(klient, admin, technik, prijem_zapnuty, ray):  # noqa: F811
     assert klient.get(f"/api/raynet/vystup?op={op['id']}").status_code == 401
     r = klient.get(f"/api/raynet/vystup?op={op['id']}", headers={"x-wfk-token": "tajny-klic"})
     assert r.status_code == 200 and r.json()["verze"] == 1
-    assert _jako_make(r.json(), "s_montazi") in (0, 1)
+    assert _jako_make(r.json(), "s_montazi") in (0, 1) and r.json()["vystup"]["s_montazi"] in (0, 1)
     assert klient.get("/api/raynet/vystup?op=999", headers={"x-wfk-token": "tajny-klic"}).status_code == 404

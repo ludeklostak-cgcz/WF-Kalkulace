@@ -562,4 +562,6 @@ def vystup_op(op_id):
                          (p["id"], p["raynet_verze"])).fetchone() if p["raynet_verze"] else None
         if not k:
             raise HTTPException(status_code=404, detail="Obchodní případ zatím nemá přenesenou kalkulaci.")
-    return {**vystup_sloupce(k["vysledek"]["vystup"]), "poptavka": p["cislo"], "verze": k["verze"]}
+    sloupce = vystup_sloupce(k["vysledek"]["vystup"])
+    klice, _, hodnoty = sloupce["valueRanges"][0]["values"]
+    return {**sloupce, "vystup": dict(zip(klice, hodnoty)), "poptavka": p["cislo"], "verze": k["verze"]}
