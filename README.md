@@ -30,6 +30,23 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Etapa 3a – sklad a zakázky (v0.24.0)
+
+- **Sklady** Rýmařov (Kč) a Snina (EUR). **Skladová karta** (`/sklad`): kód, druh sortimentu, rozměry, nákupní
+  jednotka (paleta, balík) s ručně zadaným počtem kusů, dodavatel, dodací lhůta v týdnech, minimální zásoba po
+  skladech, nepovinná vazba na ceník; jde založit i mimo ceník. Umístění v regálech je v datech připravené.
+- **Pohyby v kusech** (`app/sklad.py`): počáteční stav, příjem (palety → kusy, počet kusů na paletu jde při příjmu
+  přepsat), výdej (do zakázky nebo bez ní; nesáhne na rezervace jiných zakázek), převod mezi sklady, inventura.
+  Ocenění v nákupních cenách (vážený průměr); EUR → Kč kurzem ČNB ke dni nákupu (stažený a uložený v tabulce
+  `kurz`, jde zadat ručně). Stav = součet pohybů, volné = stav − nevydané rezervace.
+- **Zakázky** (`/zakazky`, `app/zakazky.py`): Z-RR-NNNN vznikne z přijaté verze kalkulace (Klient přijal nebo
+  výhra OP v Raynetu). **Brána zálohy:** dokud není uhrazená zálohová faktura, zakázku nejde posunout dál, zadat
+  termíny ani rezervovat materiál; výjimku s důvodem smí jen administrátor. Úhradu hlásí iDoklad přes Make:
+  `POST /api/zakazky/zaloha` (klíč jako příjem; `zakazka` / `kod_op` / `poptavka` / `raynet_op_id`, `datum`,
+  `doklad`, `castka`) → zakázka přejde do přípravy výroby. Rezervace materiálu ukáže, kolik kusů chybí; výdej
+  z rezervace, vydaný materiál v nákupních cenách, storno uvolní rezervace.
+- Nové role **Sklad a nákup** a **Plánovač**; výroba vidí zakázky a sklad bez cen a vydává materiál.
+
 ## Přenos do Raynetu (v0.23.0)
 
 - **Při schválení kalkulace** (a tlačítkem „Přenést do Raynetu“ u schválené verze) aplikace přímo přes Raynet API

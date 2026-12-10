@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import mapy, raynet
+from . import mapy, raynet, sklad_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -53,7 +53,8 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto, RAYNET_ZAPNUTO=raynet.zapnuto, RAYNET_ODKAZ=raynet.odkaz_op,
-                           CTENI_POPTAVEK=poptavky_web.CTENI,
+                           CTENI_POPTAVEK=poptavky_web.CTENI, CTENI_ZAKAZEK=sklad_web.ZAKAZKY_CTENI,
+                           CTENI_SKLADU=sklad_web.SKLAD_CTENI,
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -65,6 +66,7 @@ app.include_router(poptavky_web.router)
 app.include_router(kalkulace_web.router)
 app.include_router(chat_web.router)
 app.include_router(prijem_web.router)
+app.include_router(sklad_web.router)
 
 
 @app.middleware("http")

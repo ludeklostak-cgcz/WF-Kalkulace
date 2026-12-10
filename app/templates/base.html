@@ -24,6 +24,8 @@
         {{ polozka('/kalkulace', 'kalkulace', 'Kalkulace', cesta.startswith('/kalkulace') or cesta.startswith('/kontrola')) }}
         {{ polozka('/zakaznici', 'zakaznici', 'Zákazníci', cesta.startswith('/zakaznici')) }}
       {% endif %}
+      {% if u.role and ma_roli(u, *CTENI_ZAKAZEK) %}{{ polozka('/zakazky', 'zakazky', 'Zakázky', cesta.startswith('/zakazky')) }}{% endif %}
+      {% if u.role and ma_roli(u, *CTENI_SKLADU) %}{{ polozka('/sklad', 'sklad', 'Sklad', cesta.startswith('/sklad')) }}{% endif %}
       {% if u.role and ma_roli(u, *CTENI_CENIKU) %}{{ polozka('/cenik', 'ciselniky', 'Číselníky', cesta.startswith('/cenik')) }}{% endif %}
       {% if 'admin' in u.role %}
       <details class="menu-sprava {{ 'aktivni' if cesta.startswith(('/uzivatele', '/nastaveni', '/audit')) }}">

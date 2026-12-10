@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulek %}Sklad{% endblock %}
+{% block obsah %}
+<h1>Sklad</h1>
+<p class="podnadpis">Stavy v kusech po skladech: fyzicky na skladě · rezervováno pro zakázky · volné.
+  <a href="/sklad/pohyby">Všechny pohyby</a></p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="kód, název, dodavatel, ID z ceníku…"></div>
+  <div style="flex:0 1 240px"><label>Druh sortimentu</label>
+    <select name="druh" onchange="this.form.submit()"><option value="">vše</option>
+      {% for d in druhy %}<option {% if d == druh %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><label><input type="checkbox" name="minimum" value="1" {% if minimum %}checked{% endif %} onchange="this.form.submit()"> jen pod minimem</label></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+  {% if muze_upravit %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/sklad/karta/nova">Nová skladová karta</a></div>{% endif %}
+</form>
+<p class="napoveda">{{ karty | length }} karet</p>
+
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Karta</th><th>Druh</th><th>Nákupní jednotka</th>
+    {% for s in sklady %}<th class="cislo">{{ s.nazev }}<br><span class="napoveda">stav · rez. · volné</span></th>{% endfor %}</tr>
+  {% for k in karty %}
+  <tr>
+    <td><a href="/sklad/karta/{{ k.id }}"><strong>{{ k.kod }}</strong></a>{% if not k.aktivni %} <span class="stitek sedy">vyřazená</span>{% endif %}<br>
+      <span class="napoveda">{{ k.nazev }}</span>{% if k.pod_minimem %} <span class="stitek bad">pod minimem</span>{% endif %}</td>
+    <td>{{ k.druh }}</td>
+    <td>{{ k.nakupni_mj }}{% if k.nakupni_mj != 'ks' %} = {{ k.ks_na_mj | cislo(3) }} ks{% endif %}</td>
+    {% for s in sklady %}{% set x = k.stavy.get(s.id) %}
+    <td class="cislo">{% if x and (x.fyzicky or x.rezervovano) %}<strong>{{ x.fyzicky | cislo(3) }}</strong> · {{ x.rezervovano | cislo(3) }} ·
+      <span class="{{ 'cervene' if x.volne < 0 or (x.min_zasoba and x.volne < x.min_zasoba) }}">{{ x.volne | cislo(3) }}</span>
+      {% else %}<span class="napoveda">—</span>{% endif %}</td>
+    {% endfor %}
+  </tr>
+  {% else %}
+  <tr><td colspan="{{ 3 + sklady | length }}" class="napoveda">{% if q or druh or minimum %}Nic nenalezeno.{% else %}Zatím žádné skladové karty. Založte karty podle druhů sortimentu a zadejte počáteční stavy.{% endif %}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

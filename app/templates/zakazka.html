@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulek %}{{ z.cislo }} – {{ z.zakaznik }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/zakazky">Zakázky</a> ›</p>
+<h1>{{ z.cislo }} · {{ z.zakaznik }}
+  {% if z.stav == 'ceka_zaloha' %}<span class="stitek pozor">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</h1>
+<p class="podnadpis">{{ PRODUKTY[z.produkt] }} · poptávka <a href="/poptavky/{{ z.poptavka_cislo }}">{{ z.poptavka_cislo }}</a>
+  · <a href="/poptavky/{{ z.poptavka_cislo }}/kalkulace/{{ z.verze }}">kalkulace V{{ z.verze }}</a>
+  {% if z.kod_op %} · {% if z.raynet_op_id %}<a href="{{ RAYNET_ODKAZ(z.raynet_op_id) }}" target="_blank" rel="noopener">{{ z.kod_op }}</a>{% else %}{{ z.kod_op }}{% endif %}{% endif %}
+  {% if ceny %} · {{ KC(z.cena) }} Kč bez DPH{% endif %}{% if z.misto %} · {{ z.misto }}{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta">
+  <h2>Záloha</h2>
+  {% if z.zaloha_uhrazena %}
+    <p><span class="stitek ok">uhrazena {{ z.zaloha_uhrazena | datum }}</span>
+      {% if z.zaloha_doklad %} doklad {{ z.zaloha_doklad }}{% endif %}{% if z.zaloha_castka and ceny %} · {{ KC(z.zaloha_castka) }} Kč{% endif %}
+      <span class="napoveda">({{ z.zaloha_zdroj }})</span></p>
+  {% else %}
+    <p class="hlaska pozor">Zálohová faktura zatím není uhrazená. Zakázku nejde plánovat ani rezervovat materiál{% if z.vyjimka %} –
+      <strong>platí výjimka administrátora</strong>: {{ z.vyjimka }}{% endif %}.</p>
+    <p class="napoveda">Úhradu hlásí iDoklad automaticky přes Make.</p>
+    {% if admin %}
+    <div class="dva-sloupce">
+      <form method="post" action="/zakazky/{{ z.cislo }}/zaloha" class="mrizka">
+        <div><label>Uhrazeno dne</label><input type="date" name="datum"></div>
+        <div><label>Doklad</label><input type="text" name="doklad"></div>
+        <div><label>Částka (Kč)</label><input type="text" name="castka" inputmode="decimal"></div>
+        <div class="cela"><button class="btn">Zapsat uhrazenou zálohu ručně</button></div>
+      </form>
+      {% if not z.vyjimka %}
+      <form method="post" action="/zakazky/{{ z.cislo }}/vyjimka" onsubmit="return confirm('Povolit plánování a rezervace bez uhrazené zálohy?')">
+        <label>Výjimka bez zálohy – důvod</label><textarea name="duvod" rows="2" required></textarea>
+        <p><button class="btn sedy">Povolit výjimku</button></p>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="dva-sloupce">
+<div>
+  <div class="karta tabulka">
+    <h2>Materiál – rezervace</h2>
+    <table class="seznam">
+      <tr><th>Karta</th><th>Sklad</th><th class="cislo">Rezervováno</th><th class="cislo">Vydáno</th><th>Potřeba do</th><th></th></tr>
+      {% for r in rezervace %}{% set st = stavy_rez.get((r.karta_id, r.sklad_id)) %}
+      <tr class="{{ 'napoveda' if r.stav != 'aktivni' }}">
+        <td><a href="/sklad/karta/{{ r.karta_id }}">{{ r.kod }}</a><br><span class="napoveda">{{ r.nazev }}</span></td>
+        <td>{{ r.sklad_nazev }}</td>
+        <td class="cislo">{{ r.kusy | cislo(3) }}{% if r.stav == 'aktivni' and st and st.volne < 0 %}<br><span class="stitek bad">chybí {{ (-st.volne) | cislo(3) }}</span>{% endif %}</td>
+        <td class="cislo">{{ r.vydano | cislo(3) }}</td>
+        <td>{{ r.potreba_do | datum }}{% if r.stav != 'aktivni' %} <span class="stitek sedy">{{ 'vydáno' if r.stav == 'vydano' else 'zrušeno' }}</span>{% endif %}</td>
+        <td>{% if r.stav == 'aktivni' %}
+          {% if muze_vydat %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/vydej" class="radek" style="gap:4px">
+            <input type="text" name="kusy" inputmode="decimal" placeholder="{{ (r.kusy - r.vydano) | vstup }}" style="width:70px"><button class="btn maly">Vydat</button></form>{% endif %}
+          {% if muze_pracovat %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/zrusit"><button class="btn maly sedy">Zrušit</button></form>{% endif %}
+        {% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="napoveda">Zatím žádné rezervace.</td></tr>
+      {% endfor %}
+    </table>
+    {% if muze_pracovat and brana and z.stav not in ('uzavreno', 'storno', 'pozastaveno') %}
+    <form method="post" action="/zakazky/{{ z.cislo }}/rezervace" class="mrizka" style="margin-top:12px">
+      <div class="cela"><label>Skladová karta</label><select name="karta_id" required><option value="">vyberte…</option>
+        {% for k in karty %}<option value="{{ k.id }}">{{ k.kod }} – {{ k.nazev }}{% for s in sklady %}{% set x = k.stavy.get(s.id) %}{% if x %} · {{ s.kod }} volné {{ x.volne | cislo(3) }}{% endif %}{% endfor %}</option>{% endfor %}</select></div>
+      <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+      <div><label>Kusy</label><input type="text" name="kusy" inputmode="decimal" required></div>
+      <div><label>Potřeba do</label><input type="date" name="potreba_do"></div>
+      <div class="cela"><button class="btn">Rezervovat</button></div>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if vydano %}
+  <div class="karta tabulka">
+    <h2>Vydaný materiál</h2>
+    <table class="seznam">
+      <tr><th>Karta</th><th>Sklad</th><th class="cislo">Kusy</th>{% if ceny %}<th class="cislo">Nákupní hodnota</th>{% endif %}</tr>
+      {% for v in vydano %}
+      <tr><td>{{ v.kod }}<br><span class="napoveda">{{ v.nazev }}</span></td><td>{{ v.sklad_nazev }}</td><td class="cislo">{{ v.kusy | cislo(3) }}</td>
+        {% if ceny %}<td class="cislo">{{ KC(v.hodnota_czk) }} Kč</td>{% endif %}</tr>
+      {% endfor %}
+      {% if ceny %}<tr><th colspan="3">Celkem</th><th class="cislo">{{ KC(vydano | sum(attribute='hodnota_czk')) }} Kč</th></tr>{% endif %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div>
+  {% if muze_pracovat and z.stav not in ('uzavreno', 'storno') %}
+  <div class="karta">
+    <h2>Stav a termíny</h2>
+    <form method="post" action="/zakazky/{{ z.cislo }}/stav" class="radek">
+      <div><label>Stav zakázky</label><select name="stav">
+        {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if k == z.stav %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div><label>Poznámka</label><input type="text" name="poznamka"></div>
+      <div style="flex:0 0 auto"><button class="btn">Změnit stav</button></div>
+    </form>
+    <form method="post" action="/zakazky/{{ z.cislo }}/nastaveni" class="mrizka" style="margin-top:12px">
+      <div><label>Výrobní sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+      <div><label>Termín výroby</label><input type="date" name="termin_vyroby" value="{{ z.termin_vyroby or '' }}" {% if not brana %}disabled{% endif %}></div>
+      <div><label>Termín expedice</label><input type="date" name="termin_expedice" value="{{ z.termin_expedice or '' }}" {% if not brana %}disabled{% endif %}></div>
+      <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ z.poznamka }}</textarea></div>
+      <div class="cela"><button class="btn sedy">Uložit</button>{% if not brana %} <span class="napoveda">Termíny až po uhrazení zálohy.</span>{% endif %}</div>
+    </form>
+  </div>
+  {% else %}
+  <div class="karta"><table>
+    <tr><th>Výrobní sklad</th><td>{{ z.sklad_nazev or '—' }}</td></tr>
+    <tr><th>Termín výroby</th><td>{{ z.termin_vyroby | datum }}</td></tr>
+    <tr><th>Termín expedice</th><td>{{ z.termin_expedice | datum }}</td></tr>
+    {% if z.poznamka %}<tr><th>Poznámka</th><td>{{ z.poznamka }}</td></tr>{% endif %}
+  </table></div>
+  {% endif %}
+
+  <div class="karta">
+    <h2>Historie</h2>
+    {% for e in udalosti %}
+    <div class="verze-zaznam"><span class="napoveda">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ e.kdo_jmeno }}</span><br>{{ e.text }}</div>
+    {% endfor %}
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -432,6 +432,8 @@ def oznac_prijatou(conn, kdo, p, k):
     audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": k["stav"]},
                 {"stav": "prijato"})
     pp.poptavka_stav(conn, kdo, p["cislo"], "vyhrano", f"přijata nabídka V{k['verze']}")
+    from . import zakazky
+    zakazky.zaloz(conn, kdo, p, k)        # etapa 3: přijatá nabídka = zakázka (čeká na zálohu)
 
 
 # --- přehledy napříč poptávkami

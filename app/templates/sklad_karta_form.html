@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulek %}{{ k.kod if k else 'Nová skladová karta' }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/sklad">Sklad</a> ›{% if k %} <a href="/sklad/karta/{{ k.id }}">{{ k.kod }}</a> ›{% endif %}</p>
+<h1>{{ 'Upravit kartu ' ~ k.kod if k else 'Nová skladová karta' }}</h1>
+<form method="post" action="{{ '/sklad/karta/' ~ k.id if k else '/sklad/karta/nova' }}" class="karta">
+  <div class="mrizka">
+    <div><label>Kód karty</label><input type="text" name="kod" required value="{{ k.kod if k else '' }}" placeholder="např. BSH-140x200-13"></div>
+    <div class="cela"><label>Název</label><input type="text" name="nazev" required value="{{ k.nazev if k else '' }}"></div>
+    <div><label>Druh sortimentu</label><input type="text" name="druh" list="druhy" value="{{ k.druh if k else '' }}" placeholder="např. BSH hranoly">
+      <datalist id="druhy">{% for d in druhy %}<option value="{{ d }}">{% endfor %}</datalist></div>
+    <div><label>Délka (mm)</label><input type="text" name="delka_mm" inputmode="decimal" value="{{ k.delka_mm | vstup if k else '' }}"></div>
+    <div><label>Šířka (mm)</label><input type="text" name="sirka_mm" inputmode="decimal" value="{{ k.sirka_mm | vstup if k else '' }}"></div>
+    <div><label>Tloušťka (mm)</label><input type="text" name="tloustka_mm" inputmode="decimal" value="{{ k.tloustka_mm | vstup if k else '' }}"></div>
+    <div><label>Nákupní jednotka</label><input type="text" name="nakupni_mj" value="{{ k.nakupni_mj if k else 'paleta' }}" placeholder="paleta, balík, ks"></div>
+    <div><label>Kusů na nákupní jednotku</label><input type="text" name="ks_na_mj" inputmode="decimal" required value="{{ k.ks_na_mj | vstup if k else '1' }}">
+      <span class="napoveda">Kolik kusů je na paletě / v balíku. Zadává se ručně, při příjmu jde přepsat.</span></div>
+    <div><label>Dodavatel</label><input type="text" name="dodavatel" value="{{ k.dodavatel if k else '' }}"></div>
+    <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k else '' }}"></div>
+    <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
+    <div class="cela"><label>Určeno pro výrobky (čárkou)</label><input type="text" name="typy_vyrobku" value="{{ k.typy_vyrobku | join(', ') if k else '' }}" placeholder="schodiště, stoly"></div>
+    {% for s in sklady %}
+    <div><label>Minimální zásoba – {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>
+    {% endfor %}
+    <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ k.poznamka if k else '' }}</textarea></div>
+    {% if k %}<div><label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}> karta je aktivní</label>
+      <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
+  </div>
+  <p><button class="btn">{{ 'Uložit' if k else 'Založit kartu' }}</button></p>
+</form>
+{% endblock %}

@@ -47,7 +47,7 @@ def test_admin_z_promenne_admini(admin):
     r = admin.get("/")
     assert r.status_code == 200
     assert "Administrátor" in r.text
-    assert "Zákazníci a poptávky" in r.text and "Plánování výroby" in r.text
+    assert "Zákazníci a poptávky" in r.text and "Zakázky" in r.text and "Sklad" in r.text
 
 
 def test_novy_uzivatel_ceka_na_roli(klient):
@@ -74,7 +74,7 @@ def test_prirazeni_role_a_audit(admin, novy_klient):
     assert r.status_code == 200
     assert "Obchodník" in r.text
     assert "Zákazníci a poptávky" in r.text
-    assert "Plánování výroby" not in r.text            # obchodník výrobu nevidí
+    assert "Zakázky" in r.text                         # etapa 3: obchodník vidí zakázky
     assert petra.get("/uzivatele").status_code == 403   # a nespravuje uživatele
     audit = admin.get("/audit?objekt=uzivatel").text
     assert "petra@comfort-group.cz" in audit and "obchodnik" in audit
@@ -87,7 +87,7 @@ def test_pozvany_uzivatel_ma_roli_hned(admin, novy_klient):
     mistr = novy_klient()
     prihlas(mistr, "mistr@comfort-group.cz", "Jiné Jméno z Googlu")
     r = mistr.get("/")
-    assert r.status_code == 200 and "Plánování výroby" in r.text
+    assert r.status_code == 200 and "Zakázky" in r.text and "Sklad" in r.text
     assert "Mistr Výroby" in r.text                     # jméno zadané administrátorem zůstane
 
 

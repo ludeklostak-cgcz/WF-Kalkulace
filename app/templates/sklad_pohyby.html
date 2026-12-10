@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulek %}Pohyby skladu{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/sklad">Sklad</a> ›</p>
+<h1>Pohyby skladu</h1>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div style="flex:0 1 260px"><label>Sklad</label><select name="sklad" onchange="this.form.submit()"><option value="0">všechny</option>
+    {% for s in sklady %}<option value="{{ s.id }}" {% if s.id == vybrany %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Datum</th><th>Karta</th><th>Druh</th><th>Sklad</th><th class="cislo">Kusy</th>{% if ceny %}<th class="cislo">Cena / ks</th>{% endif %}<th>Zakázka / doklad</th><th>Kdo</th></tr>
+  {% for p in pohyby %}
+  <tr><td>{{ p.datum | datum }}</td><td><a href="/sklad/karta/{{ p.karta_id }}">{{ p.kod }}</a><br><span class="napoveda">{{ p.nazev }}</span></td>
+    <td>{{ DRUHY[p.druh] }}</td><td>{{ p.sklad_nazev }}</td><td class="cislo {{ 'cervene' if p.kusy < 0 }}">{{ p.kusy | cislo(3) }}</td>
+    {% if ceny %}<td class="cislo">{{ p.cena_ks | cislo(2) }} {{ p.mena }}</td>{% endif %}
+    <td>{% if p.zakazka_cislo %}<a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a> {% endif %}{{ p.doklad }}</td>
+    <td class="napoveda">{{ p.kdo_jmeno }}</td></tr>
+  {% else %}
+  <tr><td colspan="8" class="napoveda">Zatím žádné pohyby.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

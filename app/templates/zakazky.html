@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulek %}Zakázky{% endblock %}
+{% block obsah %}
+<h1>Zakázky</h1>
+<p class="podnadpis">Zakázka vzniká z přijaté nabídky. Plánovat a rezervovat lze až po uhrazení zálohové faktury.</p>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="zakázka, poptávka, kód OP, zákazník…"></div>
+  <div style="flex:0 1 240px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="otevrene" {% if stav == 'otevrene' %}selected{% endif %}>otevřené</option>
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Stav</th><th>Záloha</th><th class="cislo">Rezervací</th>{% if ceny %}<th class="cislo">Cena bez DPH</th>{% endif %}</tr>
+  {% for z in zakazky %}
+  <tr><td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a><br>
+      <span class="napoveda"><a href="/poptavky/{{ z.poptavka_cislo }}" class="tichy">{{ z.poptavka_cislo }}</a>{% if z.kod_op %} · {{ z.kod_op }}{% endif %} · V{{ z.verze }}</span></td>
+    <td>{{ z.zakaznik }}</td><td>{{ PRODUKTY[z.produkt] }}</td>
+    <td>{% if z.stav == 'ceka_zaloha' %}<span class="stitek warn">{{ STAVY[z.stav] }}</span>{% elif z.stav in ('storno', 'pozastaveno') %}<span class="stitek sedy">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</td>
+    <td>{% if z.zaloha_uhrazena %}<span class="stitek ok">{{ z.zaloha_uhrazena | datum }}</span>{% elif z.vyjimka %}<span class="stitek warn">výjimka</span>{% else %}<span class="napoveda">neuhrazena</span>{% endif %}</td>
+    <td class="cislo">{{ z.rezervaci or '' }}</td>
+    {% if ceny %}<td class="cislo">{{ KC(z.cena) }} Kč</td>{% endif %}</tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Žádné zakázky. Zakázka se založí, když klient přijme nabídku (nebo vyhraje obchodní případ v Raynetu).</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

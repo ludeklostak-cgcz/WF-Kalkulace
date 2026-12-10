@@ -266,3 +266,4 @@ textarea.velke-pole{font-size:14px;line-height:1.55;min-height:120px}
 .zalozky .pocet.chyba-pocet{background:var(--bad);color:#fff}
 .zalozky button[aria-selected=true] .pocet.chyba-pocet{background:var(--bad);color:#fff}
 .chyba-text{color:var(--bad);font-size:13px;margin-top:4px}
+.cervene{color:var(--bad)}

@@ -238,6 +238,7 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
         from . import prilohy
         kalk.update(prilohy_seznam=prilohy.seznam(conn, p["id"]), DRUHY_PRILOH=prilohy.DRUHY,
                     ZDROJE_PRILOH=prilohy.ZDROJE, PRO_CLAUDE=prilohy.PRO_CLAUDE, velikost_text=prilohy.velikost_text)
+        kalk["zakazka"] = conn.execute("SELECT cislo, stav FROM zakazka WHERE poptavka_id = %s", (p["id"],)).fetchone()
     return _stranka(request, "poptavka.html", u, p=p, z=z, kontakty=kontakty, historie=historie, zprava=zprava,
                     obchodnici=obchodnici, technici=technici, jmena=jmena, **kalk)
 
