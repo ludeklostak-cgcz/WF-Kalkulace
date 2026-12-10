@@ -48,6 +48,10 @@ def _minima(form, sklady):
     return {s["id"]: sk.cislo(form.get(f"min_{s['id']}"), f"Minimální zásoba {s['nazev']}") or 0 for s in sklady}
 
 
+def _dodavatele(conn):
+    return conn.execute("SELECT nazev FROM dodavatel WHERE aktivni ORDER BY nazev").fetchall()
+
+
 # --- sklad
 
 @router.get("/sklad")
@@ -64,7 +68,7 @@ def sklad_prehled(request: Request, q: str = "", druh: str = "", minimum: str = 
 def karta_nova(request: Request, u=Depends(auth.vyzaduje(*SKLAD_UPRAVY))):
     with db.spojeni() as conn:
         return _stranka(request, "sklad_karta_form.html", u, k=None, sklady=sk.sklady(conn), minima={},
-                        druhy=sk.druhy(conn))
+                        druhy=sk.druhy(conn), dodavatele=_dodavatele(conn))
 
 
 @router.post("/sklad/karta/nova")
@@ -87,7 +91,8 @@ def karta_detail(request: Request, kid: int, zprava: str = "", upravit: str = ""
             "NULLS LAST, r.id", (kid,)).fetchall()
         if upravit and auth.ma_roli(u, *SKLAD_UPRAVY):
             return _stranka(request, "sklad_karta_form.html", u, k=k, sklady=sk.sklady(conn),
-                            minima={s["sklad_id"]: s["min_zasoba"] for s in stavy}, druhy=sk.druhy(conn))
+                            minima={s["sklad_id"]: s["min_zasoba"] for s in stavy}, druhy=sk.druhy(conn),
+                            dodavatele=_dodavatele(conn))
         zakazky = zk.seznam(conn) if auth.ma_roli(u, *VYDEJ) else []
         return _stranka(request, "sklad_karta.html", u, k=k, stavy=stavy, rezervace=rez,
                         pohyby=sk.pohyby(conn, kid=kid, limit=200), sklady=sk.sklady(conn), zprava=zprava,

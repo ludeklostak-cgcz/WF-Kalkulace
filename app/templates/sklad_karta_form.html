@@ -15,8 +15,11 @@
     <div><label>Nákupní jednotka</label><input type="text" name="nakupni_mj" value="{{ k.nakupni_mj if k else 'paleta' }}" placeholder="paleta, balík, ks"></div>
     <div><label>Kusů na nákupní jednotku</label><input type="text" name="ks_na_mj" inputmode="decimal" required value="{{ k.ks_na_mj | vstup if k else '1' }}">
       <span class="napoveda">Kolik kusů je na paletě / v balíku. Zadává se ručně, při příjmu jde přepsat.</span></div>
-    <div><label>Dodavatel</label><input type="text" name="dodavatel" value="{{ k.dodavatel if k else '' }}"></div>
-    <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k else '' }}"></div>
+    <div><label>Dodavatel</label><input type="text" name="dodavatel" list="dodavatele" value="{{ k.dodavatel if k else '' }}">
+      <datalist id="dodavatele">{% for d in dodavatele %}<option value="{{ d.nazev }}">{% endfor %}</datalist>
+      <span class="napoveda">Nový název založí dodavatele v Nákupu.</span></div>
+    <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k else '' }}">
+      <span class="napoveda">Prázdné = výchozí lhůta dodavatele.</span></div>
     <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
     <div class="cela"><label>Určeno pro výrobky (čárkou)</label><input type="text" name="typy_vyrobku" value="{{ k.typy_vyrobku | join(', ') if k else '' }}" placeholder="schodiště, stoly"></div>
     {% for s in sklady %}

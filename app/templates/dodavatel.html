@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulek %}{{ d.nazev }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/nakup/dodavatele">Dodavatelé</a> ›</p>
+<div class="nadpis-radek">
+  <h1>{{ d.nazev }}{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</h1>
+  {% if muze %}<div><a class="btn sedy" href="/nakup/dodavatele/{{ d.id }}?upravit=1">Upravit</a> <a class="btn" href="/nakup/objednavky/nova?dodavatel={{ d.id }}">Nová objednávka</a></div>{% endif %}
+</div>
+<p class="podnadpis">{% if d.ico %}IČO {{ d.ico }} · {% endif %}{% if d.email %}<a href="mailto:{{ d.email }}">{{ d.email }}</a>{% else %}e-mail pro objednávky chybí{% endif %}
+  {% if d.telefon %} · {{ d.telefon }}{% endif %}{% if d.kontakt %} · {{ d.kontakt }}{% endif %}
+  {% if d.dodaci_lhuta_tydny is not none %} · dodací lhůta {{ d.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if d.poznamka %}<p>{{ d.poznamka }}</p>{% endif %}
+<div class="dva-sloupce">
+<div class="karta tabulka">
+  <h2>Skladové karty ({{ karty | length }})</h2>
+  <table class="seznam"><tr><th>Karta</th><th class="cislo">Lhůta</th></tr>
+    {% for k in karty %}<tr class="{{ 'napoveda' if not k.aktivni }}"><td><a href="/sklad/karta/{{ k.id }}">{{ k.kod }}</a><br><span class="napoveda">{{ k.nazev }}</span></td>
+      <td class="cislo">{{ (k.dodaci_lhuta_tydny | cislo(1) ~ ' týd.') if k.dodaci_lhuta_tydny is not none else 'výchozí' }}</td></tr>
+    {% else %}<tr><td colspan="2" class="napoveda">Žádné karty.</td></tr>{% endfor %}</table>
+</div>
+<div class="karta tabulka">
+  <h2>Objednávky</h2>
+  <table class="seznam"><tr><th>Objednávka</th><th>Stav</th><th>Termín</th></tr>
+    {% for o in objednavky %}<tr><td><a href="/nakup/objednavky/{{ o.cislo }}">{{ o.cislo }}</a><br><span class="napoveda">{{ o.sklad_nazev }}</span></td>
+      <td><span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else 'modra' }}">{{ STAVY[o.stav] }}</span></td>
+      <td>{{ (o.potvrzeny_termin or o.pozadovany_termin) | datum }}</td></tr>
+    {% else %}<tr><td colspan="3" class="napoveda">Žádné objednávky.</td></tr>{% endfor %}</table>
+</div>
+</div>
+{% endblock %}

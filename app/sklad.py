@@ -108,7 +108,19 @@ def kurz(conn, den, mena, rucne=None):
 # --- skladové karty
 
 KARTA_POLE = ("kod", "nazev", "druh", "delka_mm", "sirka_mm", "tloustka_mm", "nakupni_mj", "ks_na_mj", "dodavatel",
-              "dodaci_lhuta_tydny", "material_id", "typy_vyrobku", "poznamka", "aktivni")
+              "dodaci_lhuta_tydny", "material_id", "typy_vyrobku", "poznamka", "aktivni", "dodavatel_id")
+OTEVRENE_OBJEDNAVKY = ("navrh", "odeslana", "potvrzena", "castecne")
+
+
+def dodavatel_pro(conn, nazev):
+    """Dodavatel podle názvu (bez ohledu na velikost písmen); neznámý se založí. Prázdný název = žádný."""
+    nazev = (nazev or "").strip()
+    if not nazev:
+        return None
+    r = conn.execute("SELECT id FROM dodavatel WHERE lower(nazev) = lower(%s)", (nazev,)).fetchone()
+    if r:
+        return r["id"]
+    return conn.execute("INSERT INTO dodavatel (nazev) VALUES (%s) RETURNING id", (nazev[:200],)).fetchone()["id"]
 
 
 def karta(conn, kid):
@@ -145,6 +157,7 @@ def _bez_duplicity(conn, kod, kid=None):
 
 def karta_zaloz(conn, kdo, d, minima=None):
     _bez_duplicity(conn, d["kod"])
+    d = {**d, "dodavatel_id": dodavatel_pro(conn, d["dodavatel"])}
     k = conn.execute(f"INSERT INTO skladova_karta ({', '.join(KARTA_POLE)}, vytvoril) VALUES "
                      f"({', '.join(['%s'] * len(KARTA_POLE))}, %s) RETURNING *",
                      [d[p] for p in KARTA_POLE] + [kdo]).fetchone()
@@ -156,6 +169,7 @@ def karta_zaloz(conn, kdo, d, minima=None):
 def karta_uprav(conn, kdo, kid, d, minima=None):
     stara = karta(conn, kid)
     _bez_duplicity(conn, d["kod"], kid)
+    d = {**d, "dodavatel_id": dodavatel_pro(conn, d["dodavatel"])}
     conn.execute(f"UPDATE skladova_karta SET {', '.join(p + ' = %s' for p in KARTA_POLE)}, zmeneno = now() "
                  "WHERE id = %s", [d[p] for p in KARTA_POLE] + [kid])
     if minima is not None:
@@ -186,7 +200,7 @@ _STAV_SQL = """
 SELECT k.id AS karta_id, s.id AS sklad_id, s.kod AS sklad_kod, s.nazev AS sklad_nazev, s.mena,
        coalesce(p.kusy, 0) AS fyzicky, coalesce(r.kusy, 0) AS rezervovano,
        coalesce(p.kusy, 0) - coalesce(r.kusy, 0) AS volne,
-       coalesce(ks.min_zasoba, 0) AS min_zasoba, ks.umisteni,
+       coalesce(ks.min_zasoba, 0) AS min_zasoba, ks.umisteni, coalesce(o.kusy, 0) AS objednano,
        CASE WHEN coalesce(p.kusy, 0) > 0 THEN p.hodnota / p.kusy END AS prumer,
        CASE WHEN coalesce(p.kusy, 0) > 0 THEN p.hodnota_czk / p.kusy END AS prumer_czk,
        coalesce(p.hodnota, 0) AS hodnota, coalesce(p.hodnota_czk, 0) AS hodnota_czk
@@ -197,6 +211,10 @@ LEFT JOIN (SELECT karta_id, sklad_id, sum(kusy) AS kusy, sum(kusy * cena_ks) AS 
        ON p.karta_id = k.id AND p.sklad_id = s.id
 LEFT JOIN (SELECT karta_id, sklad_id, sum(kusy - vydano) AS kusy FROM rezervace WHERE stav = 'aktivni'
            GROUP BY karta_id, sklad_id) r ON r.karta_id = k.id AND r.sklad_id = s.id
+LEFT JOIN (SELECT op.karta_id, o.sklad_id, sum(greatest(op.kusy - op.prijato_kusy, 0)) AS kusy
+           FROM objednavka_polozka op JOIN objednavka o ON o.id = op.objednavka_id
+           WHERE o.stav IN ('navrh', 'odeslana', 'potvrzena', 'castecne') GROUP BY op.karta_id, o.sklad_id) o
+       ON o.karta_id = k.id AND o.sklad_id = s.id
 WHERE s.aktivni
 """
 
@@ -255,7 +273,7 @@ def _zamek(conn, kid, sid):
 
 
 def prijem(conn, kdo, kid, sid, mnozstvi, jednotka="mj", ks_na_mj=None, cena=None, cena_za="mj", den=None,
-           dodavatel="", doklad="", kurz_rucne=None, druh="prijem", poznamka=""):
+           dodavatel="", doklad="", kurz_rucne=None, druh="prijem", poznamka="", objednavka_polozka_id=None):
     """Příjem (nebo počáteční stav): množství v nákupních jednotkách nebo v kusech → kusy, cena → cena za kus."""
     k, s = karta(conn, kid), sklad(conn, sid)
     if druh not in ("prijem", "pocatek"):
@@ -274,7 +292,8 @@ def prijem(conn, kdo, kid, sid, mnozstvi, jednotka="mj", ks_na_mj=None, cena=Non
     kz = kurz(conn, den, s["mena"], kurz_rucne)
     p = _vloz(conn, kdo, kid, sid, druh, kusy, cena_ks, s["mena"], kz, den, nakupni_mnozstvi=nakup,
               nakupni_mj=k["nakupni_mj"] if nakup is not None else None, ks_na_mj=prevod if nakup is not None else None,
-              dodavatel=dodavatel or k["dodavatel"], doklad=doklad, poznamka=poznamka)
+              dodavatel=dodavatel or k["dodavatel"], doklad=doklad, poznamka=poznamka,
+              objednavka_polozka_id=objednavka_polozka_id)
     audit.zapis(conn, kdo, "pohyb", p["id"], "zalozeni", None,
                 {"karta": k["kod"], "sklad": s["kod"], "druh": druh, "kusy": float(p["kusy"]),
                  "cena_ks": float(p["cena_ks"]), "mena": s["mena"], "kurz": float(kz)})

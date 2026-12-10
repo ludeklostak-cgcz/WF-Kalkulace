@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><title>Objednávka {{ o.cislo }}</title>
+<style>
+body{font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2733;max-width:780px;margin:24px auto;padding:0 20px}
+h1{font-size:22px;margin:0 0 2px}.dva{display:flex;gap:24px;margin:18px 0}.dva>div{flex:1;border:1px solid #dbe2ea;border-radius:8px;padding:10px 12px}
+.nad{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#5d6b7b;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:6px 8px;border-bottom:1px solid #dbe2ea;text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;color:#5d6b7b}.c{text-align:right;white-space:nowrap}.tisk{margin:16px 0}
+@media print{.tisk{display:none}body{margin:0}}
+</style></head><body>
+<p class="tisk"><button onclick="window.print()">Vytisknout / uložit jako PDF</button></p>
+<h1>Objednávka {{ o.cislo }}</h1>
+<div>Datum: {{ (o.odeslano or dnes) | datum }}{% if o.pozadovany_termin %} · Požadovaný termín dodání: <strong>{{ o.pozadovany_termin | datum }}</strong>{% endif %}</div>
+<div class="dva">
+  <div><div class="nad">Odběratel</div><strong>{{ firma.nazev }}</strong><br>{{ firma.adresa }}{% if firma.ico %}<br>IČO {{ firma.ico }}{% endif %}{% if firma.dic %}, DIČ {{ firma.dic }}{% endif %}
+    {% if firma.telefon %}<br>{{ firma.telefon }}{% endif %}{% if firma.email %}<br>{{ firma.email }}{% endif %}</div>
+  <div><div class="nad">Dodavatel</div><strong>{{ o.dodavatel_nazev }}</strong>{% if o.dodavatel_ico %}<br>IČO {{ o.dodavatel_ico }}{% endif %}
+    {% if o.dodavatel_kontakt %}<br>{{ o.dodavatel_kontakt }}{% endif %}{% if o.dodavatel_email %}<br>{{ o.dodavatel_email }}{% endif %}{% if o.dodavatel_telefon %}<br>{{ o.dodavatel_telefon }}{% endif %}</div>
+</div>
+<div><span class="nad">Místo dodání:</span> sklad {{ o.sklad_nazev }}</div>
+<table>
+  <tr><th>Položka</th><th class="c">Množství</th><th class="c">Kusů</th><th class="c">Cena / MJ</th><th class="c">Celkem</th></tr>
+  {% set ns = namespace(celkem=0) %}
+  {% for p in polozky %}
+  <tr><td><strong>{{ p.kod }}</strong><br>{{ p.nazev }}</td><td class="c">{{ p.mnozstvi_mj | cislo(3) }} {{ p.nakupni_mj }}</td><td class="c">{{ p.kusy | cislo(3) }} ks</td>
+    <td class="c">{% if p.cena_mj is not none %}{{ p.cena_mj | cislo(2) }}{% endif %}</td>
+    <td class="c">{% if p.cena_mj is not none %}{% set ns.celkem = ns.celkem + p.cena_mj * p.mnozstvi_mj %}{{ (p.cena_mj * p.mnozstvi_mj) | cislo(2) }}{% endif %}</td></tr>
+  {% endfor %}
+  {% if ns.celkem %}<tr><th colspan="4">Celkem bez DPH</th><th class="c">{{ ns.celkem | cislo(2) }} {{ 'Kč' if o.mena == 'CZK' else o.mena }}</th></tr>{% endif %}
+</table>
+{% if o.poznamka %}<p><strong>Poznámka:</strong> {{ o.poznamka }}</p>{% endif %}
+<p>Prosíme o potvrzení objednávky a termínu dodání.</p>
+</body></html>

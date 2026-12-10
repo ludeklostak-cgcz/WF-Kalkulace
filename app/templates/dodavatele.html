@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulek %}Dodavatelé{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek">
+  <h1>Dodavatelé</h1>
+  {% if muze %}<a class="btn" href="/nakup/dodavatele/novy">Nový dodavatel</a>{% endif %}
+</div>
+<p class="podnadpis">Dodavatel na skladové kartě se založí sám, když ho napíšete; tady doplníte e-mail pro objednávky a výchozí dodací lhůtu.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<p><label><input type="checkbox" {% if vse %}checked{% endif %} onchange="location.href='/nakup/dodavatele' + (this.checked ? '?vse=1' : '')"> i neaktivní</label></p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Dodavatel</th><th>IČO</th><th>E-mail pro objednávky</th><th class="cislo">Lhůta (týdny)</th><th class="cislo">Karet</th><th class="cislo">Otevřených objednávek</th></tr>
+  {% for d in dodavatele %}
+  <tr class="{{ 'napoveda' if not d.aktivni }}"><td><a href="/nakup/dodavatele/{{ d.id }}"><strong>{{ d.nazev }}</strong></a>{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</td>
+    <td>{{ d.ico }}</td><td>{% if d.email %}{{ d.email }}{% else %}<span class="napoveda">doplnit</span>{% endif %}</td>
+    <td class="cislo">{{ d.dodaci_lhuta_tydny | cislo(1) if d.dodaci_lhuta_tydny is not none else '' }}</td><td class="cislo">{{ d.karet }}</td><td class="cislo">{{ d.otevrenych or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="6" class="napoveda">Zatím žádní dodavatelé.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

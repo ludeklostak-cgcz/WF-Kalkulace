@@ -7,7 +7,7 @@
 <p class="podnadpis">{{ k.druh or 'bez druhu' }}
   {% if k.delka_mm or k.sirka_mm or k.tloustka_mm %} · {{ k.delka_mm | cislo(1) }} × {{ k.sirka_mm | cislo(1) }} × {{ k.tloustka_mm | cislo(1) }} mm{% endif %}
   · nákup po {{ k.nakupni_mj }}{% if k.nakupni_mj != 'ks' %} ({{ k.ks_na_mj | cislo(3) }} ks){% endif %}
-  {% if k.dodavatel %} · {{ k.dodavatel }}{% endif %}{% if k.dodaci_lhuta_tydny %} · dodání {{ k.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}
+  {% if k.dodavatel %} · {% if k.dodavatel_id %}<a href="/nakup/dodavatele/{{ k.dodavatel_id }}">{{ k.dodavatel }}</a>{% else %}{{ k.dodavatel }}{% endif %}{% endif %}{% if k.dodaci_lhuta_tydny %} · dodání {{ k.dodaci_lhuta_tydny | cislo(1) }} týd.{% endif %}
   {% if k.material_id %} · ceník {{ k.material_id }}{% endif %}
   {% if k.typy_vyrobku %} · pro {{ k.typy_vyrobku | join(', ') }}{% endif %}
   {% if muze_upravit %} · <a href="/sklad/karta/{{ k.id }}?upravit=1">upravit kartu</a>{% endif %}</p>
@@ -16,11 +16,12 @@
 <div class="karta tabulka">
 <table class="seznam">
   <tr><th>Sklad</th><th class="cislo">Na skladě (ks)</th><th class="cislo">Rezervováno</th><th class="cislo">Volné</th>
-    <th class="cislo">Minimum</th>{% if ceny %}<th class="cislo">Průměrná nákupní cena / ks</th><th class="cislo">Hodnota</th>{% endif %}</tr>
+    <th class="cislo">Objednáno</th><th class="cislo">Minimum</th>{% if ceny %}<th class="cislo">Průměrná nákupní cena / ks</th><th class="cislo">Hodnota</th>{% endif %}</tr>
   {% for s in stavy %}
   <tr><td><strong>{{ s.sklad_nazev }}</strong></td>
     <td class="cislo"><strong>{{ s.fyzicky | cislo(3) }}</strong></td><td class="cislo">{{ s.rezervovano | cislo(3) }}</td>
     <td class="cislo {{ 'cervene' if s.volne < 0 or (s.min_zasoba and s.volne < s.min_zasoba) }}">{{ s.volne | cislo(3) }}</td>
+    <td class="cislo">{% if s.objednano %}<a href="/nakup/objednavky?stav=otevrene">{{ s.objednano | cislo(3) }}</a>{% else %}—{% endif %}</td>
     <td class="cislo">{{ s.min_zasoba | cislo(3) if s.min_zasoba else '—' }}</td>
     {% if ceny %}<td class="cislo">{{ s.prumer | cislo(2) }} {{ s.mena }}{% if s.mena != 'CZK' and s.prumer_czk %}<br><span class="napoveda">{{ s.prumer_czk | cislo(2) }} Kč</span>{% endif %}</td>
     <td class="cislo">{{ s.hodnota | cislo(0) }} {{ s.mena }}</td>{% endif %}</tr>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulek %}Co objednat{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek">
+  <h1>Co objednat</h1>
+  <div><a class="btn sedy" href="/nakup/objednavky">Objednávky</a>{% if muze %} <a class="btn sedy" href="/nakup/objednavky/nova">Ruční objednávka</a>{% endif %}</div>
+</div>
+<p class="podnadpis">Potřeba = rezervace zakázek (k datu potřeby nebo k plánovanému začátku výroby) + minimální zásoba − sklad − objednáno.
+  „Objednat do“ = kdy materiál chybí − dodací lhůta. Návrh je zaokrouhlený na celé nákupní jednotky.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div style="flex:0 1 220px"><label>Sklad</label><select name="sklad" onchange="this.form.submit()"><option value="0">všechny</option>
+    {% for s in sklady %}<option value="{{ s.id }}" {% if s.id == vybrany_sklad %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 260px"><label>Dodavatel</label><select name="dodavatel" onchange="this.form.submit()"><option value="0">všichni</option>
+    {% for d in dodavatele %}<option value="{{ d.id }}" {% if d.id == vybrany_dodavatel %}selected{% endif %}>{{ d.nazev }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto;align-self:center;margin-top:22px"><label style="margin:0"><input type="checkbox" name="tyden" value="1" {% if tyden %}checked{% endif %} onchange="this.form.submit()"> jen objednat do konce týdne ({{ konec_tydne | datum }})</label></div>
+</form>
+
+<form method="post" action="/nakup/objednavky/z-navrhu">
+<div class="karta tabulka">
+<table class="seznam nakup">
+  <tr>{% if muze %}<th><input type="checkbox" onclick="document.querySelectorAll('input[name=vyber]').forEach(c=>c.checked=this.checked)" title="vybrat vše"></th>{% endif %}
+    <th>Objednat do</th><th>Karta</th><th>Sklad</th><th>Dodavatel</th><th class="cislo">Stav · rez. · obj. · min.</th><th class="cislo">Chybí ks</th><th>Potřeba od</th><th class="cislo">Návrh</th></tr>
+  {% for r in radky %}{% set klic = r.karta.id ~ '_' ~ r.sklad.id %}
+  <tr>
+    {% if muze %}<td><input type="checkbox" name="vyber" value="{{ klic }}" {% if r.objednat_do <= konec_tydne and r.dodavatel %}checked{% endif %} {% if not r.dodavatel %}disabled title="Karta nemá dodavatele"{% endif %}></td>{% endif %}
+    <td>{% if r.pozde %}<span class="stitek pozor">{{ r.objednat_do | datum }}</span><br><span class="napoveda cervene">pozdě</span>
+        {% elif r.objednat_do <= konec_tydne %}<strong>{{ r.objednat_do | datum }}</strong>{% else %}{{ r.objednat_do | datum }}{% endif %}</td>
+    <td><a href="/sklad/karta/{{ r.karta.id }}"><strong>{{ r.karta.kod }}</strong></a><br><span class="napoveda">{{ r.karta.nazev }}</span></td>
+    <td>{{ r.sklad.nazev }}</td>
+    <td>{% if r.dodavatel %}<a href="/nakup/dodavatele/{{ r.dodavatel.id }}">{{ r.dodavatel.nazev }}</a><br><span class="napoveda">lhůta {{ (r.lhuta_dni / 7) | round(1) | cislo(1) }} týd.</span>
+        {% else %}<span class="stitek bad">bez dodavatele</span>{% endif %}</td>
+    <td class="cislo">{{ r.fyzicky | cislo(3) }} · {{ r.rezervovano | cislo(3) }} · {{ r.objednano | cislo(3) }} · {{ r.min_zasoba | cislo(3) }}</td>
+    <td class="cislo"><strong>{{ r.chybi | cislo(3) }}</strong></td>
+    <td>{{ r.potreba_od | datum }}{% if r.zakazky %}<br><span class="napoveda">{% for z in r.zakazky %}<a href="/zakazky/{{ z }}" class="tichy">{{ z }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+        {% elif r.jen_minimum %}<br><span class="napoveda">doplnit minimum</span>{% endif %}</td>
+    <td class="cislo">{% if muze %}<input type="text" name="mj_{{ klic }}" value="{{ r.navrh_mj }}" inputmode="decimal" style="width:64px;text-align:right">{% else %}{{ r.navrh_mj }}{% endif %}
+      {{ r.karta.nakupni_mj }}<br><span class="napoveda">= {{ r.navrh_kusy | cislo(3) }} ks</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="napoveda">Nic nechybí – rezervace i minimální zásoby jsou kryté skladem a objednávkami.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% if muze and radky %}<p><button class="btn">Vytvořit návrhy objednávek z vybraných</button>
+  <span class="napoveda">Jedna objednávka na dodavatele a cílový sklad. Návrh pak zkontrolujete a odešlete.</span></p>{% endif %}
+</form>
+{% endblock %}

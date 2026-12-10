@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulek %}{{ d.nazev if d else 'Nový dodavatel' }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/nakup/dodavatele">Dodavatelé</a> ›{% if d %} <a href="/nakup/dodavatele/{{ d.id }}">{{ d.nazev }}</a> ›{% endif %}</p>
+<h1>{{ 'Upravit dodavatele' if d else 'Nový dodavatel' }}</h1>
+<form method="post" action="{{ '/nakup/dodavatele/' ~ d.id if d else '/nakup/dodavatele/novy' }}" class="karta" style="max-width:820px">
+  <div class="mrizka">
+    <div class="cela"><label>Název</label><input type="text" name="nazev" required value="{{ d.nazev if d else '' }}"></div>
+    <div><label>IČO</label><input type="text" name="ico" value="{{ d.ico if d else '' }}"></div>
+    <div><label>E-mail pro objednávky</label><input type="email" name="email" value="{{ d.email if d else '' }}"></div>
+    <div><label>Telefon</label><input type="text" name="telefon" value="{{ d.telefon if d else '' }}"></div>
+    <div><label>Kontaktní osoba</label><input type="text" name="kontakt" value="{{ d.kontakt if d else '' }}"></div>
+    <div><label>Výchozí dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" inputmode="decimal" value="{{ d.dodaci_lhuta_tydny | vstup if d and d.dodaci_lhuta_tydny is not none else '' }}">
+      <span class="napoveda">Platí pro karty bez vlastní lhůty.</span></div>
+    <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ d.poznamka if d else '' }}</textarea></div>
+    {% if d %}<div><label><input type="checkbox" name="aktivni" value="1" {% if d.aktivni %}checked{% endif %}> dodavatel je aktivní</label>
+      <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
+  </div>
+  <p><button class="btn">{{ 'Uložit' if d else 'Založit' }}</button></p>
+</form>
+{% endblock %}

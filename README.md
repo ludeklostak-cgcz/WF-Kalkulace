@@ -30,6 +30,23 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Etapa 3d – nákup (v0.26.0)
+
+- **Dodavatelé** (`/nakup/dodavatele`): název, IČO, e-mail pro objednávky, telefon, kontakt, výchozí dodací lhůta.
+  Na skladové kartě se dodavatel píše názvem; neznámý se založí sám (migrace 017 převedla dosavadní texty).
+- **Co objednat** (`/nakup`, `app/nakup.py`): po kartě a skladu časová osa – stav skladu, otevřené objednávky (k
+  potvrzenému / požadovanému termínu, jinak za dodací lhůtu), rezervace zakázek (k „potřeba do“, jinak
+  k plánovanému začátku výroby z fronty, jinak k termínu výroby). Chybí = nejhlubší propad pod nulu, nebo do
+  minimální zásoby. „Objednat do“ = potřeba od − lhůta (karta, jinak dodavatel); po termínu červeně „pozdě“.
+  Návrh na celé nákupní jednotky.
+- **Objednávky** (`/nakup/objednavky`, OBJ-RR-NNNN): z vybraných řádků jedna objednávka na dodavatele a cílový
+  sklad (návrh se už počítá jako objednané). Stavy návrh → odeslaná → potvrzená (potvrzený termín) → částečně
+  přijatá → přijatá; zrušení, uzavření zbytku. Tisk / PDF (`…/tisk`) a e-mail dodavateli (mailto).
+- **Příjem proti objednávce**: po položce, v MJ nebo kusech, i částečně; přepis kusů na paletu, cena za MJ
+  (jinak z objednávky), EUR kurzem ČNB; pohyb nese číslo objednávky a dodací list (`pohyb.objednavka_polozka_id`).
+- Sklad ukazuje u karty sloupec Objednáno. Role: sklad = objednávky, příjem, dodavatelé; nákup vidí sklad,
+  plánovač, technik, obchodník, čtenář, správce cen (výroba ne – ceny).
+
 ## Etapa 3c – zdroje, fronta a plán výroby (v0.25.0)
 
 - **Zdroje** (`/zdroje`): stroje, pracoviště a montážní čety v jednom číselníku. Stroj / pracoviště: operace, které

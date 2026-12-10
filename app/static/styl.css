@@ -326,3 +326,9 @@ table.fronta td.posun{white-space:nowrap;width:1%}
 table.fronta td.posun .btn{min-width:32px;padding:4px 8px}
 table.operace td:nth-child(4),table.fronta td:nth-child(5),table.fronta td:nth-child(6){white-space:nowrap}
 table.operace select{max-width:320px}
+/* nákup: příjem proti objednávce v jednom řádku */
+.prijem-radek{flex-wrap:wrap;gap:4px;align-items:center}
+.prijem-radek>div{flex:0 0 auto}
+.prijem-radek input,.prijem-radek select{min-height:34px;padding:4px 8px;font-size:13px}
+.prijem-radek select{width:auto}
+.prijem-radek input[type=date]{width:140px}
