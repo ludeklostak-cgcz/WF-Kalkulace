@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulek %}{{ z.kod if z else 'Nový zdroj' }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/zdroje">Zdroje</a> ›{% if z %} <a href="/zdroje/{{ z.id }}">{{ z.kod }}</a> ›{% endif %}</p>
+<h1>{{ 'Upravit ' ~ z.kod if z else ('Nová montážní četa' if druh == 'ceta' else 'Nový stroj / pracoviště') }}</h1>
+<form method="post" action="{{ '/zdroje/' ~ z.id if z else '/zdroje/novy' }}" class="karta">
+  <div class="mrizka">
+    <div><label>Druh</label><select name="druh" onchange="document.querySelectorAll('[data-druh]').forEach(e=>e.hidden=(e.dataset.druh==='ceta')!==(this.value==='ceta'))">
+      {% for k, n in DRUHY.items() %}<option value="{{ k }}" {% if k == druh %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Kód</label><input type="text" name="kod" required value="{{ z.kod if z else '' }}" placeholder="např. CNC-1"></div>
+    <div class="cela"><label>Název</label><input type="text" name="nazev" required value="{{ z.nazev if z else '' }}" placeholder="např. CNC obráběcí centrum Biesse"></div>
+  </div>
+  <div data-druh="stroj" {% if druh == 'ceta' %}hidden{% endif %}>
+    <label>Operace, které dělá</label>
+    <div class="radek" style="gap:6px 16px">{% for k, n in OPERACE.items() %}
+      <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="op_{{ k }}" value="1" {% if z and k in z.operace %}checked{% endif %}> {{ n }}</label>{% endfor %}</div>
+    <div class="mrizka">
+      <div><label>Provoz (sklad)</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if z and z.sklad_id == s.id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+      <div><label>Kapacita (hodin za pracovní den)</label><input type="text" name="hodin_den" inputmode="decimal" value="{{ z.hodin_den | vstup if z else '8' }}">
+        <span class="napoveda">Např. 2 směny × 7,5 h = 15.</span></div>
+      <div><label>Pořadí v přehledech</label><input type="text" name="poradi" inputmode="numeric" value="{{ z.poradi if z else '0' }}"></div>
+    </div>
+    <label>Pracovní dny</label>
+    <div class="radek" style="gap:6px 16px">{% for d, n in DNY.items() %}
+      <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="den_{{ d }}" value="1" {% if (z and d in z.dny) or (not z and d <= 5) %}checked{% endif %}> {{ n }}</label>{% endfor %}
+      <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="svatky" value="1" {% if not z or z.svatky %}checked{% endif %}> státní svátky ČR volno</label></div>
+  </div>
+  <div class="mrizka" data-druh="ceta" {% if druh != 'ceta' %}hidden{% endif %}>
+    <div class="cela"><label>Výchozí místo (adresa, odkud četa vyjíždí)</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"></div>
+  </div>
+  <div class="mrizka">
+    <div><label>E-mail</label><input type="email" name="email" value="{{ z.email if z else '' }}"></div>
+    <div><label>Telefon</label><input type="text" name="telefon" value="{{ z.telefon if z else '' }}"></div>
+    <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ z.poznamka if z else '' }}</textarea></div>
+    {% if z %}<div><label><input type="checkbox" name="aktivni" value="1" {% if z.aktivni %}checked{% endif %}> zdroj je aktivní</label>
+      <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
+  </div>
+  <p><button class="btn">{{ 'Uložit' if z else 'Založit' }}</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulek %}Vytížení zdrojů{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/vyroba">Fronta a plán</a> ›</p>
+<div class="nadpis-radek">
+  <h1>Vytížení zdrojů po týdnech</h1>
+  <form method="get" class="radek" style="gap:6px"><select name="tydnu" onchange="this.form.submit()">
+    {% for n in (8, 12, 26, 52) %}<option value="{{ n }}" {% if n == tydnu %}selected{% endif %}>{{ n }} týdnů</option>{% endfor %}</select></form>
+</div>
+<p class="podnadpis">Naplánované hodiny / kapacita týdne (pracovní dny, svátky ČR a odstávky). Týden na 100 % znamená, že další zakázky
+  se na tomto stroji posouvají dál. Aktuální týden se počítá od dneška.</p>
+<div class="karta tabulka">
+<table class="seznam vytizeni">
+  <tr><th>Zdroj</th>{% for t in tydny %}<th class="cislo">{{ t.isocalendar()[1] }}. t.<br><span class="napoveda">{{ t.strftime('%d. %m.') }}</span></th>{% endfor %}</tr>
+  {% for zid, radek in vytizeni.items() %}{% set z = plan.zdroje[zid] %}
+  <tr><td><a href="/zdroje/{{ z.id }}"><strong>{{ z.kod }}</strong></a><br><span class="napoveda">{{ z.nazev }}</span></td>
+    {% for b in radek %}
+    {% set p = b.procent %}
+    <td class="cislo vyt {{ 'vyt-0' if p is none or p == 0 else ('vyt-plne' if p >= 95 else ('vyt-vysoke' if p >= 75 else 'vyt-stredni')) }}"
+        title="{{ b.hodin | cislo(1) }} h z {{ b.kapacita | cislo(1) }} h">{% if p is none %}<span class="napoveda">volno</span>{% elif p %}{{ p }} %{% else %}·{% endif %}</td>
+    {% endfor %}</tr>
+  {% else %}
+  <tr><td colspan="{{ tydny | length + 1 }}" class="napoveda">Žádné stroje ani pracoviště. <a href="/zdroje/novy">Založit zdroj</a>.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

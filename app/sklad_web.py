@@ -181,7 +181,9 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
         stavy_rez = {(r["karta_id"], r["sklad_id"]): sk.stav(conn, r["karta_id"], r["sklad_id"])
                      for r in rez if r["stav"] == "aktivni"}
         karty = sk.seznam(conn) if auth.ma_roli(u, *ZAKAZKY_PRACE) else []
-        return _stranka(request, "zakazka.html", u, z=z, rezervace=rez, stavy_rez=stavy_rez,
+        from .vyroba_web import detail_zakazky
+        vyr = detail_zakazky(conn, z, u)
+        return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
                         sklady=sk.sklady(conn), karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI,
                         brana=zk.brana_otevrena(z), zprava=zprava, ceny=vidi_ceny(u),
@@ -205,6 +207,7 @@ async def zakazka_nastaveni(request: Request, cislo: str, u=Depends(auth.vyzaduj
             "sklad_id": int(f["sklad_id"]) if f.get("sklad_id") else None,
             "termin_vyroby": sk.datum(f.get("termin_vyroby")) if f.get("termin_vyroby") else None,
             "termin_expedice": sk.datum(f.get("termin_expedice")) if f.get("termin_expedice") else None,
+            "material_od": sk.datum(f.get("material_od")) if f.get("material_od") else None,
             "poznamka": f.get("poznamka")})
     return _zpet(f"/zakazky/{cislo}", "Uloženo")
 

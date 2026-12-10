@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulek %}Zdroje{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek">
+  <h1>Zdroje</h1>
+  {% if muze_upravit %}<div><a class="btn sedy" href="/zdroje/novy?druh=ceta">Nová četa</a> <a class="btn" href="/zdroje/novy">Nový stroj / pracoviště</a></div>{% endif %}
+</div>
+<p class="podnadpis">Stroje, pracoviště a montážní čety v jednom číselníku. Stroje a pracoviště mají kapacitu v hodinách za pracovní den,
+  čety výchozí místo (pro poptávku montáže).</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<p><label><input type="checkbox" {% if vse %}checked{% endif %} onchange="location.href='/zdroje' + (this.checked ? '?vse=1' : '')"> i neaktivní</label></p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Kód</th><th>Název</th><th>Druh</th><th>Operace</th><th>Provoz / místo</th><th class="cislo">h / den</th><th>Pracovní dny</th></tr>
+  {% for z in zdroje %}
+  <tr class="{{ 'napoveda' if not z.aktivni }}"><td><a href="/zdroje/{{ z.id }}"><strong>{{ z.kod }}</strong></a></td><td>{{ z.nazev }}</td>
+    <td>{{ DRUHY[z.druh] }}{% if not z.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</td>
+    <td>{% for o in z.operace %}<span class="stitek modra" style="margin:1px 0">{{ OPERACE.get(o, o) }}</span> {% endfor %}</td>
+    <td>{{ z.vychozi_misto if z.druh == 'ceta' else (z.sklad_nazev or '—') }}</td>
+    <td class="cislo">{{ z.hodin_den | cislo(1) if z.druh != 'ceta' else '' }}</td>
+    <td>{% if z.druh != 'ceta' %}{% for d in z.dny %}{{ DNY[d] }}{% if not loop.last %} {% endif %}{% endfor %}{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Zatím žádné zdroje. Založte stroje a pracoviště (formátovací pila, CNC, bruska, lakovna, balení, expedice) a montážní čety.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

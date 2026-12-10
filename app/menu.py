@@ -13,6 +13,7 @@ CTENI_OBCHOD = OBCHOD + ("ctenar",)
 ZAKAZKY = ("obchodnik", "technik", "planovac", "sklad", "vyroba", "ctenar")
 SKLAD = ("sklad", "planovac", "technik", "obchodnik", "vyroba", "ctenar")
 CENIK = ("spravce_cen", "technik", "ctenar", "obchodnik")
+VYROBA = ("planovac", "technik", "vyroba", "sklad", "obchodnik", "ctenar")
 ADMIN = ("admin",)
 
 MENU = [
@@ -52,6 +53,13 @@ MENU = [
          ("Pod minimem", "/sklad?minimum=1", None),
          ("Pohyby", "/sklad/pohyby", None),
          ("Nová skladová karta", "/sklad/karta/nova", ("sklad",)),
+     ]},
+    {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "role": VYROBA,
+     "prefixy": ("/vyroba", "/zdroje"), "deti": [
+         ("Fronta a plán", "/vyroba", None),
+         ("Vytížení zdrojů", "/vyroba/vytizeni", None),
+         ("Zdroje", "/zdroje", None),
+         ("Nový zdroj", "/zdroje/novy", ("planovac",)),
      ]},
     {"klic": "ciselniky", "text": "Číselníky", "ikona": "ciselniky", "url": "/cenik", "role": CENIK,
      "prefixy": ("/cenik",), "deti": [

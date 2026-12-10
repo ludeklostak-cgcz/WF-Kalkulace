@@ -28,6 +28,7 @@ STAVY = {
 PORADI = list(STAVY)[:9]
 BEZ_BRANY = {"ceka_zaloha", "pozastaveno", "storno"}
 OTEVRENE = set(STAVY) - {"uzavreno", "storno"}
+FRONTA_STAVY = {"ve_fronte", "ve_vyrobe"}            # zakázky v těchto stavech mají místo ve frontě výroby
 
 
 def dalsi_cislo(conn, rok=None):
@@ -120,6 +121,14 @@ def zmen_stav(conn, kdo, cislo, novy, poznamka=""):
     if novy not in BEZ_BRANY:
         _over_branu(z)
     conn.execute("UPDATE zakazka SET stav = %s, zmeneno = now() WHERE id = %s", (novy, z["id"]))
+    if novy in FRONTA_STAVY and z["fronta_poradi"] is None:
+        conn.execute("UPDATE zakazka SET fronta_poradi = (SELECT coalesce(max(fronta_poradi), 0) + 1 FROM zakazka) "
+                     "WHERE id = %s", (z["id"],))
+        poznamka = (poznamka + "; " if poznamka else "") + "zařazena na konec fronty výroby"
+    elif novy not in FRONTA_STAVY and z["fronta_poradi"] is not None:
+        conn.execute("UPDATE zakazka SET fronta_poradi = NULL WHERE id = %s", (z["id"],))
+        prerovnej_frontu(conn)
+        poznamka = (poznamka + "; " if poznamka else "") + "vyřazena z fronty výroby"
     if novy == "storno":
         n = conn.execute("UPDATE rezervace SET stav = 'zruseno' WHERE zakazka_id = %s AND stav = 'aktivni'",
                          (z["id"],)).rowcount
@@ -129,6 +138,42 @@ def zmen_stav(conn, kdo, cislo, novy, poznamka=""):
             (f" – {poznamka}" if poznamka else ""))
     audit.zapis(conn, kdo, "zakazka", cislo, "zmena", {"stav": z["stav"]}, {"stav": novy})
     return z
+
+
+def prerovnej_frontu(conn):
+    """Očísluje frontu znovu 1, 2, 3 … bez mezer (po vyřazení nebo posunu)."""
+    conn.execute("UPDATE zakazka z SET fronta_poradi = r.n FROM (SELECT id, row_number() OVER "
+                 "(ORDER BY fronta_poradi, id) AS n FROM zakazka WHERE fronta_poradi IS NOT NULL) r "
+                 "WHERE z.id = r.id AND z.fronta_poradi IS DISTINCT FROM r.n")
+
+
+def posun_ve_fronte(conn, kdo, cislo, kam):
+    """Posun zakázky ve frontě: nahoru / dolu / zacatek / konec nebo číslo pozice (1 = první)."""
+    conn.execute("LOCK TABLE zakazka IN SHARE ROW EXCLUSIVE MODE")
+    z = zakazka(conn, cislo, zamknout=True)
+    _over_branu(z)
+    if z["fronta_poradi"] is None:
+        raise HTTPException(status_code=409, detail=f"Zakázka {cislo} není ve frontě výroby.")
+    prerovnej_frontu(conn)
+    z = zakazka(conn, cislo)
+    poradi = [r["id"] for r in conn.execute("SELECT id FROM zakazka WHERE fronta_poradi IS NOT NULL "
+                                             "ORDER BY fronta_poradi").fetchall()]
+    i = poradi.index(z["id"])
+    cil = {"nahoru": i - 1, "dolu": i + 1, "zacatek": 0, "konec": len(poradi) - 1}.get(kam)
+    if cil is None:
+        try:
+            cil = int(kam) - 1
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Neplatný posun ve frontě.")
+    cil = max(0, min(len(poradi) - 1, cil))
+    if cil == i:
+        return z["fronta_poradi"], cil + 1
+    poradi.insert(cil, poradi.pop(i))
+    conn.execute("UPDATE zakazka z SET fronta_poradi = v.n FROM unnest(%s::int[]) WITH ORDINALITY AS v(id, n) "
+                 "WHERE z.id = v.id", (poradi,))
+    udalost(conn, z["id"], kdo, "fronta", f"Fronta výroby: pozice {i + 1} → {cil + 1}")
+    audit.zapis(conn, kdo, "zakazka", cislo, "zmena", {"fronta": i + 1}, {"fronta": cil + 1})
+    return i + 1, cil + 1
 
 
 def zapis_zalohu(conn, kdo, cislo, den, doklad="", castka=None, zdroj="ručně"):
@@ -178,6 +223,8 @@ def nastav(conn, kdo, cislo, d):
     z = zakazka(conn, cislo, zamknout=True)
     nove = {"sklad_id": d.get("sklad_id") or z["sklad_id"], "termin_vyroby": d.get("termin_vyroby"),
             "termin_expedice": d.get("termin_expedice"), "poznamka": (d.get("poznamka") or "")[:2000]}
+    if "material_od" in d:
+        nove["material_od"] = d.get("material_od")
     if (nove["termin_vyroby"] or nove["termin_expedice"]) and (
             nove["termin_vyroby"] != z["termin_vyroby"] or nove["termin_expedice"] != z["termin_expedice"]):
         _over_branu(z)

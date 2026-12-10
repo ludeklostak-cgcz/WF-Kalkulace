@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulek %}Fronta a plán výroby{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek">
+  <h1>Fronta a plán výroby</h1>
+  <div><a class="btn sedy" href="/vyroba/vytizeni">Vytížení zdrojů</a> <a class="btn sedy" href="/zdroje">Zdroje</a></div>
+</div>
+<p class="podnadpis">Zakázky se plánují podle pořadí ve frontě: operace jdou za sebou a berou volné hodiny svých zdrojů den po dni.
+  Posun ve frontě přepočítá termíny všech zakázek. Do fronty jde jen zakázka s uhrazenou zálohou.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if not pocet_zdroju %}<p class="hlaska warn">Zatím není založený žádný stroj ani pracoviště, plán nemá z čeho počítat.
+  <a href="/zdroje/novy">Založit první zdroj</a>.</p>{% endif %}
+
+<div class="karta tabulka">
+<h2>Fronta ({{ plan.zakazky | length }})</h2>
+<table class="seznam fronta">
+  <tr><th class="cislo">#</th><th>Zakázka</th><th>Výrobek</th><th class="cislo">Zbývá h</th><th>Plán výroby</th><th>Expedice<br><span class="napoveda">plán · požadovaná</span></th><th>Upozornění</th>{% if muze_fronta %}<th></th>{% endif %}</tr>
+  {% for x in plan.zakazky %}{% set z = x.z %}
+  <tr>
+    <td class="cislo"><strong>{{ z.fronta_poradi }}</strong></td>
+    <td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a> <span class="stitek modra">{{ STAVY[z.stav] }}</span><br><span class="napoveda">{{ z.zakaznik }}</span></td>
+    <td>{{ PRODUKTY[z.produkt] }}</td>
+    <td class="cislo">{{ x.zbyva | cislo(1) }}</td>
+    <td>{% if x.zacatek %}{{ x.zacatek | datum }} – {{ x.konec | datum }}{% else %}<span class="napoveda">—</span>{% endif %}
+      {% if z.material_od and z.material_od > plan.dnes %}<br><span class="napoveda">materiál od {{ z.material_od | datum }}</span>{% endif %}</td>
+    <td>{% if x.konec %}<strong class="{{ 'cervene' if x.zpozdeni and x.zpozdeni > 0 }}">{{ x.konec | datum }}</strong>{% else %}—{% endif %}
+      <br><span class="napoveda">{{ z.termin_expedice | datum if z.termin_expedice else 'bez požadavku' }}</span></td>
+    <td>{% for v in x.varovani %}<span class="stitek bad" style="margin:1px 0">{{ v }}</span><br>{% endfor %}</td>
+    {% if muze_fronta %}<td class="posun">
+      <form method="post" action="/vyroba/fronta/{{ z.cislo }}/posun" class="radek" style="gap:3px;flex-wrap:nowrap">
+        <button class="btn maly sedy" name="kam" value="zacatek" title="Na začátek fronty" {% if loop.first %}disabled{% endif %}>⇈</button>
+        <button class="btn maly sedy" name="kam" value="nahoru" title="O jedno výš" {% if loop.first %}disabled{% endif %}>↑</button>
+        <button class="btn maly sedy" name="kam" value="dolu" title="O jedno níž" {% if loop.last %}disabled{% endif %}>↓</button>
+      </form></td>{% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="napoveda">Fronta je prázdná. Zakázku zařadíte z přípravy výroby (níže) nebo změnou stavu na „Ve frontě“.</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<div class="karta tabulka">
+<h2>Připraveno k zařazení ({{ k_zarazeni | length }})</h2>
+<table class="seznam">
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Záloha</th><th>Požadovaná expedice</th>{% if muze_fronta %}<th></th>{% endif %}</tr>
+  {% for z in k_zarazeni %}
+  <tr><td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a></td><td>{{ z.zakaznik }}</td><td>{{ PRODUKTY[z.produkt] }}</td>
+    <td>{% if z.zaloha_uhrazena %}<span class="stitek ok">{{ z.zaloha_uhrazena | datum }}</span>{% else %}<span class="stitek warn">výjimka</span>{% endif %}</td>
+    <td>{{ z.termin_expedice | datum }}</td>
+    {% if muze_fronta %}<td><form method="post" action="/vyroba/fronta/{{ z.cislo }}/zaradit"><button class="btn maly">Zařadit do fronty</button></form></td>{% endif %}</tr>
+  {% else %}
+  <tr><td colspan="6" class="napoveda">Žádná zakázka v přípravě výroby.</td></tr>
+  {% endfor %}
+</table>
+{% if ceka %}<p class="napoveda"><a href="/zakazky?stav=ceka_zaloha">{{ ceka }} zakázek čeká na zálohu</a> – do fronty půjdou po uhrazení.</p>{% endif %}
+</div>
+{% endblock %}

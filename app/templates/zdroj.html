@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulek %}{{ z.kod }} – {{ z.nazev }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/zdroje">Zdroje</a> ›</p>
+<div class="nadpis-radek">
+  <h1>{{ z.kod }} · {{ z.nazev }}{% if not z.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</h1>
+  {% if muze_upravit %}<a class="btn sedy" href="/zdroje/{{ z.id }}?upravit=1">Upravit</a>{% endif %}
+</div>
+<p class="podnadpis">{{ DRUHY[z.druh] }}
+  {% if z.druh == 'ceta' %}{% if z.vychozi_misto %} · {{ z.vychozi_misto }}{% endif %}
+  {% else %} · {{ z.sklad_nazev or '—' }} · {{ z.hodin_den | cislo(1) }} h/den ({% for d in z.dny %}{{ DNY[d] }}{% if not loop.last %} {% endif %}{% endfor %}{% if z.svatky %}, bez svátků{% endif %})
+  · {% for o in z.operace %}{{ OPERACE.get(o, o) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+  {% if z.email %} · <a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · {{ z.telefon }}{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if z.poznamka %}<p>{{ z.poznamka }}</p>{% endif %}
+
+{% if z.druh != 'ceta' %}
+<div class="karta tabulka">
+  <h2>Vytížení – 12 týdnů</h2>
+  <table class="seznam vytizeni"><tr>{% for b in vytizeni %}<th class="cislo">{{ b.tyden.isocalendar()[1] }}. t.</th>{% endfor %}</tr>
+    <tr>{% for b in vytizeni %}{% set p = b.procent %}
+      <td class="cislo vyt {{ 'vyt-0' if p is none or p == 0 else ('vyt-plne' if p >= 95 else ('vyt-vysoke' if p >= 75 else 'vyt-stredni')) }}" title="{{ b.hodin | cislo(1) }} h z {{ b.kapacita | cislo(1) }} h">{% if p is none %}volno{% elif p %}{{ p }} %{% else %}·{% endif %}</td>{% endfor %}</tr></table>
+</div>
+
+<div class="dva-sloupce">
+<div class="karta tabulka">
+  <h2>Naplánované operace</h2>
+  <table class="seznam">
+    <tr><th>Od – do</th><th>Zakázka</th><th>Operace</th><th class="cislo">Hodin</th></tr>
+    {% for o in operace %}
+    <tr><td>{{ o.od | datum }}{% if o.do != o.od %} – {{ o.do | datum }}{% endif %}</td>
+      <td><a href="/zakazky/{{ o.zakazka.cislo }}">{{ o.zakazka.cislo }}</a><br><span class="napoveda">{{ o.zakazka.zakaznik }}</span></td>
+      <td>{{ OPERACE.get(o.druh, o.druh) }}</td><td class="cislo">{{ o.hodiny | cislo(1) }}</td></tr>
+    {% else %}
+    <tr><td colspan="4" class="napoveda">Nic naplánováno.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="karta tabulka">
+  <h2>Odstávky a dovolené</h2>
+  <table class="seznam">
+    <tr><th>Od – do</th><th class="cislo">h / den</th><th>Důvod</th><th></th></tr>
+    {% for v in volna %}
+    <tr><td>{{ v.od | datum }}{% if v.do != v.od %} – {{ v.do | datum }}{% endif %}</td><td class="cislo">{{ v.hodin | cislo(1) }}</td><td>{{ v.duvod }}</td>
+      <td>{% if muze_upravit %}<form method="post" action="/zdroje/{{ z.id }}/volno/{{ v.id }}/smazat"><button class="btn maly sedy">Smazat</button></form>{% endif %}</td></tr>
+    {% else %}
+    <tr><td colspan="4" class="napoveda">Žádné plánované odstávky.</td></tr>
+    {% endfor %}
+  </table>
+  {% if muze_upravit %}
+  <form method="post" action="/zdroje/{{ z.id }}/volno" class="mrizka" style="margin-top:10px">
+    <div><label>Od</label><input type="date" name="od" required></div>
+    <div><label>Do</label><input type="date" name="do"></div>
+    <div><label>Kapacita v těch dnech (h)</label><input type="text" name="hodin" inputmode="decimal" value="0"></div>
+    <div><label>Důvod</label><input type="text" name="duvod" placeholder="servis, dovolená…"></div>
+    <div class="cela"><button class="btn sedy">Přidat odstávku</button></div>
+  </form>
+  {% endif %}
+</div>
+</div>
+{% endif %}
+{% endblock %}

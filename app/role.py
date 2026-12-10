@@ -6,9 +6,9 @@ ROLE = {
                                 "odeslání schválené kalkulace do Raynetu"),
     "technik": ("Technik", "Zadání a úprava parametrů u zákazníka, ruční korekce položek, schválení kalkulace"),
     "spravce_cen": ("Správce cen", "Úprava číselníků materiálu a práce, B2B nákupní ceny, import nabídek dodavatelů"),
-    "vyroba": ("Výroba", "Zakázky a sklad bez cen, výdej materiálu do zakázky"),
+    "vyroba": ("Výroba", "Zakázky, sklad a plán výroby bez cen, výdej materiálu do zakázky, hotové operace"),
     "sklad": ("Sklad a nákup", "Skladové karty, příjem, výdej, převody, inventura; později nákup a dodavatelé"),
-    "planovac": ("Plánovač", "Zakázky, rezervace materiálu, fronta a termíny výroby, později montáže"),
+    "planovac": ("Plánovač", "Zakázky, rezervace materiálu, fronta výroby, zdroje a odstávky, později montáže"),
     "ctenar": ("Čtenář", "Přehledy, porovnání verzí, marže"),
 }
 
@@ -31,6 +31,8 @@ MODULY = [
      "role": {"obchodnik", "technik", "planovac", "sklad", "vyroba", "ctenar"}},
     {"klic": "sklad", "nazev": "Sklad", "etapa": 3, "url": "/sklad",
      "role": {"sklad", "planovac", "technik", "obchodnik", "vyroba", "ctenar"}},
+    {"klic": "vyroba", "nazev": "Výroba – fronta, plán a zdroje", "etapa": 3, "url": "/vyroba",
+     "role": {"planovac", "technik", "vyroba", "sklad", "obchodnik", "ctenar"}},
 ]
 
 

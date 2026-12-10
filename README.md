@@ -30,6 +30,25 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Etapa 3c – zdroje, fronta a plán výroby (v0.25.0)
+
+- **Zdroje** (`/zdroje`): stroje, pracoviště a montážní čety v jednom číselníku. Stroj / pracoviště: operace, které
+  dělá (formátování, CNC obrábění, broušení, povrchová úprava, balení, expedice), provoz (sklad), kapacita v hodinách
+  za pracovní den, pracovní dny, státní svátky ČR, odstávky (i částečné). Četa: výchozí místo, e-mail, telefon
+  (pro poptávku montáže v kroku 3e).
+- **Operace zakázky** (detail zakázky, karta Výroba): hodiny na operaci a zdroj (prázdný = automaticky stroj
+  s touto operací, přednostně ve výrobním skladu zakázky). Do importu XML kusovníku (3b) jde o odhad; dílce pak
+  doplní operace s původem „kusovník“. Hotové operace označí výroba / plánovač a plán je už nepočítá.
+- **Fronta** (`/vyroba`): zařadit jde jen zakázka v přípravě s uhrazenou zálohou (nebo výjimkou admina); stav
+  Ve frontě / Ve výrobě = místo ve frontě, jiný stav (pozastaveno, expedováno, storno…) zakázku z fronty vyřadí.
+  Posun ⇈ ↑ ↓ přepočítá termíny všech.
+- **Plán** (`app/vyroba.py`, konečná kapacita): zakázky podle pořadí, operace za sebou, každá bere volné hodiny
+  svého zdroje den po dni od dneška (ne dřív než „materiál k dispozici od“); další operace smí začít týž den.
+  Plán se neukládá, počítá se při každém zobrazení. Upozornění: chybí časy / zdroj, chybí materiál, expedice po
+  požadovaném termínu.
+- **Vytížení** (`/vyroba/vytizeni`): hodiny / kapacita po týdnech (8–52 týdnů), barvy 75 % a 95 %.
+- Role: plánovač = fronta a zdroje; technik + plánovač = časy operací; výroba + plánovač = hotové operace.
+
 ## Levé menu (v0.24.1)
 
 Hlavní menu je v levém panelu: moduly s ikonami a rozbalovacími podmoduly (jako v Raynetu). Definice modulů,

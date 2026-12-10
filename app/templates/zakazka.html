@@ -39,6 +39,63 @@
   {% endif %}
 </div>
 
+  {% set plan_ops = {} %}{% if vyr_plan %}{% for x in vyr_plan.operace %}{% set _ = plan_ops.update({x.o.id: x}) %}{% endfor %}{% endif %}
+  {% set lze_upravit = muze_operace and z.stav in ('ceka_zaloha', 'priprava', 've_fronte', 've_vyrobe', 'pozastaveno') %}
+  <div class="karta tabulka">
+    <h2>Výroba – operace a plán</h2>
+    {% if z.fronta_poradi %}
+      <div class="radek" style="align-items:center;gap:8px">
+        <div style="flex:1 1 auto">Ve frontě výroby na <strong>{{ z.fronta_poradi }}. místě</strong> · <a href="/vyroba">celá fronta</a></div>
+        {% if muze_fronta and brana %}<form method="post" action="/vyroba/fronta/{{ z.cislo }}/posun" class="radek" style="gap:3px;flex:0 0 auto">
+          <input type="hidden" name="zpet" value="/zakazky/{{ z.cislo }}">
+          <button class="btn maly sedy" name="kam" value="zacatek" title="Na začátek fronty">⇈</button>
+          <button class="btn maly sedy" name="kam" value="nahoru" title="O jedno výš">↑</button>
+          <button class="btn maly sedy" name="kam" value="dolu" title="O jedno níž">↓</button></form>{% endif %}
+      </div>
+      {% if vyr_plan %}
+      <p>Plán výroby: <strong>{{ vyr_plan.zacatek | datum }} – {{ vyr_plan.konec | datum }}</strong>
+        {% if vyr_plan.konec %}· expedice <strong class="{{ 'cervene' if vyr_plan.zpozdeni and vyr_plan.zpozdeni > 0 }}">{{ vyr_plan.konec | datum }}</strong>{% endif %}
+        {% if z.termin_expedice %}<span class="napoveda">(požadovaná {{ z.termin_expedice | datum }})</span>{% endif %}</p>
+      {% for v in vyr_plan.varovani %}<p class="hlaska pozor" style="margin:4px 0">{{ v }}</p>{% endfor %}
+      {% endif %}
+    {% elif z.stav == 'priprava' and brana and muze_fronta %}
+      <form method="post" action="/vyroba/fronta/{{ z.cislo }}/zaradit" class="radek" style="align-items:center">
+        <div style="flex:1 1 auto" class="napoveda">Zakázka je připravená. Po zadání časů operací ji zařaďte do fronty, plán spočítá termíny.</div>
+        <div style="flex:0 0 auto"><button class="btn">Zařadit do fronty</button></div></form>
+    {% elif not brana %}
+      <p class="napoveda">Do fronty výroby půjde po uhrazení zálohy. Časy operací můžete zadat už teď.</p>
+    {% endif %}
+
+    <table class="seznam operace" style="margin-top:8px">
+      <tr><th>Operace</th><th>Zdroj</th><th class="cislo">Hodin</th><th>Plán</th><th></th></tr>
+      {% set odhad = {} %}{% for o in vyr_operace %}{% if o.puvod == 'odhad' %}{% set _ = odhad.update({o.druh: o}) %}{% endif %}{% endfor %}
+      {% for druh, nazev in OPERACE.items() %}{% set o = odhad.get(druh) %}{% set px = plan_ops.get(o.id) if o else none %}
+      {% if o or lze_upravit %}
+      <tr class="{{ 'napoveda' if o and o.hotovo }}">
+        <td>{{ nazev }}</td>
+        <td>{% if lze_upravit and not (o and o.hotovo) %}
+          <select name="z_{{ druh }}" form="operace-form" style="min-width:150px">
+            <option value="">{{ ('automaticky: ' ~ vyr_vychozi[druh].kod) if vyr_vychozi[druh] else '— žádný zdroj —' }}</option>
+            {% for zr in vyr_zdroje if druh in zr.operace %}<option value="{{ zr.id }}" {% if o and o.zdroj_id == zr.id %}selected{% endif %}>{{ zr.kod }} – {{ zr.nazev }}</option>{% endfor %}</select>
+          {% else %}{{ o.zdroj_kod or (vyr_vychozi[druh].kod if vyr_vychozi[druh] else '—') }}{% endif %}</td>
+        <td class="cislo">{% if lze_upravit and not (o and o.hotovo) %}<input type="text" name="h_{{ druh }}" form="operace-form" inputmode="decimal" style="width:80px;text-align:right" value="{{ o.hodiny | vstup if o else '' }}">{% else %}{{ o.hodiny | cislo(1) }}{% endif %}</td>
+        <td>{% if o and o.hotovo %}<span class="stitek ok">hotovo</span>{% elif px and px.od %}{{ px.od | datum }}{% if px.do and px.do != px.od %} – {{ px.do | datum }}{% endif %}{% elif o %}<span class="napoveda">—</span>{% endif %}</td>
+        <td>{% if o and muze_hotovo and z.stav in ('ve_fronte', 've_vyrobe') %}<form method="post" action="/zakazky/{{ z.cislo }}/operace/{{ o.id }}/hotovo">
+          <input type="hidden" name="hotovo" value="{{ '0' if o.hotovo else '1' }}"><button class="btn maly sedy">{{ 'Vrátit' if o.hotovo else 'Hotovo' }}</button></form>{% endif %}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+      {% for o in vyr_operace if o.puvod == 'kusovnik' %}
+      <tr><td>{{ OPERACE.get(o.druh, o.druh) }} <span class="stitek sedy">kusovník</span></td><td>{{ o.zdroj_kod or '—' }}</td><td class="cislo">{{ o.hodiny | cislo(1) }}</td><td></td><td></td></tr>
+      {% endfor %}
+    </table>
+    {% if lze_upravit %}
+    <form method="post" action="/zakazky/{{ z.cislo }}/operace" id="operace-form" style="margin-top:10px">
+      <button class="btn sedy">Uložit časy operací</button>
+      <span class="napoveda">Odhad hodin na zakázku; prázdné = operace se nedělá. Po importu XML kusovníku je doplní dílce.</span></form>
+    {% elif not vyr_operace %}<p class="napoveda">Časy operací zatím nejsou zadané.</p>{% endif %}
+  </div>
+
 <div class="dva-sloupce">
 <div>
   <div class="karta tabulka">
@@ -103,6 +160,8 @@
       <div><label>Výrobní sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
       <div><label>Termín výroby</label><input type="date" name="termin_vyroby" value="{{ z.termin_vyroby or '' }}" {% if not brana %}disabled{% endif %}></div>
       <div><label>Termín expedice</label><input type="date" name="termin_expedice" value="{{ z.termin_expedice or '' }}" {% if not brana %}disabled{% endif %}></div>
+      <div><label>Materiál k dispozici od</label><input type="date" name="material_od" value="{{ z.material_od or '' }}">
+        <span class="napoveda">Dřív plán výrobu nezačne.</span></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ z.poznamka }}</textarea></div>
       <div class="cela"><button class="btn sedy">Uložit</button>{% if not brana %} <span class="napoveda">Termíny až po uhrazení zálohy.</span>{% endif %}</div>
     </form>
@@ -112,9 +171,11 @@
     <tr><th>Výrobní sklad</th><td>{{ z.sklad_nazev or '—' }}</td></tr>
     <tr><th>Termín výroby</th><td>{{ z.termin_vyroby | datum }}</td></tr>
     <tr><th>Termín expedice</th><td>{{ z.termin_expedice | datum }}</td></tr>
+    {% if z.material_od %}<tr><th>Materiál od</th><td>{{ z.material_od | datum }}</td></tr>{% endif %}
     {% if z.poznamka %}<tr><th>Poznámka</th><td>{{ z.poznamka }}</td></tr>{% endif %}
   </table></div>
   {% endif %}
+
 
   <div class="karta">
     <h2>Historie</h2>

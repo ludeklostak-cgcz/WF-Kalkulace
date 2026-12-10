@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block titulek %}Kalkulace{% endblock %} – WOOD FORTE</title>
+<title>{% block titulek %}ERP systém{% endblock %} – WOOD FORTE</title>
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
 <script>try{if(localStorage.getItem('wf-bok-sbaleny'))document.documentElement.classList.add('bok-sbaleny')}catch(e){}</script>
 <script src="/static/fotky.js?v={{ VERZE }}" defer></script>
@@ -17,7 +17,7 @@
     <button type="button" class="menu-tlacitko" aria-label="Menu" aria-controls="hlavni-menu" aria-expanded="false"
             onclick="wfMenu()">{{ ikona('menu', 22) }}</button>
     {% endif %}
-    <a class="logo" href="/"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>kalkulace</small></span></a>
+    <a class="logo" href="/"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>ERP systém</small></span></a>
     {% if u %}
     <div class="lista-vpravo">
       <span class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
