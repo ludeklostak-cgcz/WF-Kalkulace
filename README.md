@@ -30,6 +30,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Levé menu (v0.24.1)
+
+Hlavní menu je v levém panelu: moduly s ikonami a rozbalovacími podmoduly (jako v Raynetu). Definice modulů,
+podmodulů a rolí je v `app/menu.py` (nový podmodul = jeden řádek). Aktivní modul se rozbalí sám, další si uživatel
+rozbalí šipkou (pamatuje si prohlížeč). Tlačítkem „Sbalit menu“ zůstanou jen ikony a podmoduly se ukážou po najetí myší.
+Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
+
 ## Etapa 3a – sklad a zakázky (v0.24.0)
 
 - **Sklady** Rýmařov (Kč) a Snina (EUR). **Skladová karta** (`/sklad`): kód, druh sortimentu, rozměry, nákupní

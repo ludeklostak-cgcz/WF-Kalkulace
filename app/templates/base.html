@@ -5,45 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulek %}Kalkulace{% endblock %} – WOOD FORTE</title>
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
+<script>try{if(localStorage.getItem('wf-bok-sbaleny'))document.documentElement.classList.add('bok-sbaleny')}catch(e){}</script>
 <script src="/static/fotky.js?v={{ VERZE }}" defer></script>
 </head>
-<body>
+<body class="{{ 's-bokem' if u and u.role }}">
 {% from "_ikony.html" import ikona %}
 {% set cesta = request.url.path if request is defined else '' %}
 <header>
   <div class="lista">
+    {% if u and u.role %}
+    <button type="button" class="menu-tlacitko" aria-label="Menu" aria-controls="hlavni-menu" aria-expanded="false"
+            onclick="wfMenu()">{{ ikona('menu', 22) }}</button>
+    {% endif %}
     <a class="logo" href="/"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>kalkulace</small></span></a>
     {% if u %}
-    <button type="button" class="menu-tlacitko" aria-label="Menu" aria-expanded="false"
-            onclick="const n=document.getElementById('hlavni-menu');n.classList.toggle('otevrene');this.setAttribute('aria-expanded',n.classList.contains('otevrene'))">{{ ikona('menu', 22) }}</button>
-    <nav id="hlavni-menu">
-      {% macro polozka(url, ikona_, text, aktivni) %}<a href="{{ url }}" class="menu-polozka {{ 'aktivni' if aktivni }}">{{ ikona(ikona_, 18) }}<span>{{ text }}</span></a>{% endmacro %}
-      {% if u.role %}{{ polozka('/', 'prehled', 'Přehled', cesta == '/') }}{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_POPTAVEK) %}
-        {{ polozka('/poptavky', 'poptavky', 'Poptávky', cesta.startswith('/poptavky')) }}
-        {{ polozka('/kalkulace', 'kalkulace', 'Kalkulace', cesta.startswith('/kalkulace') or cesta.startswith('/kontrola')) }}
-        {{ polozka('/zakaznici', 'zakaznici', 'Zákazníci', cesta.startswith('/zakaznici')) }}
-      {% endif %}
-      {% if u.role and ma_roli(u, *CTENI_ZAKAZEK) %}{{ polozka('/zakazky', 'zakazky', 'Zakázky', cesta.startswith('/zakazky')) }}{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_SKLADU) %}{{ polozka('/sklad', 'sklad', 'Sklad', cesta.startswith('/sklad')) }}{% endif %}
-      {% if u.role and ma_roli(u, *CTENI_CENIKU) %}{{ polozka('/cenik', 'ciselniky', 'Číselníky', cesta.startswith('/cenik')) }}{% endif %}
-      {% if 'admin' in u.role %}
-      <details class="menu-sprava {{ 'aktivni' if cesta.startswith(('/uzivatele', '/nastaveni', '/audit')) }}">
-        <summary class="menu-polozka">{{ ikona('sprava', 18) }}<span>Správa</span></summary>
-        <div class="menu-rozbal">
-          <a href="/uzivatele">{{ ikona('zakaznici', 16) }} Uživatelé a role</a>
-          <a href="/nastaveni">{{ ikona('sprava', 16) }} Nastavení</a>
-          <a href="/audit">{{ ikona('historie', 16) }} Auditní záznam</a>
-        </div>
-      </details>
-      {% endif %}
+    <div class="lista-vpravo">
       <span class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
         <span class="uzivatel-jmeno">{{ u.jmeno or u.email }}</span></span>
       <form method="post" action="/odhlaseni"><button class="menu-polozka odhlasit" title="Odhlásit">{{ ikona('odhlasit', 18) }}<span>Odhlásit</span></button></form>
-    </nav>
+    </div>
     {% endif %}
   </div>
 </header>
+{% if u and u.role %}
+<aside class="bok" id="hlavni-menu" aria-label="Hlavní menu">
+  <nav class="bok-menu">
+  {% for m in MENU(u, cesta, request.url.query if request is defined else '') %}
+    <div class="menu-skupina {{ 'aktivni' if m.aktivni }} {{ 'otevrena' if m.aktivni and m.deti }}" data-klic="{{ m.klic }}">
+      <div class="menu-radek">
+        <a href="{{ m.url }}" class="menu-hlavni {{ 'aktivni' if m.aktivni }}" title="{{ m.text }}">{{ ikona(m.ikona, 19) }}<span class="menu-text">{{ m.text }}</span></a>
+        {% if m.deti %}<button type="button" class="menu-sipka" aria-label="Podmoduly: {{ m.text }}" aria-expanded="{{ 'true' if m.aktivni else 'false' }}"
+                onclick="wfSkupina(this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>{% endif %}
+      </div>
+      {% if m.deti %}
+      <div class="menu-deti">
+        <div class="menu-deti-nadpis">{{ m.text }}</div>
+        {% for d in m.deti %}<a href="{{ d.url }}" class="{{ 'aktivni' if d.aktivni }}">{{ d.text }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </nav>
+  <button type="button" class="bok-sbalit" onclick="wfSbalit()" title="Sbalit / rozbalit menu">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/><path d="M4 4v16"/></svg>
+    <span class="menu-text">Sbalit menu</span></button>
+</aside>
+<div class="bok-zavoj" onclick="wfMenu(false)"></div>
+<script>
+function wfMenu(stav){const b=document.getElementById('hlavni-menu');const o=b.classList.toggle('otevrene',stav);
+  document.body.classList.toggle('menu-otevrene',o);document.querySelector('.menu-tlacitko')?.setAttribute('aria-expanded',o)}
+function wfSkupina(t){const s=t.closest('.menu-skupina');const o=s.classList.toggle('otevrena');t.setAttribute('aria-expanded',o);
+  try{const k='wf-menu-'+s.dataset.klic;o?localStorage.setItem(k,'1'):localStorage.removeItem(k)}catch(e){}}
+function wfSbalit(){const o=document.documentElement.classList.toggle('bok-sbaleny');try{localStorage.setItem('wf-bok-sbaleny',o?'1':'')}catch(e){}}
+document.querySelectorAll('.menu-skupina[data-klic]').forEach(s=>{try{if(localStorage.getItem('wf-menu-'+s.dataset.klic)&&s.querySelector('.menu-deti')){
+  s.classList.add('otevrena');s.querySelector('.menu-sipka')?.setAttribute('aria-expanded','true')}}catch(e){}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')wfMenu(false)});
+</script>
+{% endif %}
 <main>
 {% block obsah %}{% endblock %}
 </main>

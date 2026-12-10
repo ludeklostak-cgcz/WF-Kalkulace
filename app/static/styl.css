@@ -44,7 +44,6 @@ input[type=checkbox]{width:16px;height:16px;margin:0 6px 0 0;accent-color:var(--
 .napoveda{color:var(--quiet);font-size:13px;font-weight:400}
 pre.json{margin:0;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:360px}
 footer{max-width:1100px;margin:auto;padding:0 16px 30px;color:var(--quiet);font-size:12px}
-@media(max-width:640px){.lista nav{margin-left:0}}
 .email{white-space:nowrap}
 a.odkaz-karta{display:block;color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s}
 a.odkaz-karta:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(15,112,183,.10);text-decoration:none}
@@ -144,7 +143,7 @@ body.chat-otevreny .chat-tlacitko{display:none}
 .chat-panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:40;background:var(--card);
 border-left:1px solid var(--line);box-shadow:-6px 0 24px rgba(0,0,0,.1);display:flex;flex-direction:column}
 .chat-panel[hidden]{display:none}
-@media(min-width:1300px){body.chat-otevreny main,body.chat-otevreny .lista,body.chat-otevreny footer{margin-right:440px;margin-left:max(16px,calc((100vw - 440px - 1100px)/2))}}
+@media(min-width:1300px){body.chat-otevreny main,body.chat-otevreny footer{margin-right:440px}}
 .chat-hlava{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .chat-hlava .odkaz{font-size:18px;color:var(--quiet)}
 .chat-zpravy{flex:1;overflow-y:auto;padding:12px 14px;background:#f7f9fb}
@@ -171,43 +170,93 @@ table.prilohy td{vertical-align:middle}
 img.nahled{height:46px;width:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 .ikona-souboru{display:inline-flex;width:56px;height:46px;align-items:center;justify-content:center;border-radius:6px;
 background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700}
-/* hlavní lišta a menu (barvy Comfort Group) */
-header{box-shadow:0 1px 0 var(--line),0 2px 8px rgba(29,39,51,.04);position:sticky;top:0;z-index:20}
-.lista{padding:8px 16px;gap:10px;flex-wrap:nowrap}
+/* hlavní lišta (nahoře) a levé menu s podmoduly (barvy Comfort Group) */
+:root{--bok:240px;--hlava:56px}
+html.bok-sbaleny{--bok:64px}
+header{box-shadow:0 1px 0 var(--line),0 2px 8px rgba(29,39,51,.04);position:sticky;top:0;z-index:25;height:var(--hlava)}
+.lista{max-width:none;margin:0;height:100%;padding:0 16px;gap:10px;flex-wrap:nowrap}
 .logo{display:flex;align-items:center;gap:10px;white-space:nowrap}
 .logo:hover{text-decoration:none}
 .logo-znak{height:30px;width:auto}
-.lista nav{gap:4px;flex-wrap:nowrap}
+.lista-vpravo{margin-left:auto;display:flex;align-items:center;gap:4px}
+.lista-vpravo form{margin:0}
 .menu-polozka{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:9px;color:var(--quiet);
 font:inherit;font-size:14px;font-weight:500;background:none;border:0;cursor:pointer;min-height:40px;white-space:nowrap}
 .menu-polozka:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none}
-.menu-polozka.aktivni,.menu-sprava.aktivni>summary{background:var(--accent);color:#fff}
-.menu-polozka.aktivni:hover{background:var(--accent);color:#fff}
-.menu-sprava{position:relative}
-.menu-sprava>summary{list-style:none}.menu-sprava>summary::-webkit-details-marker{display:none}
-.menu-rozbal{position:absolute;right:0;top:46px;background:#fff;border:1px solid var(--line);border-radius:10px;
-box-shadow:0 8px 24px rgba(29,39,51,.12);padding:6px;min-width:210px;z-index:30}
-.menu-rozbal a{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:7px;color:var(--ink);font-size:14px}
-.menu-rozbal a:hover{background:var(--accent-soft);text-decoration:none}
-.uzivatel{display:inline-flex;align-items:center;gap:8px;margin-left:8px;padding-left:12px;border-left:1px solid var(--line);
-font-size:13px;color:var(--quiet);white-space:nowrap}
+.uzivatel{display:inline-flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;color:var(--quiet);white-space:nowrap}
 .inicialy{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;
 background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;font-size:12px;font-weight:700}
 .odhlasit span{display:none}
-.menu-tlacitko{display:none;margin-left:auto;background:none;border:1px solid var(--line);border-radius:9px;padding:6px 8px;
-color:var(--ink);cursor:pointer;min-height:40px}
+.menu-tlacitko{display:none;background:none;border:1px solid var(--line);border-radius:9px;padding:6px 8px;
+color:var(--ink);cursor:pointer;min-height:40px;align-items:center}
+
+.bok{position:fixed;top:var(--hlava);left:0;bottom:0;width:var(--bok);z-index:22;background:var(--card);
+border-right:1px solid var(--line);display:flex;flex-direction:column;transition:width .15s ease}
+.bok-menu{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 8px}
+.menu-skupina{position:relative;margin-bottom:2px}
+.menu-radek{display:flex;align-items:center;border-radius:9px}
+.menu-radek:hover{background:var(--accent-soft)}
+.menu-hlavni{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;color:var(--quiet);
+font-size:14px;font-weight:500;white-space:nowrap}
+.menu-hlavni:hover{color:var(--accent);text-decoration:none}
+.menu-hlavni .ikona{flex:0 0 auto}
+.menu-text{overflow:hidden;text-overflow:ellipsis}
+.menu-skupina.aktivni>.menu-radek{background:var(--accent)}
+.menu-skupina.aktivni>.menu-radek .menu-hlavni,.menu-skupina.aktivni>.menu-radek .menu-sipka{color:#fff}
+.menu-sipka{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:3px;
+border:0;background:none;border-radius:7px;color:var(--quiet);cursor:pointer}
+.menu-sipka:hover{background:rgba(15,112,183,.12)}
+.menu-skupina.aktivni .menu-sipka:hover{background:rgba(255,255,255,.18)}
+.menu-sipka svg{transition:transform .15s ease}
+.menu-skupina.otevrena .menu-sipka svg{transform:rotate(90deg)}
+.menu-deti{display:none;padding:4px 0 6px 31px}
+.menu-skupina.otevrena>.menu-deti{display:block}
+.menu-deti-nadpis{display:none}
+.menu-deti a{display:block;position:relative;padding:6px 10px 6px 12px;margin:1px 0;border-radius:7px;color:var(--quiet);font-size:13.5px;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--line);border-radius:0 7px 7px 0}
+.menu-deti a:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none}
+.menu-deti a.aktivni{color:var(--accent);font-weight:600;border-left-color:var(--accent);background:var(--accent-soft)}
+.bok-sbalit{display:flex;align-items:center;gap:11px;margin:6px 8px 10px;padding:9px 10px;border:0;border-top:1px solid var(--line);
+background:none;color:var(--quiet);font:inherit;font-size:13px;cursor:pointer;border-radius:0 0 9px 9px;white-space:nowrap}
+.bok-sbalit:hover{color:var(--accent)}
+.bok-sbalit svg{flex:0 0 auto;transition:transform .15s ease}
+.bok-zavoj{display:none}
+
+body.s-bokem main,body.s-bokem footer{margin-left:var(--bok);max-width:1320px;padding-left:28px;padding-right:28px}
+body.s-bokem main{padding-top:22px}
+
+/* sbalené menu: jen ikony, podmoduly jako vyskakovací nabídka */
+html.bok-sbaleny .bok .menu-text,html.bok-sbaleny .menu-sipka{display:none}
+html.bok-sbaleny .menu-hlavni{justify-content:center;padding:10px 0}
+html.bok-sbaleny .bok-sbalit{justify-content:center;padding:9px 0}
+html.bok-sbaleny .bok-sbalit svg{transform:rotate(180deg)}
+html.bok-sbaleny .bok-menu{overflow:visible}
+html.bok-sbaleny .menu-skupina>.menu-deti{display:none!important}
+html.bok-sbaleny .menu-skupina:hover>.menu-deti,html.bok-sbaleny .menu-skupina:focus-within>.menu-deti{display:block!important;
+position:absolute;left:calc(100% + 6px);top:-4px;min-width:220px;padding:6px;background:#fff;border:1px solid var(--line);
+border-radius:10px;box-shadow:0 8px 24px rgba(29,39,51,.14);z-index:30}
+html.bok-sbaleny .menu-skupina:hover>.menu-deti::before{content:"";position:absolute;left:-10px;top:0;bottom:0;width:10px}
+html.bok-sbaleny .menu-deti-nadpis{display:block;padding:4px 10px 6px;font-size:12px;font-weight:700;color:var(--ink);
+text-transform:uppercase;letter-spacing:.04em}
+html.bok-sbaleny .menu-deti a{border-left:0;border-radius:7px}
+
 @media(max-width:1180px){.uzivatel-jmeno{display:none}}
 @media(max-width:980px){
   .menu-tlacitko{display:inline-flex}
-  .lista{flex-wrap:wrap}
-  .lista nav{display:none;width:100%;flex-direction:column;align-items:stretch;margin-left:0;padding:6px 0 4px}
-  .lista nav.otevrene{display:flex}
-  .menu-polozka{padding:11px 12px;min-height:46px;font-size:15px}
-  .menu-rozbal{position:static;box-shadow:none;border:0;padding:0 0 0 24px}
-  .uzivatel{border-left:0;margin:6px 0 0;padding:8px 12px;border-top:1px solid var(--line)}
-  .uzivatel-jmeno{display:inline}
-  .odhlasit span{display:inline}
+  html.bok-sbaleny{--bok:240px}
+  .bok{width:280px;max-width:85vw;transform:translateX(-102%);transition:transform .2s ease;box-shadow:none;z-index:35}
+  .bok.otevrene{transform:none;box-shadow:0 10px 40px rgba(29,39,51,.25)}
+  .bok-sbalit{display:none}
+  html.bok-sbaleny .bok .menu-text,html.bok-sbaleny .menu-sipka{display:revert}
+  html.bok-sbaleny .menu-hlavni{justify-content:flex-start;padding:9px 10px}
+  html.bok-sbaleny .menu-skupina.otevrena>.menu-deti{display:block!important;position:static;box-shadow:none;border:0;padding:4px 0 6px 31px}
+  html.bok-sbaleny .menu-deti-nadpis{display:none}
+  .menu-hlavni{padding:11px 10px;font-size:15px}
+  .menu-deti a{padding:9px 10px 9px 12px;font-size:14.5px}
+  body.menu-otevrene .bok-zavoj{display:block;position:fixed;inset:var(--hlava) 0 0 0;background:rgba(29,39,51,.35);z-index:34}
+  body.s-bokem main,body.s-bokem footer{margin-left:0;padding-left:16px;padding-right:16px}
 }
+@media(max-width:520px){.logo small{display:none}}
 /* seznam poptávek: složky, filtry, hromadné akce */
 .stitek.modra{color:var(--accent);border-color:var(--accent)}
 .stav-ikona-chip,.s-ikonou{display:inline-flex;align-items:center;gap:5px}
