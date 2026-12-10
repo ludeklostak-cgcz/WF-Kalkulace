@@ -355,6 +355,7 @@ def prenes(cislo, verze, kdo, zaklad_url=""):
         # 2) obchodní případ
         pole, preskoceno = vlastni_pole(p, k, parametry, o, ai_pozn, zaklad_url)
         op_id, nova = p.get("raynet_op_id"), False
+        nova_verze = p.get("raynet_verze") != k["verze"]   # opakovaný přenos stejné verze nezakládá další úkol
         if not op_id and p.get("kod_op"):            # OP založený dřív ručně nebo starým scénářem v Make
             d = _volej("GET", "businessCase/", params={"code": p["kod_op"], "limit": 1})
             op_id = (d.get("data") or [{}])[0].get("id")
@@ -404,19 +405,21 @@ def prenes(cislo, verze, kdo, zaklad_url=""):
                 vysledek["chyba_disk"] = str(getattr(e, "detail", None) or e)
                 log.warning("Disk %s: %s", cislo, vysledek["chyba_disk"])
 
-        # 5) úkol obchodníkovi
-        try:
-            _ukol(op_id, firma_id, kod, k, p, z, produkt_nazev, url_poptavky, resitel, vlastnik, nova)
-        except Chyba as e:
-            vysledek["chyba_ukol"] = str(e)
+        # 5) úkol obchodníkovi (jen nový OP nebo nová verze)
+        if nova or nova_verze:
+            try:
+                _ukol(op_id, firma_id, kod, k, p, z, produkt_nazev, url_poptavky, resitel, vlastnik, nova)
+            except Chyba as e:
+                vysledek["chyba_ukol"] = str(e)
 
     text = (f"{'Založen' if nova else 'Aktualizován'} obchodní případ {kod} v Raynetu z kalkulace V{k['verze']}: "
             f"{len(nove_polozky)} položek, {fc(round(float(k['cena'])), 0)} Kč bez DPH.")
     if preskoceno:
         text += " Hodnoty, které Raynet nezná (nepřeneseny): " + ", ".join(preskoceno)
-    for klic, popisek in (("chyba_disk", "Složka na Disku"), ("chyba_ukol", "Úkol v Raynetu")):
+    for klic, popisek in (("chyba_disk", "Složku na Disku se nepodařilo založit"),
+                          ("chyba_ukol", "Úkol v Raynetu se nepodařilo založit")):
         if vysledek.get(klic):
-            text += f" {popisek} se nepodařil: {vysledek[klic]}"
+            text += f" {popisek}: {vysledek[klic]}"
     _udalost(cislo, text, kdo)
     return vysledek
 

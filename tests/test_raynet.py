@@ -173,6 +173,10 @@ def test_chyba_raynetu_neblokuje_schvaleni(klient, admin, technik, prijem_zapnut
     with db.spojeni() as conn:
         p = conn.execute("SELECT * FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()
     assert p["raynet_op_id"] and not p["raynet_chyba"] and len(ray.op) == 1
+    # opakovaný přenos stejné verze: položky se nahradí, další úkol nevznikne
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/raynet")
+    (op,) = ray.op.values()
+    assert len(ray.ukoly) == 1 and len(op["items"]) == len({x["name"] for x in op["items"]})
 
 
 def test_firma_s_kontaktni_osobou_a_existujici_op(klient, admin, technik, prijem_zapnuty, ray):  # noqa: F811
