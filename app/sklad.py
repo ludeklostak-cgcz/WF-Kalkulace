@@ -138,6 +138,15 @@ def karta(conn, kid):
     return k
 
 
+def _id(v, nazev):
+    if v in (None, ""):
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"Neplatný {nazev}.")
+
+
 def karta_data(form):
     kod = str(form.get("kod") or "").strip()
     nazev = str(form.get("nazev") or "").strip()
@@ -166,7 +175,7 @@ def karta_data(form):
             "material_id": str(form.get("material_id") or "").strip() or None, "typy_vyrobku": typy,
             "poznamka": str(form.get("poznamka") or "").strip()[:2000],
             "aktivni": form.get("aktivni") == "1" if form.get("aktivni_pole") else True,
-            "kategorie_id": kategorie_id, "url_produktu": url,
+            "kategorie_id": kategorie_id, "url_produktu": url, "dodavatel_id": _id(form.get("dodavatel_id"), "dodavatel"),
             "vaha_ks_kg": cislo(form.get("vaha_ks_kg"), "Váha kusu"), "vaha_mj_kg": cislo(form.get("vaha_mj_kg"),
                                                                                           "Váha nákupní jednotky")}
 
@@ -189,9 +198,12 @@ def _doplnit(conn, kdo, d):
         d["kategorie_id"], d["druh"] = h["id"], h["nazev"]
     else:
         d["druh"] = ""
-    d["dodavatel_id"] = dodavatel_pro(conn, d["dodavatel"])
+    if not d.get("dodavatel_id"):                        # výběr ze seznamu, jinak název (import, starší formuláře)
+        d["dodavatel_id"] = dodavatel_pro(conn, d["dodavatel"])
     if d["dodavatel_id"]:
         dod = conn.execute("SELECT nazev, dodaci_lhuta_tydny FROM dodavatel WHERE id = %s", (d["dodavatel_id"],)).fetchone()
+        if dod is None:
+            raise HTTPException(status_code=400, detail="Vybraný dodavatel neexistuje.")
         d["dodavatel"] = dod["nazev"]
         if d["dodaci_lhuta_tydny"] is None:
             d["dodaci_lhuta_tydny"] = dod["dodaci_lhuta_tydny"]            # výchozí lhůta dodavatele se propíše

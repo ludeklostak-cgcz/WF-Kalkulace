@@ -377,3 +377,34 @@ border-radius:12px;color:var(--quiet);background:#fff;text-align:center;font-siz
 .karta-udaje>div>span:first-child{display:block;font-size:12px;color:var(--quiet)}
 .vyrobky-ikony{display:inline-flex;gap:6px;flex-wrap:wrap}
 .vyrobky-ikony span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+/* výběr záznamu: pole + „…“ + okno se seznamem */
+.vyber-zaznam{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.vyber-zaznam .vyber-text{cursor:pointer;background:#fff;min-width:0}
+.vyber-zaznam .vyber-text:focus{outline:2px solid var(--accent);outline-offset:1px}
+.vyber-tlacitko{height:40px;min-width:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);
+color:var(--ink);font-weight:700;letter-spacing:.08em;cursor:pointer}
+.vyber-tlacitko:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.vyber-smazat{width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--quiet);font-size:18px;line-height:1;cursor:pointer}
+.vyber-smazat:hover{background:#fdecec;color:var(--bad)}
+.vyber-smazat[hidden]{display:none}
+.vyber-okno{width:min(680px,94vw);max-height:84vh;padding:0;border:0;border-radius:14px;box-shadow:0 24px 60px rgba(29,39,51,.3);color:var(--ink)}
+.vyber-okno::backdrop{background:rgba(29,39,51,.4)}
+.vyber-okno[open]{display:flex;flex-direction:column}
+.vyber-hlava{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.vyber-hlava h2{margin:0;font-size:17px}
+.vyber-zavrit{border:0;background:none;font-size:24px;line-height:1;color:var(--quiet);cursor:pointer;padding:2px 8px;border-radius:8px}
+.vyber-zavrit:hover{background:var(--bg);color:var(--ink)}
+.vyber-seznam-cast{display:flex;flex-direction:column;min-height:0;flex:1}
+.vyber-seznam-cast[hidden]{display:none}
+.vyber-hledani{display:flex;gap:8px;padding:12px 18px}
+.vyber-hledani input{flex:1}
+.vyber-novy{white-space:nowrap}
+.vyber-novy[hidden]{display:none}
+.vyber-seznam{list-style:none;margin:0;padding:0 10px 10px;overflow-y:auto;min-height:120px;max-height:56vh}
+.vyber-polozka{padding:9px 10px;border-radius:9px;cursor:pointer;border:1px solid transparent}
+.vyber-polozka.aktivni{background:var(--accent-soft);border-color:#b9d3ea}
+.vyber-polozka.vybrana .vyber-nazev::after{content:" ✓";color:var(--accent)}
+.vyber-nazev{font-weight:600}
+.vyber-popis{font-size:13px;color:var(--quiet);margin-top:1px}
+.vyber-prazdne{padding:16px 20px}
+.vyber-formular{padding:6px 18px 14px;overflow-y:auto}

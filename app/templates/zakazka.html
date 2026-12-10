@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ z.cislo }} – {{ z.zakaznik }}{% endblock %}
 {% block obsah %}
+{% from "_vyber.html" import vyber_zaznam %}
 <p class="napoveda"><a href="/zakazky">Zakázky</a> ›</p>
 <h1>{{ z.cislo }} · {{ z.zakaznik }}
   {% if z.stav == 'ceka_zaloha' %}<span class="stitek pozor">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</h1>
@@ -121,8 +122,7 @@
     </table>
     {% if muze_pracovat and brana and z.stav not in ('uzavreno', 'storno', 'pozastaveno') %}
     <form method="post" action="/zakazky/{{ z.cislo }}/rezervace" class="mrizka" style="margin-top:12px">
-      <div class="cela"><label>Skladová karta</label><select name="karta_id" required><option value="">vyberte…</option>
-        {% for k in karty %}<option value="{{ k.id }}">{{ k.kod }} – {{ k.nazev }}{% for s in sklady %}{% set x = k.stavy.get(s.id) %}{% if x %} · {{ s.kod }} volné {{ x.volne | cislo(3) }}{% endif %}{% endfor %}</option>{% endfor %}</select></div>
+      <div class="cela"><label>Skladová karta</label>{{ vyber_zaznam('karta_id', 'karta', povinne=true, placeholder='Klikněte a vyhledejte kartu (kód, název, kategorie, dodavatel)…') }}</div>
       <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.stredisko_nazev }} – {{ s.nazev }}</option>{% endfor %}</select></div>
       <div><label>Kusy</label><input type="text" name="kusy" inputmode="decimal" required></div>
       <div><label>Potřeba do</label><input type="date" name="potreba_do"></div>

@@ -75,7 +75,9 @@ def _formular_karty(conn, u, k=None):
     dod_json = json.dumps([{**d, "dodaci_lhuta_tydny": float(d["dodaci_lhuta_tydny"])
                             if d["dodaci_lhuta_tydny"] is not None else None} for d in dodavatele],
                           ensure_ascii=False).replace("<", "\\u003c")
-    return {"dodavatele_json": dod_json, "kategorie": kategorie.hodnoty(conn, "kategorie_sortimentu", vcetne=k["kategorie_id"] if k else None),
+    dod = conn.execute("SELECT * FROM dodavatel WHERE id = %s", (k["dodavatel_id"],)).fetchone() \
+        if k and k["dodavatel_id"] else None
+    return {"dodavatele_json": dod_json, "dod": dod, "kategorie": kategorie.hodnoty(conn, "kategorie_sortimentu", vcetne=k["kategorie_id"] if k else None),
             "muze_kategorie": kategorie.muze_pridat(u, "kategorie_sortimentu"), "dodavatele": _dodavatele(conn),
             "VYROBKY": sk.VYROBKY_KARTY, "PRODUKTY": pp.PRODUKTY,
             "obrazek_verze": sk.ma_obrazek(conn, k["id"]) if k else None}
@@ -253,7 +255,7 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
         rez = zk.rezervace(conn, z["id"])
         stavy_rez = {(r["karta_id"], r["sklad_id"]): sk.stav(conn, r["karta_id"], r["sklad_id"])
                      for r in rez if r["stav"] == "aktivni"}
-        karty = sk.seznam(conn) if auth.ma_roli(u, *ZAKAZKY_PRACE) else []
+        karty = []                                   # karta se vybírá v okně s hledáním (/api/vyber/karta)
         from .vyroba_web import detail_zakazky
         vyr = detail_zakazky(conn, z, u)
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,

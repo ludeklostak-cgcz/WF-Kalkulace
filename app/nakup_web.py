@@ -72,8 +72,8 @@ def objednavky(request: Request, stav: str = "otevrene", dodavatel: int = 0, zpr
 def objednavka_nova(request: Request, dodavatel: int = 0, u=Depends(auth.vyzaduje(*PRACE))):
     with db.spojeni() as conn:
         ctx = _ctx(conn, request, u)
-        return _stranka(request, "objednavka_nova.html", u, dodavatele=nk.dodavatele(conn), sklady=ctx["sklady"], STR=ctx,
-                        vybrany_dodavatel=dodavatel)
+        return _stranka(request, "objednavka_nova.html", u, sklady=ctx["sklady"], STR=ctx, vybrany_dodavatel=dodavatel,
+                        vybrany_dodavatel_nazev=nk.dodavatel(conn, dodavatel)["nazev"] if dodavatel else "")
 
 
 @router.post("/objednavky/nova")
@@ -93,11 +93,7 @@ def objednavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(
         ctx = _ctx(conn, request, u)
         _sklad_pristupny(ctx, o["sklad_id"])
         pol = nk.polozky(conn, o["id"])
-        karty = []
-        if o["stav"] == "navrh" and auth.ma_roli(u, *PRACE):
-            v = {p["karta_id"] for p in pol}
-            karty = [k for k in sk.seznam(conn) if k["id"] not in v]
-            karty.sort(key=lambda k: (k["dodavatel_id"] != o["dodavatel_id"], k["kod"]))
+        karty = []                                   # karta se vybírá v okně s hledáním (/api/vyber/karta)
         return _stranka(request, "objednavka.html", u, o=o, polozky=pol, karty=karty, STR=ctx,
                         udalosti=nk.udalosti(conn, o["id"]), dnes=dt.date.today(), zprava=zprava, **_kontext(u))
 

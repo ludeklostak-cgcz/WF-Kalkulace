@@ -49,3 +49,21 @@ async def nova(request: Request, ciselnik: str, u=Depends(auth.vyzaduje())):
     with db.spojeni() as conn:
         kt.pridej(conn, u["email"], ciselnik, f.get("nazev"))
     return _zpet("/kategorie", "Hodnota přidána")
+
+
+# --- obecný výběr záznamu („…“ + okno s vyhledáváním + nový záznam)
+
+@router.get("/api/vyber/{druh}")
+def vyber_hledej(druh: str, q: str = "", limit: int = 50, u=Depends(auth.prihlaseny)):
+    from . import vybery
+    with db.spojeni() as conn:
+        return JSONResponse(vybery.hledej(conn, u, druh, q, limit))
+
+
+@router.post("/api/vyber/{druh}")
+async def vyber_pridej(request: Request, druh: str, u=Depends(auth.prihlaseny)):
+    from . import vybery
+    f = await request.json() if (request.headers.get("content-type") or "").startswith("application/json") \
+        else await _form(request)
+    with db.spojeni() as conn:
+        return JSONResponse(vybery.pridej(conn, u, druh, {k: v for k, v in dict(f).items() if isinstance(v, (str, int, float))}))

@@ -30,6 +30,15 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Zásady ovládání (v0.28.0)
+
+- **Odkaz na záznam** (dodavatel, skladová karta, později zákazník, zdroj…) = pole s vybranou hodnotou + „…“ →
+  okno se seznamem a hledáním (filtr při psaní, šipky, Enter, Esc) a tlačítkem **+** pro rychlé založení.
+  Registr `app/vybery.py` (VYBERY: role, hledání, pole formuláře), API `GET/POST /api/vyber/<druh>`, makro
+  `_vyber.html` → `vyber_zaznam(...)`, skript `static/vyber.js`; po výběru pole vyšle událost `wf-vyber`.
+  Povinný výběr se kontroluje při odeslání formuláře.
+- **Filtrovací číselník** (kategorie apod.) = roletka + malé tlačítko **+** vpravo (`_ciselnik.html`).
+
 ## Střediska a skladová karta (v0.27.0)
 
 - **Střediska** (`/strediska`, `app/strediska.py`, migrace 018): provoz = středisko (Rýmařov CZ/CZK, Snina SK/EUR,

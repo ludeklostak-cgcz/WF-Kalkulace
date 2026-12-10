@@ -1,0 +1,13 @@
+{# Výběr záznamu: pole s vybranou hodnotou + „…“ → okno se seznamem, hledáním a tlačítkem + (nový záznam).
+   Použití: {% from "_vyber.html" import vyber_zaznam %}{{ vyber_zaznam('dodavatel_id', 'dodavatel', k.dodavatel_id, k.dodavatel) }}
+   Po výběru vyšle pole událost „wf-vyber“ (detail = vybraná položka {id, nazev, popis, data}). #}
+{% macro vyber_zaznam(jmeno, druh, hodnota=none, text='', povinne=false, placeholder='Klikněte a vyberte ze seznamu…') -%}
+<div class="vyber-zaznam" data-druh="{{ druh }}"{% if povinne %} data-povinne="1"{% endif %}>
+  <input type="hidden" name="{{ jmeno }}" value="{{ hodnota if hodnota is not none else '' }}" class="vyber-id">
+  <input type="text" class="vyber-text" value="{{ text or '' }}" placeholder="{{ placeholder }}" readonly
+         aria-haspopup="dialog" onclick="wfVyberOtevri(this)"
+         onkeydown="if(['Enter',' ','ArrowDown','F4'].includes(event.key)){event.preventDefault();wfVyberOtevri(this)}">
+  {% if not povinne %}<button type="button" class="vyber-smazat" onclick="wfVyberSmaz(this)" title="Zrušit výběr" aria-label="Zrušit výběr"{% if hodnota is none or hodnota == '' %} hidden{% endif %}>×</button>{% endif %}
+  <button type="button" class="vyber-tlacitko" onclick="wfVyberOtevri(this)" title="Vybrat ze seznamu" aria-label="Vybrat ze seznamu">…</button>
+</div>
+{%- endmacro %}

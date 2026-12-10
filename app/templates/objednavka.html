@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ o.cislo }} – {{ o.dodavatel_nazev }}{% endblock %}
 {% block obsah %}
+{% from "_vyber.html" import vyber_zaznam %}
 {% set mena = 'Kč' if o.mena == 'CZK' else o.mena %}
 <p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <div class="nadpis-radek">
@@ -47,8 +48,7 @@
   {% if prijem %}<p class="napoveda">Příjem v nákupních jednotkách se přepočte na kusy podle objednávky; cena za jednotku, prázdná = z objednávky. EUR kurzem ČNB ke dni příjmu.</p>{% endif %}
   {% if uprava %}
   <form method="post" action="/nakup/objednavky/{{ o.cislo }}/polozka" class="radek" style="margin-top:10px">
-    <div style="flex:2 1 320px"><label>Přidat kartu</label><select name="karta_id" required><option value="">vyberte…</option>
-      {% for k in karty %}<option value="{{ k.id }}">{{ k.kod }} – {{ k.nazev }}{% if k.dodavatel and k.dodavatel_id != o.dodavatel_id %} ({{ k.dodavatel }}){% endif %}</option>{% endfor %}</select></div>
+    <div style="flex:2 1 320px"><label>Přidat kartu</label>{{ vyber_zaznam('karta_id', 'karta', povinne=true, placeholder='Klikněte a vyhledejte kartu…') }}</div>
     <div style="flex:0 1 120px"><label>Množství (MJ)</label><input type="text" name="mnozstvi_mj" inputmode="decimal" required></div>
     <div style="flex:0 1 140px"><label>Cena / MJ</label><input type="text" name="cena_mj" inputmode="decimal"></div>
     <div style="flex:0 0 auto"><button class="btn sedy">Přidat</button></div>

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block titulek %}Nová objednávka{% endblock %}
 {% block obsah %}
+{% from "_vyber.html" import vyber_zaznam %}
 <p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <h1>Nová objednávka</h1>
 <p class="podnadpis">Ruční objednávka. Běžně vzniká z přehledu <a href="/nakup">Co objednat</a>.</p>
 <form method="post" action="/nakup/objednavky/nova" class="karta" style="max-width:720px">
   <div class="mrizka">
-    <div><label>Dodavatel</label><select name="dodavatel_id" required><option value="">vyberte…</option>
-      {% for d in dodavatele %}<option value="{{ d.id }}" {% if d.id == vybrany_dodavatel %}selected{% endif %}>{{ d.nazev }}</option>{% endfor %}</select>
-      <span class="napoveda"><a href="/nakup/dodavatele/novy">Nový dodavatel</a></span></div>
+    <div><label>Dodavatel</label>{{ vyber_zaznam('dodavatel_id', 'dodavatel', vybrany_dodavatel or none, vybrany_dodavatel_nazev, povinne=true) }}
+      <span class="napoveda">Nového dodavatele založíte v okně výběru tlačítkem +.</span></div>
     <div><label>Cílový sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}">{{ s.stredisko_nazev }} – {{ s.nazev }} ({{ s.mena }})</option>{% endfor %}</select></div>
     <div><label>Požadovaný termín dodání</label><input type="date" name="pozadovany_termin"></div>
     <div class="cela"><label>Poznámka pro dodavatele</label><textarea name="poznamka" rows="2"></textarea></div>
