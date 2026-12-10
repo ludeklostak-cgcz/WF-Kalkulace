@@ -258,11 +258,25 @@ def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE)
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/schvalit")
-def kalkulace_schvalit(cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+def kalkulace_schvalit(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+    from . import raynet
+    from .prijem_web import zaklad_url
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         kk.schval(conn, u["email"], p, kk.kalkulace(conn, p, verze))
-    return _zpet(cislo, verze, "Kalkulace schválena")
+    ok, zprava = raynet.prenes_bezpecne(cislo, verze, u["email"], zaklad_url(request))   # po commitu schválení
+    return _zpet(cislo, verze, "Kalkulace schválena" + (f". {zprava}" if zprava else ""))
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/raynet")
+def kalkulace_raynet(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+    """Přenos schválené verze do Raynetu ručně (zopakování po chybě, nebo jiná schválená verze)."""
+    from . import raynet
+    from .prijem_web import zaklad_url
+    if not raynet.zapnuto():
+        raise HTTPException(status_code=409, detail="Přenos do Raynetu není zapnutý.")
+    ok, zprava = raynet.prenes_bezpecne(cislo, verze, u["email"], zaklad_url(request))
+    return _zpet(cislo, verze, zprava)
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nova")

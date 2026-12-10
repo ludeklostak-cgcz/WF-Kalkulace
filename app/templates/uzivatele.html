@@ -10,7 +10,9 @@
   <tr><th>Uživatel</th><th>Role</th><th>Stav</th><th>Poslední přihlášení</th><th></th></tr>
   {% for x in lide %}{% set f = 'u' ~ loop.index %}
   <tr>
-    <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span></td>
+    <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span>
+      <br><label class="napoveda" style="font-weight:400" title="ID osoby uživatele v Raynetu – vlastník obchodních případů a řešitel úkolů">Raynet ID
+        <input form="{{ f }}" type="text" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" style="width:70px;padding:2px 6px"></label></td>
     <td><div class="volby">
       {% for klic, (nazev, popis) in ROLE.items() %}
       <label title="{{ popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ klic }}" {% if klic in x.role %}checked{% endif %}>{{ nazev }}</label>

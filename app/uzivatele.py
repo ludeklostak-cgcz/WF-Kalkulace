@@ -46,3 +46,16 @@ def uprav(conn, kdo, email, role, aktivni):
             raise HTTPException(status_code=400, detail="Musí zůstat alespoň jeden aktivní administrátor.")
     conn.execute("UPDATE uzivatel SET role = %s, aktivni = %s WHERE email = %s", (role, aktivni, email))
     audit.zapis(conn, kdo, "uzivatel", email, "zmena", stare, nove)
+
+
+def raynet_id(conn, kdo, email, hodnota):
+    """ID osoby uživatele v Raynetu (vlastník OP a řešitel úkolů při přenosu poptávky)."""
+    hodnota = str(hodnota or "").strip()
+    if hodnota and not hodnota.isdigit():
+        raise HTTPException(status_code=400, detail="Raynet ID musí být číslo.")
+    nove = int(hodnota) if hodnota else None
+    u = conn.execute("SELECT raynet_id FROM uzivatel WHERE email = %s", (email,)).fetchone()
+    if u is None or u["raynet_id"] == nove:
+        return
+    conn.execute("UPDATE uzivatel SET raynet_id = %s WHERE email = %s", (nove, email))
+    audit.zapis(conn, kdo, "uzivatel", email, "zmena", {"raynet_id": u["raynet_id"]}, {"raynet_id": nove})

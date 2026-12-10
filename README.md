@@ -30,6 +30,25 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `/poptavky/{číslo}/porovnani?a=1&b=2` porovná dvě verze: cena, náklady, zisk, změněné parametry, položky nabídky,
   sekce (náklady, koeficient, cena, marže) a změněné řádky kalkulace s důvodem korekce.
 
+## Přenos do Raynetu (v0.23.0)
+
+- **Při schválení kalkulace** (a tlačítkem „Přenést do Raynetu“ u schválené verze) aplikace přímo přes Raynet API
+  (`app/raynet.py`, uživatel `RAYNET_UZIVATEL`, klíč Secret Manager `wfk-raynet-klic`, zapíná `RAYNET_ZAPNUTO=1`):
+  dohledá nebo založí klienta (Raynet ID → IČO → e-mail; firma s kontaktní osobou), založí obchodní případ
+  (typ podle výrobku, zdroj „webový formulář“, vlastník = obchodník poptávky podle Raynet ID v Uživatelích, jinak
+  Nastavení → Firma), zapíše parametry do vlastních polí výrobku (`app/raynet_pole.py`, vygenerováno
+  z konfigurace polí Raynetu: KRO_, PER_, CAR_, SCH_, DVE_, STO_/STUL_/LAV_, POS_, AKU_) a cenu, verzi, kontrolu,
+  vzdálenost, odkaz na kalkulaci. Položky OP = řádky nabídky schválené verze s DPH podle kalkulace.
+- **Další verze** aktualizuje stejný OP: pole se přepíšou, položky se nahradí. OP založený dřív (ručně nebo starým
+  scénářem v Make) se najde podle kódu OWF. Rekalkulace se dělají jen v aplikaci.
+- Úkol v Raynetu pro obchodníka (jinak řešitel z Nastavení): odeslat nabídku Vn klientovi, další pracovní den 9:00.
+- **Složka OP na Disku** (`app/disk.py`, `DISK_ZAPNUTO=1`, účet služby musí být členem sdíleného disku):
+  Obchodní případy / rok / klient / „kód – výrobek“ / 01–03, PDF nabídky každé přenesené verze do 01 a přílohy
+  poptávky do 02. Odkaz se uloží k poptávce i do popisu OP.
+- Chyba přenosu nezastaví schválení: uloží se k poptávce (červeně u kalkulace) a do historie, přenos jde zopakovat.
+- **Stav zpět:** `POST /api/raynet/synchronizace` (stejný klíč jako příjem, volá Make každou hodinu) – výhra OP v
+  Raynetu = poptávka vyhraná a přenesená verze přijatá; prohra / storno = poptávka prohraná / zrušená.
+
 ## Příjem poptávek z formulářů a vzdálenost z mapy (v0.22.0)
 
 - **Tally → Make → aplikace:** scénář Make „WF Tally → kalkulační aplikace“ předá odpověď formuláře beze změny na

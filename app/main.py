@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import mapy
+from . import mapy, raynet
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -52,7 +52,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            TABULKY=cenik.TABULKY, CTENI_CENIKU=ciselniky_web.CTENI, ma_roli=auth.ma_roli,
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
-                           MAPY_ZAPNUTO=mapy.zapnuto,
+                           MAPY_ZAPNUTO=mapy.zapnuto, RAYNET_ZAPNUTO=raynet.zapnuto, RAYNET_ODKAZ=raynet.odkaz_op,
                            CTENI_POPTAVEK=poptavky_web.CTENI,
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
@@ -177,9 +177,10 @@ def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[s
 
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
-                      u=Depends(auth.vyzaduje("admin"))):
+                      raynet_id: str = Form(""), u=Depends(auth.vyzaduje("admin"))):
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
+        uzivatele.raynet_id(conn, u["email"], email, raynet_id)
     return RedirectResponse("/uzivatele?zprava=Uloženo", status_code=303)
 
 

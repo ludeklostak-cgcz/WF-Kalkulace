@@ -13,6 +13,8 @@ FIRMA_POLE = [
     ("web", "Web", ""),
     ("provozovny", "Provozovny pro výpočet vzdálenosti (oddělené středníkem)",
      "Bohdanečská 203, 190 17 Praha 9 – Vinoř; Rýmařov"),
+    ("raynet_vlastnik", "Raynet – vlastník obchodních případů, když poptávka nemá obchodníka (ID osoby)", "2"),
+    ("raynet_resitel", "Raynet – řešitel úkolů, když poptávka nemá obchodníka (ID osoby)", "4"),
 ]
 
 UVOD = ("děkujeme za Vaši poptávku a za zájem o naše řešení. Na základě údajů z Vaší poptávky jsme pro Vás připravili "
