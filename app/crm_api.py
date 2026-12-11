@@ -53,10 +53,10 @@ def klient(conn, d):
     ico = ico if len(ico) == 8 else None
     email, telefon = _email(_t(d, "email", 200)), _t(d, "telefon", 50)
     nazev = _t(d, "nazev", 300) or " ".join(x for x in (_t(d, "prijmeni", 150), _t(d, "jmeno", 150)) if x)
-    if not nazev and not email and not telefon:
-        raise HTTPException(status_code=400, detail="Chybí název / jméno, e-mail nebo telefon.")
     fid = najdi_klienta(conn, ico, email, telefon)
     nova = fid is None
+    if nova and not nazev and not email and not telefon:
+        raise HTTPException(status_code=400, detail="Chybí název / jméno, e-mail nebo telefon.")
     if nova:
         fid = conn.execute(
             "INSERT INTO zakaznik (typ, nazev, ico, adresa, email, telefon, web, poznamka, kredit_poznamka, splatnost_dni, "
