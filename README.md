@@ -86,6 +86,30 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   kategorii Klient (Architekt → Projektant / architekt, Interiérový designer, Stavební firma), sídlo, kontakty,
   poznámka, splatnost a prověrka B2B, štítky jako skupiny; OP Holubec a Raven jako poptávky s parametry,
   kalkulací V1 a úkolem Petře na 11. 1. 2027.
+- **API pro Make** (x-wfk-token, form i JSON): `POST /api/crm/klient` (najde podle IČO / e-mailu / telefonu, jinak
+  založí; `vztah` může být víc kódů oddělených čárkou, např. `b2b,stavebni_firma`; volitelně kontaktní osoba,
+  kredit_poznamka, splatnost) a `POST /api/crm/ukol` (řešitel e-mail nebo `resitel_poptavek` / `obchodnik` /
+  `planovac`; vazba přes firma_id, kod_op, poptávku, zakázku, IČO nebo e-mail).
+- Make přepojené na aplikaci: chat WF, neúplná poptávka, Poptávka RD, B2B spolupráce (ARES prověrka zůstává,
+  výsledek jde do kredit_poznamka firmy), iDoklad denní kontrola, Statika – nový projekt. Pozastavené: synchronizace
+  stavu z Raynetu, B2B kontrola partnerů, staré „Integrace Wood Forte – Krovy / Pergola / Carporty / B2B“
+  (posílaly WF poptávky do Raynetu CGCZ), pomocník Raynet GET. Raynet CGCZ dál používají jen PA / SL / legalizace.
+
+## Zálohy a obnova databáze
+
+- Nastavení (jednou, Google Cloud Shell): `bash skripty/zalohy_nastav.sh` – denní automatické zálohy Cloud SQL
+  `wfk-db` (30 dní), obnova k libovolné minutě (PITR, 7 dní), ochrana instance proti smazání a každou neděli
+  ve 2:30 export SQL do úložiště `gs://<projekt>-wfk-zalohy` (verzované, starší verze se mažou po roce).
+- Aplikace samotná se obnoví z GitHubu (push do main = nové nasazení) a obrazů v Artifact Registry; soubory
+  zakázek jsou na Google Disku, tajné údaje v Secret Manageru.
+- **Obnova** (vždy nejdřív do kopie, ne přes ostrou DB):
+  - k času: `gcloud sql instances clone wfk-db wfk-db-obnova --point-in-time=2026-12-11T18:00:00Z`
+  - z denní zálohy: `gcloud sql backups list --instance=wfk-db`, pak
+    `gcloud sql backups restore <ID> --restore-instance=wfk-db-obnova --backup-instance=wfk-db`
+  - z týdenního exportu: `gcloud sql import sql wfk-db-obnova gs://<projekt>-wfk-zalohy/wfk-db-tydenni.sql.gz
+    --database=<db>` (starší verze: `gcloud storage ls -a gs://<projekt>-wfk-zalohy/`)
+  - po kontrole přepnout aplikaci: v Secret Manageru nová verze `wfk-database-url` na obnovenou instanci a
+    v `nasazeni.yml` `SQL_INSTANCE`, prázdný commit = nasazení. Kopii po skončení smazat (účtuje se).
 
 ## Nabídky ze šablon výrobků (v0.41.0)
 
