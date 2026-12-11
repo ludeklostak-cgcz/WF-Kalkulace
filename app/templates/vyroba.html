@@ -45,12 +45,12 @@
 <div class="karta tabulka">
 <h2>Připraveno k zařazení ({{ k_zarazeni | length }})</h2>
 <table class="seznam">
-  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Záloha</th><th>Požadovaná expedice</th>{% if muze_fronta %}<th></th>{% endif %}</tr>
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Záloha</th><th>Požadovaná expedice</th>{% if muze_zaradit %}<th></th>{% endif %}</tr>
   {% for z in k_zarazeni %}
   <tr><td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a></td><td>{{ z.zakaznik }}</td><td>{{ PRODUKTY[z.produkt] }}</td>
     <td>{% if z.zaloha_uhrazena %}<span class="stitek ok">{{ z.zaloha_uhrazena | datum }}</span>{% else %}<span class="stitek warn">výjimka</span>{% endif %}</td>
     <td>{{ z.termin_expedice | datum }}</td>
-    {% if muze_fronta %}<td><form method="post" action="/vyroba/fronta/{{ z.cislo }}/zaradit"><button class="btn maly">Zařadit do fronty</button></form></td>{% endif %}</tr>
+    {% if muze_zaradit %}<td><form method="post" action="/vyroba/fronta/{{ z.cislo }}/zaradit"><button class="btn maly">Zařadit do fronty</button></form></td>{% endif %}</tr>
   {% else %}
   <tr><td colspan="6" class="napoveda">Žádná zakázka v přípravě výroby.</td></tr>
   {% endfor %}

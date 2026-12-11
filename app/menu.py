@@ -1,99 +1,102 @@
-"""Levé menu aplikace: moduly a jejich podmoduly podle rolí uživatele (jako v Raynetu).
+"""Levé menu aplikace: moduly a jejich podmoduly podle práv uživatele (jako v Raynetu).
 
-Každý modul má hlavní odkaz, ikonu, role (None = každý přihlášený s rolí; admin vidí vše) a prefixy cest,
-podle kterých se pozná, že je modul aktivní. Podmoduly mají vlastní role (jinak stejné jako modul).
+Každý modul má hlavní odkaz, ikonu, „pravo“ a prefixy cest, podle kterých se pozná, že je modul aktivní.
+Pravo: None = každý přihlášený s rolí; "modul" nebo ("modul", "modul2") = má v některém modulu aspoň jednu
+akci; ("modul", "akce") = konkrétní akce; ("*", "klic") = zvláštní právo; funkce(u) = vlastní podmínka.
+Podmoduly bez vlastního práva dědí právo modulu (u modulu se jménem modulu práv = jeho čtení).
 Aktivní podmodul se určí podle cesty a parametrů dotazu (nejpřesnější shoda vyhrává).
 """
 from urllib.parse import parse_qsl, urlsplit
 
-from . import auth
-
-OBCHOD = ("obchodnik", "technik")
-CTENI_OBCHOD = OBCHOD + ("ctenar",)
-ZAKAZKY = ("obchodnik", "technik", "planovac", "sklad", "vyroba", "ctenar")
-SKLAD = ("sklad", "planovac", "technik", "obchodnik", "vyroba", "ctenar")
-CENIK = ("spravce_cen", "technik", "ctenar", "obchodnik")
-NAKUP = ("sklad", "planovac", "technik", "obchodnik", "ctenar", "spravce_cen")
-VYROBA = ("planovac", "technik", "vyroba", "sklad", "obchodnik", "ctenar")
-ADMIN = ("admin",)
+from . import prava
 
 MENU = [
-    {"klic": "prehled", "text": "Přehled", "ikona": "prehled", "url": "/", "role": None, "prefixy": ()},
-    {"klic": "poptavky", "text": "Poptávky", "ikona": "poptavky", "url": "/poptavky", "role": CTENI_OBCHOD,
+    {"klic": "prehled", "text": "Přehled", "ikona": "prehled", "url": "/", "pravo": None, "prefixy": ()},
+    {"klic": "poptavky", "text": "Poptávky", "ikona": "poptavky", "url": "/poptavky", "pravo": "poptavky",
      "prefixy": ("/poptavky",), "deti": [
-         ("Aktivní", "/poptavky", None),
-         ("Moje poptávky", "/poptavky?moje=1", None),
-         ("Archiv", "/poptavky?slozka=archiv", None),
-         ("Koš", "/poptavky?slozka=kos", ADMIN),
-         ("Nová poptávka", "/poptavky/nova", OBCHOD),
-         ("Poptávka z e-mailu", "/poptavky/z-emailu", OBCHOD),
+         ("Aktivní", "/poptavky", ("poptavky", "cteni")),
+         ("Moje poptávky", "/poptavky?moje=1", ("poptavky", "cteni")),
+         ("Archiv", "/poptavky?slozka=archiv", ("poptavky", "cteni")),
+         ("Koš", "/poptavky?slozka=kos", ("poptavky", "mazani")),
+         ("Nová poptávka", "/poptavky/nova", ("poptavky", "zapis")),
+         ("Poptávka z e-mailu", "/poptavky/z-emailu", ("poptavky", "zapis")),
      ]},
-    {"klic": "kalkulace", "text": "Kalkulace", "ikona": "kalkulace", "url": "/kalkulace", "role": CTENI_OBCHOD,
+    {"klic": "kalkulace", "text": "Kalkulace", "ikona": "kalkulace", "url": "/kalkulace", "pravo": "kalkulace",
      "prefixy": ("/kalkulace", "/kontrola"), "deti": [
-         ("Přehled kalkulací", "/kalkulace", None),
-         ("Moje kalkulace", "/kalkulace?moje=1", None),
-         ("Kontrola a schválení", "/kontrola", None),
-         ("Všechny verze", "/kalkulace?vse=1", None),
+         ("Přehled kalkulací", "/kalkulace", ("kalkulace", "cteni")),
+         ("Moje kalkulace", "/kalkulace?moje=1", ("kalkulace", "cteni")),
+         ("Kontrola a schválení", "/kontrola", ("kalkulace", "cteni")),
+         ("Všechny verze", "/kalkulace?vse=1", ("kalkulace", "cteni")),
      ]},
-    {"klic": "zakaznici", "text": "Zákazníci", "ikona": "zakaznici", "url": "/zakaznici", "role": CTENI_OBCHOD,
+    {"klic": "zakaznici", "text": "Zákazníci", "ikona": "zakaznici", "url": "/zakaznici", "pravo": "zakaznici",
      "prefixy": ("/zakaznici",), "deti": [
-         ("Seznam zákazníků", "/zakaznici", None),
-         ("Nový zákazník", "/zakaznici/novy", OBCHOD),
+         ("Seznam zákazníků", "/zakaznici", ("zakaznici", "cteni")),
+         ("Nový zákazník", "/zakaznici/novy", ("zakaznici", "zapis")),
      ]},
-    {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "role": ZAKAZKY,
+    {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "pravo": "zakazky",
      "prefixy": ("/zakazky",), "deti": [
-         ("Otevřené", "/zakazky", None),
-         ("Čeká na zálohu", "/zakazky?stav=ceka_zaloha", None),
-         ("Příprava výroby", "/zakazky?stav=priprava", None),
-         ("Ve výrobě", "/zakazky?stav=ve_vyrobe", None),
-         ("Všechny zakázky", "/zakazky?stav=vse", None),
+         ("Otevřené", "/zakazky", ("zakazky", "cteni")),
+         ("Čeká na zálohu", "/zakazky?stav=ceka_zaloha", ("zakazky", "cteni")),
+         ("Příprava výroby", "/zakazky?stav=priprava", ("zakazky", "cteni")),
+         ("Ve výrobě", "/zakazky?stav=ve_vyrobe", ("zakazky", "cteni")),
+         ("Všechny zakázky", "/zakazky?stav=vse", ("zakazky", "cteni")),
      ]},
-    {"klic": "sklad", "text": "Sklad", "ikona": "sklad", "url": "/sklad", "role": SKLAD,
+    {"klic": "sklad", "text": "Sklad", "ikona": "sklad", "url": "/sklad", "pravo": "sklad",
      "prefixy": ("/sklad",), "deti": [
-         ("Stavy skladu", "/sklad", None),
-         ("Pod minimem", "/sklad?minimum=1", None),
-         ("Pohyby", "/sklad/pohyby", None),
-         ("Nová skladová karta", "/sklad/karta/nova", ("sklad",)),
+         ("Stavy skladu", "/sklad", ("sklad", "cteni")),
+         ("Pod minimem", "/sklad?minimum=1", ("sklad", "cteni")),
+         ("Pohyby", "/sklad/pohyby", ("sklad", "cteni")),
+         ("Nová skladová karta", "/sklad/karta/nova", ("sklad", "zapis")),
      ]},
-    {"klic": "nakup", "text": "Nákup", "ikona": "nakup", "url": "/nakup", "role": NAKUP,
+    {"klic": "nakup", "text": "Nákup", "ikona": "nakup", "url": "/nakup", "pravo": ("nakup", "dodavatele"),
      "prefixy": ("/nakup",), "deti": [
-         ("Co objednat", "/nakup", None),
-         ("Objednávky", "/nakup/objednavky", None),
-         ("Návrhy k odeslání", "/nakup/objednavky?stav=navrh", None),
-         ("Dodavatelé", "/nakup/dodavatele", None),
-         ("Nová objednávka", "/nakup/objednavky/nova", ("sklad",)),
+         ("Co objednat", "/nakup", ("nakup", "cteni")),
+         ("Objednávky", "/nakup/objednavky", ("nakup", "cteni")),
+         ("Návrhy k odeslání", "/nakup/objednavky?stav=navrh", ("nakup", "cteni")),
+         ("Dodavatelé", "/nakup/dodavatele", ("dodavatele", "cteni")),
+         ("Nová objednávka", "/nakup/objednavky/nova", ("nakup", "zapis")),
      ]},
-    {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "role": VYROBA,
+    {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "pravo": ("vyroba", "zdroje"),
      "prefixy": ("/vyroba", "/zdroje"), "deti": [
-         ("Fronta a plán", "/vyroba", None),
-         ("Vytížení zdrojů", "/vyroba/vytizeni", None),
-         ("Zdroje", "/zdroje", None),
-         ("Nový zdroj", "/zdroje/novy", ("planovac",)),
+         ("Fronta a plán", "/vyroba", ("vyroba", "cteni")),
+         ("Vytížení zdrojů", "/vyroba/vytizeni", ("vyroba", "cteni")),
+         ("Zdroje", "/zdroje", ("zdroje", "cteni")),
+         ("Nový zdroj", "/zdroje/novy", ("zdroje", "zapis")),
      ]},
-    {"klic": "ciselniky", "text": "Číselníky", "ikona": "ciselniky", "url": "/cenik", "role": CENIK,
+    {"klic": "ciselniky", "text": "Číselníky", "ikona": "ciselniky", "url": "/cenik", "pravo": ("cenik", "parametry"),
      "prefixy": ("/cenik",), "deti": [
-         ("Přehled a verze ceníku", "/cenik", None),
-         ("Materiál", "/cenik/material", None),
-         ("Práce a sazby", "/cenik/prace", None),
-         ("Parametry a koeficienty", "/cenik/parametr", None),
-         ("Nabídky dodavatelů (B2B)", "/cenik/b2b", ("spravce_cen",)),
-         ("Import", "/cenik/import", ("spravce_cen",)),
+         ("Přehled a verze ceníku", "/cenik", ("cenik", "cteni")),
+         ("Materiál", "/cenik/material", ("cenik", "cteni")),
+         ("Práce a sazby", "/cenik/prace", ("cenik", "cteni")),
+         ("Parametry a koeficienty", "/cenik/parametr", ("parametry", "cteni")),
+         ("Nabídky dodavatelů (B2B)", "/cenik/b2b",
+          lambda u: prava.zvlastni(u, "b2b") and prava.smi(u, "cenik", "uprava")),
+         ("Import", "/cenik/import", lambda u: prava.smi(u, "cenik", "zapis") or prava.smi(u, "parametry", "zapis")),
      ]},
-    {"klic": "sprava", "text": "Správa", "ikona": "sprava", "url": "/uzivatele", "role": ADMIN,
-     "prefixy": ("/uzivatele", "/nastaveni", "/audit", "/strediska", "/kategorie"), "deti": [
-         ("Uživatelé a role", "/uzivatele", ADMIN),
-         ("Střediska", "/strediska", ADMIN),
-         ("Číselníky kategorií", "/kategorie", ADMIN),
-         ("Nastavení", "/nastaveni", ADMIN),
-         ("Auditní záznam", "/audit", ADMIN),
+    {"klic": "sprava", "text": "Správa", "ikona": "sprava", "url": "/uzivatele", "pravo": ("sprava", "kategorie"),
+     "prefixy": ("/uzivatele", "/role", "/nastaveni", "/audit", "/strediska", "/kategorie"), "deti": [
+         ("Uživatelé", "/uzivatele", ("sprava", "cteni")),
+         ("Role a práva", "/role", ("sprava", "cteni")),
+         ("Střediska", "/strediska", ("sprava", "cteni")),
+         ("Číselníky kategorií", "/kategorie", ("kategorie", "uprava")),
+         ("Nastavení", "/nastaveni", ("sprava", "cteni")),
+         ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]
 
 
-def _smi(u, role):
+def _smi(u, pravo):
     if not u or not u.get("role"):
         return False
-    return role is None or auth.ma_roli(u, *role)
+    if pravo is None:
+        return True
+    if callable(pravo):
+        return bool(pravo(u))
+    if isinstance(pravo, str):
+        return prava.vidi_modul(u, pravo)
+    if len(pravo) == 2 and (pravo[0] == "*" or pravo[1] in prava.AKCE):
+        return prava.rozsah(u, *pravo) is not None
+    return any(prava.vidi_modul(u, m) for m in pravo)
 
 
 def _shoda(url, cesta, dotaz):
@@ -115,11 +118,11 @@ def menu(u, cesta="", dotaz=""):
     dotaz = dict(parse_qsl(dotaz or ""))
     vysledek = []
     for m in MENU:
-        if not _smi(u, m["role"]):
+        if not _smi(u, m["pravo"]):
             continue
         aktivni = cesta == "/" if m["url"] == "/" else any(cesta == p or cesta.startswith(p + "/") for p in m["prefixy"])
-        deti = [{"text": t, "url": url, "aktivni": False} for t, url, role in m.get("deti", [])
-                if _smi(u, role if role is not None else m["role"])]
+        deti = [{"text": t, "url": url, "aktivni": False} for t, url, pravo in m.get("deti", [])
+                if _smi(u, pravo if pravo is not None else m["pravo"])]
         if aktivni and deti:
             skore = [_shoda(d["url"], cesta, dotaz) for d in deti]
             nej = max(skore)

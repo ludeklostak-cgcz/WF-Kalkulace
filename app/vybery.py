@@ -1,7 +1,7 @@
 """Obecný výběr záznamu (Luděk 10. 12. 2026): pole s vybranou hodnotou a tlačítkem „…“, okno se seznamem a
 vyhledáváním (filtr podle části názvu, IČO, kódu…) a tlačítkem + pro rychlé založení nového záznamu.
 
-Nový druh výběru = jedna položka v VYBERY: kdo smí hledat a zakládat, hledání (vrací položky {id, nazev, popis,
+Nový druh výběru = jedna položka v VYBERY: modul práv pro hledání (čtení) a zakládání (zápis), hledání (vrací položky {id, nazev, popis,
 data}) a pole formuláře rychlého založení. Na stránce: makro `_vyber.html` → `vyber_zaznam(...)`, chování
 `static/vyber.js`; po výběru pole vyšle událost `wf-vyber` s vybranou položkou (detail).
 """
@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
-from . import auth
+from . import prava
 from . import nakup as nk
 from . import sklad as sk
 
@@ -67,7 +67,7 @@ def _hledej_karty(conn, q, limit, u):
     if karty:
         from .strediska import pristupna
         prist_sklady = {r["id"] for r in conn.execute("SELECT id FROM sklad WHERE stredisko_id = ANY(%s) AND aktivni",
-                                                      ([s["id"] for s in pristupna(conn, u)],)).fetchall()}
+                                                      ([s["id"] for s in pristupna(conn, u, "sklad")],)).fetchall()}
         for r in conn.execute(sk._STAV_SQL + " AND k.id = ANY(%s) ORDER BY s.poradi", ([k["id"] for k in karty],)):
             if r["sklad_id"] in prist_sklady:
                 stavy.setdefault(r["karta_id"], []).append(r)
@@ -87,7 +87,7 @@ def _hledej_karty(conn, q, limit, u):
 VYBERY = {
     "dodavatel": {
         "titulek": "Vyberte dodavatele", "novy": "Nový dodavatel",
-        "cteni": ("sklad", "planovac", "technik", "obchodnik", "ctenar", "spravce_cen"), "pridani": ("sklad",),
+        "cteni": "dodavatele", "pridani": "dodavatele",
         "hledej": _hledej_dodavatele, "pridej": _pridej_dodavatele,
         "pole": [{"jmeno": "nazev", "popis": "Název", "povinne": True},
                  {"jmeno": "ico", "popis": "IČO"},
@@ -99,7 +99,7 @@ VYBERY = {
     },
     "karta": {
         "titulek": "Vyberte skladovou kartu", "novy": None,
-        "cteni": ("sklad", "planovac", "technik", "obchodnik", "vyroba", "ctenar", "spravce_cen"), "pridani": (),
+        "cteni": "sklad", "pridani": None,
         "hledej": _hledej_karty, "pridej": None, "pole": [],
     },
 }
@@ -113,12 +113,12 @@ def vyber(druh):
 
 def muze_pridat(u, druh):
     v = VYBERY.get(druh)
-    return bool(v and v["pridej"] and auth.ma_roli(u, *v["pridani"]))
+    return bool(v and v["pridej"] and v["pridani"] and prava.smi(u, v["pridani"], "zapis"))
 
 
 def hledej(conn, u, druh, q="", limit=50):
     v = vyber(druh)
-    if not auth.ma_roli(u, *v["cteni"]):
+    if not prava.smi(u, v["cteni"], "cteni"):
         raise HTTPException(status_code=403, detail="K tomuto seznamu nemáte přístup.")
     q = " ".join((q or "").split())[:100]
     return {"titulek": v["titulek"], "novy": v["novy"] if muze_pridat(u, druh) else None, "pole": v["pole"],

@@ -7,14 +7,12 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import RedirectResponse
 from psycopg.types.json import Jsonb
 
-from . import auth, cenik, db, import_cenik
+from . import auth, cenik, db, import_cenik, prava
 
 router = APIRouter(prefix="/cenik")
 
-CTENI = ("spravce_cen", "technik", "ctenar", "obchodnik")
-UPRAVY = {"material": ("spravce_cen",), "prace": ("spravce_cen",), "parametr": ()}   # () = jen administrátor
-IMPORT = {"db": ("spravce_cen",), "parametry": ()}
-B2B = ("spravce_cen", "ctenar")
+MODUL = {"material": "cenik", "prace": "cenik", "parametr": "parametry"}      # tabulka → modul práv
+IMPORT = {"db": "cenik", "parametry": "parametry"}                            # druh importu → modul (zápis)
 MAX_SOUBOR = 10 * 1024 * 1024
 POPISKY_NAVIC = {"cena_mj": "Cena za MJ"}
 KRATKE = {"cena_mj": "Kč / MJ", "mj": "MJ", "b2b_cena_mj": "B2B Kč / MJ", "hodnota": "Hodnota",
@@ -38,12 +36,22 @@ def odkaz_polozky(tab, p):
     return f"/cenik/{tab.jmeno}/polozka?" + urlencode([("k", p[k]) for k in tab.klic])
 
 
-def muze_upravit(u, tab):
-    return auth.ma_roli(u, *UPRAVY[tab.jmeno])
+def muze_upravit(u, tab, akce="uprava"):
+    return prava.smi(u, MODUL[tab.jmeno], akce)
+
+
+def _cteni(u, tab):
+    prava.over(u, MODUL[tab.jmeno], "cteni")
+
+
+def _import(u, druh):
+    if druh not in IMPORT:
+        raise HTTPException(status_code=400, detail="Neznámý druh importu.")
+    prava.over(u, IMPORT[druh], "zapis")
 
 
 def vidi_b2b(u):
-    return auth.ma_roli(u, *B2B)
+    return prava.zvlastni(u, "b2b")
 
 
 def viditelna_pole(u, tab):
@@ -63,7 +71,7 @@ def _klic(tab, k):
 # --- přehled, verze
 
 @router.get("")
-def prehled(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def prehled(request: Request, zprava: str = "", u=Depends(auth.pravo("cenik", "cteni"))):
     with db.spojeni() as conn:
         pocty = {t: conn.execute(f"SELECT count(*) AS n FROM {t} WHERE do_verze IS NULL").fetchone()["n"]
                  for t in cenik.TABULKY}
@@ -71,12 +79,12 @@ def prehled(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))
                                 "GROUP BY produkt ORDER BY produkt").fetchall()
         verze = cenik.verze_seznam(conn, 15)
     return _stranka(request, "cenik_prehled.html", u, pocty=pocty, produkty=produkty, verze=verze,
-                    muze_import_db=auth.ma_roli(u, *IMPORT["db"]),
-                    muze_import_par=auth.ma_roli(u, *IMPORT["parametry"]), zprava=zprava)
+                    muze_import_db=prava.smi(u, "cenik", "zapis"),
+                    muze_import_par=prava.smi(u, "parametry", "zapis"), zprava=zprava)
 
 
 @router.get("/verze/{cislo}")
-def verze_detail(request: Request, cislo: int, u=Depends(auth.vyzaduje(*CTENI))):
+def verze_detail(request: Request, cislo: int, u=Depends(auth.pravo("cenik", "cteni"))):
     with db.spojeni() as conn:
         v = conn.execute("SELECT * FROM cenik_verze WHERE cislo = %s", (cislo,)).fetchone()
         if v is None:
@@ -89,15 +97,17 @@ def verze_detail(request: Request, cislo: int, u=Depends(auth.vyzaduje(*CTENI)))
 # --- import
 
 @router.get("/import")
-def import_formular(request: Request, u=Depends(auth.vyzaduje(*IMPORT["db"]))):
-    return _stranka(request, "cenik_import.html", u, muze_par=auth.ma_roli(u, *IMPORT["parametry"]))
+def import_formular(request: Request, u=Depends(auth.prihlaseny)):
+    if not (prava.smi(u, "cenik", "zapis") or prava.smi(u, "parametry", "zapis")):
+        prava.over(u, "cenik", "zapis")
+    return _stranka(request, "cenik_import.html", u, muze_db=prava.smi(u, "cenik", "zapis"),
+                    muze_par=prava.smi(u, "parametry", "zapis"))
 
 
 @router.post("/import")
 async def import_nahrat(soubor: UploadFile = File(...), druh: str = Form(...), produkt: str = Form("krov"),
-                        u=Depends(auth.vyzaduje(*IMPORT["db"]))):
-    if druh not in IMPORT or not auth.ma_roli(u, *IMPORT[druh]):
-        raise HTTPException(status_code=403, detail="K tomuto importu nemáte oprávnění.")
+                        u=Depends(auth.prihlaseny)):
+    _import(u, druh)
     obsah = await soubor.read(MAX_SOUBOR + 1)
     if len(obsah) > MAX_SOUBOR:
         raise HTTPException(status_code=400, detail="Soubor je větší než 10 MB.")
@@ -120,13 +130,12 @@ def _navrh(conn, nid, u):
     n = conn.execute("SELECT * FROM import_navrh WHERE id = %s", (nid,)).fetchone()
     if n is None:
         raise HTTPException(status_code=404, detail="Import nenalezen.")
-    if not auth.ma_roli(u, *IMPORT[n["druh"]]):
-        raise HTTPException(status_code=403, detail="K tomuto importu nemáte oprávnění.")
+    _import(u, n["druh"])
     return n
 
 
 @router.get("/import/{nid}")
-def import_nahled(request: Request, nid: str, u=Depends(auth.vyzaduje(*IMPORT["db"]))):
+def import_nahled(request: Request, nid: str, u=Depends(auth.prihlaseny)):
     with db.spojeni() as conn:
         n = _navrh(conn, nid, u)
         nahled = import_cenik.nahled(conn, n["data"]["data"], n["data"].get("produkt"))
@@ -135,7 +144,7 @@ def import_nahled(request: Request, nid: str, u=Depends(auth.vyzaduje(*IMPORT["d
 
 
 @router.post("/import/{nid}/potvrdit")
-def import_potvrdit(nid: str, poznamka: str = Form(""), u=Depends(auth.vyzaduje(*IMPORT["db"]))):
+def import_potvrdit(nid: str, poznamka: str = Form(""), u=Depends(auth.prihlaseny)):
     with db.spojeni() as conn:
         n = _navrh(conn, nid, u)
         if n["pouzito"]:
@@ -153,8 +162,9 @@ def import_potvrdit(nid: str, poznamka: str = Form(""), u=Depends(auth.vyzaduje(
 # --- seznamy a položky (obecně pro material / prace / parametr)
 
 @router.get("/{jmeno}")
-def seznam(request: Request, jmeno: str, q: str = "", f: str = "", zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def seznam(request: Request, jmeno: str, q: str = "", f: str = "", zprava: str = "", u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
+    _cteni(u, tab)
     filtr_sloupec = FILTRY[jmeno]
     with db.spojeni() as conn:
         polozky = cenik.seznam(conn, tab, q.strip(), {filtr_sloupec: f})
@@ -166,9 +176,9 @@ def seznam(request: Request, jmeno: str, q: str = "", f: str = "", zprava: str =
 
 
 @router.get("/{jmeno}/novy")
-def novy_formular(request: Request, jmeno: str, u=Depends(auth.vyzaduje(*CTENI))):
+def novy_formular(request: Request, jmeno: str, u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
-    if not muze_upravit(u, tab):
+    if not muze_upravit(u, tab, "zapis"):
         raise HTTPException(status_code=403, detail="Položky tohoto číselníku nemůžete zakládat.")
     vychozi = {"mnozstvi_nj": Decimal(1), "kontrola_ceny": "ruční", "aktualizovano": dt.date.today()}
     return _stranka(request, "cenik_polozka.html", u, tab=tab, p=vychozi, novy=True, historie=[],
@@ -180,9 +190,9 @@ def _z_formulare(tab, form):
 
 
 @router.post("/{jmeno}/novy")
-async def novy_ulozit(request: Request, jmeno: str, u=Depends(auth.vyzaduje(*CTENI))):
+async def novy_ulozit(request: Request, jmeno: str, u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
-    if not muze_upravit(u, tab):
+    if not muze_upravit(u, tab, "zapis"):
         raise HTTPException(status_code=403, detail="Položky tohoto číselníku nemůžete zakládat.")
     form = await request.form()
     z = cenik.normalizuj(tab, _z_formulare(tab, form))
@@ -204,8 +214,9 @@ def _historie_s_rozdily(tab, radky):
 
 
 @router.get("/{jmeno}/polozka")
-def polozka(request: Request, jmeno: str, k: list[str] = Query(default=[]), zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def polozka(request: Request, jmeno: str, k: list[str] = Query(default=[]), zprava: str = "", u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
+    _cteni(u, tab)
     klic = _klic(tab, k)
     with db.spojeni() as conn:
         p = cenik.polozka(conn, tab, klic)
@@ -219,7 +230,7 @@ def polozka(request: Request, jmeno: str, k: list[str] = Query(default=[]), zpra
 
 
 @router.post("/{jmeno}/polozka")
-async def polozka_ulozit(request: Request, jmeno: str, u=Depends(auth.vyzaduje(*CTENI))):
+async def polozka_ulozit(request: Request, jmeno: str, u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
     if not muze_upravit(u, tab):
         raise HTTPException(status_code=403, detail="Položky tohoto číselníku nemůžete upravovat.")
@@ -244,9 +255,9 @@ async def polozka_ulozit(request: Request, jmeno: str, u=Depends(auth.vyzaduje(*
 
 
 @router.post("/{jmeno}/vyradit")
-async def polozka_vyradit(request: Request, jmeno: str, u=Depends(auth.vyzaduje(*CTENI))):
+async def polozka_vyradit(request: Request, jmeno: str, u=Depends(auth.prihlaseny)):
     tab = _tab(jmeno)
-    if not muze_upravit(u, tab):
+    if not muze_upravit(u, tab, "mazani"):
         raise HTTPException(status_code=403, detail="Položky tohoto číselníku nemůžete vyřazovat.")
     form = await request.form()
     klic = _klic(tab, form.getlist("k"))

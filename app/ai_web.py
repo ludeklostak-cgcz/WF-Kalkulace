@@ -9,7 +9,6 @@ from . import poptavky as pp
 from .engine import produkty
 
 router = APIRouter()
-PRACE = ("obchodnik", "technik")
 ZDROJ_PARAMETRU = {"email": "email", "pd": "pd", "foto": "ai"}
 
 
@@ -80,12 +79,12 @@ def _navrh(conn, nid, druh):
 # --- poptávka z e-mailu
 
 @router.get("/poptavky/z-emailu")
-def z_emailu_formular(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+def z_emailu_formular(request: Request, u=Depends(auth.pravo("poptavky", "zapis"))):
     return _stranka(request, "ai_email.html", u)
 
 
 @router.post("/poptavky/z-emailu")
-async def z_emailu_analyza(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+async def z_emailu_analyza(request: Request, u=Depends(auth.pravo("poptavky", "zapis"))):
     form = await request.form()
     text = str(form.get("text", ""))
     soubory = await _soubory(form)
@@ -112,7 +111,7 @@ def _zakaznik_z_ai(z):
 
 
 @router.get("/poptavky/z-emailu/{nid}")
-def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.pravo("poptavky", "zapis"))):
     with db.spojeni() as conn:
         n = _navrh(conn, nid, "email")
         z = _zakaznik_z_ai(n["vysledek"].get("zakaznik"))
@@ -126,7 +125,7 @@ def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE)))
 
 
 @router.post("/poptavky/z-emailu/{nid}")
-async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.pravo("poptavky", "zapis"))):
     form = await request.form()
     with db.spojeni() as conn:
         n = _navrh(conn, nid, "email")
@@ -171,7 +170,7 @@ async def z_emailu_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(
 # --- analýza příloh u poptávky
 
 @router.post("/poptavky/{cislo}/prilohy")
-async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.pravo("poptavky", "uprava"))):
     form = await request.form()
     nove = await _soubory(form)
     with db.spojeni() as conn:
@@ -203,7 +202,7 @@ def predvybrat(navrh, stary):
 
 
 @router.get("/poptavky/{cislo}/ai/{nid}")
-def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.pravo("poptavky", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         n = _navrh(conn, nid, "prilohy")
@@ -218,7 +217,7 @@ def prilohy_navrh(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduj
 
 
 @router.post("/poptavky/{cislo}/ai/{nid}")
-async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def prilohy_potvrdit(request: Request, cislo: str, nid: str, u=Depends(auth.pravo("poptavky", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)

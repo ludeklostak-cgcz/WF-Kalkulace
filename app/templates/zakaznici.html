@@ -5,7 +5,7 @@
 <form method="get" class="radek" style="margin:8px 0 4px">
   <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="jméno, IČO, e-mail, telefon, kód OP…" autofocus></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
-  {% if muze_pracovat %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/zakaznici/novy">Nový zákazník</a></div>{% endif %}
+  {% if muze_zapis %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/zakaznici/novy">Nový zákazník</a></div>{% endif %}
 </form>
 <p class="napoveda">{% if q %}Nalezeno {{ seznam | length }}{% else %}Naposledy aktivní zákazníci{% endif %}</p>
 <div class="karta tabulka">

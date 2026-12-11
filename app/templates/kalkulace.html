@@ -95,23 +95,25 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
+  {% if muze_tisk %}
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
   <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>
-  <a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>
-  {% if muze_novou and k.stav in ('schvaleno', 'odeslano', 'prijato') and RAYNET_ZAPNUTO() %}
+  {% if vidi_ceny %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
+  {% endif %}
+  {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano', 'prijato') and RAYNET_ZAPNUTO() %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/raynet"
         onsubmit="return confirm('Přenést kalkulaci V{{ k.verze }} do Raynetu? Položky obchodního případu se nahradí touto verzí.')">
     <button class="btn {{ '' if not p.raynet_op_id or p.raynet_chyba else 'sedy' }} s-ikonou">{{ ikona('raynet', 15) }}
       {% if not p.raynet_op_id %}Přenést do Raynetu{% elif p.raynet_verze == k.verze %}Přenést znovu{% else %}Přenést V{{ k.verze }} do Raynetu{% endif %}</button></form>
   {% endif %}
-  {% if muze_novou and k.stav == 'schvaleno' and not (p.kod_op or p.raynet_op_id) %}
+  {% if muze_odeslat and k.stav == 'schvaleno' and not (p.kod_op or p.raynet_op_id) %}
   <span class="napoveda" style="align-self:center">Odeslat klientovi až po přenosu do Raynetu{% if not RAYNET_ZAPNUTO() %} – doplňte u poptávky kód OP{% endif %}.</span>
   {% endif %}
-  {% if muze_novou and k.stav == 'schvaleno' and (p.kod_op or p.raynet_op_id) %}
+  {% if muze_odeslat and k.stav == 'schvaleno' and (p.kod_op or p.raynet_op_id) %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/odeslano" onsubmit="return confirm('Označit nabídku V{{ k.verze }} jako odeslanou klientovi?')">
     <button class="btn">Odesláno klientovi</button></form>
   {% endif %}
-  {% if muze_novou and k.stav in ('schvaleno', 'odeslano') and (p.kod_op or p.raynet_op_id) %}
+  {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') and (p.kod_op or p.raynet_op_id) %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
     <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }}">Klient přijal</button></form>
   {% endif %}

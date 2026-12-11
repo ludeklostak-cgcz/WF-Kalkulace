@@ -475,8 +475,12 @@ SLOZKY = {"": "Aktivní", "archiv": "Archiv", "kos": "Koš"}
 
 
 def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_id=None, limit=300, raynet="",
-                    slozka=""):
+                    slozka="", vlastnik=""):
+    """vlastnik = e-mail: jen poptávky, kde je obchodníkem, technikem nebo je založil (právo „jen moje“)."""
     podminky, arg = [], {}
+    if vlastnik:
+        podminky.append("(p.obchodnik = %(vlastnik)s OR p.technik = %(vlastnik)s OR p.vytvoril = %(vlastnik)s)")
+        arg["vlastnik"] = vlastnik
     if slozka == "archiv":
         podminky.append("p.archivovano IS NOT NULL AND p.smazano IS NULL")
     elif slozka == "kos":

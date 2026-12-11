@@ -11,7 +11,7 @@
 <div>
   <div class="karta tabulka">
     <div class="radek" style="justify-content:space-between"><h2 style="margin:0">Poptávky</h2>
-      {% if muze_pracovat %}<a class="btn" href="/poptavky/nova?zakaznik={{ z.id }}">Nová poptávka</a>{% endif %}</div>
+      {% if smi(u, "poptavky", "zapis") %}<a class="btn" href="/poptavky/nova?zakaznik={{ z.id }}">Nová poptávka</a>{% endif %}</div>
     <table>
       {% for p in poptavky %}
       <tr><td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a>{% if p.kod_op %}<br><span class="napoveda">{{ p.kod_op }}</span>{% endif %}</td>

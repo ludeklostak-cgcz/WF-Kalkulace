@@ -5,10 +5,10 @@ pořadí a vyřazení dělá administrátor v Správa → Číselníky kategori�
 """
 from fastapi import HTTPException
 
-from . import audit, auth
+from . import audit
 
 CISELNIKY = {
-    "kategorie_sortimentu": {"nazev": "Kategorie sortimentu (skladové karty)", "pridava": ("sklad", "spravce_cen")},
+    "kategorie_sortimentu": {"nazev": "Kategorie sortimentu (skladové karty)"},
 }
 
 
@@ -18,7 +18,8 @@ def _over(ciselnik):
 
 
 def muze_pridat(u, ciselnik):
-    return ciselnik in CISELNIKY and auth.ma_roli(u, *CISELNIKY[ciselnik]["pridava"])
+    from . import prava
+    return ciselnik in CISELNIKY and prava.smi(u, "kategorie", "zapis")
 
 
 def hodnoty(conn, ciselnik, jen_aktivni=True, vcetne=None):

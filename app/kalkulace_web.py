@@ -2,16 +2,23 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from . import auth, cenik, db, import_matice
+from . import auth, cenik, db, import_matice, prava
 from . import kalkulace as kk
 from . import poptavky as pp
 from .engine import produkty
 
 router = APIRouter()
 
-PRACE = ("obchodnik", "technik")        # parametry, spuštění kalkulace, texty nabídky, nová verze
-KOREKCE = ("technik",)                  # ruční korekce řádků a koeficientů, schválení (+ administrátor)
-CTENI = PRACE + ("ctenar",)
+
+
+def _over_kalkulaci(u, cislo, akce="cteni"):
+    """Zvláštní práva (tisk, schválení, korekce…) + čtení kalkulace včetně rozsahu „jen moje“."""
+    prava.over(u, "kalkulace", akce)
+    if prava.rozsah(u, "kalkulace", akce) == "moje":
+        with db.spojeni() as conn:
+            p = pp.poptavka(conn, cislo)
+        if not prava.je_moje(u, p):
+            raise HTTPException(status_code=403, detail="Tato poptávka nepatří vám.")
 MAX_SOUBOR = 15 * 1024 * 1024
 
 
@@ -44,7 +51,7 @@ def _cislo_nebo_prazdno(text, popis):
 # --- parametry
 
 @router.post("/poptavky/{cislo}/parametry")
-async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -54,7 +61,7 @@ async def parametry_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje
 
 
 @router.post("/poptavky/{cislo}/vzdalenost")
-def vzdalenost_spocitat(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+def vzdalenost_spocitat(cislo: str, u=Depends(auth.pravo("kalkulace", "uprava"))):
     from . import mapy
     if not mapy.zapnuto():
         raise HTTPException(status_code=503, detail="Výpočet vzdálenosti není nastavený (chybí klíč Google Maps).")
@@ -74,7 +81,7 @@ def vzdalenost_spocitat(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
 # --- další části střechy
 
 @router.post("/poptavky/{cislo}/casti")
-def cast_pridat(cislo: str, nazev: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+def cast_pridat(cislo: str, nazev: str = Form(""), u=Depends(auth.pravo("kalkulace", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         if not produkty.definice(p["produkt"]).CASTI or p["produkt"] not in kk.ENGINY:
@@ -84,7 +91,7 @@ def cast_pridat(cislo: str, nazev: str = Form(""), u=Depends(auth.vyzaduje(*PRAC
 
 
 @router.post("/poptavky/{cislo}/casti/{n}")
-async def cast_ulozit(request: Request, cislo: str, n: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def cast_ulozit(request: Request, cislo: str, n: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     if n <= 1:
         raise HTTPException(status_code=400, detail="Hlavní střecha se ukládá ve formuláři parametrů.")
     form = await request.form()
@@ -101,7 +108,7 @@ async def cast_ulozit(request: Request, cislo: str, n: int, u=Depends(auth.vyzad
 
 
 @router.post("/poptavky/{cislo}/casti/{n}/smazat")
-def cast_smazat(cislo: str, n: int, u=Depends(auth.vyzaduje(*PRACE))):
+def cast_smazat(cislo: str, n: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         kk.smaz_cast(conn, u["email"], p, n)
@@ -109,7 +116,7 @@ def cast_smazat(cislo: str, n: int, u=Depends(auth.vyzaduje(*PRACE))):
 
 
 @router.post("/poptavky/{cislo}/matice")
-async def matice_import(cislo: str, soubor: UploadFile = File(...), u=Depends(auth.vyzaduje(*PRACE))):
+async def matice_import(cislo: str, soubor: UploadFile = File(...), u=Depends(auth.pravo("kalkulace", "zapis"))):
     obsah = await soubor.read(MAX_SOUBOR + 1)
     if len(obsah) > MAX_SOUBOR:
         raise HTTPException(status_code=400, detail="Soubor je větší než 15 MB.")
@@ -130,7 +137,7 @@ async def matice_import(cislo: str, soubor: UploadFile = File(...), u=Depends(au
 # --- kalkulace
 
 @router.post("/poptavky/{cislo}/kalkulace")
-def kalkulace_nova(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_nova(cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         posledni = conn.execute("SELECT * FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC LIMIT 1",
@@ -140,7 +147,7 @@ def kalkulace_nova(cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}")
-def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "", u=Depends(auth.pravo("kalkulace", "cteni"))):
     from .main import stranka
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -159,10 +166,12 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
                    poradi_sekci=produkty.poradi_sekci(p["produkt"]),
                    texty=texty,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
-                   muze_pracovat=auth.ma_roli(u, *PRACE) and upravitelna,
-                   muze_korigovat=auth.ma_roli(u, *KOREKCE) and upravitelna,
-                   muze_schvalit=auth.ma_roli(u, *KOREKCE) and upravitelna,
-                   muze_novou=auth.ma_roli(u, *PRACE))
+                   muze_pracovat=prava.smi(u, "kalkulace", "uprava") and upravitelna,
+                   muze_korigovat=prava.zvlastni(u, "korekce_kalkulace") and upravitelna,
+                   muze_schvalit=prava.zvlastni(u, "schvaleni_kalkulace") and upravitelna,
+                   muze_novou=prava.smi(u, "kalkulace", "zapis"),
+                   muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_tisk=prava.zvlastni(u, "tisk"),
+                   vidi_ceny=prava.zvlastni(u, "ceny"))
 
 
 def _korekce_z_formulare(form, k):
@@ -210,7 +219,8 @@ def _korekce_z_formulare(form, k):
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/korekce")
-async def kalkulace_korekce(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+async def kalkulace_korekce(request: Request, cislo: str, verze: int, u=Depends(auth.zvlastni("korekce_kalkulace"))):
+    _over_kalkulaci(u, cislo)
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -221,7 +231,7 @@ async def kalkulace_korekce(request: Request, cislo: str, verze: int, u=Depends(
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nabidka")
-async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -249,7 +259,7 @@ async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/prepocitat")
-def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         v = kk.prepocitej(conn, u["email"], p, kk.kalkulace(conn, p, verze))
@@ -258,7 +268,8 @@ def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE)
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/schvalit")
-def kalkulace_schvalit(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*KOREKCE))):
+def kalkulace_schvalit(request: Request, cislo: str, verze: int, u=Depends(auth.zvlastni("schvaleni_kalkulace"))):
+    _over_kalkulaci(u, cislo)
     from . import raynet
     from .prijem_web import zaklad_url
     with db.spojeni() as conn:
@@ -269,8 +280,9 @@ def kalkulace_schvalit(request: Request, cislo: str, verze: int, u=Depends(auth.
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/raynet")
-def kalkulace_raynet(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_raynet(request: Request, cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani_nabidky"))):
     """Přenos schválené verze do Raynetu ručně (zopakování po chybě, nebo jiná schválená verze)."""
+    _over_kalkulaci(u, cislo)
     from . import raynet
     from .prijem_web import zaklad_url
     if not raynet.zapnuto():
@@ -280,7 +292,7 @@ def kalkulace_raynet(request: Request, cislo: str, verze: int, u=Depends(auth.vy
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nova")
-async def kalkulace_nova_verze(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def kalkulace_nova_verze(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "zapis"))):
     form = await request.form()
     varianta = str(form.get("varianta", "")).strip()[:60]
     with db.spojeni() as conn:
@@ -293,7 +305,7 @@ async def kalkulace_nova_verze(request: Request, cislo: str, verze: int, u=Depen
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/varianta")
-def kalkulace_varianta(cislo: str, verze: int, varianta: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_varianta(cislo: str, verze: int, varianta: str = Form(""), u=Depends(auth.pravo("kalkulace", "zapis"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         k = kk.kalkulace(conn, p, verze)
@@ -302,7 +314,7 @@ def kalkulace_varianta(cislo: str, verze: int, varianta: str = Form(""), u=Depen
 
 
 @router.get("/poptavky/{cislo}/porovnani")
-def porovnani(request: Request, cislo: str, a: int, b: int, vse: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def porovnani(request: Request, cislo: str, a: int, b: int, vse: str = "", u=Depends(auth.pravo("kalkulace", "cteni"))):
     from .main import stranka
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -347,7 +359,7 @@ def _vychozi_texty(conn, produkt):
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/dopis")
-async def kalkulace_dopis(request: Request, cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def kalkulace_dopis(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     from psycopg.types.json import Jsonb
     form = await request.form()
     with db.spojeni() as conn:
@@ -386,7 +398,8 @@ def pdf_nabidky(conn, p, k, sablona=None):
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/nabidka.pdf")
-def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", u=Depends(auth.zvlastni("tisk"))):
+    _over_kalkulaci(u, cislo)
     from fastapi.responses import Response
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -409,7 +422,9 @@ def pdf_zhodnoceni(conn, p, k, u):
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/zhodnoceni.pdf")
-def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CTENI))):
+def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, u=Depends(auth.zvlastni("tisk"))):
+    _over_kalkulaci(u, cislo)
+    prava.over_zvlastni(u, "ceny")
     from fastapi.responses import Response
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -418,7 +433,7 @@ def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, u=Depends(auth.vyzaduje(*CT
 
 
 @router.get("/nastaveni")
-def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
+def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
     from . import nastaveni_firmy
     from .main import stranka
     with db.spojeni() as conn:
@@ -433,7 +448,7 @@ def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduj
 
 @router.post("/nastaveni/obrazek/{klic}")
 async def nastaveni_obrazek(klic: str, soubor: UploadFile = File(...), zalozka: str = Form("obecne"),
-                            u=Depends(auth.vyzaduje())):
+                            u=Depends(auth.pravo("sprava", "uprava"))):
     from . import nastaveni_firmy
     obsah = await soubor.read(9 * 1024 * 1024)
     with db.spojeni() as conn:
@@ -447,7 +462,7 @@ def _zalozka(z):
 
 
 @router.post("/nastaveni/obrazek/{klic}/smazat")
-def nastaveni_obrazek_smazat(klic: str, zalozka: str = Form("obecne"), u=Depends(auth.vyzaduje())):
+def nastaveni_obrazek_smazat(klic: str, zalozka: str = Form("obecne"), u=Depends(auth.pravo("sprava", "uprava"))):
     from . import nastaveni_firmy
     with db.spojeni() as conn:
         nastaveni_firmy.smaz_obrazek(conn, u["email"], klic)
@@ -455,7 +470,7 @@ def nastaveni_obrazek_smazat(klic: str, zalozka: str = Form("obecne"), u=Depends
 
 
 @router.get("/nastaveni/obrazek/{klic}")
-def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.vyzaduje())):
+def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.pravo("sprava", "cteni"))):
     from fastapi.responses import Response
 
     from . import nastaveni_firmy
@@ -467,7 +482,7 @@ def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.vyzaduje())):
 
 
 @router.post("/nastaveni")
-async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
+async def nastaveni_ulozit(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
     from . import nastaveni_firmy
     form = await request.form()
     # Každá záložka má vlastní formulář – ukládají se jen pole, která formulář poslal, ostatní zůstanou.
@@ -495,7 +510,8 @@ async def nastaveni_ulozit(request: Request, u=Depends(auth.vyzaduje())):
 # --- odeslání a přijetí nabídky
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/odeslano")
-def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani_nabidky"))):
+    _over_kalkulaci(u, cislo)
     from . import prilohy
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -507,7 +523,8 @@ def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE)))
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/prijato")
-def kalkulace_prijato(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
+def kalkulace_prijato(cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani_nabidky"))):
+    _over_kalkulaci(u, cislo)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         kk.oznac_prijatou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
@@ -518,18 +535,20 @@ def kalkulace_prijato(cislo: str, verze: int, u=Depends(auth.vyzaduje(*PRACE))):
 
 @router.get("/kalkulace")
 def kalkulace_prehled(request: Request, stav: str = "", produkt: str = "", q: str = "", vse: str = "",
-                      moje: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+                      moje: str = "", u=Depends(auth.pravo("kalkulace", "cteni"))):
     from .main import stranka
     with db.spojeni() as conn:
-        seznam = kk.prehled(conn, stav, produkt, q, bool(vse), u["email"] if moje else "")
+        seznam = kk.prehled(conn, stav, produkt, q, bool(vse),
+                            u["email"] if (moje or prava.jen_moje(u, "kalkulace")) else "")
     return stranka(request, "kalkulace_prehled.html", u, seznam=seznam, stav=stav, produkt=produkt, q=q, vse=vse,
                    moje=moje, STAVY_K=kk.STAVY)
 
 
 @router.get("/kontrola")
-def kontrola_fronta(request: Request, u=Depends(auth.vyzaduje(*CTENI))):
+def kontrola_fronta(request: Request, u=Depends(auth.pravo("kalkulace", "cteni"))):
     from .main import stranka
     with db.spojeni() as conn:
         fronta = kk.fronta(conn)
     return stranka(request, "kontrola.html", u, fronta=fronta, STAVY_K=kk.STAVY,
-                   muze_schvalit=auth.ma_roli(u, *KOREKCE), muze_odeslat=auth.ma_roli(u, *PRACE))
+                   muze_schvalit=prava.zvlastni(u, "schvaleni_kalkulace"),
+                   muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"))

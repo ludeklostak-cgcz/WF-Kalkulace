@@ -6,7 +6,7 @@
 <p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ o.cislo }} · {{ o.dodavatel_nazev }} <span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></h1>
-  <div><a class="btn sedy" href="/nakup/objednavky/{{ o.cislo }}/tisk" target="_blank">Tisk / PDF</a>
+  <div>{% if muze_tisk %}<a class="btn sedy" href="/nakup/objednavky/{{ o.cislo }}/tisk" target="_blank">Tisk / PDF</a>{% endif %}
     {% if o.dodavatel_email %}<a class="btn sedy" href="mailto:{{ o.dodavatel_email }}?subject={{ ('Objednávka ' ~ o.cislo) | urlencode }}">E-mail dodavateli</a>{% endif %}</div>
 </div>
 <p class="podnadpis">Středisko {{ o.stredisko_nazev }} · na sklad {{ o.sklad_nazev }} ({{ o.mena }}) · dodavatel <a href="/nakup/dodavatele/{{ o.dodavatel_id }}">{{ o.dodavatel_nazev }}</a>{% if o.dodavatel_email %} · {{ o.dodavatel_email }}{% endif %}
@@ -17,7 +17,7 @@
 
 <div class="karta tabulka">
   <h2>Položky</h2>
-  {% set uprava = muze and o.stav == 'navrh' %}
+  {% set uprava = muze_uprava and o.stav == 'navrh' %}
   {% set prijem = muze and o.stav in ('odeslana', 'potvrzena', 'castecne') %}
   {% if uprava %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/polozky" id="polozky-form"></form>{% endif %}
   <table class="seznam">
@@ -59,7 +59,7 @@
 <div class="dva-sloupce">
 <div class="karta">
   <h2>Termíny a stav</h2>
-  {% if muze and o.stav not in ('prijata', 'zrusena') %}
+  {% if muze_uprava and o.stav not in ('prijata', 'zrusena') %}
   <form method="post" action="/nakup/objednavky/{{ o.cislo }}/nastaveni" class="mrizka">
     <div><label>Požadovaný termín</label><input type="date" name="pozadovany_termin" value="{{ o.pozadovany_termin or '' }}"></div>
     <div><label>Potvrzený termín dodavatelem</label><input type="date" name="potvrzeny_termin" value="{{ o.potvrzeny_termin or '' }}"></div>
@@ -69,7 +69,7 @@
   <div class="radek" style="margin-top:12px;gap:8px">
     {% if o.stav == 'navrh' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav"><button class="btn" name="akce" value="odeslat">Označit jako odeslanou</button></form>{% endif %}
     {% if o.stav == 'castecne' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zbytek už nepřijde – uzavřít objednávku?')"><button class="btn sedy" name="akce" value="uzavrit">Uzavřít zbytek</button></form>{% endif %}
-    {% if o.stav in ('navrh', 'odeslana', 'potvrzena') %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zrušit objednávku?')"><button class="btn sedy" name="akce" value="zrusit">Zrušit</button></form>{% endif %}
+    {% if muze_zrusit and o.stav in ('navrh', 'odeslana', 'potvrzena') %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zrušit objednávku?')"><button class="btn sedy" name="akce" value="zrusit">Zrušit</button></form>{% endif %}
   </div>
   {% else %}
   <table><tr><th>Požadovaný termín</th><td>{{ o.pozadovany_termin | datum }}</td></tr>

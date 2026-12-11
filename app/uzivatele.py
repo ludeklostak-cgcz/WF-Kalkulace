@@ -2,18 +2,19 @@
 from fastapi import HTTPException
 
 from . import audit
-from .role import ROLE
 
 
 def seznam(conn):
     return conn.execute("SELECT * FROM uzivatel ORDER BY aktivni DESC, jmeno, email").fetchall()
 
 
-def _kontrola_roli(role):
-    nezname = [r for r in role if r not in ROLE]
+def _kontrola_roli(conn, role):
+    """Role musí existovat v tabulce role (výchozí i nové ze Správa → Role a práva)."""
+    platne = [r["kod"] for r in conn.execute("SELECT kod FROM role ORDER BY poradi, kod").fetchall()]
+    nezname = [r for r in role if r not in platne]
     if nezname:
         raise HTTPException(status_code=400, detail="Neznámá role: " + ", ".join(nezname))
-    return [r for r in ROLE if r in role]          # pevné pořadí, bez duplicit
+    return [r for r in platne if r in role]          # pevné pořadí, bez duplicit
 
 
 def pozvi(conn, kdo, email, jmeno, role):
@@ -21,7 +22,7 @@ def pozvi(conn, kdo, email, jmeno, role):
     email = email.strip().lower()
     if "@" not in email:
         raise HTTPException(status_code=400, detail="Neplatný e-mail.")
-    role = _kontrola_roli(role)
+    role = _kontrola_roli(conn, role)
     if conn.execute("SELECT 1 FROM uzivatel WHERE email = %s", (email,)).fetchone():
         raise HTTPException(status_code=409, detail="Uživatel s tímto e-mailem už existuje.")
     conn.execute("INSERT INTO uzivatel (email, jmeno, role) VALUES (%s, %s, %s)", (email, jmeno.strip(), role))
@@ -29,7 +30,7 @@ def pozvi(conn, kdo, email, jmeno, role):
 
 
 def uprav(conn, kdo, email, role, aktivni):
-    role = _kontrola_roli(role)
+    role = _kontrola_roli(conn, role)
     u = conn.execute("SELECT * FROM uzivatel WHERE email = %s FOR UPDATE", (email,)).fetchone()
     if u is None:
         raise HTTPException(status_code=404, detail="Uživatel nenalezen.")

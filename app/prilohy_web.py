@@ -4,16 +4,16 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, db, prilohy
+from fastapi import HTTPException
+
+from . import auth, db, prava, prilohy
 from . import poptavky as pp
 
 router = APIRouter()
-PRACE = ("obchodnik", "technik")
-CTENI = PRACE + ("ctenar", "vyroba")
 
 
 @router.post("/poptavky/{cislo}/prilohy/nahrat")
-async def prilohy_nahrat(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def prilohy_nahrat(request: Request, cislo: str, u=Depends(auth.pravo("poptavky", "zapis"))):
     form = await request.form()
     druh, popis = str(form.get("druh", "")), str(form.get("popis", "")).strip()[:300]
     soubory = []
@@ -31,9 +31,13 @@ async def prilohy_nahrat(request: Request, cislo: str, u=Depends(auth.vyzaduje(*
 
 
 @router.get("/poptavky/{cislo}/prilohy/{prid}")
-def priloha_zobrazit(cislo: str, prid: str, stahnout: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def priloha_zobrazit(cislo: str, prid: str, stahnout: str = "", u=Depends(auth.prihlaseny)):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
+        # přílohu vidí, kdo smí číst poptávku (u „jen moje“ svoji), nebo zakázky (výroba pracuje podle výkresů)
+        smi = prava.smi(u, "poptavky") and (prava.rozsah(u, "poptavky", "cteni") != "moje" or prava.je_moje(u, p))
+        if not (smi or prava.smi(u, "zakazky")):
+            raise HTTPException(status_code=403, detail="K přílohám této poptávky nemáte přístup.")
         r = prilohy.soubor(conn, p["id"], prid)
     inline = r["mime"] in prilohy.NAHLED and not stahnout
     jmeno = quote(r["nazev"])
@@ -43,7 +47,7 @@ def priloha_zobrazit(cislo: str, prid: str, stahnout: str = "", u=Depends(auth.v
 
 
 @router.post("/poptavky/{cislo}/prilohy/{prid}/smazat")
-def priloha_smazat(cislo: str, prid: str, u=Depends(auth.vyzaduje(*PRACE))):
+def priloha_smazat(cislo: str, prid: str, u=Depends(auth.pravo("poptavky", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         prilohy.smaz(conn, u["email"], p, prid)

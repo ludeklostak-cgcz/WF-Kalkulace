@@ -28,7 +28,7 @@ async def prepnout(request: Request, u=Depends(auth.prihlaseny)):
 
 
 @router.get("/strediska")
-def seznam(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
+def seznam(request: Request, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
         vse = st.strediska(conn, jen_aktivni=False)
         sklady = st.sklady(conn, jen_aktivni=False)
@@ -41,7 +41,7 @@ def seznam(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
 
 
 @router.post("/strediska/nove")
-async def nove(request: Request, u=Depends(auth.vyzaduje())):
+async def nove(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
     f = await _form(request)
     with db.spojeni() as conn:
         s = st.zaloz(conn, u["email"], st.data(f), (f.get("sklad_nazev") or "").strip() or None)
@@ -49,7 +49,7 @@ async def nove(request: Request, u=Depends(auth.vyzaduje())):
 
 
 @router.get("/strediska/{sid}")
-def detail(request: Request, sid: int, zprava: str = "", u=Depends(auth.vyzaduje())):
+def detail(request: Request, sid: int, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
         s = st.stredisko(conn, sid)
         return _stranka(request, "stredisko.html", u, s=s, sklady=st.sklady(conn, [sid], jen_aktivni=False),
@@ -57,7 +57,7 @@ def detail(request: Request, sid: int, zprava: str = "", u=Depends(auth.vyzaduje
 
 
 @router.post("/strediska/{sid}")
-async def uloz(request: Request, sid: int, u=Depends(auth.vyzaduje())):
+async def uloz(request: Request, sid: int, u=Depends(auth.pravo("sprava", "uprava"))):
     f = await _form(request)
     with db.spojeni() as conn:
         st.uprav(conn, u["email"], sid, st.data(f))
@@ -65,7 +65,7 @@ async def uloz(request: Request, sid: int, u=Depends(auth.vyzaduje())):
 
 
 @router.post("/strediska/{sid}/sklad")
-async def sklad_novy(request: Request, sid: int, u=Depends(auth.vyzaduje())):
+async def sklad_novy(request: Request, sid: int, u=Depends(auth.pravo("sprava", "uprava"))):
     f = await _form(request)
     with db.spojeni() as conn:
         st.sklad_zaloz(conn, u["email"], sid, f.get("kod"), f.get("nazev"), f.get("mena") or None)
@@ -73,7 +73,7 @@ async def sklad_novy(request: Request, sid: int, u=Depends(auth.vyzaduje())):
 
 
 @router.post("/strediska/{sid}/sklad/{skid}")
-async def sklad_uloz(request: Request, sid: int, skid: int, u=Depends(auth.vyzaduje())):
+async def sklad_uloz(request: Request, sid: int, skid: int, u=Depends(auth.pravo("sprava", "uprava"))):
     f = await _form(request)
     with db.spojeni() as conn:
         st.sklad_uprav(conn, u["email"], skid, f.get("nazev"), bool(f.get("aktivni")))

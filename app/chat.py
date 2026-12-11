@@ -15,8 +15,6 @@ from . import kalkulace as kk
 from . import poptavky as pp
 from .engine import produkty
 
-PRACE = ("obchodnik", "technik")
-KOREKCE = ("technik",)
 HISTORIE_ZPRAV = 30
 MAX_DOTAZ = 4000
 
@@ -307,8 +305,10 @@ def odeslat(conn, u, p, text, verze=None):
 # --- provedení návrhu
 
 def _muze(u, druh):
-    role = KOREKCE if druh in ("korekce", "koeficient") else PRACE
-    return auth.ma_roli(u, *role)
+    from . import prava
+    if druh in ("korekce", "koeficient"):
+        return prava.zvlastni(u, "korekce_kalkulace")
+    return prava.smi(u, "kalkulace", "uprava")
 
 
 def proved(conn, u, p, zprava_id, index, akce):

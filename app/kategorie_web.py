@@ -23,7 +23,7 @@ async def pridat(request: Request, ciselnik: str, u=Depends(auth.prihlaseny)):
 
 
 @router.get("/kategorie")
-def sprava(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
+def sprava(request: Request, zprava: str = "", u=Depends(auth.pravo("kategorie", "uprava"))):
     with db.spojeni() as conn:
         data = {c: kt.hodnoty(conn, c, jen_aktivni=False) for c in kt.CISELNIKY}
         pouziti = {r["kategorie_id"]: r["n"] for r in conn.execute(
@@ -32,19 +32,22 @@ def sprava(request: Request, zprava: str = "", u=Depends(auth.vyzaduje())):
 
 
 @router.post("/kategorie/{hid}")
-async def uloz(request: Request, hid: int, u=Depends(auth.vyzaduje())):
+async def uloz(request: Request, hid: int, u=Depends(auth.pravo("kategorie", "uprava"))):
     f = await _form(request)
     try:
         poradi = int(f.get("poradi") or 0)
     except ValueError:
         raise HTTPException(status_code=400, detail="Pořadí musí být celé číslo.")
     with db.spojeni() as conn:
+        if kt.hodnota(conn, hid)["aktivni"] and not f.get("aktivni"):
+            from . import prava
+            prava.over(u, "kategorie", "mazani")             # vyřazení hodnoty = právo mazání
         kt.uprav(conn, u["email"], hid, f.get("nazev"), poradi, bool(f.get("aktivni")))
     return _zpet("/kategorie", "Uloženo")
 
 
 @router.post("/kategorie/nova/{ciselnik}")
-async def nova(request: Request, ciselnik: str, u=Depends(auth.vyzaduje())):
+async def nova(request: Request, ciselnik: str, u=Depends(auth.pravo("kategorie", "zapis"))):
     f = await _form(request)
     with db.spojeni() as conn:
         kt.pridej(conn, u["email"], ciselnik, f.get("nazev"))

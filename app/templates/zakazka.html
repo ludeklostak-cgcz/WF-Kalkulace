@@ -59,7 +59,7 @@
         {% if z.termin_expedice %}<span class="napoveda">(požadovaná {{ z.termin_expedice | datum }})</span>{% endif %}</p>
       {% for v in vyr_plan.varovani %}<p class="hlaska pozor" style="margin:4px 0">{{ v }}</p>{% endfor %}
       {% endif %}
-    {% elif z.stav == 'priprava' and brana and muze_fronta %}
+    {% elif z.stav == 'priprava' and brana and muze_zaradit %}
       <form method="post" action="/vyroba/fronta/{{ z.cislo }}/zaradit" class="radek" style="align-items:center">
         <div style="flex:1 1 auto" class="napoveda">Zakázka je připravená. Po zadání časů operací ji zařaďte do fronty, plán spočítá termíny.</div>
         <div style="flex:0 0 auto"><button class="btn">Zařadit do fronty</button></div></form>
@@ -113,14 +113,14 @@
         <td>{% if r.stav == 'aktivni' %}
           {% if muze_vydat %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/vydej" class="radek" style="gap:4px">
             <input type="text" name="kusy" inputmode="decimal" placeholder="{{ (r.kusy - r.vydano) | vstup }}" style="width:70px"><button class="btn maly">Vydat</button></form>{% endif %}
-          {% if muze_pracovat %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/zrusit"><button class="btn maly sedy">Zrušit</button></form>{% endif %}
+          {% if muze_zrusit_rezervaci %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/zrusit"><button class="btn maly sedy">Zrušit</button></form>{% endif %}
         {% endif %}</td>
       </tr>
       {% else %}
       <tr><td colspan="6" class="napoveda">Zatím žádné rezervace.</td></tr>
       {% endfor %}
     </table>
-    {% if muze_pracovat and brana and z.stav not in ('uzavreno', 'storno', 'pozastaveno') %}
+    {% if muze_rezervovat and brana and z.stav not in ('uzavreno', 'storno', 'pozastaveno') %}
     <form method="post" action="/zakazky/{{ z.cislo }}/rezervace" class="mrizka" style="margin-top:12px">
       <div class="cela"><label>Skladová karta</label>{{ vyber_zaznam('karta_id', 'karta', povinne=true, placeholder='Klikněte a vyhledejte kartu (kód, název, kategorie, dodavatel)…') }}</div>
       <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.stredisko_nazev }} – {{ s.nazev }}</option>{% endfor %}</select></div>

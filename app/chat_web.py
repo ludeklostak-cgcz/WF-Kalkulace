@@ -2,17 +2,17 @@
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import JSONResponse
 
-from . import ai, auth, chat, db
+from . import ai, auth, chat, db, prava
 from . import poptavky as pp
 
 router = APIRouter()
-CTENI = chat.PRACE + ("ctenar",)
 
 
 def kontext_chatu(conn, u, p, verze=None):
     """Proměnné pro panel chatu (_chat.html)."""
     return {"chat_zpravy": chat.zpravy(conn, p["id"]), "chat_verze": verze, "chat_zapnuto": ai.zapnuto(),
-            "muze_chat": auth.ma_roli(u, *chat.PRACE), "muze_korekce_chat": auth.ma_roli(u, *chat.KOREKCE)}
+            "muze_chat": prava.smi(u, "poptavky", "uprava"),
+            "muze_korekce_chat": prava.zvlastni(u, "korekce_kalkulace")}
 
 
 def _fragment(request, u, p, verze):
@@ -23,7 +23,7 @@ def _fragment(request, u, p, verze):
 
 
 @router.get("/poptavky/{cislo}/chat")
-def chat_zpravy(request: Request, cislo: str, verze: int | None = None, u=Depends(auth.vyzaduje(*CTENI))):
+def chat_zpravy(request: Request, cislo: str, verze: int | None = None, u=Depends(auth.pravo("poptavky", "cteni"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
     return _fragment(request, u, p, verze)
@@ -31,7 +31,7 @@ def chat_zpravy(request: Request, cislo: str, verze: int | None = None, u=Depend
 
 @router.post("/poptavky/{cislo}/chat")
 def chat_odeslat(request: Request, cislo: str, text: str = Form(""), verze: str = Form(""),
-                 u=Depends(auth.vyzaduje(*chat.PRACE))):
+                 u=Depends(auth.pravo("poptavky", "uprava"))):
     v = int(verze) if verze.isdigit() else None
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -40,7 +40,7 @@ def chat_odeslat(request: Request, cislo: str, text: str = Form(""), verze: str 
 
 
 @router.post("/poptavky/{cislo}/chat/{zprava_id}/navrh/{index}")
-def chat_navrh(cislo: str, zprava_id: int, index: int, akce: str = Form(...), u=Depends(auth.vyzaduje(*chat.PRACE))):
+def chat_navrh(cislo: str, zprava_id: int, index: int, akce: str = Form(...), u=Depends(auth.pravo("poptavky", "uprava"))):
     if akce not in ("provest", "zamitnout"):
         return JSONResponse({"chyba": "Neznámá akce."}, status_code=400)
     with db.spojeni() as conn:

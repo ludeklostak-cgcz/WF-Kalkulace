@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulek %}Role a práva{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Role a práva</h1><a class="btn sedy" href="/uzivatele">Uživatelé</a></div>
+<p class="podnadpis">Role je šablona práv: v každém modulu čtení, zápis, úprava a mazání s rozsahem, plus zvláštní práva.
+  Uživatel může mít více rolí – práva se sčítají a platí širší rozsah. Konkrétnímu člověku jde právo přidat nebo odebrat
+  ve výjimkách (Uživatelé → Práva). Změna platí hned.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<p class="legenda-prav"><span class="pravo-p r-vse">Č</span> vše <span class="pravo-p r-stredisko">Č</span> jen přiřazená střediska
+  <span class="pravo-p r-moje">Č</span> jen moje záznamy · Č čtení, Z zápis, U úprava, M mazání</p>
+<div class="karta tabulka">
+<table class="seznam matice-prehled">
+  <tr><th>Modul</th>{% for r in role %}<th><a href="/role/{{ r.kod }}">{{ r.nazev }}</a><br><span class="napoveda">{{ r.uzivatelu }} {{ 'uživatel' if r.uzivatelu == 1 else 'uživatelů' }}</span></th>{% endfor %}</tr>
+  {% for m, d in MODULY.items() %}
+  <tr><td>{{ d.nazev }}</td>
+    {% for r in role %}<td>{% if r.kod == 'admin' %}<span class="napoveda">vše</span>{% else %}{% for a in d.akce %}{% set rz = matice[r.kod].get((m, a)) %}{% if rz %}<span class="pravo-p r-{{ rz }}" title="{{ AKCE[a] }} – {{ ROZSAHY[rz] }}">{{ AKCE[a][0] }}</span>{% endif %}{% endfor %}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr><td><strong>Zvláštní práva</strong></td>
+    {% for r in role %}<td class="napoveda zv">{% if r.kod == 'admin' %}vše{% else %}{% for k, n in ZVLASTNI.items() if matice[r.kod].get(('*', k)) %}{{ n }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>{% endfor %}</tr>
+</table>
+</div>
+{% if muze_upravit %}
+<div class="karta" style="max-width:760px">
+  <h2>Nová role</h2>
+  <form method="post" action="/role/nova" class="mrizka">
+    <div><label>Název</label><input type="text" name="nazev" required placeholder="např. Vedoucí výroby Snina"></div>
+    <div><label>Kód (písmena, číslice, _)</label><input type="text" name="kod" placeholder="např. vedouci_vyroby"></div>
+    <div><label>Převzít práva z role</label><select name="podle"><option value="">— prázdná —</option>
+      {% for r in role if r.kod != 'admin' %}<option value="{{ r.kod }}">{{ r.nazev }}</option>{% endfor %}</select></div>
+    <div class="cela"><button class="btn">Založit roli</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

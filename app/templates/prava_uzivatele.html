@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulek %}Práva – {{ x.jmeno or x.email }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/uzivatele">Uživatelé</a> ›</p>
+<h1>Práva: {{ x.jmeno or x.email }}</h1>
+<p class="podnadpis">Role: {% for r in x.role %}<a href="/role/{{ r }}" class="stitek sedy">{{ nazvy_roli.get(r, r) }}</a> {% else %}žádná{% endfor %}
+  · Výjimky přidají nebo odeberou právo jen tomuto člověku; „role: …“ = platí to, co dávají jeho role.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if 'admin' in x.role %}<p class="hlaska">Administrátor má vždy všechna práva – výjimky se na něj neuplatní.</p>{% endif %}
+<form method="post" action="/role/uzivatel">
+<input type="hidden" name="email" value="{{ x.email }}">
+<div class="karta tabulka">
+  <h2>Moduly</h2>
+  <table class="seznam matice vyjimky">
+    <tr><th>Modul</th>{% for a, n in AKCE.items() %}<th>{{ n }}</th>{% endfor %}</tr>
+    {% for m, d in MODULY.items() %}
+    <tr><td><strong>{{ d.nazev }}</strong></td>
+      {% for a in AKCE %}<td>
+        {% if a in d.akce %}{% set vy = vyjimky.get((m, a)) %}{% set zr = z_roli.get((m, a)) %}{% set ef = efektivni.get((m, a)) %}
+        <select name="p__{{ m }}__{{ a }}" title="{{ d.akce[a] }}" class="rozsah r-{{ ef or 'nic' }}{{ ' vyjimka' if vy }}" {% if not muze_upravit %}disabled{% endif %}>
+          <option value="">role: {{ ROZSAHY[zr] if zr else '—' }}</option>
+          {% for k in d.rozsahy %}<option value="{{ k }}" {% if vy == k %}selected{% endif %}>{{ ROZSAHY[k] }}</option>{% endfor %}
+          <option value="{{ ZADNE }}" {% if vy == ZADNE %}selected{% endif %}>odebrat</option>
+        </select>
+        {% else %}<span class="napoveda">·</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="karta tabulka">
+  <h2>Zvláštní práva</h2>
+  <table class="seznam">
+    {% for k, n in ZVLASTNI.items() %}{% set vy = vyjimky.get(('*', k)) %}
+    <tr><td>{{ n }}</td><td>{% if efektivni.get(('*', k)) %}<span class="stitek ok">má</span>{% else %}<span class="stitek sedy">nemá</span>{% endif %}</td>
+      <td><select name="z__{{ k }}" {% if not muze_upravit %}disabled{% endif %}>
+        <option value="">dle rolí ({{ 'má' if z_roli.get(('*', k)) else 'nemá' }})</option>
+        <option value="pridat" {% if vy == 'vse' %}selected{% endif %}>přidat</option>
+        <option value="odebrat" {% if vy == ZADNE %}selected{% endif %}>odebrat</option></select></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit výjimky</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
+</form>
+{% endblock %}

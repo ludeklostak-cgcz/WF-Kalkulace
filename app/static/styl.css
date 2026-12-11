@@ -408,3 +408,21 @@ color:var(--ink);font-weight:700;letter-spacing:.08em;cursor:pointer}
 .vyber-popis{font-size:13px;color:var(--quiet);margin-top:1px}
 .vyber-prazdne{padding:16px 20px}
 .vyber-formular{padding:6px 18px 14px;overflow-y:auto}
+/* role a práva */
+.pravo-p{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin:1px;border-radius:5px;
+font-size:11px;font-weight:700;color:#fff}
+.r-vse{background:#1e8e5a}.r-stredisko{background:var(--accent)}.r-moje{background:#d98a00}
+.legenda-prav{font-size:13px;color:var(--quiet)}
+.matice-prehled td,.matice-prehled th{white-space:nowrap}
+.matice-prehled td:first-child{white-space:normal;min-width:150px}
+.matice-prehled td.zv{white-space:normal;min-width:120px;font-size:12px;line-height:1.35;vertical-align:top}
+table.matice td{vertical-align:top;min-width:130px}
+select.rozsah{width:100%;font-weight:600;padding:6px 8px;min-height:36px}
+select.rozsah.r-vse{background:#e3f4ea;color:#14633f;border-color:#b5dcc4}
+select.rozsah.r-stredisko{background:var(--accent-soft);color:var(--accent);border-color:#b9d3ea}
+select.rozsah.r-moje{background:#fff1d6;color:#8a5300;border-color:#f0d39a}
+select.rozsah.r-nic{color:var(--quiet)}
+select.rozsah.vyjimka{outline:2px dashed #d98a00;outline-offset:1px}
+.akce-popis{font-size:11.5px;line-height:1.3;margin-top:3px}
+.zvlastni-prava label{min-width:300px}
+table.matice.vyjimky select.rozsah{font-size:13px;padding:6px 4px}

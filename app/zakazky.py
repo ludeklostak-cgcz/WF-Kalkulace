@@ -92,9 +92,13 @@ def strediska_zakazky(conn, z):
     return ids
 
 
-def seznam(conn, stav="", q="", strediska=None):
-    """Zakázky; strediska = id středisek v pohledu (hlavní středisko nebo operace na zdrojích střediska)."""
+def seznam(conn, stav="", q="", strediska=None, vlastnik=None):
+    """Zakázky; strediska = id středisek v pohledu (hlavní středisko nebo operace na zdrojích střediska),
+    vlastnik = e-mail: jen zakázky z poptávek, kde je obchodníkem, technikem nebo je založil."""
     podminky, arg = [], []
+    if vlastnik:
+        podminky.append("(p.obchodnik = %s OR p.technik = %s OR p.vytvoril = %s)")
+        arg += [vlastnik] * 3
     if strediska is not None:
         podminky.append("(z.stredisko_id = ANY(%s) OR EXISTS (SELECT 1 FROM zakazka_operace o JOIN zdroj d "
                         "ON d.id = o.zdroj_id WHERE o.zakazka_id = z.id AND d.stredisko_id = ANY(%s)))")

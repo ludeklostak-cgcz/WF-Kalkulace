@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulek %}{{ r.nazev }} – práva{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/role">Role a práva</a> ›</p>
+<h1>{{ r.nazev }}</h1>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if r.kod == 'admin' %}<p class="hlaska">Administrátor má vždy všechna práva (pojistka proti zamčení aplikace) – jeho matice nejde měnit.</p>{% endif %}
+<form method="post" action="/role/{{ r.kod }}">
+<div class="karta" style="max-width:920px">
+  <div class="mrizka">
+    <div><label>Název role</label><input type="text" name="nazev" value="{{ r.nazev }}" {% if not muze_upravit %}disabled{% endif %}></div>
+    <div><label>Kód</label><input type="text" value="{{ r.kod }}" disabled></div>
+    <div class="cela"><label>Popis</label><input type="text" name="popis" value="{{ r.popis }}" {% if not muze_upravit %}disabled{% endif %}></div>
+  </div>
+</div>
+<div class="karta tabulka">
+  <h2>Práva v modulech</h2>
+  <p class="napoveda">U každé akce vyberte rozsah: <strong>Vše</strong>, <strong>Středisko</strong> (jen přiřazená střediska uživatele) nebo
+    <strong>Jen moje</strong> (poptávky, kalkulace a zakázky, kde je obchodníkem, technikem nebo je založil). „—“ = bez práva.
+    Najetím myší na buňku uvidíte, co akce v modulu znamená.</p>
+  <table class="seznam matice">
+    <tr><th>Modul</th>{% for a, n in AKCE.items() %}<th>{{ n }}</th>{% endfor %}</tr>
+    {% for m, d in MODULY.items() %}
+    <tr><td><strong>{{ d.nazev }}</strong></td>
+      {% for a in AKCE %}<td>
+        {% if a in d.akce %}{% set rz = matice.get((m, a)) %}
+        <select name="p__{{ m }}__{{ a }}" title="{{ d.akce[a] }}" class="rozsah r-{{ rz or 'nic' }}" {% if not muze_upravit %}disabled{% endif %}
+          onchange="this.className='rozsah r-' + (this.value || 'nic')">
+          <option value="">—</option>
+          {% for k in d.rozsahy %}<option value="{{ k }}" {% if rz == k %}selected{% endif %}>{{ ROZSAHY[k] }}</option>{% endfor %}
+        </select>
+        <div class="napoveda akce-popis">{{ d.akce[a] }}</div>
+        {% else %}<span class="napoveda">·</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="karta">
+  <h2>Zvláštní práva</h2>
+  <div class="volby zvlastni-prava">
+    {% for k, n in ZVLASTNI.items() %}<label><input type="checkbox" name="z__{{ k }}" value="1" {% if matice.get(('*', k)) %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}>{{ n }}</label>{% endfor %}
+  </div>
+</div>
+{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit práva role</button> <a class="btn sedy" href="/role">Zpět</a></p>{% endif %}
+</form>
+<div class="karta">
+  <h2>Uživatelé s touto rolí ({{ lide | length }})</h2>
+  {% if lide %}<p>{% for x in lide %}<a href="/role/uzivatel?email={{ x.email | urlencode }}">{{ x.jmeno or x.email }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% else %}<p class="napoveda">Roli zatím nikdo nemá. Přiřadíte ji v Uživatelích.</p>{% endif %}
+  {% if muze_upravit and not r.systemova and not lide %}
+  <form method="post" action="/role/{{ r.kod }}/smazat" onsubmit="return confirm('Smazat roli {{ r.nazev }}?')"><button class="btn sedy">Smazat roli</button></form>{% endif %}
+</div>
+{% endblock %}

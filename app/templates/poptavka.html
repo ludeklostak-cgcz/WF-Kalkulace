@@ -27,7 +27,7 @@
       </form>
       {% endif %}
       {% if p.smazano %}
-        {% if 'admin' in u.role %}<form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="obnovit_kos">
+        {% if muze_mazat %}<form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="obnovit_kos">
           <button class="btn s-ikonou">{{ ikona('obnovit', 18) }} Obnovit z koše</button></form>{% endif %}
       {% elif p.archivovano %}
         <form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="obnovit">
@@ -36,7 +36,7 @@
         <form method="post" action="/poptavky/{{ p.cislo }}/slozka"><input type="hidden" name="akce" value="archivovat">
           <button class="btn sedy s-ikonou" title="Přesunout do archivu">{{ ikona('archiv', 18) }}<span class="jen-siroke"> Archivovat</span></button></form>
       {% endif %}
-      {% if 'admin' in u.role and not p.smazano %}
+      {% if muze_mazat and not p.smazano %}
       <form method="post" action="/poptavky/{{ p.cislo }}/slozka" onsubmit="return confirm('Přesunout poptávku do koše? Zmizí ze všech přehledů, lze ji obnovit.')">
         <input type="hidden" name="akce" value="smazat"><button class="btn cerveny s-ikonou" title="Smazat (do koše)">{{ ikona('kos', 18) }}</button></form>
       {% endif %}

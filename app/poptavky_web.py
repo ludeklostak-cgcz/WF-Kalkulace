@@ -4,18 +4,29 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from . import auth, db
+from . import auth, db, prava
 from . import poptavky as pp
 
 router = APIRouter()
 
-PRACE = ("obchodnik", "technik")          # zakládají a upravují zákazníky a poptávky
-CTENI = PRACE + ("ctenar",)
-
-
 def _stranka(request, sablona, u, **kontext):
+    """muze_pracovat = úprava poptávek a zákazníků (podle stránky), muze_zapis = nová poptávka / zákazník,
+    muze_mazat = koš (práva modulu poptávky; Správa → Role a práva)."""
     from .main import stranka
-    return stranka(request, sablona, u, muze_pracovat=auth.ma_roli(u, *PRACE), **kontext)
+    modul = "zakaznici" if sablona.startswith("zakaznik") else "poptavky"
+    kontext.setdefault("muze_pracovat", prava.smi(u, modul, "uprava"))
+    return stranka(request, sablona, u, muze_zapis=prava.smi(u, modul, "zapis"),
+                   muze_mazat=prava.smi(u, "poptavky", "mazani"), **kontext)
+
+
+def _over_poptavky(conn, u, cisla, akce):
+    """Hromadné a složkové akce: právo na akci a při rozsahu „jen moje“ vlastnictví každé poptávky."""
+    prava.over(u, "poptavky", akce)
+    if prava.rozsah(u, "poptavky", akce) == "moje":
+        for c in cisla:
+            p = conn.execute("SELECT obchodnik, technik, vytvoril FROM poptavka WHERE cislo = %s", (c,)).fetchone()
+            if p is not None and not prava.je_moje(u, p):
+                raise HTTPException(status_code=403, detail=f"Poptávka {c} nepatří vám.")
 
 
 def _zpet(url, **param):
@@ -26,14 +37,14 @@ def _zpet(url, **param):
 # --- zákazníci
 
 @router.get("/zakaznici")
-def zakaznici(request: Request, q: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def zakaznici(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
     with db.spojeni() as conn:
         seznam = pp.zakaznici_hledej(conn, q)
     return _stranka(request, "zakaznici.html", u, seznam=seznam, q=q)
 
 
 @router.get("/zakaznici/ares")
-def zakaznici_ares(ico: str, u=Depends(auth.vyzaduje(*PRACE))):
+def zakaznici_ares(ico: str, u=Depends(auth.pravo("zakaznici", "zapis"))):
     try:
         return pp.ares(ico)
     except ValueError as e:
@@ -41,12 +52,12 @@ def zakaznici_ares(ico: str, u=Depends(auth.vyzaduje(*PRACE))):
 
 
 @router.get("/zakaznici/novy")
-def zakaznik_novy(request: Request, pak: str = "", u=Depends(auth.vyzaduje(*PRACE))):
+def zakaznik_novy(request: Request, pak: str = "", u=Depends(auth.pravo("zakaznici", "zapis"))):
     return _stranka(request, "zakaznik_novy.html", u, z={"typ": "osoba"}, pak=pak, duplicity=[])
 
 
 @router.post("/zakaznici/novy")
-async def zakaznik_novy_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+async def zakaznik_novy_ulozit(request: Request, u=Depends(auth.pravo("zakaznici", "zapis"))):
     form = await request.form()
     d = pp.zakaznik_data(form)
     pak = str(form.get("pak", ""))
@@ -60,7 +71,7 @@ async def zakaznik_novy_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE)
 
 
 @router.get("/zakaznici/{zid}")
-def zakaznik_karta(request: Request, zid: int, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def zakaznik_karta(request: Request, zid: int, zprava: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
     with db.spojeni() as conn:
         z = pp.zakaznik(conn, zid)
         kontakty = pp.kontakty(conn, zid)
@@ -69,7 +80,7 @@ def zakaznik_karta(request: Request, zid: int, zprava: str = "", u=Depends(auth.
 
 
 @router.post("/zakaznici/{zid}")
-async def zakaznik_ulozit(request: Request, zid: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def zakaznik_ulozit(request: Request, zid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
         pp.zakaznik_uprav(conn, u["email"], zid, pp.zakaznik_data(form))
@@ -77,7 +88,7 @@ async def zakaznik_ulozit(request: Request, zid: int, u=Depends(auth.vyzaduje(*P
 
 
 @router.post("/zakaznici/{zid}/kontakt")
-async def kontakt_ulozit(request: Request, zid: int, u=Depends(auth.vyzaduje(*PRACE))):
+async def kontakt_ulozit(request: Request, zid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
     form = await request.form()
     kid = form.get("kid")
     with db.spojeni() as conn:
@@ -86,7 +97,7 @@ async def kontakt_ulozit(request: Request, zid: int, u=Depends(auth.vyzaduje(*PR
 
 
 @router.post("/zakaznici/{zid}/kontakt/{kid}/smazat")
-def kontakt_smazat(zid: int, kid: int, u=Depends(auth.vyzaduje(*PRACE))):
+def kontakt_smazat(zid: int, kid: int, u=Depends(auth.pravo("zakaznici", "mazani"))):
     with db.spojeni() as conn:
         pp.kontakt_smaz(conn, u["email"], zid, kid)
     return _zpet(f"/zakaznici/{zid}", zprava="Kontaktní osoba odebrána")
@@ -96,13 +107,14 @@ def kontakt_smazat(zid: int, kid: int, u=Depends(auth.vyzaduje(*PRACE))):
 
 @router.get("/poptavky")
 def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str = "", moje: str = "",
-             raynet: str = "", slozka: str = "", zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
-    if slozka == "kos" and "admin" not in u["role"]:
+             raynet: str = "", slozka: str = "", zprava: str = "", u=Depends(auth.pravo("poptavky", "cteni"))):
+    if slozka == "kos" and not prava.smi(u, "poptavky", "mazani"):
         slozka = ""
     if slozka in ("archiv", "kos") and stav == "otevrene":
         stav = ""                                       # v archivu a koši ukázat všechny stavy
     with db.spojeni() as conn:
-        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet, slozka=slozka)
+        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet, slozka=slozka,
+                                    vlastnik=prava.jen_moje(u, "poptavky"))
         pocty = pp.pocty_slozek(conn)
         obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
         technici = pp.lide_s_rolemi(conn, "technik")
@@ -113,7 +125,7 @@ def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str
 
 
 @router.post("/poptavky/hromadne")
-async def poptavky_hromadne(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+async def poptavky_hromadne(request: Request, u=Depends(auth.prihlaseny)):
     """Hromadné akce v seznamu: archivovat / obnovit, stav, obchodník, technik; koš jen administrátor."""
     form = await request.form()
     cisla = [str(c) for c in form.getlist("cisla") if c]
@@ -121,8 +133,6 @@ async def poptavky_hromadne(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
     slozka = str(form.get("slozka", ""))
     if not cisla:
         return _zpet("/poptavky" + (f"?slozka={slozka}" if slozka else ""), zprava="Nevybrali jste žádnou poptávku")
-    if akce in ("smazat", "obnovit_kos") and "admin" not in u["role"]:
-        raise HTTPException(status_code=403, detail="Mazat a obnovovat z koše může jen administrátor.")
     funkce = {"archivovat": lambda c, k: pp.archivuj(c, u["email"], k),
               "obnovit": lambda c, k: pp.obnov_z_archivu(c, u["email"], k),
               "smazat": lambda c, k: pp.smaz(c, u["email"], k),
@@ -133,6 +143,7 @@ async def poptavky_hromadne(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
     if akce not in funkce or (akce == "stav" and hodnota not in pp.STAVY):
         raise HTTPException(status_code=400, detail="Neznámá hromadná akce.")
     with db.spojeni() as conn:
+        _over_poptavky(conn, u, cisla, "mazani" if akce in ("smazat", "obnovit_kos") else "uprava")
         zmeneno = sum(1 for c in cisla if funkce[akce](conn, c))
     popis = {"archivovat": "přesunuto do archivu", "obnovit": "obnoveno z archivu", "smazat": "přesunuto do koše",
              "obnovit_kos": "obnoveno z koše", "stav": "změněn stav", "obchodnik": "přiřazen obchodník",
@@ -141,15 +152,14 @@ async def poptavky_hromadne(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
 
 
 @router.post("/poptavky/{cislo}/slozka")
-def poptavka_slozka(cislo: str, akce: str = Form(...), u=Depends(auth.vyzaduje(*PRACE))):
+def poptavka_slozka(cislo: str, akce: str = Form(...), u=Depends(auth.prihlaseny)):
     """Jednotlivá poptávka: archivovat / obnovit / smazat / obnovit z koše (tlačítka na detailu)."""
-    if akce in ("smazat", "obnovit_kos") and "admin" not in u["role"]:
-        raise HTTPException(status_code=403, detail="Mazat a obnovovat z koše může jen administrátor.")
     akce_f = {"archivovat": pp.archivuj, "obnovit": pp.obnov_z_archivu, "smazat": pp.smaz,
               "obnovit_kos": pp.obnov_z_kose}.get(akce)
     if akce_f is None:
         raise HTTPException(status_code=400, detail="Neznámá akce.")
     with db.spojeni() as conn:
+        _over_poptavky(conn, u, [cislo], "mazani" if akce in ("smazat", "obnovit_kos") else "uprava")
         akce_f(conn, u["email"], cislo)
     zprava = {"archivovat": "Poptávka je v archivu", "obnovit": "Poptávka obnovena z archivu",
               "smazat": "Poptávka přesunuta do koše", "obnovit_kos": "Poptávka obnovena z koše"}[akce]
@@ -160,7 +170,7 @@ def poptavka_slozka(cislo: str, akce: str = Form(...), u=Depends(auth.vyzaduje(*
 
 @router.get("/poptavky/nova")
 def poptavka_nova(request: Request, zakaznik: int | None = None, q: str = "", novy: str = "", zprava: str = "",
-                  u=Depends(auth.vyzaduje(*PRACE))):
+                  u=Depends(auth.pravo("poptavky", "zapis"))):
     with db.spojeni() as conn:
         if zakaznik is None:
             nalezeni = pp.zakaznici_hledej(conn, q, limit=30) if q else []
@@ -185,7 +195,7 @@ def _z_formular(z):
 
 
 @router.post("/poptavky/nova/zakaznik")
-def poptavka_nova_zakaznik(request: Request, klic: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+def poptavka_nova_zakaznik(request: Request, klic: str = Form(""), u=Depends(auth.pravo("poptavky", "zapis"))):
     """Krok 1 nové poptávky: zákazník podle IČO nebo e-mailu (nenalezený se založí automaticky)."""
     from urllib.parse import urlencode
     with db.spojeni() as conn:
@@ -197,7 +207,7 @@ def poptavka_nova_zakaznik(request: Request, klic: str = Form(""), u=Depends(aut
 
 
 @router.post("/poptavky/nova")
-async def poptavka_nova_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE))):
+async def poptavka_nova_ulozit(request: Request, u=Depends(auth.pravo("poptavky", "zapis"))):
     form = await request.form()
     try:
         zid = int(form.get("zakaznik_id", ""))
@@ -219,10 +229,10 @@ async def poptavka_nova_ulozit(request: Request, u=Depends(auth.vyzaduje(*PRACE)
 
 
 @router.get("/poptavky/{cislo}")
-def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.vyzaduje(*CTENI))):
+def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo("poptavky", "cteni"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        if p["smazano"] and "admin" not in u["role"]:
+        if p["smazano"] and not prava.smi(u, "poptavky", "mazani"):
             raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
         z = pp.zakaznik(conn, p["zakaznik_id"])
         kontakty = pp.kontakty(conn, z["id"])
@@ -244,7 +254,7 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
 
 
 @router.post("/poptavky/{cislo}")
-async def poptavka_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(*PRACE))):
+async def poptavka_ulozit(request: Request, cislo: str, u=Depends(auth.pravo("poptavky", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
@@ -264,14 +274,14 @@ async def poptavka_ulozit(request: Request, cislo: str, u=Depends(auth.vyzaduje(
 
 
 @router.post("/poptavky/{cislo}/stav")
-def poptavka_stav(cislo: str, stav: str = Form(...), poznamka: str = Form(""), u=Depends(auth.vyzaduje(*PRACE))):
+def poptavka_stav(cislo: str, stav: str = Form(...), poznamka: str = Form(""), u=Depends(auth.pravo("poptavky", "uprava"))):
     with db.spojeni() as conn:
         pp.poptavka_stav(conn, u["email"], cislo, stav, poznamka)
     return _zpet(f"/poptavky/{cislo}", zprava=f"Stav: {pp.STAVY[stav]}")
 
 
 @router.post("/poptavky/{cislo}/poznamka")
-def poptavka_poznamka(cislo: str, text: str = Form(...), u=Depends(auth.vyzaduje(*PRACE))):
+def poptavka_poznamka(cislo: str, text: str = Form(...), u=Depends(auth.pravo("poptavky", "uprava"))):
     with db.spojeni() as conn:
         pp.poptavka_poznamka(conn, u["email"], cislo, text)
     return _zpet(f"/poptavky/{cislo}")

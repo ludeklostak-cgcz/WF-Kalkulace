@@ -4,7 +4,8 @@
 <p class="napoveda"><a href="/nakup/dodavatele">Dodavatelé</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ d.nazev }}{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</h1>
-  {% if muze %}<div><a class="btn sedy" href="/nakup/dodavatele/{{ d.id }}?upravit=1">Upravit</a> <a class="btn" href="/nakup/objednavky/nova?dodavatel={{ d.id }}">Nová objednávka</a></div>{% endif %}
+  <div>{% if muze_dodavatel %}<a class="btn sedy" href="/nakup/dodavatele/{{ d.id }}?upravit=1">Upravit</a>{% endif %}
+    {% if muze %}<a class="btn" href="/nakup/objednavky/nova?dodavatel={{ d.id }}">Nová objednávka</a>{% endif %}</div>
 </div>
 <p class="podnadpis">{% if d.ico %}IČO {{ d.ico }} · {% endif %}{% if d.email %}<a href="mailto:{{ d.email }}">{{ d.email }}</a>{% else %}e-mail pro objednávky chybí{% endif %}
   {% if d.telefon %} · {{ d.telefon }}{% endif %}{% if d.kontakt %} · {{ d.kontakt }}{% endif %}

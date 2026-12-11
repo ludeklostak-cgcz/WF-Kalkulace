@@ -106,8 +106,10 @@ def aktualni_uzivatel(request: Request):
         return None
     with db.spojeni() as conn:
         u = conn.execute("SELECT * FROM uzivatel WHERE email = %s", (email,)).fetchone()
-    if u is None or not u["aktivni"]:
-        return None
+        if u is None or not u["aktivni"]:
+            return None
+        from . import prava
+        u["prava"] = prava.efektivni(conn, u)          # výsledná práva (role + výjimky), čtou se při každém požadavku
     return u
 
 
@@ -122,8 +124,52 @@ def prihlaseny(request: Request):
 
 
 def ma_roli(u, *role):
+    """Má uživatel některou z rolí (administrátor vždy). Pro oprávnění používat pravo() / prava.smi()."""
     mam = set(u["role"])
     return "admin" in mam or any(r in mam for r in role)
+
+
+def pravo(modul, akce="cteni"):
+    """Závislost: uživatel musí mít právo na akci v modulu (matice práv, Správa → Role a práva).
+
+    Při rozsahu „jen moje“ se u adres s číslem poptávky (/poptavky/{cislo}…) nebo zakázky (/zakazky/{cislo}…)
+    rovnou ověří, že záznam patří uživateli."""
+    from . import prava
+
+    def zavislost(request: Request, u=Depends(prihlaseny)):
+        prava.over(u, modul, akce)
+        if prava.rozsah(u, modul, akce) == "moje":
+            _over_vlastnika(request, u, modul)
+        return u
+    return zavislost
+
+
+def zvlastni(klic):
+    """Závislost: zvláštní právo (schválení kalkulace, výjimka zálohy, export…)."""
+    from . import prava
+
+    def zavislost(u=Depends(prihlaseny)):
+        prava.over_zvlastni(u, klic)
+        return u
+    return zavislost
+
+
+def _over_vlastnika(request, u, modul):
+    from . import prava
+    cislo = request.path_params.get("cislo")
+    if not cislo:
+        return
+    cesta = request.url.path
+    with db.spojeni() as conn:
+        if cesta.startswith("/poptavky/"):
+            p = conn.execute("SELECT obchodnik, technik, vytvoril FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()
+        elif cesta.startswith("/zakazky/"):
+            p = conn.execute("SELECT p.obchodnik, p.technik, p.vytvoril FROM zakazka z JOIN poptavka p "
+                             "ON p.id = z.poptavka_id WHERE z.cislo = %s", (cislo,)).fetchone()
+        else:
+            return
+    if p is not None and not prava.je_moje(u, p):
+        raise HTTPException(status_code=403, detail="Tento záznam nepatří vám (máte právo jen na svoje záznamy).")
 
 
 def vyzaduje(*role):

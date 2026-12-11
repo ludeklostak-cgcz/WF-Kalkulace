@@ -41,10 +41,10 @@
 </table>
 </div>
 
-{% if muze_upravit or muze_vydat %}
+{% if muze_pohyby or muze_vydat %}
 <div class="dva-sloupce">
 <div>
-{% if muze_upravit %}
+{% if muze_pohyby %}
 <details class="karta" {% if not pohyby %}open{% endif %}>
   <summary><strong>Příjem / počáteční stav</strong></summary>
   <form method="post" action="/sklad/karta/{{ k.id }}/prijem" class="mrizka">
@@ -85,7 +85,7 @@
 {% endif %}
 </div>
 <div>
-{% if muze_upravit %}
+{% if muze_pohyby %}
 <details class="karta">
   <summary><strong>Převod mezi sklady</strong></summary>
   <form method="post" action="/sklad/karta/{{ k.id }}/prevod" class="mrizka">

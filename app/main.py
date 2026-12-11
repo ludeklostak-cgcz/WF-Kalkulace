@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, nakup_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, prava, prava_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -49,12 +49,11 @@ sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum)
 sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
                            odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,
-                           TABULKY=cenik.TABULKY, CTENI_CENIKU=ciselniky_web.CTENI, ma_roli=auth.ma_roli,
+                           TABULKY=cenik.TABULKY, ma_roli=auth.ma_roli, smi=prava.smi, zvlastni=prava.zvlastni,
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto, RAYNET_ZAPNUTO=raynet.zapnuto, RAYNET_ODKAZ=raynet.odkaz_op,
-                           CTENI_POPTAVEK=poptavky_web.CTENI, CTENI_ZAKAZEK=sklad_web.ZAKAZKY_CTENI,
-                           CTENI_SKLADU=sklad_web.SKLAD_CTENI, MENU=menu.menu,
+                           MENU=menu.menu,
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -71,6 +70,7 @@ app.include_router(vyroba_web.router)
 app.include_router(nakup_web.router)
 app.include_router(strediska_web.router)
 app.include_router(kategorie_web.router)
+app.include_router(prava_web.router)
 
 
 @app.middleware("http")
@@ -165,23 +165,31 @@ def prehled(request: Request, u=Depends(auth.prihlaseny)):
             kontext["pocty"] = kk.pocty(conn)
             kontext["cenik_verze"] = cenik.aktualni_verze(conn)
             kontext["moje"] = poptavky.poptavky_seznam(conn, osoba=u["email"], limit=10)
-            kontext["fronta"] = kk.fronta(conn) if auth.ma_roli(u, "technik", "obchodnik") else None
-    return stranka(request, "prehled.html", u, moduly=moduly_pro(u["role"]), STAVY_K=kk.STAVY, **kontext)
+            kontext["nazvy_roli"] = {r["kod"]: r["nazev"] for r in prava.role_seznam(conn)}
+            kontext["fronta"] = kk.fronta(conn) if (prava.zvlastni(u, "schvaleni_kalkulace")
+                                                     or prava.zvlastni(u, "odeslani_nabidky")) else None
+    return stranka(request, "prehled.html", u, moduly=moduly_pro(u), STAVY_K=kk.STAVY,
+                   muze_schvalit=prava.zvlastni(u, "schvaleni_kalkulace"),
+                   muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_spravu=prava.smi(u, "sprava"), **kontext)
 
 
 @app.get("/uzivatele")
-def uzivatele_seznam(request: Request, zprava: str = "", u=Depends(auth.vyzaduje("admin"))):
+def uzivatele_seznam(request: Request, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
         lide = uzivatele.seznam(conn)
         vsechna = strediska.strediska(conn)
         prirazeni = strediska.prirazeni_vsech(conn)
+        role_vse = prava.role_seznam(conn)
+        vyjimky = {r["email"]: r["n"] for r in conn.execute(
+            "SELECT email, count(*) AS n FROM uzivatel_pravo GROUP BY email").fetchall()}
     return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava, vsechna_strediska=vsechna,
-                   prirazeni=prirazeni)
+                   prirazeni=prirazeni, role_vse=role_vse, vyjimky=vyjimky,
+                   muze_upravit=prava.smi(u, "sprava", "uprava"))
 
 
 @app.post("/uzivatele/pozvat")
 def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[str] = Form(default=[]),
-                     stredisko: list[int] = Form(default=[]), u=Depends(auth.vyzaduje("admin"))):
+                     stredisko: list[int] = Form(default=[]), u=Depends(auth.pravo("sprava", "uprava"))):
     with db.spojeni() as conn:
         uzivatele.pozvi(conn, u["email"], email, jmeno, role)
         strediska.nastav_prirazeni(conn, u["email"], email.strip().lower(), stredisko)
@@ -191,7 +199,7 @@ def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[s
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
                       raynet_id: str = Form(""), stredisko: list[int] = Form(default=[]),
-                      strediska_pole: str = Form(""), u=Depends(auth.vyzaduje("admin"))):
+                      strediska_pole: str = Form(""), u=Depends(auth.pravo("sprava", "uprava"))):
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
         if strediska_pole:
@@ -201,7 +209,7 @@ def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[])
 
 
 @app.get("/audit")
-def audit_seznam(request: Request, objekt: str = "", u=Depends(auth.vyzaduje("admin"))):
+def audit_seznam(request: Request, objekt: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
         zaznamy = audit.posledni(conn, objekt or None)
         objekty = [r["objekt"] for r in conn.execute("SELECT DISTINCT objekt FROM audit ORDER BY objekt")]

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Uživatelé{% endblock %}
 {% block obsah %}
-<h1>Uživatelé a role</h1>
+<div class="nadpis-radek"><h1>Uživatelé</h1><a class="btn sedy" href="/role">Role a práva</a></div>
 <p class="podnadpis">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.
   Střediska: uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek (administrátor všechna).</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
@@ -13,10 +13,11 @@
   <tr>
     <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span>
       <br><label class="napoveda" style="font-weight:400" title="ID osoby uživatele v Raynetu – vlastník obchodních případů a řešitel úkolů">Raynet ID
-        <input form="{{ f }}" type="text" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" style="width:70px;padding:2px 6px"></label></td>
+        <input form="{{ f }}" type="text" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" style="width:70px;padding:2px 6px"></label>
+      <br><a href="/role/uzivatel?email={{ x.email | urlencode }}" class="napoveda">Práva a výjimky{% if vyjimky.get(x.email) %} <span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</a></td>
     <td><div class="volby">
-      {% for klic, (nazev, popis) in ROLE.items() %}
-      <label title="{{ popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ klic }}" {% if klic in x.role %}checked{% endif %}>{{ nazev }}</label>
+      {% for r in role_vse %}
+      <label title="{{ r.popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ r.kod }}" {% if r.kod in x.role %}checked{% endif %}>{{ r.nazev }}</label>
       {% endfor %}
     </div></td>
     <td><div class="volby">
@@ -46,8 +47,8 @@
     </div>
     <label>Role</label>
     <div class="volby">
-      {% for klic, (nazev, popis) in ROLE.items() %}
-      <label title="{{ popis }}"><input type="checkbox" name="role" value="{{ klic }}">{{ nazev }}</label>
+      {% for r in role_vse %}
+      <label title="{{ r.popis }}"><input type="checkbox" name="role" value="{{ r.kod }}">{{ r.nazev }}</label>
       {% endfor %}
     </div>
     <label>Střediska</label>

@@ -3,7 +3,7 @@
 {% block titulek %}Přehled{% endblock %}
 {% block obsah %}
 <h1>Dobrý den{% if u.jmeno %}, {{ u.jmeno.split(' ')[0] }}{% endif %}</h1>
-<p class="podnadpis">Vaše role: {% for r in u.role %}<span class="stitek sedy">{{ nazev_role(r) }}</span> {% endfor %}</p>
+<p class="podnadpis">Vaše role: {% for r in u.role %}<span class="stitek sedy">{{ nazvy_roli.get(r, nazev_role(r)) if nazvy_roli is defined else nazev_role(r) }}</span> {% endfor %}</p>
 
 {% set c = pocty or {} %}
 {% set souhrn = {
@@ -37,7 +37,7 @@
 <div class="karta tabulka">
   <h2>Čeká na vás</h2>
   <table class="seznam">
-    {% for k in (fronta.ke_kontrole if 'technik' in u.role or 'admin' in u.role else []) + (fronta.schvaleno if 'obchodnik' in u.role or 'admin' in u.role else []) %}
+    {% for k in (fronta.ke_kontrole if muze_schvalit else []) + (fronta.schvaleno if muze_odeslat else []) %}
     {% if loop.index <= 8 %}
     <tr><td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>{{ k.cislo }} V{{ k.verze }}</strong></a></td>
       <td>{{ k.zakaznik }}</td>
@@ -68,10 +68,10 @@
 </div>
 {% endif %}
 
-{% if 'admin' in u.role %}
+{% if muze_spravu %}
 <div class="karta">
   <h2>Administrace</h2>
-  <p><a href="/uzivatele">Uživatelé a role</a> · <a href="/nastaveni">Nastavení</a> · <a href="/audit">Auditní záznam</a></p>
+  <p><a href="/uzivatele">Uživatelé</a> · <a href="/role">Role a práva</a> · <a href="/strediska">Střediska</a> · <a href="/nastaveni">Nastavení</a> · <a href="/audit">Auditní záznam</a></p>
 </div>
 {% endif %}
 {% endblock %}

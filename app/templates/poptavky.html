@@ -4,14 +4,14 @@
 {% from "_ikony.html" import ikona %}
 <div class="nadpis-radek">
   <h1>Poptávky</h1>
-  {% if muze_pracovat %}<div class="radek">
+  {% if muze_zapis %}<div class="radek">
     <a class="btn sedy s-ikonou" href="/poptavky/z-emailu">{{ ikona('email', 18) }} Z e-mailu (Claude)</a>
     <a class="btn s-ikonou" href="/poptavky/nova">{{ ikona('plus', 18) }} Nová poptávka</a></div>{% endif %}
 </div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="slozky">
-  {% for kl, nazev in SLOZKY.items() if kl != 'kos' or 'admin' in u.role %}
+  {% for kl, nazev in SLOZKY.items() if kl != 'kos' or muze_mazat %}
   <a href="/poptavky{{ '?slozka=' ~ kl if kl }}" class="slozka {{ 'aktivni' if slozka == kl }}">
     {{ ikona({'': 'poptavky', 'archiv': 'archiv', 'kos': 'kos'}[kl], 16) }} {{ nazev }} <span class="pocet">{{ pocty[kl] }}</span></a>
   {% endfor %}
@@ -52,7 +52,7 @@
   {% elif slozka == 'kos' %}
   <button type="button" class="btn sedy maly s-ikonou" data-akce="obnovit_kos">{{ ikona('obnovit', 16) }} Obnovit z koše</button>
   {% endif %}
-  {% if 'admin' in u.role and slozka != 'kos' %}
+  {% if muze_mazat and slozka != 'kos' %}
   <button type="button" class="btn cerveny maly s-ikonou" data-akce="smazat" data-potvrdit="Přesunout vybrané poptávky do koše? Zmizí ze všech přehledů (lze obnovit).">{{ ikona('kos', 16) }} Smazat</button>
   {% endif %}
   <button type="button" class="odkaz napoveda" data-zrusit>zrušit výběr</button>

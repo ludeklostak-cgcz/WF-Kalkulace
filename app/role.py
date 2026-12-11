@@ -42,7 +42,12 @@ def nazev(role):
     return ROLE.get(role, (role, ""))[0]
 
 
-def moduly_pro(role_uzivatele):
-    """Moduly, které uživatel s danými rolemi uvidí. Administrátor vidí vše."""
-    mam = set(role_uzivatele)
-    return [m for m in MODULY if "admin" in mam or m["role"] & mam]
+PRAVA_MODULU = {"poptavky": "poptavky", "material": "cenik", "prace": "cenik", "koeficienty": "parametry",
+                "kalkulace": "kalkulace", "schvaleni": "kalkulace", "verze": "kalkulace", "zakazky": "zakazky",
+                "sklad": "sklad", "nakup": "nakup", "vyroba": "vyroba"}
+
+
+def moduly_pro(u):
+    """Moduly (dlaždice na přehledu), které uživatel uvidí – podle práva čtení (Správa → Role a práva)."""
+    from . import prava
+    return [m for m in MODULY if prava.smi(u, PRAVA_MODULU[m["klic"]], "cteni")]

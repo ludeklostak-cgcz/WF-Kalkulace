@@ -42,12 +42,12 @@
     <tr><th>Od – do</th><th class="cislo">h / den</th><th>Důvod</th><th></th></tr>
     {% for v in volna %}
     <tr><td>{{ v.od | datum }}{% if v.do != v.od %} – {{ v.do | datum }}{% endif %}</td><td class="cislo">{{ v.hodin | cislo(1) }}</td><td>{{ v.duvod }}</td>
-      <td>{% if muze_upravit %}<form method="post" action="/zdroje/{{ z.id }}/volno/{{ v.id }}/smazat"><button class="btn maly sedy">Smazat</button></form>{% endif %}</td></tr>
+      <td>{% if muze_smazat %}<form method="post" action="/zdroje/{{ z.id }}/volno/{{ v.id }}/smazat"><button class="btn maly sedy">Smazat</button></form>{% endif %}</td></tr>
     {% else %}
     <tr><td colspan="4" class="napoveda">Žádné plánované odstávky.</td></tr>
     {% endfor %}
   </table>
-  {% if muze_upravit %}
+  {% if muze_odstavky %}
   <form method="post" action="/zdroje/{{ z.id }}/volno" class="mrizka" style="margin-top:10px">
     <div><label>Od</label><input type="date" name="od" required></div>
     <div><label>Do</label><input type="date" name="do"></div>

@@ -135,34 +135,66 @@ def nastav_prirazeni(conn, kdo, email, ids):
     audit.zapis(conn, kdo, "uzivatel", email, "zmena", {"strediska": stare}, {"strediska": nove})
 
 
-def pristupna(conn, u):
-    """Střediska, která uživatel smí vidět."""
+STREDISKOVE_MODULY = ("zakazky", "sklad", "nakup", "vyroba", "zdroje")
+
+
+def pristupna(conn, u, modul=None, akce="cteni"):
+    """Střediska, která uživatel smí vidět (modul + akce: rozsah práva „vse“ = všechna střediska,
+    „stredisko“ / „moje“ = přiřazená; bez přiřazení zatím všechna)."""
+    from . import prava
     vse = strediska(conn)
     if "admin" in u["role"]:
+        return vse
+    if modul and prava.rozsah(u, modul, akce) == "vse":
         return vse
     moje = set(prirazena(conn, u["email"]))
     return [s for s in vse if s["id"] in moje] if moje else vse
 
 
-def kontext(conn, u, cookie=None):
-    """Zvolené středisko a rozsah pohledu: {"vybrane": středisko | None (= všechna přístupná),
-    "pristupna": [...], "ids": [id středisek v pohledu], "sklady": [sklady v pohledu],
-    "sklady_pristupne": [...], "sklad_ids": [...]}."""
-    prist = pristupna(conn, u)
+def _vyber_v_zahlavi(conn, u):
+    """Střediska v přepínači: všechna, má-li uživatel v některém modulu středisek rozsah „vše“."""
+    from . import prava
+    if any(prava.rozsah(u, m, "cteni") == "vse" for m in STREDISKOVE_MODULY):
+        return strediska(conn)
+    return pristupna(conn, u)
+
+
+def kontext(conn, u, cookie=None, modul=None):
+    """Zvolené středisko a rozsah pohledu (modul = práva čtení daného modulu):
+    {"vybrane": středisko | None (= všechna v přepínači), "pristupna": [...], "ids": [id středisek v pohledu],
+     "sklady": [sklady v pohledu], "sklady_pristupne": [...], "sklad_ids": [...]}."""
+    prist = _vyber_v_zahlavi(conn, u)
     vybrane = None
     if cookie and cookie != "vse":
         vybrane = next((s for s in prist if str(s["id"]) == str(cookie)), None)
     elif not cookie and len(prist) == 1:
         vybrane = prist[0]
-    ids = [vybrane["id"]] if vybrane else [s["id"] for s in prist]
-    sklady_prist = sklady(conn, [s["id"] for s in prist])
+    povolena = {s["id"] for s in pristupna(conn, u, modul)} if modul else {s["id"] for s in prist}
+    ids = [i for i in ([vybrane["id"]] if vybrane else [s["id"] for s in prist]) if i in povolena]
+    sklady_prist = sklady(conn, sorted(povolena))
     vsklady = [s for s in sklady_prist if s["stredisko_id"] in ids]
     return {"vybrane": vybrane, "pristupna": prist, "ids": ids, "sklady": vsklady, "sklad_ids": [s["id"] for s in vsklady],
             "sklady_pristupne": sklady_prist, "omezeny": "admin" not in u["role"] and bool(prirazena(conn, u["email"]))}
 
 
-def z_requestu(conn, request, u):
-    return kontext(conn, u, request.cookies.get(COOKIE))
+def z_requestu(conn, request, u, modul=None):
+    return kontext(conn, u, request.cookies.get(COOKIE), modul)
+
+
+def over_sklad(conn, u, modul, akce, *sklad_ids):
+    """403, pokud sklad nepatří středisku, na které má uživatel v modulu právo k akci."""
+    povolena = {s["id"] for s in pristupna(conn, u, modul, akce)}
+    for sid in sklad_ids:
+        r = conn.execute("SELECT stredisko_id FROM sklad WHERE id = %s", (sid,)).fetchone()
+        if r is None or r["stredisko_id"] not in povolena:
+            raise HTTPException(status_code=403, detail="K tomuto skladu (středisku) nemáte oprávnění.")
+
+
+def over_stredisko(conn, u, modul, akce, stredisko_ids):
+    """403, pokud žádné ze středisek není v rozsahu práva (prázdné = bez omezení, např. četa)."""
+    povolena = {s["id"] for s in pristupna(conn, u, modul, akce)}
+    if stredisko_ids and not povolena & set(stredisko_ids):
+        raise HTTPException(status_code=403, detail="K tomuto středisku nemáte oprávnění.")
 
 
 def over_pristup(ctx, stredisko_ids):

@@ -401,15 +401,36 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## Role a práva (v0.29.0)
+
+Práva jsou v databázi a mění se v aplikaci (**Správa → Role a práva**, `/role`), bez nasazení:
+
+- **Matice role:** moduly (poptávky, zákazníci, kalkulace, zakázky, sklad, nákup, dodavatelé, výroba, zdroje,
+  ceník, parametry, číselníky kategorií, správa) × akce **čtení / zápis / úprava / mazání**. U každé akce rozsah
+  **Vše**, **Středisko** (jen přiřazená střediska uživatele; bez přiřazení vidí všechna) nebo **Jen moje**
+  (poptávky, kalkulace a zakázky, kde je obchodníkem, technikem nebo je založil). Co akce v modulu znamená,
+  je napsané přímo pod buňkou.
+- **Zvláštní práva:** schválení kalkulace, ruční korekce, odeslání nabídky / přenos do Raynetu, nákupní ceny
+  a marže, B2B ceny, výjimka brány zálohy, export do Excelu, tisk a PDF, výdej materiálu, schválení výroby
+  (zařazení do fronty) a schválení plánu (pořadí fronty).
+- **Více rolí** se sčítá (platí širší rozsah). **Výjimky u uživatele** (`/role/uzivatel?email=…`, odkaz
+  „Práva a výjimky“ v Uživatelích) právo konkrétnímu člověku přidají, zúží nebo odeberou.
+- **Administrátor** má vždy vše (pojistka proti zamčení). Novou roli lze založit převzetím práv jiné role;
+  systémovou nebo používanou roli nejde smazat. Mazání v aplikaci jde do koše a obnovuje se.
+- Výchozí matice (`app/prava.py` → `VYCHOZI`, migrace `020_prava.sql`) odpovídá chování do v0.28.
+  Každá změna role i výjimky se zapíše do auditu.
+
 ## Role
 
-| Role | Klíč | Co smí |
+| Role | Klíč | Co smí (výchozí matice, upravitelné v `/role`) |
 |---|---|---|
 | Administrátor | `admin` | vše, včetně uživatelů a rolí |
 | Obchodník | `obchodnik` | poptávky, zákazníci, kalkulace, odeslání do Raynetu |
 | Technik | `technik` | parametry, ruční korekce, schválení kalkulace |
 | Správce cen | `spravce_cen` | číselníky materiálu a práce, nákupní ceny |
 | Výroba | `vyroba` | schválené zakázky, plánování výroby |
+| Sklad a nákup | `sklad` | skladové karty, pohyby, objednávky, dodavatelé |
+| Plánovač | `planovac` | fronta, plán výroby, zdroje |
 | Čtenář | `ctenar` | přehledy, porovnání, marže |
 
 Nový uživatel z povolené domény se přihlásí, ale bez role nic nevidí, dokud mu administrátor roli nepřidělí

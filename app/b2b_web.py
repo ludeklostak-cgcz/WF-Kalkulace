@@ -5,10 +5,9 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import RedirectResponse, Response
 from psycopg.types.json import Jsonb
 
-from . import auth, b2b, db
+from . import auth, b2b, db, prava
 
 router = APIRouter(prefix="/cenik/b2b")
-SPRAVA = ("spravce_cen",)            # + administrátor
 MAX_SOUBOR = 10 * 1024 * 1024
 
 
@@ -18,7 +17,8 @@ def _stranka(request, sablona, u, **kontext):
 
 
 @router.get("")
-def b2b_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*SPRAVA))):
+def b2b_stranka(request: Request, zprava: str = "", u=Depends(auth.pravo("cenik", "uprava"))):
+    prava.over_zvlastni(u, "b2b")
     with db.spojeni() as conn:
         kat = b2b.kategorie(conn)
         historie = conn.execute("SELECT * FROM cenik_verze WHERE zdroj LIKE 'B2B nabídka%%' ORDER BY cislo DESC LIMIT 20"
@@ -27,7 +27,9 @@ def b2b_stranka(request: Request, zprava: str = "", u=Depends(auth.vyzaduje(*SPR
 
 
 @router.post("/export")
-async def b2b_export(request: Request, u=Depends(auth.vyzaduje(*SPRAVA))):
+async def b2b_export(request: Request, u=Depends(auth.pravo("cenik", "uprava"))):
+    prava.over_zvlastni(u, "b2b")
+    prava.over_zvlastni(u, "export")
     form = await request.form()
     ids = str(form.get("ids", "")).replace(",", "\n").replace(";", "\n").split("\n")
     with db.spojeni() as conn:
@@ -43,7 +45,8 @@ async def b2b_export(request: Request, u=Depends(auth.vyzaduje(*SPRAVA))):
 
 @router.post("/import")
 async def b2b_import(soubor: UploadFile = File(...), dodavatel: str = Form(...), platnost: str = Form(""),
-                     u=Depends(auth.vyzaduje(*SPRAVA))):
+                     u=Depends(auth.pravo("cenik", "uprava"))):
+    prava.over_zvlastni(u, "b2b")
     if not dodavatel.strip():
         raise HTTPException(status_code=400, detail="Vyplňte dodavatele.")
     obsah = await soubor.read(MAX_SOUBOR + 1)
@@ -72,7 +75,8 @@ def _navrh(conn, nid):
 
 
 @router.get("/{nid}")
-def b2b_nahled(request: Request, nid: str, u=Depends(auth.vyzaduje(*SPRAVA))):
+def b2b_nahled(request: Request, nid: str, u=Depends(auth.pravo("cenik", "uprava"))):
+    prava.over_zvlastni(u, "b2b")
     with db.spojeni() as conn:
         n = _navrh(conn, nid)
         radky = b2b.nahled(conn, n["data"]["radky"])
@@ -80,7 +84,8 @@ def b2b_nahled(request: Request, nid: str, u=Depends(auth.vyzaduje(*SPRAVA))):
 
 
 @router.post("/{nid}/potvrdit")
-async def b2b_potvrdit(request: Request, nid: str, u=Depends(auth.vyzaduje(*SPRAVA))):
+async def b2b_potvrdit(request: Request, nid: str, u=Depends(auth.pravo("cenik", "uprava"))):
+    prava.over_zvlastni(u, "b2b")
     form = await request.form()
     with db.spojeni() as conn:
         n = _navrh(conn, nid)
