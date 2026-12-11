@@ -103,7 +103,9 @@ def objednavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(
         st.over_sklad(conn, u, "nakup", "cteni", o["sklad_id"])
         pol = nk.polozky(conn, o["id"])
         karty = []                                   # karta se vybírá v okně s hledáním (/api/vyber/karta)
+        from .sklad_web import _doprava
         return _stranka(request, "objednavka.html", u, o=o, polozky=pol, karty=karty, STR=ctx,
+                        doprava=_doprava(conn, u, objednavka_id=o["id"]),
                         udalosti=nk.udalosti(conn, o["id"]), dnes=dt.date.today(), zprava=zprava, **_kontext(u))
 
 

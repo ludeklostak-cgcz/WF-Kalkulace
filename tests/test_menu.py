@@ -16,8 +16,8 @@ def _aktivni_dite(m, klic):
 
 
 def test_moduly_podle_roli():
-    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "sklad", "vyroba"]
-    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "faktury", "sklad", "nakup", "vyroba",
+    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "sklad", "logistika", "vyroba"]
+    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "faktury", "sklad", "nakup", "logistika", "vyroba",
                                               "ciselniky"]
     assert "sprava" in _klice(menu(_u("admin")))
     assert menu(_u()) == []                                  # bez role nic

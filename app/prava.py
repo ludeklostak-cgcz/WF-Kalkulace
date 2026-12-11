@@ -24,6 +24,10 @@ MODULY = {
         "zapis": "nová poptávka (ručně, z e-mailu), nahrání příloh a fotek",
         "uprava": "údaje, stav, řešitelé, archiv, poznámky, chat s Claudem, analýza a smazání přílohy",
         "mazani": "smazání do koše, koš a obnova"}},
+    "logistika": {"nazev": "Logistika (přepravy a dopravci)", "rozsahy": V, "akce": {
+        "cteni": "přepravy, nabídky dopravců, stavy a náklady",
+        "zapis": "nová přeprava, poptávka dopravcům", "uprava": "údaje, nabídky, výběr a objednávka dopravce, stavy",
+        "mazani": "zrušení přepravy"}},
     "faktury": {"nazev": "Faktury (iDoklad)", "rozsahy": V, "akce": {
         "cteni": "seznam faktur, stavy úhrad, faktury u zakázky a firmy",
         "zapis": "vystavení zálohové faktury a doplatku do iDokladu, synchronizace",
@@ -375,3 +379,10 @@ def _txt(m):
 VYCHOZI["obchodnik"]["faktury"] = {"cteni": "vse", "zapis": "vse"}
 for _r in ("technik", "planovac", "ctenar"):
     VYCHOZI[_r]["faktury"] = {"cteni": "vse"}
+
+# logistika (v0.40.0, migrace 030)
+for _r in ("planovac", "sklad"):
+    VYCHOZI[_r]["logistika"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
+VYCHOZI["obchodnik"]["logistika"] = {"cteni": "vse", "zapis": "vse"}
+for _r in ("technik", "vyroba", "ctenar"):
+    VYCHOZI[_r]["logistika"] = {"cteni": "vse"}

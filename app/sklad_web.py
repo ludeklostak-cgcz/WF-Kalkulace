@@ -21,6 +21,15 @@ def vidi_ceny(u):
     return prava.zvlastni(u, "ceny")
 
 
+def _doprava(conn, u, **kde):
+    """Sekce Doprava (logistika) u zakázky / objednávky – None bez práva čtení logistiky."""
+    if not prava.smi(u, "logistika", "cteni"):
+        return None
+    from . import logistika as lg
+    return {"seznam": lg.seznam(conn, **kde), "naklady": lg.naklady(conn, **kde), "STAVY": lg.STAVY,
+            "muze": prava.smi(u, "logistika", "zapis")}
+
+
 async def _form(request):
     return dict(await request.form())
 
@@ -272,6 +281,7 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             vyr["fakturace"] = faktury.fakturace_zakazky(conn, cislo)
             vyr["fakturace"]["muze"] = prava.smi(u, "faktury", "zapis") and idoklad.zapnuto()
             vyr["STAVY_F"], vyr["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
+        vyr["doprava"] = _doprava(conn, u, zakazka_id=z["id"])
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
                         sklady=ctx["sklady_pristupne"], karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI, STR=ctx,

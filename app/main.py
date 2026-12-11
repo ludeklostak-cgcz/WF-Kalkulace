@@ -26,7 +26,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -80,6 +80,7 @@ app.include_router(produkty_web.router)
 app.include_router(komunikace_web.router)
 app.include_router(hromadne_web.router)
 app.include_router(faktury_web.router)
+app.include_router(logistika_web.router)
 app.include_router(sestavy_web.router)
 
 

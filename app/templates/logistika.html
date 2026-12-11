@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulek %}Logistika – přepravy{% endblock %}
+{% block obsah %}
+{% from "_sestavy.html" import sestavy_menu %}<div class="nadpis-radek"><h1>Logistika – přepravy</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">{{ sestavy_menu(sestavy_pro(u, 'prepravy', id=stav)) }}
+    {% if muze_zapis %}<a class="btn" href="/logistika/nova">{{ ikona('plus') }} Nová přeprava</a>{% endif %}</div></div>
+<p class="podnadpis">Expedice zakázek na stavbu, dovoz materiálu na sklady a přesuny mezi sklady. Přepravu poptáte u více
+  dopravců najednou, zapíšete nabídky, vyberete a objednáte; náklady se sčítají u zakázky a objednávky.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="dlazdice faktury-dlazdice">
+  <a class="dlazdice-cislo" href="/logistika?stav=koncept"><span>K poptání</span><strong>{{ souhrn.koncept }}</strong><small>koncepty</small></a>
+  <a class="dlazdice-cislo" href="/logistika?stav=k_reseni"><span>Čeká na nabídky / výběr</span><strong>{{ souhrn.poptavane }}</strong><small>poptáno u dopravců</small></a>
+  <a class="dlazdice-cislo" href="/logistika?stav=plan"><span>Nakládka do 7 dnů</span><strong>{{ souhrn.tyden }}</strong><small>objednané přepravy</small></a>
+  <a class="dlazdice-cislo{% if souhrn.zpozdene %} cervene-ram{% endif %}" href="/logistika?stav=plan"><span>Po termínu</span><strong>{{ souhrn.zpozdene }}</strong><small>nedoručené</small></a>
+  {% if ceny %}<div class="dlazdice-cislo"><span>Doprava tento měsíc</span><strong>{{ KC(souhrn.mesic_kc) }} Kč</strong><small>doručené (CZK)</small></div>{% endif %}
+</div>
+
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, místo, náklad, zakázka, dopravce…"></div>
+  <div style="flex:0 1 200px"><label>Typ</label><select name="typ" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in TYPY.items() %}<option value="{{ k }}" {% if typ == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 220px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="">otevřené</option>
+    <option value="k_reseni" {% if stav == 'k_reseni' %}selected{% endif %}>k vyřízení (koncept, poptáno, nabídky)</option>
+    <option value="plan" {% if stav == 'plan' %}selected{% endif %}>plán – objednané a naložené</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam" {{ hromadne('preprava', u) }}>
+  <tr><th>Číslo</th><th>Typ</th><th>Stav</th><th>Nakládka</th><th>Odkud</th><th>Kam</th><th>Vykládka</th><th>Dopravce</th>
+    <th>Zakázka / objednávka</th><th class="cislo">Nabídky</th>{% if ceny %}<th class="cislo" data-soucet>Náklad</th>{% endif %}
+    <th data-skryty>Náklad (popis)</th><th data-skryty class="cislo" data-soucet>Hmotnost kg</th><th data-skryty class="cislo" data-soucet>Palet</th>
+    <th data-skryty>Středisko</th><th data-skryty>Zákazník</th><th data-skryty>Založil</th>{% if ceny %}<th data-skryty>Měna</th><th data-skryty class="cislo">Nejlevnější nabídka</th>{% endif %}</tr>
+  {% for p in seznam %}
+  <tr data-id="{{ p.id }}" data-href="/logistika/{{ p.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ p.cislo }}</strong></td><td>{{ TYPY[p.typ] }}</td>
+    <td data-hodnota="{{ STAVY[p.stav] }}"><span class="stitek {{ {'doruceno': 'ok', 'objednano': 'ok', 'nalozeno': 'ok', 'nabidky': 'warn', 'poptano': 'warn', 'zruseno': 'sedy'}.get(p.stav, 'sedy') }}">{{ STAVY[p.stav] }}</span></td>
+    <td data-hodnota="{{ p.nakladka_od or '' }}">{{ p.nakladka_od | datum if p.nakladka_od else '' }}{% if p.nakladka_do %} – {{ p.nakladka_do | datum }}{% endif %}</td>
+    <td>{{ p.odkud }}</td><td>{{ p.kam }}</td>
+    <td data-hodnota="{{ p.vykladka or '' }}">{{ p.vykladka | datum if p.vykladka else '' }}</td>
+    <td>{{ p.dopravce_nazev or '' }}</td>
+    <td>{% if p.zakazka_cislo %}<a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% elif p.objednavka_cislo %}<a href="/nakup/objednavky/{{ p.objednavka_cislo }}">{{ p.objednavka_cislo }}</a>{% endif %}</td>
+    <td class="cislo" data-hodnota="{{ p.nabidek }}">{% if p.poptano_u %}{{ p.nabidek }} / {{ p.poptano_u }}{% endif %}</td>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ p.naklad_kc or '' }}">{% if p.naklad_kc is not none %}{{ p.naklad_kc | penize }}{% if p.mena != 'CZK' %} {{ p.mena }}{% endif %}{% endif %}</td>{% endif %}
+    <td>{{ p.naklad }}</td><td class="cislo" data-hodnota="{{ p.hmotnost_kg or '' }}">{{ p.hmotnost_kg | cislo(0) if p.hmotnost_kg else '' }}</td>
+    <td class="cislo">{{ p.palet or '' }}</td><td>{{ p.stredisko_nazev or '' }}</td><td>{{ p.zakaznik or '' }}</td><td>{{ p.vytvoril }}</td>
+    {% if ceny %}<td>{{ p.mena }}</td><td class="cislo">{{ p.nejlevnejsi | penize if p.nejlevnejsi is not none else '' }}</td>{% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="19" class="napoveda">Žádné přepravy{% if muze_zapis %} – <a href="/logistika/nova">založte první</a>, nebo použijte tlačítko „Doprava“ u zakázky či objednávky{% endif %}.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

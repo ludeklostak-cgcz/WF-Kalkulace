@@ -42,6 +42,8 @@
   {% endif %}
 </div>
 
+{% if doprava %}{% from "_doprava.html" import doprava_sekce %}{{ doprava_sekce(doprava, '/logistika/nova?zakazka=' ~ z.cislo, ceny) }}{% endif %}
+
 {% if fakturace %}{% set fz = fakturace %}
 <div class="karta tabulka" id="fakturace">
   <h2>{{ ikona('faktura', 18) }} Fakturace</h2>

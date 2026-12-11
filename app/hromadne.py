@@ -67,6 +67,8 @@ DRUHY = {
                  "akce": {"": ["splnit", "zrusit", "otevrit"]}},
     "sms": {"modul": "sms", "tabulka": "sms_zprava", "objekt": "sms", "prava": {"zrusit": "mazani"},
             "akce": {"": ["zrusit", "gdpr"], "in": ["precteno", "gdpr"]}, "nazvy": {"zrusit": "Zrušit odeslání"}},
+    "preprava": {"modul": "logistika", "tabulka": "preprava", "objekt": "preprava", "prava": {"zrusit": "mazani"},
+                 "akce": {"": ["zrusit"]}, "nazvy": {"zrusit": "Zrušit přepravy"}},
     "sestava": {"modul": "sprava", "objekt": "sestava", "klic": "adresa", "prava": {"archivovat": "uprava", "aktivovat": "uprava"},
                 "akce": {"": ["archivovat", "aktivovat"]}, "nazvy": {"archivovat": "Vypnout", "aktivovat": "Zapnout"}},
     "cenik": {"modul": "cenik", "objekt": "cenik", "klic": "adresa",
@@ -137,6 +139,9 @@ def proved(conn, u, druh, akce, ids):
         return _marketing(conn, kdo, akce, ids)
     if druh == "cenik":
         return _cenik(conn, kdo, ids)
+    if druh == "preprava":
+        from . import logistika
+        return logistika.zrus_hromadne(conn, kdo, ids)
     if druh == "sestava":
         from . import sestavy
         platne = [i for i in ids if i in sestavy.SESTAVY]

@@ -84,4 +84,5 @@
   {% endfor %}
 </div>
 </div>
+{% if doprava %}{% from "_doprava.html" import doprava_sekce %}{{ doprava_sekce(doprava, '/logistika/nova?objednavka=' ~ o.cislo, True) }}{% endif %}
 {% endblock %}

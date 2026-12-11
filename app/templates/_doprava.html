@@ -1,0 +1,23 @@
+{# Sekce „Doprava“ u zakázky a objednávky materiálu: přepravy, stav a náklady (logistika) #}
+{% macro doprava_sekce(d, nova_url, ceny) %}
+{% from "_ikony.html" import ikona %}
+<div class="karta tabulka" id="doprava">
+  <div class="nadpis-radek" style="margin:0"><h2>{{ ikona('doprava', 18) }} Doprava</h2>
+    {% if d.muze %}<a class="btn maly sedy" href="{{ nova_url }}">{{ ikona('plus') }} Nová přeprava</a>{% endif %}</div>
+  {% if d.seznam %}
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Přeprava</th><th>Stav</th><th>Nakládka</th><th>Odkud → kam</th><th>Vykládka</th><th>Dopravce</th>{% if ceny %}<th class="cislo">Náklad</th>{% endif %}</tr>
+    {% for p in d.seznam %}
+    <tr data-href="/logistika/{{ p.cislo }}"><td><a href="/logistika/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a></td>
+      <td><span class="stitek {{ {'doruceno': 'ok', 'objednano': 'ok', 'nalozeno': 'ok', 'nabidky': 'warn', 'poptano': 'warn'}.get(p.stav, 'sedy') }}">{{ d.STAVY[p.stav] }}</span>
+        {% if p.stav in ('poptano', 'nabidky') %}<span class="napoveda">{{ p.nabidek }}/{{ p.poptano_u }}</span>{% endif %}</td>
+      <td>{{ p.nakladka_od | datum if p.nakladka_od else '' }}</td><td>{{ p.odkud }} → {{ p.kam }}</td>
+      <td>{{ p.vykladka | datum if p.vykladka else '' }}</td><td>{{ p.dopravce_nazev or '' }}</td>
+      {% if ceny %}<td class="cislo">{% if p.naklad_kc is not none %}{{ p.naklad_kc | penize }} {{ p.mena }}{% endif %}</td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  {% if ceny and d.naklady %}<p style="margin:8px 0 0">Náklady na dopravu celkem (bez DPH, bez zrušených):
+    {% for m, c in d.naklady.items() %}<strong>{{ c | penize }} {{ m }}</strong>{% if not loop.last %} + {% endif %}{% endfor %}</p>{% endif %}
+  {% else %}<p class="napoveda">Zatím žádná přeprava.{% if d.muze %} Tlačítkem „Nová přeprava“ se předvyplní odkud, kam a termín.{% endif %}</p>{% endif %}
+</div>
+{% endmacro %}

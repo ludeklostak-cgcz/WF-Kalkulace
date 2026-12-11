@@ -69,6 +69,22 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Logistika (v0.40.0)
+
+- Modul **Logistika** (`/logistika`, `app/logistika.py`, migrace 030 `preprava`, `preprava_nabidka`, `preprava_udalost`,
+  právo `logistika`): přepravy typu expedice zakázky, dovoz materiálu, přesun mezi sklady, jiná. Stavy koncept →
+  poptáno → nabídky → objednáno → naloženo → doručeno (zrušeno, obnovit jako koncept).
+- **Nová přeprava** ze zakázky (`?zakazka=`: odkud = výrobní středisko, kam = místo realizace, termín expedice) nebo
+  z objednávky materiálu (`?objednavka=`: od dodavatele na cílový sklad); zadání: okno nakládky, vykládka, náklad,
+  hmotnost, palety, nejdelší kus, požadavky (hydraulická ruka, plachta, návěs…), kontakty, poznámka.
+- **Poptávka více dopravcům**: dopravce = firma v CRM se vztahem „Dopravce“ (`/logistika/dopravci`). E-maily
+  odchází přes Microsoft 365 (`brany.email_odesli`), bez něj odkazy mailto k ručnímu odeslání. Nabídky (cena,
+  měna, termín, poznámka, odmítl) se zapisují k dopravci, nejlevnější je označená; **Vybrat a objednat** nastaví
+  dopravce a sjednanou cenu, ostatní nabídky „nevybrán“ a pošle objednávku s PDF sestavou „Objednávka přepravy“.
+- Doručení se skutečnou cenou; sekce **Doprava** na zakázce a objednávce sčítá náklady (skutečná, jinak sjednaná
+  cena, po měnách). Seznam: dlaždice (k poptání, čeká na nabídky, nakládka do 7 dnů, po termínu, náklady měsíce),
+  mřížka s hromadným zrušením a exportem, sestava „Přehled přeprav“ (PDF / Excel).
+
 ## Šablony sestav (v0.39.0)
 
 - Správa → **Šablony sestav** (`/nastaveni/sestavy`, `app/sestavy.py`, migrace 029 `sestava_nastaveni`): seznam

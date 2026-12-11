@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulek %}Dopravci{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Dopravci</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/firmy?vztah=dopravce">Dopravci v CRM</a>
+  <a class="btn" href="/zakaznici/novy">{{ ikona('plus') }} Nová firma</a></div></div>
+<p class="podnadpis">Dopravce je firma v CRM se vztahem <strong>Dopravce</strong> (na kartě firmy → Vztahy). Poptávky přeprav jdou
+  na e-mail firmy, případně na hlavní kontaktní osobu.</p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Dopravce</th><th>E-mail pro poptávky</th><th>Telefon</th><th class="cislo">Přeprav</th></tr>
+  {% for d in dopravci %}
+  <tr data-href="/firmy/{{ d.id }}"><td><strong>{{ d.nazev }}</strong></td>
+    <td>{% if d.email %}{{ d.email }}{% else %}<span class="cervene">chybí – doplňte na kartě firmy</span>{% endif %}</td>
+    <td>{{ d.telefon }}</td><td class="cislo">{{ d.preprav }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="napoveda">Zatím žádný dopravce. Otevřete firmu v CRM a ve vztazích zaškrtněte „Dopravce“.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

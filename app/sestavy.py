@@ -20,7 +20,8 @@ from . import audit, prava
 PRAHA = ZoneInfo("Europe/Prague")
 KONTEXTY = {"kalkulace": "Kalkulace / nabídka", "zakazka": "Zakázka", "zakazky": "Seznam zakázek", "produkt": "Produkt",
             "cenik": "Prodejní ceník", "karta": "Skladová karta", "sklad": "Sklad", "vyroba": "Výroba – fronta",
-            "objednavka": "Objednávka materiálu", "faktura": "Faktura", "faktury": "Faktury", "preprava": "Přeprava"}
+            "objednavka": "Objednávka materiálu", "faktura": "Faktura", "faktury": "Faktury", "preprava": "Přeprava",
+            "prepravy": "Logistika – přepravy"}
 BARVY = {"#0f70b7": "modrá Comfort Group", "#12a19b": "tyrkysová", "#1d2733": "grafitová", "#8a5a2b": "dřevo"}
 
 
@@ -186,6 +187,45 @@ def _neuhrazene_faktury(conn, u, _):
                        "soucty": {7: True, 8: True, 9: True}}], "soubor": "Neuhrazene faktury", "na_sirku": True}
 
 
+def _objednavka_prepravy(conn, u, pid):
+    from . import logistika as lg
+    try:
+        p = lg.preprava(conn, int(pid))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=404, detail="Přeprava nenalezena.")
+    if not p["dopravce_id"]:
+        raise HTTPException(status_code=409, detail="Přeprava ještě nemá vybraného dopravce.")
+    from . import nastaveni_firmy
+    f = nastaveni_firmy.nacti(conn, "firma") or {}
+    bloky = [{"typ": "udaje", "nadpis": "Dopravce", "radky": [
+                 ("Firma", p["dopravce_nazev"]), ("E-mail", p["dopravce_email"] or ""), ("Telefon", p["dopravce_telefon"] or "")]},
+             {"typ": "udaje", "nadpis": "Zadání přepravy", "radky": lg._radky_zadani(p)[1:]},
+             {"typ": "udaje", "nadpis": "Cena", "radky": [
+                 ("Sjednaná cena bez DPH", f"{_kc(p['cena_sjednana'])[:-3]} {p['mena']}" if p["cena_sjednana"] is not None else ""),
+                 ("Fakturujte na", ", ".join(x for x in (f.get("nazev"), f.get("adresa"), f"IČO {f['ico']}" if f.get("ico") else "")
+                                             if x)),
+                 ("Na faktuře uveďte", f"číslo objednávky {p['cislo']}" + (f" / zakázka {p['zakazka_cislo']}" if p["zakazka_cislo"] else ""))]},
+             {"typ": "text", "nadpis": "Podmínky", "text": "Objednávka je závazná po potvrzení dopravcem. Dopravce odpovídá za "
+              "náklad od převzetí na nakládce do předání na vykládce. Změny termínu prosíme avizovat předem."}]
+    return {"titul": f"Objednávka přepravy {p['cislo']}", "podtitul": f"{p['odkud'][:60]} → {p['kam'][:60]}",
+            "bloky": bloky, "soubor": f"Objednavka prepravy {p['cislo']}"}
+
+
+def _prehled_preprav(conn, u, stav):
+    from . import logistika as lg
+    ceny = prava.zvlastni(u, "ceny")
+    x = lg.seznam(conn, stav=stav or "")
+    hl = ["Číslo", "Typ", "Stav", "Nakládka", "Odkud", "Kam", "Vykládka", "Dopravce", "Zakázka / objednávka"]
+    return {"titul": "Přehled přeprav", "podtitul": (lg.STAVY.get(stav) or {"k_reseni": "k vyřízení", "plan": "plán – objednané",
+                                                                        "vse": "všechny"}.get(stav, "otevřené"))
+            + f" · {_d(dt.datetime.now(PRAHA))}", "na_sirku": True, "soubor": "Prehled preprav",
+            "bloky": [{"typ": "tabulka", "nadpis": "", "hlavicky": hl + (["Náklad dopravy", "Měna"] if ceny else []),
+                       "radky": [[r["cislo"], lg.TYPY[r["typ"]], lg.STAVY[r["stav"]], _d(r["nakladka_od"]), r["odkud"], r["kam"],
+                                  _d(r["vykladka"]), r["dopravce_nazev"] or "", r["zakazka_cislo"] or r["objednavka_cislo"] or ""]
+                                 + ([r["naklad_kc"], r["mena"]] if ceny else []) for r in x],
+                       "soucty": {9: True} if ceny else {}}]}
+
+
 # kód → definice: nazev, kontext, modul práv, druh (dokument / odkaz), formáty, generátor nebo URL, popis
 SESTAVY = {
     "nabidka_jednoducha": {"nazev": "Cenová nabídka – čistá", "kontext": "kalkulace", "modul": "kalkulace", "druh": "odkaz",
@@ -224,6 +264,12 @@ SESTAVY = {
                    "popis": "Objednávka dodavateli k tisku / uložení do PDF."},
     "faktura": {"nazev": "Faktura (PDF z iDokladu)", "kontext": "faktura", "modul": "faktury", "druh": "odkaz",
                 "formaty": ["pdf"], "url": "/faktury/{id}/pdf", "popis": "Doklad tak, jak ho vystavil iDoklad."},
+    "objednavka_prepravy": {"nazev": "Objednávka přepravy", "kontext": "preprava", "modul": "logistika", "druh": "dokument",
+                            "formaty": ["pdf"], "gen": _objednavka_prepravy,
+                            "popis": "Závazná objednávka vybranému dopravci – zadání, cena, fakturační údaje; posílá se e-mailem."},
+    "prehled_preprav": {"nazev": "Přehled přeprav", "kontext": "prepravy", "modul": "logistika", "druh": "dokument",
+                        "formaty": ["pdf", "xlsx"], "gen": _prehled_preprav,
+                        "popis": "Přepravy v aktuálním filtru se stavem, termíny, dopravcem a náklady."},
     "neuhrazene_faktury": {"nazev": "Neuhrazené faktury", "kontext": "faktury", "modul": "faktury", "druh": "dokument",
                            "formaty": ["pdf", "xlsx"], "gen": _neuhrazene_faktury,
                            "popis": "Přehled pohledávek se splatností a zbývající částkou."},

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block titulek %}{{ p.cislo if p else 'Nová přeprava' }} – logistika{% endblock %}
+{% block obsah %}
+{% from "_sestavy.html" import sestavy_menu %}
+<p class="napoveda"><a href="/logistika">Logistika</a> ›</p>
+{% set otevrena = not p or p.stav not in ('doruceno', 'zruseno') %}
+{% set lze_upravit = (not p and muze_zapis) or (p and muze_uprava and otevrena) %}
+<div class="nadpis-radek"><h1>{% if p %}{{ p.cislo }} <span class="stitek {{ {'doruceno': 'ok', 'objednano': 'ok', 'nalozeno': 'ok', 'nabidky': 'warn', 'poptano': 'warn'}.get(p.stav, 'sedy') }}">{{ STAVY[p.stav] }}</span>{% else %}Nová přeprava{% endif %}</h1>
+  {% if p %}<div class="radek" style="gap:8px;flex:0 0 auto">{{ sestavy_menu(sestavy_pro(u, 'preprava', id=p.id)) if p.dopravce_id }}</div>{% endif %}</div>
+{% if p %}<p class="podnadpis">{{ TYPY[p.typ] }}
+  {% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a> ({{ p.zakaznik }}){% endif %}
+  {% if p.objednavka_cislo %} · objednávka <a href="/nakup/objednavky/{{ p.objednavka_cislo }}">{{ p.objednavka_cislo }}</a>{% endif %}
+  · založil {{ p.vytvoril }} {{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</p>{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+{# --- průběh: stavová lišta --- #}
+{% if p %}
+<div class="karta">
+  <div class="radek" style="gap:6px;flex-wrap:wrap;align-items:center">
+    {% for k in ['koncept', 'poptano', 'nabidky', 'objednano', 'nalozeno', 'doruceno'] %}
+      <span class="stitek {{ 'ok' if p.stav == k else 'sedy' }}" style="{{ 'opacity:.55' if p.stav != k }}">{{ loop.index }}. {{ STAVY[k] }}</span>{% if not loop.last %}<span class="napoveda">›</span>{% endif %}
+    {% endfor %}
+  </div>
+  {% if p.dopravce_id %}
+  <div class="dlazdice" style="margin-top:12px">
+    <div class="dlazdice-cislo"><span>Dopravce</span><strong style="font-size:1.05rem"><a class="tichy" href="/firmy/{{ p.dopravce_id }}">{{ p.dopravce_nazev }}</a></strong><small>{{ p.dopravce_email or '' }} {{ p.dopravce_telefon or '' }}</small></div>
+    {% if ceny %}<div class="dlazdice-cislo"><span>Sjednaná cena bez DPH</span><strong>{{ p.cena_sjednana | penize }} {{ p.mena }}</strong>
+      <small>{% if p.cena_skutecna is not none %}skutečná {{ p.cena_skutecna | penize }} {{ p.mena }}{% else %}objednáno {{ p.objednano.astimezone(PRAHA).strftime('%d. %m. %Y') if p.objednano else '' }}{% endif %}</small></div>{% endif %}
+  </div>
+  {% endif %}
+  {% if muze_uprava %}
+  <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:end">
+    {% if p.stav in ('objednano', 'nalozeno') and mailto_o %}<a class="btn sedy" href="{{ mailto_o }}">{{ ikona('email') }} E-mail dopravci (objednávka)</a>{% endif %}
+    {% if p.stav == 'objednano' %}<form method="post" action="/logistika/{{ p.cislo }}/stav"><input type="hidden" name="stav" value="nalozeno"><button class="btn sedy">Naloženo</button></form>{% endif %}
+    {% if p.stav in ('objednano', 'nalozeno') %}
+    <form method="post" action="/logistika/{{ p.cislo }}/stav" class="radek" style="gap:6px;align-items:end"><input type="hidden" name="stav" value="doruceno">
+      {% if ceny %}<div style="flex:0 0 170px"><label>Skutečná cena ({{ p.mena }})</label><input type="text" name="cena_skutecna" inputmode="decimal" placeholder="{{ p.cena_sjednana | penize if p.cena_sjednana is not none else '' }}"></div>{% endif %}
+      <div style="flex:0 0 auto"><button class="btn">Doručeno</button></div></form>{% endif %}
+    {% if p.stav == 'nalozeno' %}<form method="post" action="/logistika/{{ p.cislo }}/stav"><input type="hidden" name="stav" value="objednano"><button class="btn sedy" title="Vrátit stav">↶ Zpět na objednáno</button></form>{% endif %}
+    {% if muze_mazani and otevrena %}<form method="post" action="/logistika/{{ p.cislo }}/stav" onsubmit="return confirm('Zrušit přepravu {{ p.cislo }}?{{ ' Dopravce, kterému byla objednávka odeslána, informujte.' if p.stav in ('objednano', 'nalozeno') }}')">
+      <input type="hidden" name="stav" value="zruseno"><button class="btn sedy cervene">Zrušit přepravu</button></form>{% endif %}
+    {% if muze_mazani and p.stav == 'zruseno' %}<form method="post" action="/logistika/{{ p.cislo }}/stav"><input type="hidden" name="stav" value="koncept"><button class="btn sedy">Obnovit jako koncept</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# --- poptávka dopravcům a nabídky --- #}
+{% if p and p.stav in ('koncept', 'poptano', 'nabidky') %}
+<div class="karta tabulka" id="nabidky">
+  <h2>{{ ikona('doprava', 18) }} Nabídky dopravců</h2>
+  {% if nabidky %}
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Dopravce</th><th>Stav</th><th>Poptáno</th>{% if ceny %}<th>Cena bez DPH</th>{% endif %}<th>Termín</th><th>Poznámka</th><th></th></tr>
+    {% for n in nabidky %}
+    <tr>
+      <td><strong>{{ n.dopravce_nazev }}</strong><br><span class="napoveda">{{ n.email or 'bez e-mailu' }} {{ n.dopravce_telefon }}</span></td>
+      <td><span class="stitek {{ {'nabidka': 'ok', 'odmitnuto': 'sedy', 'poslano': 'warn'}.get(n.stav, 'sedy') }}">{{ STAVY_N[n.stav] }}</span></td>
+      <td>{% if n.poslano %}{{ n.poslano.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% else %}<a class="napoveda" href="{{ mailto_n[n.id] }}">odeslat ručně ✉</a>{% endif %}</td>
+      {% if muze_uprava %}
+      <td colspan="{{ 4 if ceny else 3 }}">
+        <form method="post" action="/logistika/nabidka/{{ n.id }}" class="radek" style="gap:4px;flex-wrap:wrap;align-items:center">
+          {% if ceny %}<input type="text" name="cena" inputmode="decimal" value="{{ n.cena | penize if n.cena is not none else '' }}" placeholder="cena" style="width:110px">
+          <select name="mena" style="width:72px">{% for m in MENY %}<option {% if n.mena == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>{% endif %}
+          <input type="date" name="termin" value="{{ n.termin or '' }}" style="width:140px" title="Termín, který dopravce nabízí">
+          <input type="text" name="poznamka" value="{{ n.poznamka }}" placeholder="poznámka" style="width:150px">
+          <label class="zaskrt" title="Dopravce odmítl"><input type="checkbox" name="odmitnuto" value="1" {% if n.stav == 'odmitnuto' %}checked{% endif %}>odmítl</label>
+          <button class="btn maly sedy">Uložit</button></form></td>
+      {% else %}
+      {% if ceny %}<td>{{ n.cena | penize if n.cena is not none else '' }} {{ n.mena if n.cena is not none }}</td>{% endif %}
+      <td>{{ n.termin | datum if n.termin else '' }}</td><td>{{ n.poznamka }}</td><td></td>
+      {% endif %}
+    </tr>
+    {% if muze_uprava and n.cena is not none and n.stav == 'nabidka' %}
+    <tr><td colspan="{{ 7 if ceny else 6 }}" style="border-top:0;padding-top:0">
+      <form method="post" action="/logistika/nabidka/{{ n.id }}/vybrat" class="radek" style="gap:8px;align-items:center;justify-content:flex-end"
+            onsubmit="return confirm('Objednat přepravu u {{ n.dopravce_nazev }}{{ ' za ' ~ (n.cena | penize) ~ ' ' ~ n.mena if ceny }}? Ostatní nabídky se označí jako nevybrané.')">
+        <label class="zaskrt"><input type="checkbox" name="odeslat" value="1" checked>{% if graph and n.email %}poslat objednávku e-mailem s PDF{% else %}připravit e-mail s objednávkou{% endif %}</label>
+        <button class="btn maly">Vybrat a objednat{% if loop.first and nabidky | selectattr('cena') | list | length > 1 %} (nejlevnější){% endif %}</button></form></td></tr>
+    {% endif %}
+    {% endfor %}
+  </table>
+  {% else %}<p class="napoveda">Zatím nikdo nepoptán. Vyberte dopravce níže.</p>{% endif %}
+
+  {% if muze_zapis %}
+  <form method="post" action="/logistika/{{ p.cislo }}/poptat" style="margin-top:14px">
+    <h3 style="margin:0 0 6px">Poptat dopravce</h3>
+    {% if dopravci %}
+    <div class="volby">{% for d in dopravci %}<label title="{{ d.email or 'bez e-mailu' }}"><input type="checkbox" name="dopravce" value="{{ d.id }}" {% if d.id in poptani %}disabled{% endif %}>
+      {{ d.nazev }}{% if not d.email %} <span class="cervene">(bez e-mailu)</span>{% endif %}{% if d.id in poptani %} <span class="napoveda">– poptáno</span>{% endif %}</label>{% endfor %}</div>
+    <div class="mrizka" style="margin-top:8px"><div class="cela"><label>Doplňující text do e-mailu (nepovinné)</label>
+      <textarea name="text" rows="2" placeholder="např. prosíme o odpověď do čtvrtka"></textarea></div></div>
+    <div class="radek" style="gap:8px;align-items:center;margin-top:6px"><button class="btn">{{ ikona('email') }} Poslat poptávku vybraným</button>
+      <span class="napoveda">{% if graph %}E-maily odejdou ze schránky obchod@ přes Microsoft 365.{% else %}Microsoft 365 zatím neposílá – u každého dopravce bude odkaz k ručnímu odeslání.{% endif %}</span></div>
+    {% else %}
+    <p class="napoveda">V CRM zatím není žádný dopravce. Otevřete firmu a ve vztazích zaškrtněte „Dopravce“ – <a href="/logistika/dopravci">seznam dopravců</a>.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% elif p and nabidky %}
+<div class="karta tabulka" id="nabidky"><h2>{{ ikona('doprava', 18) }} Nabídky dopravců</h2>
+  <table class="seznam" data-mrizka="ne"><tr><th>Dopravce</th><th>Stav</th>{% if ceny %}<th class="cislo">Cena</th>{% endif %}<th>Termín</th><th>Poznámka</th></tr>
+  {% for n in nabidky %}<tr><td>{{ n.dopravce_nazev }}</td><td><span class="stitek {{ 'ok' if n.stav == 'vybrano' else 'sedy' }}">{{ STAVY_N[n.stav] }}</span></td>
+    {% if ceny %}<td class="cislo">{{ n.cena | penize if n.cena is not none else '' }} {{ n.mena if n.cena is not none }}</td>{% endif %}<td>{{ n.termin | datum if n.termin else '' }}</td><td>{{ n.poznamka }}</td></tr>{% endfor %}
+  </table></div>
+{% endif %}
+
+{# --- zadání přepravy --- #}
+<form method="post" action="{{ '/logistika/' ~ p.cislo if p else '/logistika/nova' }}" class="karta" style="max-width:980px">
+  <h2>Zadání přepravy</h2>
+  <fieldset {% if not lze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div><label>Typ</label><select name="typ">{% for k, n in TYPY.items() %}<option value="{{ k }}" {% if v.typ == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Středisko</label><select name="stredisko_id"><option value="">—</option>
+      {% for s in strediska %}<option value="{{ s.id }}" {% if v.stredisko_id == s.id %}selected{% endif %}>{{ s.nazev }}</option>{% endfor %}</select></div>
+    <div><label>Zakázka</label><input type="text" name="zakazka" value="{{ (v.zakazka_cislo if p else v.zakazka) or '' }}" placeholder="Z-26-0001"></div>
+    <div><label>Objednávka materiálu</label><input type="text" name="objednavka" value="{{ (v.objednavka_cislo if p else v.objednavka) or '' }}" placeholder="OBJ-26-0001"></div>
+    <div class="cela"><label>Odkud (nakládka) *</label><input type="text" name="odkud" value="{{ v.odkud }}" required placeholder="firma, ulice, PSČ obec"></div>
+    <div class="cela"><label>Kam (vykládka) *</label><input type="text" name="kam" value="{{ v.kam }}" required placeholder="místo realizace / sklad"></div>
+    <div><label>Nakládka od</label><input type="date" name="nakladka_od" value="{{ v.nakladka_od or '' }}"></div>
+    <div><label>Nakládka do</label><input type="date" name="nakladka_do" value="{{ v.nakladka_do or '' }}"></div>
+    <div><label>Vykládka (termín)</label><input type="date" name="vykladka" value="{{ v.vykladka or '' }}"></div>
+    <div><label>Vzdálenost (km)</label><input type="text" name="vzdalenost_km" inputmode="decimal" value="{{ v.vzdalenost_km | cislo(0) if v.vzdalenost_km else '' }}"></div>
+    <div class="cela"><label>Náklad</label><input type="text" name="naklad" value="{{ v.naklad }}" placeholder="např. krov – 14 svazků řeziva, KVH hranoly"></div>
+    <div><label>Hmotnost (kg)</label><input type="text" name="hmotnost_kg" inputmode="decimal" value="{{ v.hmotnost_kg | cislo(0) if v.hmotnost_kg else '' }}"></div>
+    <div><label>Palet / svazků</label><input type="number" min="0" name="palet" value="{{ v.palet or '' }}"></div>
+    <div><label>Nejdelší kus (m)</label><input type="text" name="delka_m" inputmode="decimal" value="{{ v.delka_m | cislo(2) if v.delka_m else '' }}"></div>
+    <div><label>Měna</label><select name="mena">{% for m in MENY %}<option {% if (v.mena or 'CZK') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="cela"><label>Požadavky na vozidlo a vykládku</label><div class="volby">
+      {% for k, n in POZADAVKY.items() %}<label><input type="checkbox" name="pozadavky" value="{{ k }}" {% if k in (v.pozadavky or []) %}checked{% endif %}>{{ n }}</label>{% endfor %}</div></div>
+    <div><label>Kontakt na nakládce</label><input type="text" name="kontakt_nakladka" value="{{ v.kontakt_nakladka or '' }}" placeholder="jméno, telefon"></div>
+    <div><label>Kontakt na vykládce</label><input type="text" name="kontakt_vykladka" value="{{ v.kontakt_vykladka or '' }}" placeholder="jméno, telefon"></div>
+    <div class="cela"><label>Poznámka pro dopravce</label><textarea name="poznamka" rows="3">{{ v.poznamka or '' }}</textarea></div>
+  </div>
+  </fieldset>
+  {% if lze_upravit %}<button class="btn">{{ 'Uložit změny' if p else 'Založit přepravu' }}</button>{% endif %}
+</form>
+
+{% if udalosti %}
+<div class="karta tabulka"><h2>{{ ikona('historie', 18) }} Historie</h2>
+  <table class="seznam" data-mrizka="ne">{% for e in udalosti %}<tr><td style="white-space:nowrap">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td><td>{{ e.kdo }}</td><td>{{ e.text }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

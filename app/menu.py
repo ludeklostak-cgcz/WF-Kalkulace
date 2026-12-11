@@ -93,6 +93,15 @@ MENU = [
          ("Dodavatelé", "/nakup/dodavatele", ("dodavatele", "cteni")),
          ("Nová objednávka", "/nakup/objednavky/nova", ("nakup", "zapis")),
      ]},
+    {"klic": "logistika", "text": "Logistika", "ikona": "doprava", "url": "/logistika", "pravo": "logistika",
+     "prefixy": ("/logistika",), "deti": [
+         ("Otevřené přepravy", "/logistika", ("logistika", "cteni")),
+         ("K vyřízení", "/logistika?stav=k_reseni", ("logistika", "cteni")),
+         ("Plán přeprav", "/logistika?stav=plan", ("logistika", "cteni")),
+         ("Všechny přepravy", "/logistika?stav=vse", ("logistika", "cteni")),
+         ("Dopravci", "/logistika/dopravci", ("logistika", "cteni")),
+         ("Nová přeprava", "/logistika/nova", ("logistika", "zapis")),
+     ]},
     {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "pravo": ("vyroba", "zdroje"),
      "prefixy": ("/vyroba", "/zdroje"), "deti": [
          ("Fronta a plán", "/vyroba", ("vyroba", "cteni")),
