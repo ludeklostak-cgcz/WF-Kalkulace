@@ -13,6 +13,7 @@ Stránky:
 """
 import datetime
 import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
@@ -48,6 +49,7 @@ app = FastAPI(title="WOOD FORTE – Kalkulace", version=VERZE, lifespan=lifespan
 app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
 sablony = Jinja2Templates(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
+sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, str(t))
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum, penize=formaty.penize)
 sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
                            odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,

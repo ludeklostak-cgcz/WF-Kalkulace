@@ -2,8 +2,8 @@
 {% from "_ikony.html" import ikona %}
 {% block titulek %}{{ p.cislo }} – {{ z.nazev }}{% endblock %}
 {% from "_aktivity.html" import aktivity_seznam %}
+{% block drobky %}<a href="/poptavky">Poptávky</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
 
 <div class="karta hlavicka-poptavky">
   <div class="hlavicka-radek">
@@ -39,7 +39,7 @@
       {% endif %}
       {% if muze_mazat and not p.smazano %}
       <form method="post" action="/poptavky/{{ p.cislo }}/slozka" onsubmit="return confirm('Přesunout poptávku do koše? Zmizí ze všech přehledů, lze ji obnovit.')">
-        <input type="hidden" name="akce" value="smazat"><button class="btn cerveny s-ikonou" title="Smazat (do koše)">{{ ikona('kos', 18) }}</button></form>
+        <input type="hidden" name="akce" value="smazat"><button class="btn s-ikonou smazat" title="Smazat (do koše)">{{ ikona('kos', 18) }}</button></form>
       {% endif %}
     </div>
     {% endif %}
@@ -126,7 +126,7 @@
   <details style="margin-top:10px"><summary><strong>Upravit zadání</strong></summary>
     <form method="post" action="/poptavky/{{ p.cislo }}">
       {% include "_poptavka_form.html" %}
-      <p><button class="btn">Uložit</button></p>
+      <p><button class="btn ulozit">Uložit</button></p>
     </form>
   </details>
   {% endif %}
@@ -158,7 +158,7 @@
   {% if muze_pracovat %}
   <form method="post" action="/poptavky/{{ p.cislo }}/poznamka">
     <textarea name="text" rows="2" placeholder="Poznámka – telefonát, domluva, upřesnění…" required></textarea>
-    <p><button class="btn maly">Přidat poznámku</button></p>
+    <p><button class="btn maly ulozit">Přidat poznámku</button></p>
   </form>
   {% endif %}
   {% for h in historie %}

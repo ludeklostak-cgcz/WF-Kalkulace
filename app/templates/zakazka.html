@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block titulek %}{{ z.cislo }} – {{ z.zakaznik }}{% endblock %}
 {% from "_aktivity.html" import aktivity_seznam %}
+{% block drobky %}<a href="/zakazky">Zakázky</a>{% endblock %}
 {% block obsah %}
 {% from "_vyber.html" import vyber_zaznam %}
-<p class="napoveda"><a href="/zakazky">Zakázky</a> ›</p>
 <h1>{{ z.cislo }} · {{ z.zakaznik }}
   {% if z.stav == 'ceka_zaloha' %}<span class="stitek pozor">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</h1>
 <p class="podnadpis">{{ PRODUKTY[z.produkt] }} · středisko {{ z.stredisko_nazev }} · poptávka <a href="/poptavky/{{ z.poptavka_cislo }}">{{ z.poptavka_cislo }}</a>
@@ -147,7 +147,7 @@
     </table>
     {% if lze_upravit %}
     <form method="post" action="/zakazky/{{ z.cislo }}/operace" id="operace-form" style="margin-top:10px">
-      <button class="btn sedy">Uložit časy operací</button>
+      <button class="btn ulozit">Uložit časy operací</button>
       <span class="napoveda">Odhad hodin na zakázku; prázdné = operace se nedělá. Po importu XML kusovníku je doplní dílce.</span></form>
     {% elif not vyr_operace %}<p class="napoveda">Časy operací zatím nejsou zadané.</p>{% endif %}
   </div>
@@ -168,7 +168,7 @@
         <td>{% if r.stav == 'aktivni' %}
           {% if muze_vydat %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/vydej" class="radek" style="gap:4px">
             <input type="text" name="kusy" inputmode="decimal" placeholder="{{ (r.kusy - r.vydano) | vstup }}" style="width:70px"><button class="btn maly">Vydat</button></form>{% endif %}
-          {% if muze_zrusit_rezervaci %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/zrusit"><button class="btn maly sedy">Zrušit</button></form>{% endif %}
+          {% if muze_zrusit_rezervaci %}<form method="post" action="/zakazky/{{ z.cislo }}/rezervace/{{ r.id }}/zrusit"><button class="btn maly smazat jemne">Zrušit</button></form>{% endif %}
         {% endif %}</td>
       </tr>
       {% else %}
@@ -220,7 +220,7 @@
       <div><label>Materiál k dispozici od</label><input type="date" name="material_od" value="{{ z.material_od or '' }}">
         <span class="napoveda">Dřív plán výrobu nezačne.</span></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ z.poznamka }}</textarea></div>
-      <div class="cela"><button class="btn sedy">Uložit</button>{% if not brana %} <span class="napoveda">Termíny až po uhrazení zálohy.</span>{% endif %}</div>
+      <div class="cela"><button class="btn ulozit">Uložit</button>{% if not brana %} <span class="napoveda">Termíny až po uhrazení zálohy.</span>{% endif %}</div>
     </form>
   </div>
   {% else %}

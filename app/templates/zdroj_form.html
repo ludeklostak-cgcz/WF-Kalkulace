@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ z.kod if z else 'Nový zdroj' }}{% endblock %}
+{% block drobky %}<a href="/zdroje">Zdroje</a>{% if z %} › <a href="/zdroje/{{ z.id }}">{{ z.kod }}</a>{% endif %}{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/zdroje">Zdroje</a> ›{% if z %} <a href="/zdroje/{{ z.id }}">{{ z.kod }}</a> ›{% endif %}</p>
 <h1>{{ 'Upravit ' ~ z.kod if z else ('Nová montážní četa' if druh == 'ceta' else 'Nový stroj / pracoviště') }}</h1>
 <form method="post" action="{{ '/zdroje/' ~ z.id if z else '/zdroje/novy' }}" class="karta">
   <div class="mrizka">
@@ -35,6 +35,6 @@
     {% if z %}<div><label><input type="checkbox" name="aktivni" value="1" {% if z.aktivni %}checked{% endif %}> zdroj je aktivní</label>
       <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
   </div>
-  <p><button class="btn">{{ 'Uložit' if z else 'Založit' }}</button></p>
+  <p><button class="btn ulozit">{{ 'Uložit' if z else 'Založit' }}</button></p>
 </form>
 {% endblock %}

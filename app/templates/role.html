@@ -27,7 +27,7 @@
     <div><label>Kód (písmena, číslice, _)</label><input type="text" name="kod" placeholder="např. vedouci_vyroby"></div>
     <div><label>Převzít práva z role</label><select name="podle"><option value="">— prázdná —</option>
       {% for r in role if r.kod != 'admin' %}<option value="{{ r.kod }}">{{ r.nazev }}</option>{% endfor %}</select></div>
-    <div class="cela"><button class="btn">Založit roli</button></div>
+    <div class="cela"><button class="btn ulozit">Založit roli</button></div>
   </form>
 </div>
 {% endif %}

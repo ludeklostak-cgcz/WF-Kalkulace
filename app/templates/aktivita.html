@@ -2,10 +2,10 @@
 {% from "_ciselnik.html" import vyber %}
 {% from "_vyber.html" import vyber_zaznam %}
 {% block titulek %}{{ ('Nová událost' if a.druh == 'udalost' else 'Nový úkol') if nova else a.nazev }}{% endblock %}
+{% block drobky %}{% if zpet %}<a href="{{ zpet }}">Zpět</a>{% else %}<a href="{{ '/kalendar' if ud else '/ukoly' }}">{{ 'Kalendář' if ud else 'Úkoly' }}</a>{% endif %}{% endblock %}
 {% block obsah %}
 {% set ud = a.druh == 'udalost' %}
 {% macro cas(v, jen_datum=false) %}{% if v %}{{ v.astimezone(PRAHA).strftime('%Y-%m-%d' if jen_datum else '%Y-%m-%dT%H:%M') }}{% endif %}{% endmacro %}
-<p class="napoveda">{% if zpet %}<a href="{{ zpet }}">Zpět</a>{% else %}<a href="{{ '/kalendar' if ud else '/ukoly' }}">{{ 'Kalendář' if ud else 'Úkoly' }}</a>{% endif %} ›</p>
 <div class="nadpis-radek">
   <h1>{% if nova %}{{ 'Nová událost' if ud else 'Nový úkol' }}{% else %}{{ a.nazev }}
     <span class="stitek {{ 'ok' if a.stav == 'hotovo' else ('sedy' if a.stav == 'zruseno' else 'modra') }}">{{ STAVY_A[a.stav] }}</span>{% endif %}</h1>
@@ -20,7 +20,7 @@
     {% endif %}
     {% if a.stav == 'otevreno' and muze_zrusit %}
     <form method="post" action="/aktivity/{{ a.id }}/stav" onsubmit="return confirm('Zrušit?')"><input type="hidden" name="stav" value="zruseno">
-      <input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn sedy">Zrušit</button></form>{% endif %}
+      <input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn smazat jemne">Zrušit</button></form>{% endif %}
   </div>{% endif %}
 </div>
 {% if not nova %}<p class="podnadpis">{{ DRUHY[a.druh] }}{% if a.typ %} · {{ a.typ }}{% endif %} · řeší {{ a.resitel_jmeno }}
@@ -96,7 +96,7 @@
     <div class="cela napoveda">Připomenutí e-mailem a SMS začne chodit po napojení Microsoft 365 a modulu SMS; SMS se řídí pravidlem času odesílání.</div>
   </div>
   </fieldset>
-  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Založit' if nova else 'Uložit' }}</button>
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">{{ 'Založit' if nova else 'Uložit' }}</button>
     {% if zpet %}<a class="btn sedy" href="{{ zpet }}">Zpět</a>{% endif %}</p>{% endif %}
 </form>
 

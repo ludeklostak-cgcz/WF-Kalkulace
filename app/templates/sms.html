@@ -45,7 +45,7 @@ function wfPocet(){ const t=document.getElementById('sms-text').value, uni=/[^\x
         <div class="cela"><label>Název</label><input type="text" name="nazev" value="{{ s.nazev }}"></div>
         <div class="cela"><label>Text</label><textarea name="text" rows="3">{{ s.text }}</textarea></div>
         <div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if s.aktivni %}checked{% endif %}>aktivní</label><input type="hidden" name="aktivni_pole" value="1"></div>
-        <div class="cela"><button class="btn maly">Uložit</button></div></form></details></td>{% endif %}</tr>
+        <div class="cela"><button class="btn maly ulozit">Uložit</button></div></form></details></td>{% endif %}</tr>
   {% endfor %}
 </table>
 {% if muze_uprava %}<form method="post" action="/sms/sablona" class="dodavatel-info mrizka" style="max-width:640px">
@@ -53,7 +53,7 @@ function wfPocet(){ const t=document.getElementById('sms-text').value, uni=/[^\x
   <div class="cela"><label>Název</label><input type="text" name="nazev" required></div>
   <div class="cela"><label>Text</label><textarea name="text" rows="3" required placeholder="Dobrý den, …"></textarea>
     <span class="napoveda">Proměnné ve složených závorkách, např. {datum}, {cas}, si doplníte při odeslání.</span></div>
-  <div class="cela"><button class="btn maly">Přidat šablonu</button></div></form>{% endif %}
+  <div class="cela"><button class="btn maly ulozit">Přidat šablonu</button></div></form>{% endif %}
 
 {% else %}
 <form method="get" class="radek" style="margin:4px 0 8px"><input type="hidden" name="smer" value="{{ smer }}">

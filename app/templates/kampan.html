@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% from "_vyber.html" import vyber_zaznam %}
 {% block titulek %}{{ k.nazev }}{% endblock %}
+{% block drobky %}<a href="/marketing">Kampaně</a>{% endblock %}
 {% block obsah %}
 {% set email = k.kanal == 'email' %}{% set seg = k.segment or {} %}
-<p class="napoveda"><a href="/marketing">Kampaně</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ k.nazev }} <span class="stitek sedy">{{ 'e-mail' if email else 'SMS' }}</span>
     <span class="stitek {{ {'odeslano': 'ok', 'odesila': 'modra', 'naplanovano': 'warn'}.get(k.stav, 'sedy') }}">{{ STAVY_K[k.stav] }}</span></h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">
     {% if muze_zapis %}<form method="post" action="/marketing/{{ k.id }}/kopie"><button class="btn sedy">Kopírovat</button></form>{% endif %}
-    {% if muze_mazat and k.stav not in ('odeslano', 'zruseno') %}<form method="post" action="/marketing/{{ k.id }}/zrusit" onsubmit="return confirm('Zrušit kampaň? Neodeslané zprávy neodejdou.')"><button class="btn sedy">Zrušit</button></form>{% endif %}
+    {% if muze_mazat and k.stav not in ('odeslano', 'zruseno') %}<form method="post" action="/marketing/{{ k.id }}/zrusit" onsubmit="return confirm('Zrušit kampaň? Neodeslané zprávy neodejdou.')"><button class="btn smazat jemne">Zrušit</button></form>{% endif %}
   </div>
 </div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
@@ -46,7 +46,7 @@
     <div style="align-self:end"><label class="zaskrt"><input type="checkbox" name="jen_souhlas" value="1" {% if seg.jen_souhlas %}checked{% endif %}>Jen kontakty s výslovným souhlasem</label></div>
   </div>
 </fieldset>
-  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn">Uložit a spočítat příjemce</button></p>{% endif %}
+  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit a spočítat příjemce</button></p>{% endif %}
 </form>
 {% set ok = kand | selectattr('vynechano', 'equalto', '') | list %}
 <div class="cisla-kampane">
@@ -94,7 +94,7 @@
   </div>
   {% endif %}
 </fieldset>
-  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn">Uložit</button> <button class="btn sedy" name="a_nahled" value="1">Uložit a zobrazit náhled</button></p>{% endif %}
+  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit</button> <button class="btn ulozit" name="a_nahled" value="1">Uložit a zobrazit náhled</button></p>{% endif %}
 </form>
 </section>
 

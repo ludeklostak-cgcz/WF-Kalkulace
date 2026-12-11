@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block titulek %}{{ o.cislo }} – {{ o.dodavatel_nazev }}{% endblock %}
+{% block drobky %}<a href="/nakup/objednavky">Objednávky</a>{% endblock %}
 {% block obsah %}
 {% from "_vyber.html" import vyber_zaznam %}
 {% set mena = 'Kč' if o.mena == 'CZK' else o.mena %}
-<p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ o.cislo }} · {{ o.dodavatel_nazev }} <span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">{% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'objednavka', cislo=o.cislo)) }}
@@ -44,14 +44,14 @@
     <tr><td colspan="7" class="napoveda">Zatím žádné položky.</td></tr>
     {% endfor %}
   </table>
-  {% if uprava and polozky %}<p><button class="btn sedy" form="polozky-form">Uložit množství a ceny</button> <span class="napoveda">Prázdné množství položku odebere.</span></p>{% endif %}
+  {% if uprava and polozky %}<p><button class="btn ulozit" form="polozky-form">Uložit množství a ceny</button> <span class="napoveda">Prázdné množství položku odebere.</span></p>{% endif %}
   {% if prijem %}<p class="napoveda">Příjem v nákupních jednotkách se přepočte na kusy podle objednávky; cena za jednotku, prázdná = z objednávky. EUR kurzem ČNB ke dni příjmu.</p>{% endif %}
   {% if uprava %}
   <form method="post" action="/nakup/objednavky/{{ o.cislo }}/polozka" class="radek" style="margin-top:10px">
     <div style="flex:2 1 320px"><label>Přidat kartu</label>{{ vyber_zaznam('karta_id', 'karta', povinne=true, placeholder='Klikněte a vyhledejte kartu…') }}</div>
     <div style="flex:0 1 120px"><label>Množství (MJ)</label><input type="text" name="mnozstvi_mj" inputmode="decimal" required></div>
     <div style="flex:0 1 140px"><label>Cena / MJ</label><input type="text" name="cena_mj" inputmode="decimal"></div>
-    <div style="flex:0 0 auto"><button class="btn sedy">Přidat</button></div>
+    <div style="flex:0 0 auto"><button class="btn ulozit">Přidat</button></div>
   </form>
   {% endif %}
 </div>
@@ -64,12 +64,12 @@
     <div><label>Požadovaný termín</label><input type="date" name="pozadovany_termin" value="{{ o.pozadovany_termin or '' }}"></div>
     <div><label>Potvrzený termín dodavatelem</label><input type="date" name="potvrzeny_termin" value="{{ o.potvrzeny_termin or '' }}"></div>
     <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ o.poznamka }}</textarea></div>
-    <div class="cela"><button class="btn sedy">Uložit</button></div>
+    <div class="cela"><button class="btn ulozit">Uložit</button></div>
   </form>
   <div class="radek" style="margin-top:12px;gap:8px">
     {% if o.stav == 'navrh' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav"><button class="btn" name="akce" value="odeslat">Označit jako odeslanou</button></form>{% endif %}
     {% if o.stav == 'castecne' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zbytek už nepřijde – uzavřít objednávku?')"><button class="btn sedy" name="akce" value="uzavrit">Uzavřít zbytek</button></form>{% endif %}
-    {% if muze_zrusit and o.stav in ('navrh', 'odeslana', 'potvrzena') %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zrušit objednávku?')"><button class="btn sedy" name="akce" value="zrusit">Zrušit</button></form>{% endif %}
+    {% if muze_zrusit and o.stav in ('navrh', 'odeslana', 'potvrzena') %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zrušit objednávku?')"><button class="btn smazat jemne" name="akce" value="zrusit">Zrušit</button></form>{% endif %}
   </div>
   {% else %}
   <table><tr><th>Požadovaný termín</th><td>{{ o.pozadovany_termin | datum }}</td></tr>

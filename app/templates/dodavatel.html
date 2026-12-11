@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ d.nazev }}{% endblock %}
+{% block drobky %}<a href="/nakup/dodavatele">Dodavatelé</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nakup/dodavatele">Dodavatelé</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ d.nazev }}{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</h1>
   <div>{% if d.firma_id and smi(u, "zakaznici", "cteni") %}<a class="btn sedy" href="/firmy/{{ d.firma_id }}?tab=nakup">Karta firmy</a>{% endif %}

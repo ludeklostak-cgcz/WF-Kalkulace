@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ x.jmeno or x.email }} – uživatel{% endblock %}
+{% block drobky %}<a href="/uzivatele{% if not x.aktivni %}?stav=vypnuti{% endif %}">Uživatelé</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/uzivatele{% if not x.aktivni %}?stav=vypnuti{% endif %}">Uživatelé</a> ›</p>
 <div class="nadpis-radek"><h1>{{ x.jmeno or x.email }}
   {% if not x.aktivni %}<span class="stitek bad">vypnutý</span>{% elif not x.role %}<span class="stitek warn">čeká na roli</span>{% else %}<span class="stitek ok">aktivní</span>{% endif %}</h1>
   <a class="btn sedy" href="/role/uzivatel?email={{ x.email | urlencode }}">Práva a výjimky{% if vyjimky.get(x.email) %} <span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</a></div>
@@ -38,6 +38,6 @@
   <label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}> Aktivní – může se přihlásit</label>
   <p class="napoveda">Vypnutý uživatel se nepřihlásí; jeho historie, úkoly a záznamy zůstávají.</p>
 
-  {% if muze_upravit %}<p><button class="btn">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
+  {% if muze_upravit %}<p><button class="btn ulozit">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
 </form>
 {% endblock %}

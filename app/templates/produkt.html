@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_ciselnik.html" import vyber %}
 {% block titulek %}{{ k.kod if k else ('Nová služba' if sluzba else 'Nový produkt') }}{% endblock %}
+{% block drobky %}<a href="/produkty">Produkty a služby</a>{% endblock %}
 {% block obsah %}
 {% set skladova = k.skladova if k else not sluzba %}
-<p class="napoveda"><a href="/produkty">Produkty a služby</a> ›</p>
 <div class="nadpis-radek">
   <h1>{% if k %}{{ k.kod }} <span style="font-weight:500">{{ k.nazev }}</span>
     {% if not k.skladova %}<span class="stitek modra">služba</span>{% endif %}{% if k.smazano %}<span class="stitek bad">v koši</span>{% elif not k.aktivni %}<span class="stitek sedy">vyřazeno</span>{% endif %}
@@ -51,7 +51,7 @@
     <div><label>Marže základní ceny</label><p><strong>{{ ((k.prodejni_cena - n) / k.prodejni_cena * 100) | round(1) }} %</strong> <span class="napoveda">přirážka {{ ((k.prodejni_cena - n) / n * 100) | round(1) if n else '—' }} %</span></p></div>{% endif %}
   </div>
 </fieldset>
-  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if k else 'Založit' }}</button></p>{% endif %}
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">{{ 'Uložit' if k else 'Založit' }}</button></p>{% endif %}
 </form>
 </section>
 

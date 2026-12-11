@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ z.nazev }}{% endblock %}
+{% block drobky %}<a href="/zakaznici">Zákazníci</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/zakaznici">Zákazníci</a> ›</p>
 <h1>{{ z.nazev }} {% if z.typ == 'firma' %}<span class="stitek sedy">firma</span>{% endif %}</h1>
 <p class="podnadpis">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{% if z.email %}{{ z.email }} · {% endif %}{{ z.telefon }}
 </p>
@@ -29,7 +29,7 @@
     <summary><strong>Upravit údaje zákazníka</strong></summary>
     <form method="post" action="/zakaznici/{{ z.id }}">
       {% include "_zakaznik_form.html" %}
-      <p><button class="btn">Uložit</button></p>
+      <p><button class="btn ulozit">Uložit</button></p>
     </form>
   </details>
   {% else %}
@@ -53,10 +53,10 @@
         <form method="post" action="/zakaznici/{{ z.id }}/kontakt">
           <input type="hidden" name="kid" value="{{ k.id }}">
           {% set kk = k %}{% include "_kontakt_form.html" %}
-          <p><button class="btn maly">Uložit</button></p>
+          <p><button class="btn maly ulozit">Uložit</button></p>
         </form>
         <form method="post" action="/zakaznici/{{ z.id }}/kontakt/{{ k.id }}/smazat" onsubmit="return confirm('Odebrat kontaktní osobu?')">
-          <button class="btn maly cerveny">Odebrat</button></form>
+          <button class="btn maly smazat">Odebrat</button></form>
       </details>
       {% endif %}
     </div>
@@ -67,7 +67,7 @@
     <details {% if z.typ == 'firma' and not kontakty %}open{% endif %}><summary><strong>Přidat kontaktní osobu</strong></summary>
       <form method="post" action="/zakaznici/{{ z.id }}/kontakt">
         {% set kk = {} %}{% include "_kontakt_form.html" %}
-        <p><button class="btn maly">Přidat</button></p>
+        <p><button class="btn maly ulozit">Přidat</button></p>
       </form>
     </details>
     {% endif %}

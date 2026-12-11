@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_ciselnik.html" import vyber_vice %}
 {% block titulek %}Nová firma{% endblock %}
+{% block drobky %}<a href="/firmy">Firmy</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/firmy">Firmy</a> ›</p>
 <h1>{{ 'Nový zákazník' if pak == 'poptavka' else 'Nová firma' }}</h1>
 {% if duplicity %}
 <div class="hlaska warn"><strong>Se stejným e-mailem už existuje:</strong>
@@ -16,6 +16,6 @@
   {% if pak != 'poptavka' %}<label>Vztah k firmě *</label>{{ vyber_vice('vztah', 'vztah_firmy', vztahy, vybrane_vztahy, muze_ciselnik) }}{% endif %}
   {% include "_zakaznik_form.html" %}
   {% if duplicity %}<label><input type="checkbox" name="prestoze" value="1" required>Přesto založit novou firmu / zákazníka</label>{% endif %}
-  <p><button class="btn">Založit</button> <a class="btn sedy" href="/firmy">Zpět</a></p>
+  <p><button class="btn ulozit">Založit</button> <a class="btn sedy" href="/firmy">Zpět</a></p>
 </form>
 {% endblock %}

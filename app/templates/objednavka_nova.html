@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulek %}Nová objednávka{% endblock %}
+{% block drobky %}<a href="/nakup/objednavky">Objednávky</a>{% endblock %}
 {% block obsah %}
 {% from "_vyber.html" import vyber_zaznam %}
-<p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <h1>Nová objednávka</h1>
 <p class="podnadpis">Ruční objednávka. Běžně vzniká z přehledu <a href="/nakup">Co objednat</a>.</p>
 <form method="post" action="/nakup/objednavky/nova" class="karta" style="max-width:720px">
@@ -13,6 +13,6 @@
     <div><label>Požadovaný termín dodání</label><input type="date" name="pozadovany_termin"></div>
     <div class="cela"><label>Poznámka pro dodavatele</label><textarea name="poznamka" rows="2"></textarea></div>
   </div>
-  <p><button class="btn">Založit a přidat položky</button></p>
+  <p><button class="btn ulozit">Založit a přidat položky</button></p>
 </form>
 {% endblock %}

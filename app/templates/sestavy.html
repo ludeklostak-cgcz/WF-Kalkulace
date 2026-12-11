@@ -1,25 +1,28 @@
 {% extends "base.html" %}
 {% block titulek %}Šablony sestav{% endblock %}
+{% block drobky %}<a href="/nastaveni">Nastavení</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nastaveni">Nastavení</a> ›</p>
 <h1>Šablony sestav</h1>
 <p class="podnadpis">Tiskové sestavy a exporty, které aplikace nabízí v modulech tlačítkem <strong>Tisk a sestavy</strong>.
   Kliknutím na řádek nastavíte název, texty záhlaví a zápatí, orientaci, barvu, logo a formáty; zaškrtnutím je hromadně
   zapnete nebo vypnete.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
-<div class="karta karta-zalozky">
-<div class="karta-taby zalamovat" role="tablist">
-  <a class="zalozka{% if not kontext %} aktivni{% endif %}" href="/nastaveni/sestavy">Vše <span class="pocet">{{ pocty.values() | sum }}</span></a>
+<div class="svisle">
+<nav class="zalozky" aria-label="Kde se generuje">
+  <div class="svisle-nadpis">Kde se generuje</div>
+  <a class="svisle-odkaz{% if not kontext %} aktivni{% endif %}" href="/nastaveni/sestavy">Vše <span class="pocet">{{ pocty.values() | sum }}</span></a>
   {% for k, n in KONTEXTY.items() if pocty.get(k) %}
-  <a class="zalozka{% if kontext == k %} aktivni{% endif %}" href="/nastaveni/sestavy?kontext={{ k }}">{{ n }} <span class="pocet">{{ pocty[k] }}</span></a>
+  <a class="svisle-odkaz{% if kontext == k %} aktivni{% endif %}" href="/nastaveni/sestavy?kontext={{ k }}">{{ n }} <span class="pocet">{{ pocty[k] }}</span></a>
   {% endfor %}
-</div>
+</nav>
+<div class="svisle-obsah">
+<div class="karta">
 <div class="tabulka">
 <table class="seznam zalamovat" {{ hromadne('sestava', u) }}>
   <tr><th>Sestava</th><th>Kde se generuje</th><th>Druh</th><th>Formáty</th><th>Stav</th><th>Upraveno</th></tr>
   {% for k, d in radky %}{% set n = nast[k] %}
   <tr data-href="/nastaveni/sestavy/{{ k }}" data-id="{{ k }}"{% if not n.aktivni %} class="neaktivni"{% endif %}>
-    <td data-hodnota="{{ n.titul or d.nazev }}"><a href="/nastaveni/sestavy/{{ k }}"><strong>{{ n.titul or d.nazev }}</strong></a><br><span class="napoveda">{{ d.popis }}</span></td>
+    <td data-hodnota="{{ n.titul or d.nazev }}" style="min-width:260px"><a href="/nastaveni/sestavy/{{ k }}"><strong>{{ n.titul or d.nazev }}</strong></a><br><span class="napoveda">{{ d.popis }}</span></td>
     <td>{{ KONTEXTY[d.kontext] }}</td>
     <td>{{ 'navržená sestava' if d.druh == 'dokument' else 'stávající výstup' }}</td>
     <td>{% for f in n.formaty %}<span class="stitek {{ 'modra' if f == 'pdf' else 'ok' }}">{{ 'PDF' if f == 'pdf' else 'Excel' }}</span> {% endfor %}</td>
@@ -31,4 +34,6 @@
 </div>
 </div>
 <p class="napoveda">Další sestavy (přepravní list, objednávka dopravy, předávací protokol…) přibudou s dalšími moduly.</p>
+</div>
+</div>
 {% endblock %}

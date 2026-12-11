@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ r.nazev }} – práva{% endblock %}
+{% block drobky %}<a href="/role">Role a práva</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/role">Role a práva</a> ›</p>
 <h1>{{ r.nazev }}</h1>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if r.kod == 'admin' %}<p class="hlaska">Administrátor má vždy všechna práva (pojistka proti zamčení aplikace) – jeho matice nejde měnit.</p>{% endif %}
@@ -40,13 +40,13 @@
     {% for k, n in ZVLASTNI.items() %}<label><input type="checkbox" name="z__{{ k }}" value="1" {% if matice.get(('*', k)) %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}>{{ n }}</label>{% endfor %}
   </div>
 </div>
-{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit práva role</button> <a class="btn sedy" href="/role">Zpět</a></p>{% endif %}
+{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit práva role</button> <a class="btn sedy" href="/role">Zpět</a></p>{% endif %}
 </form>
 <div class="karta">
   <h2>Uživatelé s touto rolí ({{ lide | length }})</h2>
   {% if lide %}<p>{% for x in lide %}<a href="/role/uzivatel?email={{ x.email | urlencode }}">{{ x.jmeno or x.email }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
   {% else %}<p class="napoveda">Roli zatím nikdo nemá. Přiřadíte ji v Uživatelích.</p>{% endif %}
   {% if muze_upravit and not r.systemova and not lide %}
-  <form method="post" action="/role/{{ r.kod }}/smazat" onsubmit="return confirm('Smazat roli {{ r.nazev }}?')"><button class="btn sedy">Smazat roli</button></form>{% endif %}
+  <form method="post" action="/role/{{ r.kod }}/smazat" onsubmit="return confirm('Smazat roli {{ r.nazev }}?')"><button class="btn smazat">Smazat roli</button></form>{% endif %}
 </div>
 {% endblock %}

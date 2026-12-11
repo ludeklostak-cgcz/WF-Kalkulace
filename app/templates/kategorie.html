@@ -15,12 +15,12 @@
       <td class="cislo"><input form="{{ f }}" type="text" name="poradi" value="{{ h.poradi }}" inputmode="numeric" style="width:70px;text-align:right"></td>
       <td class="cislo">{{ pouziti.get(h.id, 0) if c == 'kategorie_sortimentu' else '' }}</td>
       <td><input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if h.aktivni %}checked{% endif %}></td>
-      <td><form id="{{ f }}" method="post" action="/kategorie/{{ h.id }}"><button class="btn maly sedy">Uložit</button></form></td></tr>
+      <td><form id="{{ f }}" method="post" action="/kategorie/{{ h.id }}"><button class="btn maly ulozit">Uložit</button></form></td></tr>
     {% endfor %}
   </table>
   <form method="post" action="/kategorie/nova/{{ c }}" class="radek" style="margin-top:10px">
     <div><label>Nová hodnota</label><input type="text" name="nazev" required></div>
-    <div style="flex:0 0 auto"><button class="btn sedy">Přidat</button></div>
+    <div style="flex:0 0 auto"><button class="btn ulozit">Přidat</button></div>
   </form>
 </div>
 {% endfor %}

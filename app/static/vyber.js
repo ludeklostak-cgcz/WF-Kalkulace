@@ -12,7 +12,7 @@
       '<button type="button" class="vyber-novy btn maly" hidden>+ <span></span></button></div>' +
       '<ul class="vyber-seznam" role="listbox"></ul><div class="vyber-prazdne napoveda" hidden></div></div>' +
       '<form class="vyber-formular" hidden><div class="vyber-pole mrizka"></div><p class="vyber-chyba cervene"></p>' +
-      '<p><button class="btn" type="submit">Založit a vybrat</button> <button type="button" class="btn sedy vyber-zpet">Zpět na seznam</button></p></form>';
+      '<p><button class="btn ulozit" type="submit">Založit a vybrat</button> <button type="button" class="btn sedy vyber-zpet">Zpět na seznam</button></p></form>';
     document.body.append(dlg);
     dlg.querySelector('.vyber-zavrit').onclick = () => dlg.close();
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });       // klik mimo okno

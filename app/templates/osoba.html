@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_vyber.html" import vyber_zaznam %}
 {% block titulek %}{{ o.jmeno }}{% endblock %}
+{% block drobky %}<a href="/osoby">Osoby</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/osoby">Osoby</a> ›</p>
 <h1>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}
   {% if o.smazano %}<span class="stitek bad">v koši</span>{% elif not o.aktivni %}<span class="stitek sedy">neaktivní</span>{% endif %}
   {% if o.anonymizovano %}<span class="stitek sedy">anonymizováno (GDPR)</span>{% endif %}</h1>
@@ -33,7 +33,7 @@
         <div><label>Pracovní telefon</label><input type="tel" name="pracovni_telefon"></div>
         <div style="align-self:end"><label class="zaskrt"><input type="checkbox" name="hlavni" value="1">Hlavní kontakt firmy</label></div>
       </div>
-      <p><button class="btn maly">Přidat</button></p>
+      <p><button class="btn maly ulozit">Přidat</button></p>
     </form>
     {% endif %}
   </div>
@@ -48,7 +48,7 @@
       <div><label>Mobil</label><input type="tel" name="telefon" value="{{ o.telefon }}" {% if not muze_upravit %}disabled{% endif %}></div>
       <div><label>Další telefon</label><input type="tel" name="telefon2" value="{{ o.telefon2 }}" {% if not muze_upravit %}disabled{% endif %}></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3" {% if not muze_upravit %}disabled{% endif %}>{{ o.poznamka }}</textarea></div>
-      {% if muze_upravit %}<div class="cela"><button class="btn">Uložit</button></div>{% endif %}
+      {% if muze_upravit %}<div class="cela"><button class="btn ulozit">Uložit</button></div>{% endif %}
     </form>
     <p class="napoveda">Jméno se změní u všech firem osoby. Pracovní e-mail a telefon u konkrétní firmy se upravují na kartě firmy.</p>
   </div>

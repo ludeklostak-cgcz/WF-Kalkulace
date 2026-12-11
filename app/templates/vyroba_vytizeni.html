@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Vytížení zdrojů{% endblock %}
+{% block drobky %}<a href="/vyroba">Fronta a plán</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/vyroba">Fronta a plán</a> ›</p>
 <div class="nadpis-radek">
   <h1>Vytížení zdrojů po týdnech{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
   <form method="get" class="radek" style="gap:6px"><select name="tydnu" onchange="this.form.submit()">

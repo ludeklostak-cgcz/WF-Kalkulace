@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ d.nazev if d else 'Nový dodavatel' }}{% endblock %}
+{% block drobky %}<a href="/nakup/dodavatele">Dodavatelé</a>{% if d %} › <a href="/nakup/dodavatele/{{ d.id }}">{{ d.nazev }}</a>{% endif %}{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nakup/dodavatele">Dodavatelé</a> ›{% if d %} <a href="/nakup/dodavatele/{{ d.id }}">{{ d.nazev }}</a> ›{% endif %}</p>
 <h1>{{ 'Upravit dodavatele' if d else 'Nový dodavatel' }}</h1>
 <form method="post" action="{{ '/nakup/dodavatele/' ~ d.id if d else '/nakup/dodavatele/novy' }}" class="karta" style="max-width:820px">
   <div class="mrizka">
@@ -21,6 +21,6 @@
     {% if d %}<div><label><input type="checkbox" name="aktivni" value="1" {% if d.aktivni %}checked{% endif %}> dodavatel je aktivní</label>
       <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
   </div>
-  <p><button class="btn">{{ 'Uložit' if d else 'Založit' }}</button></p>
+  <p><button class="btn ulozit">{{ 'Uložit' if d else 'Založit' }}</button></p>
 </form>
 {% endblock %}

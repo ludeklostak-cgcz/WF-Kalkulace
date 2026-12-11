@@ -69,6 +69,21 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Vzhled (v0.43.0)
+
+- **Tlačítka**: Uložit / Založit / Přidat / Schválit zeleně (`btn ulozit`), Smazat / Odebrat / Vyřadit červeně
+  (`btn smazat`, dříve `cerveny`), zrušení objektu červeně obrysem (`btn smazat jemne`); všechna mají hover (ztmavení,
+  stín, mírné nadzvednutí). Nové tlačítko uložení = třída `ulozit`, smazání = `smazat`.
+- **Drobečková navigace** v `base.html` nad každou stránkou: Přehled › modul › (podmodul) › stránka. Vlastní mezikroky
+  stránka dává blokem `{% block drobky %}<a href="/poptavky">Poptávky</a> › <a …>P-26-0001</a>{% endblock %}`
+  (bez koncového ›, název stránky se doplní z bloku `titulek`).
+- **Linky**: nadpisy sekcí v kartách oddělené tenkou linkou, ve formulářích oddíly `<div class="oddil-nadpis">…</div>`
+  uvnitř `.mrizka` (karta firmy, přeprava), `hr` / `.oddel`, `.tlacitka-formulare` s linkou nad tlačítky.
+- **Svislé záložky** `.svisle` (seznam vlevo, obsah vpravo, na mobilu vodorovný posuvný pruh): Nastavení (Obecné,
+  Výrobky, Další nastavení – odkazy na Pravidla, Šablony nabídek, Šablony sestav, Střediska, Číselníky kategorií),
+  Šablony nabídek (výrobky), Pravidla (oblasti), Šablony sestav (kde se generuje).
+- Karty s jemným stínem, záhlaví tabulek podbarvené, zvýraznění řádku pod myší.
+
 ## Konec Raynetu (v0.42.0)
 
 - Aplikace už do Raynetu nic neposílá (smazán `app/raynet.py`, tlačítko přenosu, synchronizace stavu

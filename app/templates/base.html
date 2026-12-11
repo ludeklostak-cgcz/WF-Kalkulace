@@ -45,9 +45,10 @@
   </div>
 </header>
 {% if u and u.role %}
+{% set _menu = MENU(u, cesta, request.url.query if request is defined else '') %}
 <aside class="bok" id="hlavni-menu" aria-label="Hlavní menu">
   <nav class="bok-menu">
-  {% for m in MENU(u, cesta, request.url.query if request is defined else '') %}
+  {% for m in _menu %}
     <div class="menu-skupina {{ 'aktivni' if m.aktivni }} {{ 'otevrena' if m.aktivni and m.deti }}" data-klic="{{ m.klic }}">
       <div class="menu-radek">
         <a href="{{ m.url }}" class="menu-hlavni {{ 'aktivni' if m.aktivni }}" title="{{ m.text }}">{{ ikona(m.ikona, 19) }}<span class="menu-text">{{ m.text }}</span></a>
@@ -83,6 +84,22 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]')
 </script>
 {% endif %}
 <main>
+{% if false %}{% block drobky %}{% endblock %}{% endif %}
+{% if u and u.role and cesta != '/' %}
+{% set _sep %}<span class="sep" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>{% endset %}
+{% set _vlastni = self.drobky() | trim %}
+{% set _titul = self.titulek() | trim | regex_replace(' – (pravidlo|sestava|středisko|uživatel|logistika)$', '') %}
+{% set _modul = (_menu | selectattr('aktivni') | list | first) if _menu else none %}
+<nav class="drobky" aria-label="Drobečková navigace">
+  <a href="/" class="domu" title="Přehled" aria-label="Přehled">{{ ikona('prehled', 15) }}</a>
+  {% if _modul and _modul.url.split('?')[0] != cesta and ('href="' ~ _modul.url ~ '"') not in _vlastni[:300] %}{{ _sep }}<a href="{{ _modul.url }}">{{ _modul.text }}</a>{% endif %}
+  {% if _vlastni %}{{ _sep }}{{ _vlastni | replace('›', _sep) | safe }}
+  {% elif _modul %}{% set _dite = (_modul.deti or []) | selectattr('aktivni') | list | first %}
+    {% if _dite and _dite.url.split('?')[0] != cesta and _dite.text != _titul and _dite.url != _modul.url %}{{ _sep }}<a href="{{ _dite.url }}">{{ _dite.text }}</a>{% endif %}
+  {% endif %}
+  {% if _titul and _titul != 'ERP systém' %}{{ _sep }}<span class="aktualni" aria-current="page">{{ _titul }}</span>{% endif %}
+</nav>
+{% endif %}
 {% block obsah %}{% endblock %}
 </main>
 <footer>verze {{ VERZE }}</footer>

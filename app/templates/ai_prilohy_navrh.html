@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Přílohy – návrh parametrů – {{ p.cislo }}{% endblock %}
+{% block drobky %}<a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }}</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }}</a> ›</p>
 <h1>Návrh parametrů z příloh</h1>
 <p class="podnadpis">{{ n.vstup.soubory | join(', ') }}
   <span class="napoveda">· {{ v._meta.model }} · {{ v._meta.vstup_tokenu }} + {{ v._meta.vystup_tokenu }} tokenů</span></p>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Práva – {{ x.jmeno or x.email }}{% endblock %}
+{% block drobky %}<a href="/uzivatele">Uživatelé</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/uzivatele">Uživatelé</a> ›</p>
 <h1>Práva: {{ x.jmeno or x.email }}</h1>
 <p class="podnadpis">Role: {% for r in x.role %}<a href="/role/{{ r }}" class="stitek sedy">{{ nazvy_roli.get(r, r) }}</a> {% else %}žádná{% endfor %}
   · Výjimky přidají nebo odeberou právo jen tomuto člověku; „role: …“ = platí to, co dávají jeho role.</p>
@@ -38,6 +38,6 @@
     {% endfor %}
   </table>
 </div>
-{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit výjimky</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
+{% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit výjimky</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
 </form>
 {% endblock %}

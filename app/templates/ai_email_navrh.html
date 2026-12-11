@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Návrh poptávky z e-mailu{% endblock %}
+{% block drobky %}<a href="/poptavky">Poptávky</a> › <a href="/poptavky/z-emailu">Z e-mailu</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/z-emailu">Z e-mailu</a> ›</p>
 <h1>Návrh poptávky z e-mailu</h1>
 <p class="podnadpis">Zkontrolujte a upravte, co Claude vytáhl. Uloží se až po potvrzení.
   {% if n.vstup.soubory %}Přílohy: {{ n.vstup.soubory | join(', ') }}.{% endif %}
@@ -68,6 +68,6 @@
   {% endif %}
 </div>
 {% include "_ai_casti.html" %}
-<p><button class="btn">Založit poptávku</button> <a class="btn sedy" href="/poptavky/z-emailu">Zpět</a></p>
+<p><button class="btn ulozit">Založit poptávku</button> <a class="btn sedy" href="/poptavky/z-emailu">Zpět</a></p>
 </form>
 {% endblock %}

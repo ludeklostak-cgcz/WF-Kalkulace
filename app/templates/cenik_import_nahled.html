@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Náhled importu{% endblock %}
+{% block drobky %}<a href="/cenik">Číselníky</a> › <a href="/cenik/import">Import</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/import">Import</a> ›</p>
 <h1>Náhled importu</h1>
 <p class="podnadpis">{{ n.soubor }}{% if n.data.produkt %} · parametry produktu <strong>{{ n.data.produkt }}</strong>{% endif %}
   · nahrál {{ n.autor }} {{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>
@@ -54,7 +54,7 @@
 <form method="post" action="/cenik/import/{{ n.id }}/potvrdit" class="karta">
   <label>Poznámka k verzi</label>
   <input type="text" name="poznamka" placeholder="např. Úvodní import z WF_Cenik_a_pracnost 9. 12. 2026" style="max-width:none">
-  <p><button class="btn">Uložit {{ celkem.n }} změn jako novou verzi ceníku</button>
+  <p><button class="btn ulozit">Uložit {{ celkem.n }} změn jako novou verzi ceníku</button>
     <a class="btn sedy" href="/cenik/import">Zrušit</a></p>
 </form>
 {% else %}

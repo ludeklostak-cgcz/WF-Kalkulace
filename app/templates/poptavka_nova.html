@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Nová poptávka – {{ z.nazev }}{% endblock %}
+{% block drobky %}<a href="/poptavky">Poptávky</a> › <a href="/poptavky/nova">Nová</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/nova">Nová</a> ›</p>
 <h1>Nová poptávka</h1>
 <p class="podnadpis">Zákazník: <a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
   {% if z.ico %} · IČO {{ z.ico }}{% endif %}{% if z.email %} · {{ z.email }}{% endif %}
@@ -28,7 +28,7 @@
   <div class="karta">
     <h2>Poptávka</h2>
     {% include "_poptavka_form.html" %}
-    <p><button class="btn">Založit poptávku</button></p>
+    <p><button class="btn ulozit">Založit poptávku</button></p>
   </div>
 </form>
 {% endblock %}

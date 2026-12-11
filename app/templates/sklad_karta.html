@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ k.kod }}{% endblock %}
+{% block drobky %}<a href="/sklad">Sklad</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/sklad">Sklad</a> ›</p>
 {% from "_ikony.html" import ikona %}
 <div class="nadpis-radek">
   <h1>{{ k.kod }} <span class="napoveda" style="font-weight:400">{{ k.nazev }}</span>

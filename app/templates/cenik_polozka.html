@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{% if novy %}Nová položka{% else %}{{ k | join(' · ') }}{% endif %} – {{ tab.nazev }}{% endblock %}
+{% block drobky %}<a href="/cenik">Číselníky</a> › <a href="/cenik/{{ tab.jmeno }}">{{ tab.nazev }}</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/{{ tab.jmeno }}">{{ tab.nazev }}</a> ›</p>
 {% if novy %}
 <h1>Nová položka</h1>
 {% else %}
@@ -37,13 +37,13 @@
   </div>
   <label>Důvod změny</label>
   <input type="text" name="duvod" placeholder="např. nový ceník JAF HOLZ 12/2026" style="max-width:none">
-  <p><button class="btn">{{ 'Založit' if novy else 'Uložit jako novou verzi' }}</button>
+  <p><button class="btn ulozit">{{ 'Založit' if novy else 'Uložit jako novou verzi' }}</button>
     <a class="btn sedy" href="/cenik/{{ tab.jmeno }}">Zpět</a></p>
 </form>
 {% if not novy %}
 <form method="post" action="/cenik/{{ tab.jmeno }}/vyradit" onsubmit="return confirm('Položku vyřadit? Historie zůstane zachovaná.')">
   {% for x in k %}<input type="hidden" name="k" value="{{ x }}">{% endfor %}
-  <button class="btn maly cerveny">Vyřadit položku</button>
+  <button class="btn maly smazat">Vyřadit položku</button>
   <span class="napoveda">Vyřazená položka se v nových kalkulacích nepoužije; starší kalkulace ji dál vidí.</span>
 </form>
 {% endif %}

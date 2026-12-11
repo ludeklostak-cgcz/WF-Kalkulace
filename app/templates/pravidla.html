@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% block titulek %}Pravidla{% endblock %}
+{% block drobky %}<a href="/nastaveni">Nastavení</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nastaveni">Nastavení</a> ›</p>
 <h1>Pravidla</h1>
 <p class="podnadpis">Pravidla, podle kterých se aplikace řídí. Kliknutím na řádek otevřete popis a nastavení pravidla.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
-<div class="karta karta-zalozky">
-<div class="karta-taby zalamovat" role="tablist">
-  <a class="zalozka{% if not oblast %} aktivni{% endif %}" href="/nastaveni/pravidla{% if stav %}?stav={{ stav }}{% endif %}">Vše <span class="pocet">{{ pocty.values() | sum }}</span></a>
+<div class="svisle">
+<nav class="zalozky" aria-label="Oblast">
+  <div class="svisle-nadpis">Oblast</div>
+  <a class="svisle-odkaz{% if not oblast %} aktivni{% endif %}" href="/nastaveni/pravidla{% if stav %}?stav={{ stav }}{% endif %}">Vše <span class="pocet">{{ pocty.values() | sum }}</span></a>
   {% for o, n in OBLASTI.items() if pocty[o] %}
-  <a class="zalozka{% if oblast == o %} aktivni{% endif %}" href="/nastaveni/pravidla?oblast={{ o }}{% if stav %}&stav={{ stav }}{% endif %}">{{ n }} <span class="pocet">{{ pocty[o] }}</span></a>
+  <a class="svisle-odkaz{% if oblast == o %} aktivni{% endif %}" href="/nastaveni/pravidla?oblast={{ o }}{% if stav %}&stav={{ stav }}{% endif %}">{{ n }} <span class="pocet">{{ pocty[o] }}</span></a>
   {% endfor %}
-</div>
+</nav>
+<div class="svisle-obsah">
+<div class="karta">
 <form method="get" class="radek" style="margin:10px 0 4px">
   {% if oblast %}<input type="hidden" name="oblast" value="{{ oblast }}">{% endif %}
   <div style="flex:0 1 260px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
@@ -41,4 +44,6 @@
 </div>
 <p class="napoveda"><strong>Platí</strong> = aplikace pravidlo uplatňuje a hodnoty bere odsud · <strong>připraveno</strong> = hodnota čeká na
   modul, který se staví · <strong>pevné</strong> = popis pravidla zabudovaného v programu. Další pravidla budeme přidávat postupně.</p>
+</div>
+</div>
 {% endblock %}

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulek %}{{ p.nazev }} – pravidlo{% endblock %}
+{% block drobky %}<a href="/nastaveni">Nastavení</a> › <a href="/nastaveni/pravidla">Pravidla</a> › <a href="/nastaveni/pravidla?oblast={{ p.oblast }}">{{ OBLASTI[p.oblast] }}</a>{% endblock %}
 {% block obsah %}
 {% set DNY = ['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'] %}
-<p class="napoveda"><a href="/nastaveni">Nastavení</a> › <a href="/nastaveni/pravidla">Pravidla</a> › <a href="/nastaveni/pravidla?oblast={{ p.oblast }}">{{ OBLASTI[p.oblast] }}</a></p>
 <h1>{{ p.nazev }}
   {% if p.stav == 'plati' %}<span class="stitek {{ 'ok' if h.aktivni else 'sedy' }}">{{ 'platí' if h.aktivni else 'vypnuto' }}</span>
   {% elif p.stav == 'pripraveno' %}<span class="stitek modra">{{ STAVY[p.stav] }}</span>
@@ -32,7 +32,7 @@
         </div>
         {% endif %}
       {% endfor %}
-      {% if muze_upravit %}<button class="btn">Uložit</button>
+      {% if muze_upravit %}<button class="btn ulozit">Uložit</button>
         {% if h.upraveno %}<button class="btn sedy" formaction="/nastaveni/pravidla/{{ p.kod }}/vychozi" formnovalidate>Výchozí hodnoty</button>{% endif %}{% endif %}
     </form>
     {% elif p.stav == 'pevne' %}

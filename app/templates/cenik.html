@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_vyber.html" import vyber_zaznam %}
 {% block titulek %}{{ c.nazev if c else 'Nový ceník' }}{% endblock %}
+{% block drobky %}<a href="/ceniky">Ceníky</a>{% endblock %}
 {% block obsah %}
 {% set mena = (c.mena if c else 'CZK') %}{% set zn = 'Kč' if mena == 'CZK' else '€' %}
-<p class="napoveda"><a href="/ceniky">Ceníky</a> ›</p>
 <div class="nadpis-radek">
   <h1>{% if c %}{{ c.nazev }} <span class="stitek {{ {'platny': 'ok', 'konci': 'warn', 'budouci': 'modra'}.get(stav[0], 'sedy') }}">{{ STAVY_C[stav[0]] }}{% if stav[1] is not none %} ({{ stav[1] }} dní){% endif %}</span>{% else %}Nový ceník{% endif %}</h1>
   {% if c %}<div class="radek" style="gap:8px;flex:0 0 auto">
@@ -45,7 +45,7 @@
     {% if c %}<div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if c.aktivni %}checked{% endif %}>Ceník je aktivní (zrušený se nenabízí firmám)</label></div>{% endif %}
   </div>
   </fieldset>
-  {% if not c or muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if c else 'Založit ceník' }}</button></p>{% endif %}
+  {% if not c or muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">{{ 'Uložit' if c else 'Založit ceník' }}</button></p>{% endif %}
 </form>
 
 {% if c %}
@@ -67,8 +67,8 @@
           <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}" {% if h.zaklad == zk %}selected{% endif %}>{{ zn2 }}</option>{% endfor %}</select></div>
           <div><label>Procento</label><input type="text" name="procento" value="{{ h.procento | vstup }}"></div>
           <div class="cela"><label>Zaokrouhlení</label><select name="zaokrouhleni">{% for zk, zn2 in ZAOKROUHLENI.items() %}<option value="{{ zk }}" {% if h.zaokr_klic == zk %}selected{% endif %}>{{ zn2 }}</option>{% endfor %}</select></div>
-          <div class="cela"><button class="btn maly">Uložit</button></div></form>
-        {% if muze_mazat and t.hladiny|length > 1 %}<form method="post" action="/ceniky/{{ c.id }}/hladina/{{ h.id }}/smazat" onsubmit="return confirm('Smazat hladinu?')"><button class="btn maly cerveny">Smazat hladinu</button></form>{% endif %}
+          <div class="cela"><button class="btn maly ulozit">Uložit</button></div></form>
+        {% if muze_mazat and t.hladiny|length > 1 %}<form method="post" action="/ceniky/{{ c.id }}/hladina/{{ h.id }}/smazat" onsubmit="return confirm('Smazat hladinu?')"><button class="btn maly smazat">Smazat hladinu</button></form>{% endif %}
       </details></td>{% endif %}</tr>
     {% endfor %}
   </table>
@@ -81,7 +81,7 @@
         <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
         <div><label>Procento</label><input type="text" name="procento" value="0" inputmode="decimal"></div>
         <div class="cela"><label>Zaokrouhlení</label><select name="zaokrouhleni">{% for zk, zn2 in ZAOKROUHLENI.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
-      </div><p><button class="btn maly">Přidat hladinu</button></p>
+      </div><p><button class="btn maly ulozit">Přidat hladinu</button></p>
     </form>
     <form method="post" action="/ceniky/{{ c.id }}/pravidlo" class="dodavatel-info">
       <div class="nadpis-maly">Pravidlo pro kategorii</div>
@@ -90,7 +90,7 @@
         <div><label>Kategorie</label><select name="kategorie_id" required><option value="">— vyberte —</option>{% for h in kategorie %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
         <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
         <div><label>Procento</label><input type="text" name="procento" value="0" inputmode="decimal"></div>
-      </div><p><button class="btn maly">Uložit pravidlo</button></p>
+      </div><p><button class="btn maly ulozit">Uložit pravidlo</button></p>
     </form>
     <form method="post" action="/ceniky/{{ c.id }}/pevna" class="dodavatel-info">
       <div class="nadpis-maly">Pevná cena položky</div>
@@ -98,7 +98,7 @@
         <div class="cela"><label>Produkt / služba</label>{{ vyber_zaznam('karta_id', 'produkt', none, '', true, 'Klikněte a vyhledejte produkt…') }}</div>
         <div><label>Hladina</label><select name="hladina_id">{% for h in t.hladiny %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
         <div><label>Cena bez DPH ({{ zn }})</label><input type="text" name="cena" inputmode="decimal" placeholder="prázdné = zrušit pevnou cenu"></div>
-      </div><p><button class="btn maly">Uložit pevnou cenu</button></p>
+      </div><p><button class="btn maly ulozit">Uložit pevnou cenu</button></p>
     </form>
   </div>
   {% endif %}

@@ -3,9 +3,9 @@
 {% from "_vyber.html" import vyber_zaznam %}
 {% from "_aktivity.html" import aktivity_seznam %}
 {% block titulek %}{{ z.nazev }}{% endblock %}
+{% block drobky %}<a href="/firmy">Firmy</a>{% endblock %}
 {% block obsah %}
 {% set je_dodavatel = 'dodavatel' in z.vztahy_kody %}
-<p class="napoveda"><a href="/firmy">Firmy</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ z.nazev }}
     {% for v in z.vztahy %}<span class="stitek {{ 'modra' if v.kod == 'zakaznik' else ('ok' if v.kod == 'dodavatel' else 'sedy') }}">{{ v.nazev }}</span>{% endfor %}
@@ -50,22 +50,26 @@
     <div class="cela"><label>Název firmy (u osoby Příjmení Jméno) *</label><input type="text" name="nazev" value="{{ z.nazev }}" required></div>
     <div class="cela"><label>Vztah k firmě *</label>{{ vyber_vice('vztah', 'vztah_firmy', vztahy, z.vztahy_ids, muze_ciselnik) }}
       <div class="napoveda">Vztah „Dodavatel“ zapne záložku Nákup (dodací lhůta, e-mail pro objednávky, zástupce).</div></div>
+    <div class="oddil-nadpis">Identifikace</div>
     <div><label>IČO</label><input type="text" name="ico" value="{{ z.ico or '' }}" inputmode="numeric" maxlength="10"></div>
     <div><label>DIČ</label><input type="text" name="dic" value="{{ z.dic or '' }}"></div>
     <div><label>Typ společnosti</label>{{ vyber('pravni_forma_id', 'pravni_forma', pravni_formy, z.pravni_forma_id, muze_ciselnik) }}</div>
     <div><label>Datum založení</label><input type="date" name="datum_zalozeni" value="{{ z.datum_zalozeni or '' }}"></div>
+    <div class="oddil-nadpis">Datová schránka, účet a web</div>
     <div><label>ID datové schránky</label><input type="text" name="datova_schranka" value="{{ z.datova_schranka }}" maxlength="7" placeholder="např. abc1d2e"></div>
     <div><label>Číslo účtu</label><input type="text" name="cislo_uctu" value="{{ z.cislo_uctu }}" placeholder="123456789/0800"></div>
     <div><label>IBAN</label><input type="text" name="iban" value="{{ z.iban }}"></div>
     <div><label>Web</label><input type="text" name="web" value="{{ z.web }}"></div>
+    <div class="oddil-nadpis">Kontakt a správce</div>
     <div><label>E-mail (obecný)</label><input type="email" name="email" value="{{ z.email or '' }}"></div>
     <div><label>Telefon (ústředna)</label><input type="tel" name="telefon" value="{{ z.telefon }}"></div>
     <div><label>Správce firmy (obchodník)</label><select name="vlastnik"><option value="">—</option>
       {% for o in obchodnici %}<option value="{{ o.email }}" {% if o.email == z.vlastnik %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}</select></div>
-    <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3">{{ z.poznamka }}</textarea></div>
+    <div class="oddil-nadpis">Poznámka</div>
+    <div class="cela"><textarea name="poznamka" rows="3" aria-label="Poznámka">{{ z.poznamka }}</textarea></div>
     <div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if z.aktivni %}checked{% endif %}>Aktivní firma (neaktivní se v seznamech a výběrech nenabízí)</label></div>
   </div>
-  <p class="tlacitka-formulare"><button class="btn">Uložit</button></p>
+  <p class="tlacitka-formulare"><button class="btn ulozit">Uložit</button></p>
 </form>
 {% else %}
 <table class="udaje">
@@ -98,10 +102,10 @@
         <div><label>Pracovní telefon</label><input type="tel" name="pracovni_telefon" value="{{ k.telefon }}"></div>
         <div class="cela"><label>Poznámka k vazbě</label><input type="text" name="vazba_poznamka" value="{{ k.poznamka }}"></div>
         <div class="cela"><label class="zaskrt"><input type="checkbox" name="hlavni" value="1" {% if k.hlavni %}checked{% endif %}>Hlavní kontakt firmy</label></div>
-        <div class="cela"><button class="btn maly">Uložit</button></div>
+        <div class="cela"><button class="btn maly ulozit">Uložit</button></div>
       </form>
       {% if muze_mazat %}<form method="post" action="/firmy/{{ z.id }}/osoba/{{ k.id }}/odebrat" onsubmit="return confirm('Odebrat osobu z firmy? Karta osoby zůstane.')">
-        <button class="btn maly cerveny">Odebrat z firmy</button></form>{% endif %}
+        <button class="btn maly smazat">Odebrat z firmy</button></form>{% endif %}
     </details></td>{% endif %}</tr>
   {% else %}
   <tr><td colspan="5" class="napoveda">Firma zatím nemá kontaktní osoby.</td></tr>
@@ -119,7 +123,7 @@
       <div><label>Pracovní telefon</label><input type="tel" name="pracovni_telefon"></div>
       <div class="cela"><label class="zaskrt"><input type="checkbox" name="hlavni" value="1">Hlavní kontakt firmy</label></div>
     </div>
-    <p><button class="btn maly">Přidat k firmě</button></p>
+    <p><button class="btn maly ulozit">Přidat k firmě</button></p>
   </form>
   {% if muze_zapis %}
   <form method="post" action="/firmy/{{ z.id }}/osoba" class="dodavatel-info">
@@ -132,7 +136,7 @@
       <div><label>Mobil</label><input type="tel" name="telefon"></div>
       <div class="cela"><label class="zaskrt"><input type="checkbox" name="hlavni" value="1">Hlavní kontakt firmy</label></div>
     </div>
-    <p><button class="btn maly">Založit a přidat</button></p>
+    <p><button class="btn maly ulozit">Založit a přidat</button></p>
   </form>
   {% endif %}
 </div>
@@ -151,10 +155,10 @@
       <form method="post" action="/firmy/{{ z.id }}/adresa" class="mrizka" style="min-width:300px">
         <input type="hidden" name="aid" value="{{ a.id }}">
         {% set aa = a %}{% include "_adresa_form.html" %}
-        <div class="cela"><button class="btn maly">Uložit</button></div>
+        <div class="cela"><button class="btn maly ulozit">Uložit</button></div>
       </form>
       {% if muze_mazat %}<form method="post" action="/firmy/{{ z.id }}/adresa/{{ a.id }}/smazat" onsubmit="return confirm('Smazat adresu?')">
-        <button class="btn maly cerveny">Smazat</button></form>{% endif %}
+        <button class="btn maly smazat">Smazat</button></form>{% endif %}
     </details></td>{% endif %}</tr>
   {% else %}
   <tr><td colspan="4" class="napoveda">Zatím žádná adresa.{% if z.ico and muze_upravit %} Sídlo doplní tlačítko „Doplnit z ARES“.{% endif %}</td></tr>
@@ -164,7 +168,7 @@
 <form method="post" action="/firmy/{{ z.id }}/adresa" class="dodavatel-info" style="max-width:760px">
   <div class="nadpis-maly">Nová adresa</div>
   <div class="mrizka">{% set aa = none %}{% include "_adresa_form.html" %}</div>
-  <p><button class="btn maly">Přidat adresu</button></p>
+  <p><button class="btn maly ulozit">Přidat adresu</button></p>
 </form>
 {% endif %}
 </section>
@@ -261,7 +265,7 @@
       </div>
     </div>
   </div>
-  {% if muze_kredit %}<p class="tlacitka-formulare"><button class="btn">Uložit kredit a podmínky</button></p>
+  {% if muze_kredit %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit kredit a podmínky</button></p>
   {% else %}<p class="napoveda">Kredit a platební podmínky mění uživatel se zvláštním právem „Kredit, platební podmínky a ceník firmy“.</p>{% endif %}
 </form>
 {% if faktury_firmy is defined and faktury_firmy is not none %}
@@ -296,7 +300,7 @@
     {% for h in hladiny_ceniku %}<option value="{{ h.id }}" {% if h.id == z.cenik_hladina_id %}selected{% endif %}>{{ h.cenik }} ({{ h.mena }}) – {{ h.nazev }}</option>{% endfor %}</select></div>
   <div><label>Poznámka k ceně</label><input type="text" name="cenova_hladina" value="{{ z.cenova_hladina }}" placeholder="např. dohoda 2027" {% if not muze_kredit %}disabled{% endif %}></div>
   <div><label>Dodatečná sleva firmy (%) – uplatní se v PDF pro firmu</label><input type="text" name="sleva_procent" value="{{ z.sleva_procent | cislo if z.sleva_procent is not none else '' }}" inputmode="decimal" {% if not muze_kredit %}disabled{% endif %}></div>
-  {% if muze_kredit %}<div class="cela"><button class="btn">Uložit</button></div>{% endif %}
+  {% if muze_kredit %}<div class="cela"><button class="btn ulozit">Uložit</button></div>{% endif %}
 </form>
 </section>
 
@@ -384,7 +388,7 @@
     <td>{{ DRUHY_DOKUMENTU.get(d.druh, d.druh) }}</td>
     <td class="napoveda">{{ d.autor }}<br>{{ d.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
     {% if muze_mazat %}<td><form method="post" action="/firmy/{{ z.id }}/dokument/{{ d.id }}/smazat" onsubmit="return confirm('Smazat dokument?')">
-      <button class="btn maly cerveny">Smazat</button></form></td>{% endif %}</tr>
+      <button class="btn maly smazat">Smazat</button></form></td>{% endif %}</tr>
   {% else %}
   <tr><td colspan="4" class="napoveda">Zatím žádné dokumenty firmy.</td></tr>
   {% endfor %}

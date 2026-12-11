@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Náhled B2B nabídky{% endblock %}
+{% block drobky %}<a href="/cenik">Číselníky</a> › <a href="/cenik/b2b">Nabídky dodavatelů</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/cenik">Číselníky</a> › <a href="/cenik/b2b">Nabídky dodavatelů</a> ›</p>
 <h1>Nabídka {{ n.data.dodavatel }}</h1>
 <p class="podnadpis">{{ n.soubor }}{% if n.data.platnost %} · platí do {{ n.data.platnost }}{% endif %}
   · nahrál {{ n.autor }} {{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>
@@ -34,7 +34,7 @@
     {% endfor %}
   </table>
 </div>
-<p><button class="btn">Uložit vybrané B2B ceny</button>
+<p><button class="btn ulozit">Uložit vybrané B2B ceny</button>
   <span class="napoveda">Uloží se jako nová verze ceníku. Položky s upozorněním nejsou předvybrané – zkontrolujte je.</span></p>
 </form>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}{{ n.titul or d.nazev }} – sestava{% endblock %}
+{% block drobky %}<a href="/nastaveni">Nastavení</a> › <a href="/nastaveni/sestavy">Šablony sestav</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nastaveni">Nastavení</a> › <a href="/nastaveni/sestavy">Šablony sestav</a> ›</p>
 <div class="nadpis-radek"><h1>{{ n.titul or d.nazev }} <span class="stitek {{ 'ok' if n.aktivni else 'sedy' }}">{{ 'zapnuto' if n.aktivni else 'vypnuto' }}</span></h1>
   {% if d.druh == 'dokument' and ukazka is not none and n.aktivni %}<div class="radek" style="gap:8px;flex:0 0 auto">
     {% for f in n.formaty %}<a class="btn sedy" target="_blank" rel="noopener" href="/sestavy/{{ kod }}.{{ f }}?id={{ ukazka | urlencode }}">Ukázka {{ 'PDF' if f == 'pdf' else 'Excel' }}</a>{% endfor %}</div>{% endif %}</div>
@@ -28,6 +28,6 @@
     {% endif %}
   </div>
   </fieldset>
-  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit</button> <a class="btn sedy" href="/nastaveni/sestavy">Zpět</a></p>{% endif %}
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit</button> <a class="btn sedy" href="/nastaveni/sestavy">Zpět</a></p>{% endif %}
 </form>
 {% endblock %}

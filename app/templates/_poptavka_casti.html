@@ -33,19 +33,19 @@
     </div>
     {% if muze_pracovat %}
     <div class="radek">
-      <button class="btn maly">Uložit část</button>
+      <button class="btn maly ulozit">Uložit část</button>
     </div>
     </form>
     <form method="post" action="/poptavky/{{ p.cislo }}/casti/{{ n }}/smazat" style="margin-top:6px"
           onsubmit="return confirm('Smazat část střechy? Uložené kalkulace se nezmění, projeví se to až v nové verzi.')">
-      <button class="btn sedy maly">Smazat část</button></form>
+      <button class="btn maly smazat">Smazat část</button></form>
     {% endif %}
   </details>
   {% endfor %}
   {% if muze_pracovat %}
   <form method="post" action="/poptavky/{{ p.cislo }}/casti" class="radek" style="margin-top:10px">
     <input type="text" name="nazev" placeholder="název, např. Garáž" style="max-width:240px">
-    <button class="btn sedy">+ Přidat část střechy</button>
+    <button class="btn ulozit">+ Přidat část střechy</button>
   </form>
   {% elif not casti %}
   <p class="napoveda">Jen hlavní střecha.</p>

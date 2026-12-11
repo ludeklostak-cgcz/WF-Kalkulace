@@ -5,9 +5,9 @@
   {%- else -%}<span class="{{ 'plus' if x > 0 else 'minus' }}">{{ '+' if x > 0 else '' }}{{ KC(x) if kc else (x | cislo(2)) }}</span>{%- endif -%}
 {%- endmacro %}
 {% macro nazev_verze(k) -%}V{{ k.verze }}{% if k.varianta %} <span class="napoveda">{{ k.varianta }}</span>{% endif %}{%- endmacro %}
+{% block drobky %}<a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a>{% endblock %}
 {% block obsah %}
 {% set s = r.souhrn %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
 <h1>Porovnání verzí kalkulace</h1>
 <form method="get" class="radek" style="margin-bottom:10px">
   <select name="a" style="max-width:180px">{% for o in verze_vse %}<option value="{{ o.verze }}" {% if o.verze == ka.verze %}selected{% endif %}>V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>

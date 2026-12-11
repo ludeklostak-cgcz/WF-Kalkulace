@@ -38,15 +38,24 @@
   </div>
 {% endmacro %}
 
-<div class="zalozky" role="tablist">
+<div class="svisle">
+<div class="zalozky" role="tablist" aria-orientation="vertical">
+  <div class="svisle-nadpis">Obecné</div>
   <button type="button" role="tab" data-panel="firma">{{ ikona('zakaznici') }} Firma</button>
   <button type="button" role="tab" data-panel="obecne">{{ ikona('nabidka') }} Nabídka obecně</button>
+  <div class="svisle-nadpis">Výrobky</div>
   {% for pr, nazev in PRODUKTY_NASTAVENI.items() %}
   <button type="button" role="tab" data-panel="{{ pr }}">{{ ikona(pr) }} {{ nazev }}
-    {% if not kontrola[pr].ok or kontrola[pr].chybi_parametry %}<span class="pocet chyba-pocet">!</span>{% endif %}</button>
+    {% if not kontrola[pr].ok or kontrola[pr].chybi_parametry %}<span class="pocet chyba-pocet" title="Chybí číselníky pro výpočet">!</span>{% endif %}</button>
   {% endfor %}
-  <a class="zalozka-odkaz" href="/nastaveni/pravidla">{{ ikona('sprava') }} Pravidla</a>
+  <div class="svisle-nadpis">Další nastavení</div>
+  <a class="svisle-odkaz" href="/nastaveni/pravidla">{{ ikona('sprava') }} Pravidla</a>
+  <a class="svisle-odkaz" href="/nastaveni/nabidky">{{ ikona('nabidka') }} Šablony nabídek</a>
+  <a class="svisle-odkaz" href="/nastaveni/sestavy">{{ ikona('sestava') }} Šablony sestav</a>
+  <a class="svisle-odkaz" href="/strediska">{{ ikona('mapa') }} Střediska</a>
+  <a class="svisle-odkaz" href="/kategorie">{{ ikona('ciselniky') }} Číselníky kategorií</a>
 </div>
+<div class="svisle-obsah">
 
 <section class="karta panel" id="firma" role="tabpanel">
   <form method="post" action="/nastaveni">
@@ -58,7 +67,7 @@
         <input type="text" name="firma_{{ k }}" value="{{ firma[k] }}"></div>
       {% endfor %}
     </div>
-    <p><button class="btn">Uložit údaje firmy</button></p>
+    <p><button class="btn ulozit">Uložit údaje firmy</button></p>
   </form>
 </section>
 
@@ -75,7 +84,7 @@
       <div><label>Rozloučení</label><input type="text" name="nab_podekovani" value="{{ nab.podekovani }}"></div>
     </div>
     {{ textove_pole('uvod', 'Úvod dopisu (obecný)', 7, 'Použije se u výrobku, který nemá vlastní úvod.') }}
-    <p><button class="btn">Uložit</button></p>
+    <p><button class="btn ulozit">Uložit</button></p>
   </form>
   <h2 style="margin-top:22px">Logo a výchozí fotografie</h2>
   {{ obrazek_blok('logo', 'obecne') }}
@@ -104,12 +113,15 @@
     {{ textove_pole('uvod_' ~ pr, 'Úvod dopisu', 7, 'Prázdné = obecný úvod ze záložky Nabídka obecně.') }}
     {{ textove_pole('zaver_' ~ pr, 'Závěr nabídky – co není v ceně, stavební připravenost', 18,
                     'Každý odstavec na nový řádek. Odstavec začínající VELKÝMI PÍSMENY a dvojtečkou se v PDF zvýrazní jako nadpis (např. „STAVEBNÍ PŘIPRAVENOST (zajišťuje objednatel): …“).') }}
-    <p><button class="btn">Uložit texty – {{ nazev | lower }}</button></p>
+    <p><button class="btn ulozit">Uložit texty – {{ nazev | lower }}</button></p>
   </form>
   <h2 style="margin-top:22px">Fotografie do grafické nabídky</h2>
   {{ obrazek_blok('foto_' ~ pr, pr) }}
 </section>
 {% endfor %}
+
+</div>
+</div>
 
 <script>
 (function () {

@@ -32,7 +32,7 @@
       <a class="btn sedy maly" href="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}?stahnout=1">Stáhnout</a>
       {% if muze_pracovat and f.druh != 'nabidka' %}
       <form method="post" action="/poptavky/{{ p.cislo }}/prilohy/{{ f.id }}/smazat" style="display:inline"
-            onsubmit="return confirm('Smazat přílohu {{ f.nazev }}?')"><button class="btn sedy maly">Smazat</button></form>{% endif %}</td>
+            onsubmit="return confirm('Smazat přílohu {{ f.nazev }}?')"><button class="btn maly smazat">Smazat</button></form>{% endif %}</td>
   </tr>
   {% else %}
   <tr><td class="napoveda">Zatím žádné přílohy.</td></tr>

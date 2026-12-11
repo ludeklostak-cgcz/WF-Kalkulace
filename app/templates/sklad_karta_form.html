@@ -3,8 +3,8 @@
 {% from "_vyber.html" import vyber_zaznam %}
 {% from "_ikony.html" import ikona %}
 {% block titulek %}{{ k.kod if k else 'Nová skladová karta' }}{% endblock %}
+{% block drobky %}<a href="/sklad">Sklad</a>{% if k %} › <a href="/sklad/karta/{{ k.id }}">{{ k.kod }}</a>{% endif %}{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/sklad">Sklad</a> ›{% if k %} <a href="/sklad/karta/{{ k.id }}">{{ k.kod }}</a> ›{% endif %}</p>
 <h1>{{ 'Upravit kartu ' ~ k.kod if k else 'Nová skladová karta' }}</h1>
 <form method="post" action="{{ '/sklad/karta/' ~ k.id if k else '/sklad/karta/nova' }}" enctype="multipart/form-data" class="karta karta-zalozky">
   <div class="karta-taby" role="tablist">
@@ -83,7 +83,7 @@
     </div>
   </section>
 
-  <p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if k else 'Založit kartu' }}</button>
+  <p class="tlacitka-formulare"><button class="btn ulozit">{{ 'Uložit' if k else 'Založit kartu' }}</button>
     {% if k %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}">Zpět</a>{% endif %}</p>
 </form>
 <script>

@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block titulek %}Nabídka {{ n.cislo }}{% endblock %}
+{% block drobky %}<a href="/nabidky">Nabídky</a> › <a href="/poptavky/{{ n.poptavka_cislo }}">{{ n.poptavka_cislo }}</a> › <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}">kalkulace V{{ n.verze }}</a>{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/nabidky">Nabídky</a> › <a href="/poptavky/{{ n.poptavka_cislo }}">{{ n.poptavka_cislo }}</a> ›
-  <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}">kalkulace V{{ n.verze }}</a></p>
 <div class="nadpis-radek"><h1>Nabídka {{ n.cislo }} <span class="stitek {{ {'koncept': 'warn', 'odeslana': 'modra', 'prijata': 'ok'}.get(n.stav, 'sedy') }}">{{ STAVY[n.stav] }}</span></h1>
   {% if muze_tisk %}<div class="radek" style="gap:8px;flex:0 0 auto">
     <a class="btn" href="/nabidky/{{ n.cislo }}/soubor.pdf" target="_blank" rel="noopener">{{ ikona('faktura', 16) }} PDF</a>
@@ -29,8 +28,8 @@
   </fieldset>
   {% if n.stav == 'koncept' and muze %}
   <div class="radek" style="gap:8px;margin-top:8px">
-    <button class="btn" name="akce" value="ulozit">Uložit texty</button>
-    {% if muze_tisk %}<button class="btn sedy" name="akce" value="pdf" formtarget="_blank">Uložit a otevřít PDF</button>{% endif %}
+    <button class="btn ulozit" name="akce" value="ulozit">Uložit texty</button>
+    {% if muze_tisk %}<button class="btn ulozit" name="akce" value="pdf" formtarget="_blank">Uložit a otevřít PDF</button>{% endif %}
   </div>
   {% endif %}
 </form>
@@ -41,7 +40,7 @@
     <button class="btn sedy">Znovu napsat úvod a řešení (Claude)</button></form>{% endif %}
   <form method="post" action="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}/nabidka-word" onsubmit="return confirm('Znovu předvyplnit všechny texty z kalkulace? Vaše úpravy se přepíšou.')">
     <button class="btn sedy">Předvyplnit znovu z kalkulace</button></form>
-  <form method="post" action="/nabidky/{{ n.cislo }}/zrusit" onsubmit="return confirm('Zrušit nabídku {{ n.cislo }}?')"><button class="btn sedy cervene">Zrušit nabídku</button></form>
+  <form method="post" action="/nabidky/{{ n.cislo }}/zrusit" onsubmit="return confirm('Zrušit nabídku {{ n.cislo }}?')"><button class="btn cervene smazat jemne">Zrušit nabídku</button></form>
 </div>
 {% endif %}
 

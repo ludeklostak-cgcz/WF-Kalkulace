@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_ikony.html" import ikona %}
 {% block titulek %}Kalkulace V{{ k.verze }} – {{ p.cislo }}{% endblock %}
+{% block drobky %}<a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a>{% endblock %}
 {% block obsah %}
 {% set vy = v.vystup %}{% set s = v.souhrn %}{% set x = v.vypocet %}
-<p class="napoveda"><a href="/poptavky">Poptávky</a> › <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }} – {{ z.nazev }}</a> ›</p>
 <h1>Kalkulace V{{ k.verze }}{% if k.varianta %} – varianta {{ k.varianta }}{% endif %} – {{ PRODUKTY[p.produkt] }}</h1>
 <p class="podnadpis">
   <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('pozor' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
@@ -89,7 +89,7 @@
   {% endif %}
   {% if muze_schvalit %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
-    <button class="btn">Schválit kalkulaci</button></form>
+    <button class="btn ulozit">Schválit kalkulaci</button></form>
   {% endif %}
   {% if ma_sablonu and k.stav in ('schvaleno', 'odeslano', 'prijato') %}
     {% if nabidka_w %}<a class="btn s-ikonou" href="/nabidky/{{ nabidka_w.cislo }}">{{ ikona('faktura', 16) }} Nabídka {{ nabidka_w.cislo }}</a>
@@ -109,14 +109,14 @@
   {% endif %}
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
-    <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }}">Klient přijal</button></form>
+    <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }} ulozit">Klient přijal</button></form>
   {% endif %}
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
   <details class="inline-detaily"><summary class="btn sedy">Nová varianta…</summary>
     <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova" class="radek" style="margin-top:6px">
       <input type="text" name="varianta" placeholder="např. bez izolace" required style="max-width:220px">
-      <button class="btn maly">Založit variantu</button></form>
+      <button class="btn maly ulozit">Založit variantu</button></form>
     <p class="napoveda">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
   </details>
   {% endif %}
@@ -155,7 +155,7 @@
     {% endfor %}
     <tr class="soucet"><td></td><td><strong>Celkem bez DPH</strong></td><td class="cislo"><strong>{{ KC(vy.cena_bez_dph) }} Kč</strong></td><td></td></tr>
   </table>
-  {% if muze_pracovat %}<p><button class="btn maly">Uložit texty nabídky</button></p></form>{% endif %}
+  {% if muze_pracovat %}<p><button class="btn maly ulozit">Uložit texty nabídky</button></p></form>{% endif %}
 </div>
 
 <details class="karta" {% if muze_pracovat %}open{% endif %}>
@@ -167,7 +167,7 @@
     {% if muze_pracovat %}<textarea name="uvod" rows="4">{{ texty.uvod }}</textarea>{% else %}<p class="predformat">{{ texty.uvod }}</p>{% endif %}
     <label>Závěr (co není v ceně, stavební připravenost)</label>
     {% if muze_pracovat %}<textarea name="zaver" rows="5">{{ texty.zaver }}</textarea>{% else %}<p class="predformat napoveda">{{ texty.zaver }}</p>{% endif %}
-  {% if muze_pracovat %}<p><button class="btn maly">Uložit dopis</button>
+  {% if muze_pracovat %}<p><button class="btn maly ulozit">Uložit dopis</button>
     <span class="napoveda">Výchozí texty nastavuje administrátor v Nastavení.</span></p></form>{% endif %}
 </details>
 
@@ -215,7 +215,7 @@
     {% endfor %}
   </table>
   {% if muze_korigovat %}
-  <p><button class="btn">Uložit korekce a přepočítat</button>
+  <p><button class="btn ulozit">Uložit korekce a přepočítat</button>
     <span class="napoveda">Prázdné pole = automatika. Zahrnout „Ne“ = položka se do kalkulace nepočítá (např. klient
       nechce hambalky); vypnuté řezivo se odečte i z výroby, dopravy a obalu. Ruční hodnoty i vypnutí přežijí přepočet
       i novou verzi.</span></p>
