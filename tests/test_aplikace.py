@@ -139,3 +139,24 @@ def test_odhlaseni(admin):
 def test_podvrzena_cookie(klient):
     klient.cookies.set("wfk_relace", "admin@comfort-group.cz")
     assert klient.get("/", follow_redirects=False).status_code == 303
+
+
+def test_seznam_uzivatelu_aktivni_a_vypnuti(admin, novy_klient):
+    petra = novy_klient()
+    prihlas(petra, "petra@comfort-group.cz", "Petra Čejková")
+    r = admin.post("/uzivatele/upravit", data={"email": "petra@comfort-group.cz", "role": ["obchodnik"]},
+                   follow_redirects=False)                                       # bez „aktivni“ = vypnout
+    assert r.headers["location"].startswith("/uzivatele/detail?email=petra%40comfort-group.cz")
+    aktivni = admin.get("/uzivatele").text
+    assert "admin@comfort-group.cz" in aktivni and "petra@comfort-group.cz" not in aktivni
+    assert 'data-href="/uzivatele/detail?email=admin%40comfort-group.cz"' in aktivni
+    vypnuti = admin.get("/uzivatele?stav=vypnuti").text
+    assert "Petra Čejková" in vypnuti and "detail?email=admin%40" not in vypnuti
+    assert "Petra" in admin.get("/uzivatele?stav=vse&q=petra").text
+    assert "Nikdo nenalezen" in admin.get("/uzivatele?stav=vse&q=nikdotakovy").text
+    d = admin.get("/uzivatele/detail?email=petra@comfort-group.cz")
+    assert d.status_code == 200 and "vypnutý" in d.text and 'name="role" value="obchodnik" checked' in d.text
+    assert admin.get("/uzivatele/detail?email=nikdo@comfort-group.cz").status_code == 404
+    assert admin.get("/uzivatele/novy").status_code == 200
+    r = admin.post("/uzivatele/pozvat", data={"email": "Nova@comfort-group.cz", "role": []}, follow_redirects=False)
+    assert r.headers["location"].startswith("/uzivatele/detail?email=nova%40comfort-group.cz")

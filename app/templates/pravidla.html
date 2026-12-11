@@ -1,54 +1,44 @@
 {% extends "base.html" %}
 {% block titulek %}Pravidla{% endblock %}
 {% block obsah %}
-{% set DNY = ['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'] %}
 <p class="napoveda"><a href="/nastaveni">Nastavení</a> ›</p>
 <h1>Pravidla</h1>
-<p class="podnadpis">Pravidla, podle kterých se aplikace řídí. <strong>Platí</strong> = aplikace je už uplatňuje a hodnoty bere
-  odsud, <strong>připraveno</strong> = hodnota čeká na modul, který se staví, <strong>pevné</strong> = popis pravidla zabudovaného
-  v programu. Změna platí do půl minuty a zapíše se do auditu.</p>
+<p class="podnadpis">Pravidla, podle kterých se aplikace řídí. Kliknutím na řádek otevřete popis a nastavení pravidla.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
-{% for o, seznam in skupiny.items() if seznam %}
-<section class="karta">
-  <h2>{{ OBLASTI[o] }}</h2>
-  {% for p in seznam %}{% set h = hodnoty[p.kod] %}
-  <div class="pravidlo{% if not h.aktivni %} vypnute{% endif %}" id="{{ p.kod }}">
-    <h3>{{ p.nazev }}
-      {% if p.stav == 'plati' %}<span class="stitek {{ 'ok' if h.aktivni else 'sedy' }}">{{ 'platí' if h.aktivni else 'vypnuto' }}</span>
-      {% elif p.stav == 'pripraveno' %}<span class="stitek modra">{{ STAVY[p.stav] }}</span>
-      {% else %}<span class="stitek sedy">{{ STAVY[p.stav] }}</span>{% endif %}</h3>
-    <p>{{ p.popis }}</p>
-    <p class="kde"><strong>Kde se uplatňuje:</strong> {{ p.kde }}
-      {% if h.upraveno %} · upraveno {{ h.upraveno | datum }}{% if h.upravil %} ({{ h.upravil }}){% endif %}{% endif %}</p>
-    {% if p.stav != 'pevne' and (p.parametry or p.vypinatelne) %}
-    <form method="post" action="/nastaveni/pravidla/{{ p.kod }}" class="pravidlo-pole">
-      {% if p.vypinatelne %}<label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if h.aktivni %}checked{% endif %}
-        {% if not muze_upravit %}disabled{% endif %}> Pravidlo zapnuto</label>{% endif %}
-      {% for x in p.parametry %}{% set v = h.parametry[x.klic] %}
-        {% if x.typ == 'bool' %}
-        <label class="zaskrt"><input type="checkbox" name="{{ x.klic }}" value="1" {% if v %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}> {{ x.nazev }}</label>
-        {% else %}
-        <div class="pole"><label for="{{ p.kod }}_{{ x.klic }}">{{ x.nazev }}{% if x.jednotka %} ({{ x.jednotka }}){% endif %}</label>
-          {% if x.typ == 'cas' %}<input type="time" id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" value="{{ v }}" required {% if not muze_upravit %}disabled{% endif %}>
-          {% elif x.typ == 'cislo' %}<input type="number" id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" value="{{ v }}" min="{{ x.min }}" max="{{ x.max }}" required {% if not muze_upravit %}disabled{% endif %}>
-          {% elif x.typ == 'zeme' %}<select id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" {% if not muze_upravit %}disabled{% endif %}>
-            {% for k, n in ZEME.items() %}<option value="{{ k }}" {% if v == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>{% endif %}
-        </div>
-        {% endif %}
-      {% endfor %}
-      {% if muze_upravit %}<button class="btn">Uložit</button>
-        {% if h.upraveno %}<button class="btn sedy" formaction="/nastaveni/pravidla/{{ p.kod }}/vychozi" formnovalidate>Výchozí hodnoty</button>{% endif %}{% endif %}
-    </form>
-    {% endif %}
-    {% if p.kod == 'sms_okno' %}
-    <p class="sms-ted">{% if sms_smi %}Teď by SMS odešla hned.{% else %}SMS zadaná teď odejde {{ DNY[sms_kdy.weekday()] }} {{ sms_kdy.day }}. {{ sms_kdy.month }}. v {{ sms_kdy.strftime('%H:%M') }}.{% endif %}
-      Číslo +421 se řídí svátky Slovenska.</p>
-    {% endif %}
-  </div>
+<div class="karta karta-zalozky">
+<div class="karta-taby zalamovat" role="tablist">
+  <a class="zalozka{% if not oblast %} aktivni{% endif %}" href="/nastaveni/pravidla{% if stav %}?stav={{ stav }}{% endif %}">Vše <span class="pocet">{{ pocty.values() | sum }}</span></a>
+  {% for o, n in OBLASTI.items() if pocty[o] %}
+  <a class="zalozka{% if oblast == o %} aktivni{% endif %}" href="/nastaveni/pravidla?oblast={{ o }}{% if stav %}&stav={{ stav }}{% endif %}">{{ n }} <span class="pocet">{{ pocty[o] }}</span></a>
   {% endfor %}
-</section>
-{% endfor %}
-<p class="napoveda">Další pravidla budeme přidávat postupně (pravidla s vlastními spouštěči, podmínkami a akcemi přijdou v modulu Pravidla
-  ve vývojovém listu).</p>
+</div>
+<form method="get" class="radek" style="margin:10px 0 4px">
+  {% if oblast %}<input type="hidden" name="oblast" value="{{ oblast }}">{% endif %}
+  <div style="flex:0 1 260px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="">všechny</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select></div>
+</form>
+<div class="tabulka">
+<table class="seznam zalamovat">
+  <tr><th>Pravidlo</th><th>Oblast</th><th>Stav</th><th>Nastavení</th><th>Upraveno</th></tr>
+  {% for p in radky %}{% set h = hodnoty[p.kod] %}
+  <tr data-href="/nastaveni/pravidla/{{ p.kod }}"{% if p.vypinatelne and not h.aktivni %} class="neaktivni"{% endif %}>
+    <td><a href="/nastaveni/pravidla/{{ p.kod }}"><strong>{{ p.nazev }}</strong></a></td>
+    <td>{{ OBLASTI[p.oblast] }}</td>
+    <td>{% if p.stav == 'plati' %}<span class="stitek {{ 'ok' if h.aktivni else 'sedy' }}">{{ 'platí' if h.aktivni else 'vypnuto' }}</span>
+      {% elif p.stav == 'pripraveno' %}<span class="stitek modra">připraveno</span>
+      {% else %}<span class="stitek sedy">pevné</span>{% endif %}</td>
+    <td class="napoveda">{{ souhrny[p.kod] }}</td>
+    <td class="napoveda">{% if h.upraveno %}{{ h.upraveno | datum }}{% if h.upravil %}<br>{{ h.upravil }}{% endif %}{% else %}výchozí{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="napoveda">Žádné pravidlo.</td></tr>
+  {% endfor %}
+</table>
+</div>
+</div>
+<p class="napoveda"><strong>Platí</strong> = aplikace pravidlo uplatňuje a hodnoty bere odsud · <strong>připraveno</strong> = hodnota čeká na
+  modul, který se staví · <strong>pevné</strong> = popis pravidla zabudovaného v programu. Další pravidla budeme přidávat postupně.</p>
 {% endblock %}

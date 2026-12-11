@@ -15,6 +15,7 @@ import datetime
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -184,18 +185,45 @@ def prehled(request: Request, u=Depends(auth.prihlaseny)):
                    muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_spravu=prava.smi(u, "sprava"), **kontext)
 
 
+def _uzivatele_kontext(conn):
+    return {"vsechna_strediska": strediska.strediska(conn), "prirazeni": strediska.prirazeni_vsech(conn),
+            "role_vse": prava.role_seznam(conn),
+            "vyjimky": {r["email"]: r["n"] for r in conn.execute(
+                "SELECT email, count(*) AS n FROM uzivatel_pravo GROUP BY email").fetchall()}}
+
+
 @app.get("/uzivatele")
-def uzivatele_seznam(request: Request, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
+def uzivatele_seznam(request: Request, zprava: str = "", stav: str = "aktivni", q: str = "",
+                     u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
-        lide = uzivatele.seznam(conn)
-        vsechna = strediska.strediska(conn)
-        prirazeni = strediska.prirazeni_vsech(conn)
-        role_vse = prava.role_seznam(conn)
-        vyjimky = {r["email"]: r["n"] for r in conn.execute(
-            "SELECT email, count(*) AS n FROM uzivatel_pravo GROUP BY email").fetchall()}
-    return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava, vsechna_strediska=vsechna,
-                   prirazeni=prirazeni, role_vse=role_vse, vyjimky=vyjimky,
-                   muze_upravit=prava.smi(u, "sprava", "uprava"))
+        vsichni = uzivatele.seznam(conn)
+        kontext = _uzivatele_kontext(conn)
+    pocty = {"aktivni": sum(1 for x in vsichni if x["aktivni"]), "vypnuti": sum(1 for x in vsichni if not x["aktivni"]),
+             "vse": len(vsichni)}
+    hledat = q.strip().lower()
+    lide = [x for x in vsichni
+            if (stav == "vse" or (stav == "vypnuti") != bool(x["aktivni"]))
+            and (not hledat or hledat in (x["email"] or "").lower() or hledat in (x["jmeno"] or "").lower())]
+    return stranka(request, "uzivatele.html", u, lide=lide, zprava=zprava, stav=stav, q=q, pocty=pocty,
+                   muze_upravit=prava.smi(u, "sprava", "uprava"), **kontext)
+
+
+@app.get("/uzivatele/detail")
+def uzivatel_detail(request: Request, email: str, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
+    with db.spojeni() as conn:
+        x = conn.execute("SELECT * FROM uzivatel WHERE email = %s", (email.strip().lower(),)).fetchone()
+        if not x:
+            raise HTTPException(status_code=404, detail="Uživatel neexistuje.")
+        kontext = _uzivatele_kontext(conn)
+    return stranka(request, "uzivatel.html", u, x=x, zprava=zprava,
+                   muze_upravit=prava.smi(u, "sprava", "uprava"), **kontext)
+
+
+@app.get("/uzivatele/novy")
+def uzivatel_novy(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
+    with db.spojeni() as conn:
+        kontext = _uzivatele_kontext(conn)
+    return stranka(request, "uzivatel_novy.html", u, **kontext)
 
 
 @app.post("/uzivatele/pozvat")
@@ -204,7 +232,8 @@ def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[s
     with db.spojeni() as conn:
         uzivatele.pozvi(conn, u["email"], email, jmeno, role)
         strediska.nastav_prirazeni(conn, u["email"], email.strip().lower(), stredisko)
-    return RedirectResponse("/uzivatele?zprava=Uživatel+založen", status_code=303)
+    return RedirectResponse("/uzivatele/detail?email=" + quote(email.strip().lower()) + "&zprava=Uživatel+založen",
+                            status_code=303)
 
 
 @app.post("/uzivatele/upravit")
@@ -217,7 +246,8 @@ def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[])
             strediska.nastav_prirazeni(conn, u["email"], email, stredisko)
         uzivatele.raynet_id(conn, u["email"], email, raynet_id)
         uzivatele.telefon(conn, u["email"], email, telefon)
-    return RedirectResponse("/uzivatele?zprava=Uloženo", status_code=303)
+    return RedirectResponse("/uzivatele/detail?email=" + quote(email.strip().lower()) + "&zprava=Uloženo",
+                            status_code=303)
 
 
 @app.get("/audit")

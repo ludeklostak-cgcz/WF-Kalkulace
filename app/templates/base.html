@@ -75,6 +75,9 @@ function wfSbalit(){const o=document.documentElement.classList.toggle('bok-sbale
 document.querySelectorAll('.menu-skupina[data-klic]').forEach(s=>{try{if(localStorage.getItem('wf-menu-'+s.dataset.klic)&&s.querySelector('.menu-deti')){
   s.classList.add('otevrena');s.querySelector('.menu-sipka')?.setAttribute('aria-expanded','true')}}catch(e){}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')wfMenu(false)});
+document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]');
+  if(!tr||e.target.closest('a,button,input,select,textarea,label')||getSelection().toString())return;
+  if(e.ctrlKey||e.metaKey)window.open(tr.dataset.href,'_blank');else location.href=tr.dataset.href});
 </script>
 {% endif %}
 <main>

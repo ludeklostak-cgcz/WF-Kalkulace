@@ -39,13 +39,20 @@ def test_sms_okno_vychozi():
 def test_stranka_ulozeni_a_audit(admin, obchod):  # noqa: F811
     r = admin.get("/nastaveni/pravidla")
     assert r.status_code == 200
-    assert "Čas odesílání SMS" in r.text and "Brána zálohy" in r.text and "pevné – mění se v programu" in r.text
+    assert "Čas odesílání SMS" in r.text and "Brána zálohy" in r.text and 'data-href="/nastaveni/pravidla/sms_okno"' in r.text
+    assert "08:00–18:00 · jen v pracovní dny · svátky CZ" in r.text
+    assert "Brána zálohy" not in admin.get("/nastaveni/pravidla?oblast=sms").text
+    assert "Čas odesílání SMS" not in admin.get("/nastaveni/pravidla?stav=pevne").text
+    d = admin.get("/nastaveni/pravidla/kurz_cnb").text
+    assert "pevné – mění se v programu" in d and "Uložit" not in d
+    assert 'name="od"' in admin.get("/nastaveni/pravidla/sms_okno").text
+    assert admin.get("/nastaveni/pravidla/neznamy").status_code == 404
     assert 'href="/nastaveni/pravidla"' in admin.get("/nastaveni").text
     assert obchod.get("/nastaveni/pravidla").status_code == 403
     assert obchod.post("/nastaveni/pravidla/sms_okno", data={"od": "07:00"}).status_code == 403
     r = admin.post("/nastaveni/pravidla/sms_okno", data={"aktivni": "1", "od": "7:30", "do": "17:00", "zeme": "CZ"},
                    follow_redirects=False)
-    assert r.status_code == 303
+    assert r.status_code == 303 and r.headers["location"].startswith("/nastaveni/pravidla/sms_okno")
     assert pravidla.plati("sms_okno")
     assert pravidla.hodnota("sms_okno", "od") == "07:30" and pravidla.hodnota("sms_okno", "jen_pracovni") is False
     assert admin.post("/nastaveni/pravidla/sms_okno", data={"od": "18:00", "do": "08:00", "zeme": "CZ"}).status_code == 400

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulek %}{{ x.jmeno or x.email }} – uživatel{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/uzivatele{% if not x.aktivni %}?stav=vypnuti{% endif %}">Uživatelé</a> ›</p>
+<div class="nadpis-radek"><h1>{{ x.jmeno or x.email }}
+  {% if not x.aktivni %}<span class="stitek bad">vypnutý</span>{% elif not x.role %}<span class="stitek warn">čeká na roli</span>{% else %}<span class="stitek ok">aktivní</span>{% endif %}</h1>
+  <a class="btn sedy" href="/role/uzivatel?email={{ x.email | urlencode }}">Práva a výjimky{% if vyjimky.get(x.email) %} <span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</a></div>
+<p class="podnadpis"><span class="email">{{ x.email }}</span> · poslední přihlášení
+  {{ x.posledni_prihlaseni.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') if x.posledni_prihlaseni else 'zatím ne' }}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<form method="post" action="/uzivatele/upravit" class="karta">
+  <input type="hidden" name="email" value="{{ x.email }}">
+  <h2>Role</h2>
+  <p class="napoveda">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.</p>
+  <div class="volby">
+    {% for r in role_vse %}
+    <label title="{{ r.popis }}"><input type="checkbox" name="role" value="{{ r.kod }}" {% if r.kod in x.role %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}>{{ r.nazev }}</label>
+    {% endfor %}
+  </div>
+
+  <h2>Střediska</h2>
+  <p class="napoveda">Uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek. Bez zaškrtnutí vidí všechna;
+    administrátor vždy všechna.</p>
+  <div class="volby">
+    {% for st in vsechna_strediska %}
+    <label><input type="checkbox" name="stredisko" value="{{ st.id }}" {% if st.id in prirazeni.get(x.email, []) %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}>{{ st.nazev }}</label>
+    {% endfor %}<input type="hidden" name="strediska_pole" value="1">
+  </div>
+
+  <h2>Kontakt a propojení</h2>
+  <div class="radek">
+    <div><label for="telefon">Mobil</label><input type="tel" id="telefon" name="telefon" value="{{ x.telefon or '' }}" placeholder="+420 777 123 456" {% if not muze_upravit %}disabled{% endif %}>
+      <span class="napoveda">Pro SMS připomínky úkolů.</span></div>
+    <div><label for="raynet_id">Raynet ID</label><input type="text" id="raynet_id" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" {% if not muze_upravit %}disabled{% endif %}>
+      <span class="napoveda">ID osoby v Raynetu – vlastník obchodních případů a řešitel úkolů.</span></div>
+  </div>
+
+  <h2>Přístup</h2>
+  <label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}> Aktivní – může se přihlásit</label>
+  <p class="napoveda">Vypnutý uživatel se nepřihlásí; jeho historie, úkoly a záznamy zůstávají.</p>
+
+  {% if muze_upravit %}<p><button class="btn">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
+</form>
+{% endblock %}

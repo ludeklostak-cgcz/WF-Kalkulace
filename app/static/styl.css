@@ -509,3 +509,5 @@ a.zalozka{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .cisla-kampane span{font-size:12.5px;color:var(--quiet)}
 .blok-editor select[multiple]{height:auto;min-height:160px;padding:4px}
 .blok-editor .blok-hlava span{display:inline-flex;gap:10px}
+tr[data-href]{cursor:pointer}tr[data-href]:hover td{background:var(--accent-soft)}
+table.seznam.zalamovat td:first-child{white-space:normal;min-width:220px}

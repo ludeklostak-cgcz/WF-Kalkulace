@@ -108,6 +108,32 @@ PRAVIDLA = [
 
 PODLE_KODU = {p["kod"]: p for p in PRAVIDLA}
 
+
+def souhrn(p, h):
+    """Krátký popis nastavení pravidla pro řádek seznamu (např. „08:00–18:00 · jen pracovní dny · CZ“)."""
+    if p["stav"] == "pevne":
+        return "pevné v programu"
+    if p["vypinatelne"] and not h["aktivni"]:
+        return "vypnuto"
+    v = h["parametry"]
+    casti = []
+    if "od" in v and "do" in v:
+        casti.append(f"{v['od']}–{v['do']}")
+    for x in p["parametry"]:
+        hod = v.get(x["klic"])
+        if x["klic"] in ("od", "do") and "od" in v and "do" in v:
+            continue
+        if x["typ"] == "bool":
+            if hod:
+                casti.append(x["nazev"].split(" (")[0].lower())
+        elif x["typ"] == "zeme":
+            casti.append(f"svátky {hod}")
+        elif x["typ"] == "cislo":
+            casti.append(f"{x['nazev'].lower()} {hod}{' ' + x['jednotka'] if x.get('jednotka') else ''}")
+        else:
+            casti.append(f"{x['nazev'].lower()} {hod}")
+    return " · ".join(casti) or "zapnuto"
+
 _CACHE = {"cas": 0.0, "data": None}
 _ZAMEK = threading.Lock()
 PLATNOST_CACHE = 30

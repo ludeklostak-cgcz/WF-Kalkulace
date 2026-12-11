@@ -38,6 +38,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `_vyber.html` → `vyber_zaznam(...)`, skript `static/vyber.js`; po výběru pole vyšle událost `wf-vyber`.
   Povinný výběr se kontroluje při odeslání formuláře.
 - **Filtrovací číselník** (kategorie apod.) = roletka + malé tlačítko **+** vpravo (`_ciselnik.html`).
+- **Seznam = mřížka s klikacími řádky** (v0.34.1): `<tr data-href="…">` otevře detail (Ctrl/Cmd = nová karta,
+  odkazy a pole v řádku fungují samostatně), nastavení až na detailu. Takto Uživatelé (záložky Aktivní / Vypnutí /
+  Všichni, hledání, detail `/uzivatele/detail?email=`, pozvání `/uzivatele/novy`) a Pravidla (záložky podle oblasti,
+  filtr stavu, sloupec Nastavení = `pravidla.souhrn`, detail `/nastaveni/pravidla/<kod>`).
 
 ## Střediska a skladová karta (v0.27.0)
 

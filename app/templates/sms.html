@@ -8,7 +8,7 @@
   </div></div>
 {% if not brana %}<p class="hlaska warn">SMS brána GoSMS zatím není nastavená – zprávy se řadí do fronty a odejdou po jejím zapnutí.</p>{% endif %}
 <p class="podnadpis">{% if sms_smi %}Teď SMS odcházejí hned.{% else %}Teď je mimo povolený čas – nová SMS odejde {{ sms_kdy.strftime('%-d. %-m. v %H:%M') }}.{% endif %}
-  Čas odesílání řídí <a href="/nastaveni/pravidla#sms_okno">pravidlo</a>; odpověď STOP odhlásí číslo z marketingových SMS.</p>
+  Čas odesílání řídí <a href="/nastaveni/pravidla/sms_okno">pravidlo</a>; odpověď STOP odhlásí číslo z marketingových SMS.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta karta-zalozky">

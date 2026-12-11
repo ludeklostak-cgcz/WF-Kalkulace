@@ -1,64 +1,45 @@
 {% extends "base.html" %}
 {% block titulek %}Uživatelé{% endblock %}
 {% block obsah %}
-<div class="nadpis-radek"><h1>Uživatelé</h1><a class="btn sedy" href="/role">Role a práva</a></div>
-<p class="podnadpis">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.
-  Střediska: uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek (administrátor všechna).</p>
+{% set nazvy_roli = {} %}
+{% for r in role_vse %}{% set _ = nazvy_roli.update({r.kod: r.nazev}) %}{% endfor %}
+{% set nazvy_stredisek = {} %}{% for st in vsechna_strediska %}{% set _ = nazvy_stredisek.update({st.id: st.nazev}) %}{% endfor %}
+<div class="nadpis-radek"><h1>Uživatelé</h1>
+  <div>{% if muze_upravit %}<a class="btn" href="/uzivatele/novy">{{ ikona('plus') }} Pozvat uživatele</a>{% endif %}
+  <a class="btn sedy" href="/role">Role a práva</a></div></div>
+<p class="podnadpis">Kliknutím na řádek otevřete nastavení uživatele – role, střediska, Raynet ID, mobil a blokaci.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
-<div class="karta tabulka">
-<table>
-  <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Stav</th><th>Poslední přihlášení</th><th></th></tr>
-  {% for x in lide %}{% set f = 'u' ~ loop.index %}
-  <tr>
-    <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span>
-      <br><label class="napoveda" style="font-weight:400" title="ID osoby uživatele v Raynetu – vlastník obchodních případů a řešitel úkolů">Raynet ID
-        <input form="{{ f }}" type="text" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" style="width:70px;padding:2px 6px"></label>
-      <label class="napoveda" style="font-weight:400" title="Mobil pro SMS připomínky úkolů">Mobil
-        <input form="{{ f }}" type="tel" name="telefon" value="{{ x.telefon or '' }}" style="width:130px;padding:2px 6px;height:auto;display:inline-block"></label>
-      <br><a href="/role/uzivatel?email={{ x.email | urlencode }}" class="napoveda">Práva a výjimky{% if vyjimky.get(x.email) %} <span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</a></td>
-    <td><div class="volby">
-      {% for r in role_vse %}
-      <label title="{{ r.popis }}"><input form="{{ f }}" type="checkbox" name="role" value="{{ r.kod }}" {% if r.kod in x.role %}checked{% endif %}>{{ r.nazev }}</label>
-      {% endfor %}
-    </div></td>
-    <td><div class="volby">
-      {% for st in vsechna_strediska %}
-      <label><input form="{{ f }}" type="checkbox" name="stredisko" value="{{ st.id }}" {% if st.id in prirazeni.get(x.email, []) %}checked{% endif %}>{{ st.nazev }}</label>
-      {% endfor %}<input form="{{ f }}" type="hidden" name="strediska_pole" value="1"></div>
-      {% if 'admin' in x.role %}<span class="napoveda">admin vidí všechna</span>{% elif not prirazeni.get(x.email) %}<span class="stitek warn">bez omezení</span>{% endif %}</td>
-    <td><label style="font-weight:400;display:flex;align-items:center;margin:4px 0">
-      <input form="{{ f }}" type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %}>aktivní</label>
-      {% if not x.aktivni %}<span class="stitek bad">zablokován</span>
-      {% elif not x.role %}<span class="stitek warn">čeká na roli</span>{% endif %}</td>
+<div class="karta karta-zalozky">
+<div class="karta-taby zalamovat" role="tablist">
+  <a class="zalozka{% if stav == 'aktivni' %} aktivni{% endif %}" href="/uzivatele">Aktivní <span class="pocet">{{ pocty.aktivni }}</span></a>
+  <a class="zalozka{% if stav == 'vypnuti' %} aktivni{% endif %}" href="/uzivatele?stav=vypnuti">Vypnutí <span class="pocet">{{ pocty.vypnuti }}</span></a>
+  <a class="zalozka{% if stav == 'vse' %} aktivni{% endif %}" href="/uzivatele?stav=vse">Všichni <span class="pocet">{{ pocty.vse }}</span></a>
+</div>
+<form method="get" class="radek" style="margin:10px 0 4px">
+  <input type="hidden" name="stav" value="{{ stav }}">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="jméno nebo e-mail"></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="tabulka">
+<table class="seznam">
+  <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Mobil</th><th>Stav</th><th>Poslední přihlášení</th></tr>
+  {% for x in lide %}{% set odkaz = '/uzivatele/detail?email=' ~ (x.email | urlencode) %}
+  <tr data-href="{{ odkaz }}"{% if not x.aktivni %} class="neaktivni"{% endif %}>
+    <td><a href="{{ odkaz }}"><strong>{{ x.jmeno or x.email }}</strong></a><br><span class="napoveda email">{{ x.email }}</span></td>
+    <td>{% for r in x.role %}<span class="stitek {{ 'modra' if r == 'admin' else 'sedy' }}">{{ nazvy_roli.get(r, r) }}</span> {% endfor %}
+      {% if vyjimky.get(x.email) %}<span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</td>
+    <td class="napoveda">{% if 'admin' in x.role %}všechna{% elif prirazeni.get(x.email) %}{% for i in prirazeni[x.email] %}{{ nazvy_stredisek.get(i, i) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}bez omezení{% endif %}</td>
+    <td class="napoveda">{{ x.telefon or '' }}</td>
+    <td>{% if not x.aktivni %}<span class="stitek bad">vypnutý</span>
+      {% elif not x.role %}<span class="stitek warn">čeká na roli</span>
+      {% else %}<span class="stitek ok">aktivní</span>{% endif %}</td>
     <td class="napoveda">{{ x.posledni_prihlaseni.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') if x.posledni_prihlaseni else 'zatím ne' }}</td>
-    <td><form id="{{ f }}" method="post" action="/uzivatele/upravit">
-      <input type="hidden" name="email" value="{{ x.email }}"><button class="btn maly">Uložit</button></form></td>
   </tr>
+  {% else %}
+  <tr><td colspan="6" class="napoveda">Nikdo nenalezen.</td></tr>
   {% endfor %}
 </table>
 </div>
-
-<div class="karta">
-  <h2>Pozvat uživatele</h2>
-  <p class="napoveda">Založte účet předem – role bude připravená hned při prvním přihlášení Google účtem.</p>
-  <form method="post" action="/uzivatele/pozvat">
-    <div class="radek">
-      <div><label>E-mail</label><input type="email" name="email" required placeholder="jmeno@comfort-group.cz"></div>
-      <div><label>Jméno</label><input type="text" name="jmeno" placeholder="Jméno Příjmení"></div>
-    </div>
-    <label>Role</label>
-    <div class="volby">
-      {% for r in role_vse %}
-      <label title="{{ r.popis }}"><input type="checkbox" name="role" value="{{ r.kod }}">{{ r.nazev }}</label>
-      {% endfor %}
-    </div>
-    <label>Střediska</label>
-    <div class="volby">
-      {% for st in vsechna_strediska %}<label><input type="checkbox" name="stredisko" value="{{ st.id }}">{{ st.nazev }}</label>{% endfor %}
-    </div>
-    <p class="napoveda">Bez zaškrtnutého střediska uživatel zatím vidí všechna.</p>
-    <p><button class="btn">Založit</button></p>
-  </form>
 </div>
 {% endblock %}

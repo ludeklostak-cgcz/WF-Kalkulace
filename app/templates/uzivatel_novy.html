@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulek %}Pozvat uživatele{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/uzivatele">Uživatelé</a> ›</p>
+<h1>Pozvat uživatele</h1>
+<p class="podnadpis">Založte účet předem – role bude připravená hned při prvním přihlášení Google účtem.</p>
+<form method="post" action="/uzivatele/pozvat" class="karta">
+  <div class="radek">
+    <div><label>E-mail</label><input type="email" name="email" required placeholder="jmeno@comfort-group.cz"></div>
+    <div><label>Jméno</label><input type="text" name="jmeno" placeholder="Jméno Příjmení"></div>
+  </div>
+  <label>Role</label>
+  <div class="volby">
+    {% for r in role_vse %}
+    <label title="{{ r.popis }}"><input type="checkbox" name="role" value="{{ r.kod }}">{{ r.nazev }}</label>
+    {% endfor %}
+  </div>
+  <label>Střediska</label>
+  <div class="volby">
+    {% for st in vsechna_strediska %}<label><input type="checkbox" name="stredisko" value="{{ st.id }}">{{ st.nazev }}</label>{% endfor %}
+  </div>
+  <p class="napoveda">Bez zaškrtnutého střediska uživatel zatím vidí všechna.</p>
+  <p><button class="btn">Založit</button> <a class="btn sedy" href="/uzivatele">Zrušit</a></p>
+</form>
+{% endblock %}

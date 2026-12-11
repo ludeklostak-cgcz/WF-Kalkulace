@@ -31,7 +31,7 @@ def test_stranky_role_jen_pro_spravu(admin, obchod):
     d = admin.get("/role/admin").text
     assert "nejde měnit" in d and "Uložit práva role" not in d
     assert admin.get("/role/uzivatel?email=petra@comfort-group.cz").status_code == 200
-    assert "Práva a výjimky" in admin.get("/uzivatele").text
+    assert "Práva a výjimky" in admin.get("/uzivatele/detail?email=admin@comfort-group.cz").text
     assert obchod.get("/role").status_code == 403
     assert obchod.post("/role/nova", data={"nazev": "X", "kod": "x"}).status_code == 403
 
