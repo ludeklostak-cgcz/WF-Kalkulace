@@ -62,29 +62,39 @@
 <div class="karta tabulka seznam-poptavek">
 <table class="seznam">
   <tr>{% if muze_pracovat %}<th class="vyber"><input type="checkbox" id="vybrat-vse" title="Vybrat vše"></th>{% endif %}
-    <th>Číslo</th><th>Zákazník</th><th>Raynet</th><th>Kalkulace</th><th class="sl-resi">Řeší</th><th class="sl-termin">Termín</th><th>Stav</th><th class="sl-zmena">Změna</th></tr>
+    <th>Číslo</th><th>Zákazník</th><th>Raynet</th><th>Kalkulace</th><th class="sl-resi">Řeší</th><th class="sl-termin">Termín</th><th>Stav</th><th class="sl-zmena">Změna</th>
+    <th data-skryty>Výrobek</th><th data-skryty>Zdroj</th><th data-skryty>Místo realizace</th><th data-skryty>Vzdálenost</th>
+    <th data-skryty>Obchodník</th><th data-skryty>Technik</th><th data-skryty>Založeno</th><th data-skryty>E-mail zákazníka</th></tr>
   {% for p in seznam %}
   <tr class="{{ 'v-archivu' if p.archivovano }}">
     {% if muze_pracovat %}<td class="vyber"><input type="checkbox" name="cisla" value="{{ p.cislo }}" form="hromadne"></td>{% endif %}
-    <td><a href="/poptavky/{{ p.cislo }}" class="cislo-poptavky"><span class="produkt-ikona" title="{{ PRODUKTY[p.produkt] }}">{{ ikona(p.produkt if p.produkt in PRODUKTY_S_IKONOU else 'produkt', 18) }}</span>
+    <td data-hodnota="{{ p.cislo }}"><a href="/poptavky/{{ p.cislo }}" class="cislo-poptavky"><span class="produkt-ikona" title="{{ PRODUKTY[p.produkt] }}">{{ ikona(p.produkt if p.produkt in PRODUKTY_S_IKONOU else 'produkt', 18) }}</span>
       <span><strong>{{ p.cislo }}</strong><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></span></a></td>
-    <td><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
+    <td data-hodnota="{{ p.zakaznik_nazev }}"><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
       {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>
-    <td>{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok s-ikonou" title="obchodní případ v Raynetu">{{ ikona('raynet', 13) }} {{ p.kod_op or 'propojeno' }}</span>
+    <td data-hodnota="{{ p.kod_op or ('propojeno' if p.raynet_op_id else 'mimo Raynet') }}">{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok s-ikonou" title="obchodní případ v Raynetu">{{ ikona('raynet', 13) }} {{ p.kod_op or 'propojeno' }}</span>
       {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">mimo Raynet</span>{% endif %}</td>
-    <td>{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
+    <td data-hodnota="{{ p.kalk_cena if p.kalk_verze and p.kalk_cena is not none else '' }}">{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
         <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
         <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
       {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
-    <td class="napoveda sl-resi">{% if p.obchodnik %}<span title="obchodník">{{ ikona('zakaznik', 13) }} {{ p.obchodnik_jmeno }}</span>{% endif %}
+    <td class="napoveda sl-resi" data-hodnota="{{ p.obchodnik_jmeno or p.technik_jmeno or 'nepřiděleno' }}">{% if p.obchodnik %}<span title="obchodník">{{ ikona('zakaznik', 13) }} {{ p.obchodnik_jmeno }}</span>{% endif %}
       {% if p.technik %}<br><span title="technik">{{ ikona('parametry', 13) }} {{ p.technik_jmeno }}</span>{% endif %}
       {% if not p.obchodnik and not p.technik %}<span class="stitek warn">nepřiděleno</span>{% endif %}</td>
     <td class="napoveda sl-termin">{{ p.termin or '—' }}</td>
-    <td>{% include "_stav.html" %}{% if p.archivovano %}<br><span class="stitek sedy s-ikonou">{{ ikona('archiv', 12) }} archiv</span>{% endif %}</td>
+    <td data-hodnota="{{ STAVY[p.stav] }}">{% include "_stav.html" %}{% if p.archivovano %}<br><span class="stitek sedy s-ikonou">{{ ikona('archiv', 12) }} archiv</span>{% endif %}</td>
     <td class="napoveda sl-zmena">{{ p.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ PRODUKTY[p.produkt] }}</td>
+    <td>{{ ZDROJE.get(p.zdroj, p.zdroj) }}</td>
+    <td>{{ p.misto }}</td>
+    <td data-hodnota="{{ p.vzdalenost_km if p.vzdalenost_km is not none else '' }}">{% if p.vzdalenost_km is not none %}{{ p.vzdalenost_km | cislo }} km{% endif %}</td>
+    <td>{{ p.obchodnik_jmeno or '' }}</td>
+    <td>{{ p.technik_jmeno or '' }}</td>
+    <td>{{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ p.zakaznik_email or '' }}</td>
   </tr>
   {% else %}
-  <tr><td colspan="9" class="prazdno">{{ ikona('poptavky', 32) }}<br>Nic tu není.</td></tr>
+  <tr><td colspan="17" class="prazdno">{{ ikona('poptavky', 32) }}<br>Nic tu není.</td></tr>
   {% endfor %}
 </table>
 </div>

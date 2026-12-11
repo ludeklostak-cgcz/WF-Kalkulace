@@ -511,3 +511,20 @@ a.zalozka{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .blok-editor .blok-hlava span{display:inline-flex;gap:10px}
 tr[data-href]{cursor:pointer}tr[data-href]:hover td{background:var(--accent-soft)}
 table.seznam.zalamovat td:first-child{white-space:normal;min-width:220px}
+/* mřížka: řazení, filtry, sloupce (static/mrizka.js) */
+.mrizka-lista{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px}
+.mrizka-lista .btn.aktivni{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.mrizka-pocet{margin-left:auto}
+.mrizka-sloupce{position:relative}
+.mrizka-menu{position:absolute;z-index:20;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:9px;
+box-shadow:0 8px 24px rgba(20,40,60,.14);padding:8px 12px;min-width:220px;max-height:60vh;overflow:auto}
+.mrizka-menu label.zaskrt{margin:4px 0;font-weight:400;white-space:nowrap}
+.mrizka-skryty{display:none}
+th.mrizka-raditelny{cursor:pointer;user-select:none;white-space:nowrap}
+th.mrizka-raditelny:hover{color:var(--accent)}
+th.mrizka-raditelny::after{content:"↕";opacity:.3;margin-left:4px;font-size:11px}
+th.vzestupne::after{content:"▲";opacity:1;color:var(--accent)}
+th.sestupne::after{content:"▼";opacity:1;color:var(--accent)}
+tr.mrizka-filtry th{padding:4px 6px;background:#f7f9fb}
+tr.mrizka-filtry input,tr.mrizka-filtry select{height:32px;padding:4px 8px;font-size:13px;min-width:80px;max-width:none;width:100%;
+border:1px solid var(--line);border-radius:6px;font-weight:400;background:#fff}

@@ -9,6 +9,8 @@
 </p>
 {% endif %}
 <table class="seznam aktivity">
+  {% if seznam %}<tr><th data-razeni="ne"></th><th>Úkol / událost</th><th>Termín</th><th>Řeší</th>
+    <th data-skryty>Druh</th><th data-skryty>Priorita</th><th data-skryty>Firma</th><th data-skryty>Poptávka</th><th data-skryty>Zakázka</th></tr>{% endif %}
   {% for a in seznam %}
   {% set po = a.stav == 'otevreno' and a.zacatek and a.zacatek < now_praha() and (a.druh == 'ukol' or (a.konec and a.konec < now_praha())) %}
   <tr class="{{ 'hotovo' if a.stav == 'hotovo' }}{{ ' zruseno' if a.stav == 'zruseno' }}">
@@ -17,15 +19,18 @@
         <button class="zaskrtnout" title="Označit jako splněné" aria-label="Splněno"></button></form>
       {% elif a.stav == 'hotovo' %}<span class="zaskrtnuto" title="Splněno">✓</span>
       {% else %}{{ ikona('historie' if a.druh == 'udalost' else 'nova', 16) }}{% endif %}</td>
-    <td><a href="/aktivity/{{ a.id }}{% if zpet %}?zpet={{ zpet|urlencode }}{% endif %}"><strong>{{ a.nazev }}</strong></a>
+    <td data-hodnota="{{ a.nazev }}"><a href="/aktivity/{{ a.id }}{% if zpet %}?zpet={{ zpet|urlencode }}{% endif %}"><strong>{{ a.nazev }}</strong></a>
       {% if a.druh == 'udalost' %}<span class="stitek sedy">{{ a.typ or 'událost' }}</span>{% endif %}
       {% if a.priorita == 'vysoka' %}<span class="stitek bad">vysoká priorita</span>{% endif %}
       {% if vazby %}<br><span class="napoveda">{% if a.firma %}{{ a.firma }}{% endif %}{% if a.poptavka_cislo %} · {{ a.poptavka_cislo }}{% endif %}{% if a.zakazka_cislo %} · {{ a.zakazka_cislo }}{% endif %}{% if a.osoba %} · {{ a.osoba }}{% endif %}</span>{% endif %}</td>
-    <td class="{{ 'cervene' if po }}" style="white-space:nowrap">{% if a.zacatek %}{{ a.zacatek.astimezone(PRAHA).strftime('%d. %m. %Y') }}{% if not a.cely_den %} {{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}{% if po %}<br><span class="napoveda cervene">po termínu</span>{% endif %}{% else %}<span class="napoveda">bez termínu</span>{% endif %}</td>
+    <td class="{{ 'cervene' if po }}" style="white-space:nowrap" data-hodnota="{{ a.zacatek.astimezone(PRAHA).strftime('%Y-%m-%d %H:%M') if a.zacatek else '' }}">{% if a.zacatek %}{{ a.zacatek.astimezone(PRAHA).strftime('%d. %m. %Y') }}{% if not a.cely_den %} {{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}{% if po %}<br><span class="napoveda cervene">po termínu</span>{% endif %}{% else %}<span class="napoveda">bez termínu</span>{% endif %}</td>
     <td class="napoveda">{{ a.resitel_jmeno }}</td>
+    <td>{{ 'úkol' if a.druh == 'ukol' else (a.typ or 'událost') }}</td>
+    <td>{{ {'vysoka': 'vysoká', 'normalni': 'normální', 'nizka': 'nízká'}.get(a.priorita, a.priorita or '') }}</td>
+    <td>{{ a.firma or '' }}</td><td>{{ a.poptavka_cislo or '' }}</td><td>{{ a.zakazka_cislo or '' }}</td>
   </tr>
   {% else %}
-  <tr><td colspan="4" class="napoveda">{{ prazdno }}</td></tr>
+  <tr><td colspan="9" class="napoveda">{{ prazdno }}</td></tr>
   {% endfor %}
 </table>
 {%- endmacro %}

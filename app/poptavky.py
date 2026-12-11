@@ -545,7 +545,7 @@ def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_
     where = ("WHERE " + " AND ".join(podminky)) if podminky else ""
     arg["l"] = limit
     return conn.execute(
-        "SELECT p.*, z.nazev AS zakaznik_nazev, z.typ AS zakaznik_typ, k.jmeno AS kontakt_jmeno, "
+        "SELECT p.*, z.nazev AS zakaznik_nazev, z.typ AS zakaznik_typ, z.email AS zakaznik_email, k.jmeno AS kontakt_jmeno, "
         "coalesce(nullif(uo.jmeno, ''), p.obchodnik) AS obchodnik_jmeno, "
         "coalesce(nullif(ut.jmeno, ''), p.technik) AS technik_jmeno, "
         "kal.verze AS kalk_verze, kal.varianta AS kalk_varianta, kal.cena AS kalk_cena, kal.stav AS kalk_stav, "

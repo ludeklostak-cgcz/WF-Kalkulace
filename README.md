@@ -42,6 +42,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   odkazy a pole v řádku fungují samostatně), nastavení až na detailu. Takto Uživatelé (záložky Aktivní / Vypnutí /
   Všichni, hledání, detail `/uzivatele/detail?email=`, pozvání `/uzivatele/novy`) a Pravidla (záložky podle oblasti,
   filtr stavu, sloupec Nastavení = `pravidla.souhrn`, detail `/nastaveni/pravidla/<kod>`).
+- **Řazení, filtry a sloupce v každé mřížce** (v0.35.0, `static/mrizka.js`): každá `table.seznam` se záhlavím `<th>`
+  (bez colspan/rowspan v datech, ne `.matice`) dostane řazení kliknutím na záhlaví (vzestupně → sestupně → původní;
+  čísla, Kč, %, data i české abecední pořadí), řádek **Filtry** (výběr u opakujících se hodnot, jinak hledání
+  v textu) a nabídku **Sloupce** (zapnout / vypnout, „Výchozí sloupce“). Prohlížeč si pamatuje sloupce a řazení
+  pro stránku. `<th data-skryty>` = další sloupec, ve výchozím stavu skrytý; `<th data-razeni="ne">` = bez řazení;
+  `<td data-hodnota="…">` = hodnota pro řazení a filtr; `<table data-mrizka="ne">` = vypnout. Lišta se ukáže od
+  5 řádků nebo když má tabulka další sloupce. Filtr a řazení pracují s načtenými řádky (seznamy mají limit 200–500),
+  hledání na serveru zůstává. Další sloupce: poptávky, firmy, zakázky, produkty, uživatelé, úkoly.
 
 ## Střediska a skladová karta (v0.27.0)
 

@@ -13,17 +13,23 @@
 </form>
 <div class="karta tabulka">
 <table class="seznam">
-  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Středisko</th><th>Stav</th><th>Záloha</th><th class="cislo">Rezervací</th>{% if ceny %}<th class="cislo">Cena bez DPH</th>{% endif %}</tr>
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Středisko</th><th>Stav</th><th>Záloha</th><th class="cislo">Rezervací</th>{% if ceny %}<th class="cislo">Cena bez DPH</th>{% endif %}
+    <th data-skryty>Poptávka</th><th data-skryty>Kód OP</th><th data-skryty>Termín výroby</th><th data-skryty>Termín expedice</th>
+    {% if ceny %}<th data-skryty class="cislo">Záloha Kč</th>{% endif %}<th data-skryty>Založeno</th></tr>
   {% for z in zakazky %}
-  <tr><td><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a><br>
+  <tr data-href="/zakazky/{{ z.cislo }}"><td data-hodnota="{{ z.cislo }}"><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a><br>
       <span class="napoveda"><a href="/poptavky/{{ z.poptavka_cislo }}" class="tichy">{{ z.poptavka_cislo }}</a>{% if z.kod_op %} · {{ z.kod_op }}{% endif %} · V{{ z.verze }}</span></td>
     <td>{{ z.zakaznik }}</td><td>{{ PRODUKTY[z.produkt] }}</td><td>{{ z.stredisko_nazev }}</td>
-    <td>{% if z.stav == 'ceka_zaloha' %}<span class="stitek warn">{{ STAVY[z.stav] }}</span>{% elif z.stav in ('storno', 'pozastaveno') %}<span class="stitek sedy">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</td>
-    <td>{% if z.zaloha_uhrazena %}<span class="stitek ok">{{ z.zaloha_uhrazena | datum }}</span>{% elif z.vyjimka %}<span class="stitek warn">výjimka</span>{% else %}<span class="napoveda">neuhrazena</span>{% endif %}</td>
+    <td data-hodnota="{{ STAVY[z.stav] }}">{% if z.stav == 'ceka_zaloha' %}<span class="stitek warn">{{ STAVY[z.stav] }}</span>{% elif z.stav in ('storno', 'pozastaveno') %}<span class="stitek sedy">{{ STAVY[z.stav] }}</span>{% else %}<span class="stitek modra">{{ STAVY[z.stav] }}</span>{% endif %}</td>
+    <td data-hodnota="{{ z.zaloha_uhrazena.isoformat() if z.zaloha_uhrazena else ('výjimka' if z.vyjimka else 'neuhrazena') }}">{% if z.zaloha_uhrazena %}<span class="stitek ok">{{ z.zaloha_uhrazena | datum }}</span>{% elif z.vyjimka %}<span class="stitek warn">výjimka</span>{% else %}<span class="napoveda">neuhrazena</span>{% endif %}</td>
     <td class="cislo">{{ z.rezervaci or '' }}</td>
-    {% if ceny %}<td class="cislo">{{ KC(z.cena) }} Kč</td>{% endif %}</tr>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ z.cena if z.cena is not none else '' }}">{{ KC(z.cena) }} Kč</td>{% endif %}
+    <td>{{ z.poptavka_cislo }}</td><td>{{ z.kod_op or '' }}</td>
+    <td>{{ z.termin_vyroby | datum if z.termin_vyroby else '' }}</td><td>{{ z.termin_expedice | datum if z.termin_expedice else '' }}</td>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ z.zaloha_castka if z.zaloha_castka is not none else '' }}">{{ KC(z.zaloha_castka) + ' Kč' if z.zaloha_castka is not none else '' }}</td>{% endif %}
+    <td>{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
   {% else %}
-  <tr><td colspan="8" class="napoveda">Žádné zakázky. Zakázka se založí, když klient přijme nabídku (nebo vyhraje obchodní případ v Raynetu).</td></tr>
+  <tr><td colspan="14" class="napoveda">Žádné zakázky. Zakázka se založí, když klient přijme nabídku (nebo vyhraje obchodní případ v Raynetu).</td></tr>
   {% endfor %}
 </table>
 </div>
