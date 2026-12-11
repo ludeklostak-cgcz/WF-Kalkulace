@@ -1,0 +1,249 @@
+"""Pravidla aplikace (Správa → Nastavení → Pravidla).
+
+Každé pravidlo má v kódu definici (oblast, popis, kde se uplatňuje, parametry s výchozí hodnotou) a v tabulce
+`pravidlo` jen to, co uživatel změnil (zapnuto / vypnuto, hodnoty parametrů). Stav pravidla:
+  plati      – aplikace se jím už řídí a hodnoty bere odsud,
+  pripraveno – hodnota je uložená pro modul, který se teprve staví (SMS, montáže, kusovník),
+  pevne      – popis pravidla zabudovaného v programu (změna = úprava programu).
+Hodnoty se drží v paměti instance nejvýš 30 s (Cloud Run má více instancí), po uložení se cache smaže hned.
+"""
+import datetime as dt
+import json
+import re
+import threading
+import time
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException
+
+PRAHA = ZoneInfo("Europe/Prague")
+
+OBLASTI = {
+    "sms": "SMS a komunikace",
+    "obchod": "Obchod a nabídky",
+    "zakazky": "Zakázky a výroba",
+    "sklad": "Sklad a nákup",
+    "montaze": "Montáže a čety",
+}
+
+STAVY = {"plati": "platí", "pripraveno": "připraveno pro nový modul", "pevne": "pevné – mění se v programu"}
+
+ZEME = {"CZ": "Česko", "SK": "Slovensko"}
+
+PRAVIDLA = [
+    {"kod": "sms_okno", "oblast": "sms", "stav": "plati",
+     "nazev": "Čas odesílání SMS",
+     "popis": "SMS klientům ani četám neodchází mimo povolený čas. Zpráva zadaná mimo okno počká na nejbližší "
+              "povolený okamžik (např. v pátek v 19:00 → pondělí 8:00, přes svátek až další pracovní den).",
+     "kde": "Modul SMS (fronta odchozích zpráv). Scénáře v Make se mohou zeptat přes "
+            "GET /api/pravidla/sms-okno (klíč x-wfk-token, volitelně ?telefon=… – číslo +421 = svátky Slovenska).",
+     "vypinatelne": True,
+     "parametry": [
+         {"klic": "od", "nazev": "Nejdříve od", "typ": "cas", "vychozi": "08:00"},
+         {"klic": "do", "nazev": "Nejpozději do", "typ": "cas", "vychozi": "18:00"},
+         {"klic": "jen_pracovni", "nazev": "Jen v pracovní dny (ne víkend a státní svátky)", "typ": "bool",
+          "vychozi": True},
+         {"klic": "zeme", "nazev": "Státní svátky podle země (výchozí)", "typ": "zeme", "vychozi": "CZ"},
+     ]},
+    {"kod": "nabidka_po_raynetu", "oblast": "obchod", "stav": "plati",
+     "nazev": "Nabídka klientovi až po přenosu do Raynetu",
+     "popis": "„Odesláno klientovi“ a „Klient přijal“ jdou zapsat jen u poptávky s obchodním případem "
+              "(přenesená do Raynetu nebo vyplněný kód OP).",
+     "kde": "Kalkulace → Odesláno klientovi / Klient přijal.",
+     "vypinatelne": True, "parametry": []},
+    {"kod": "kalkulace_jen_poptavane", "oblast": "obchod", "stav": "pevne",
+     "nazev": "Kalkulace jen z toho, co klient poptává",
+     "popis": "Prázdné pole nákladové položky (montážníci, km, krytina, vzdálenost) = položka se nepočítá; "
+              "aplikace jen navrhuje hodnotu. Texty nabídky vznikají jen ze zahrnutých řádků.",
+     "kde": "Výpočet všech výrobků a texty nabídky.", "vypinatelne": False, "parametry": []},
+    {"kod": "schvalena_verze", "oblast": "obchod", "stav": "pevne",
+     "nazev": "Schválená verze kalkulace je uzavřená",
+     "popis": "Změna schválené kalkulace = nová verze; ruční korekce se do nové verze přenáší. Do Raynetu jde "
+              "vždy poslední schválená verze.",
+     "kde": "Kalkulace.", "vypinatelne": False, "parametry": []},
+    {"kod": "brana_zalohy", "oblast": "zakazky", "stav": "plati",
+     "nazev": "Brána zálohy",
+     "popis": "Dokud není uhrazená zálohová faktura (z iDokladu přes Make nebo ručně), nejde zakázku posunout "
+              "dál, nastavit termíny, rezervovat materiál ani zařadit do fronty výroby. Výjimku s důvodem dává "
+              "uživatel se zvláštním právem „Výjimka brány zálohy“. Vypnutím pravidla se brána otevře všem "
+              "zakázkám.",
+     "kde": "Zakázky, rezervace materiálu, fronta výroby.", "vypinatelne": True, "parametry": []},
+    {"kod": "kurz_cnb", "oblast": "sklad", "stav": "pevne",
+     "nazev": "Přepočet měny kurzem ČNB ke dni nákupu",
+     "popis": "Příjem v EUR se přepočte na Kč kurzem ČNB platným ke dni nákupu; při výpadku ČNB se zadá kurz "
+              "ručně. Sklad se oceňuje váženým průměrem nákupních cen.",
+     "kde": "Příjem na sklad, příjem proti objednávce.", "vypinatelne": False, "parametry": []},
+    {"kod": "zbytky", "oblast": "sklad", "stav": "pripraveno",
+     "nazev": "Evidence zbytků z nářezu",
+     "popis": "Zbytek se eviduje jako skladová položka, jen když souvislá plocha zbytku přesáhne daný podíl "
+              "z celku; menší odpad se neeviduje.",
+     "kde": "Kusovník z XML (krok 3b).", "vypinatelne": False,
+     "parametry": [{"klic": "procent", "nazev": "Evidovat od podílu plochy", "typ": "cislo", "vychozi": 20,
+                    "min": 1, "max": 100, "jednotka": "%"}]},
+    {"kod": "ceta_odpoved", "oblast": "montaze", "stav": "pripraveno",
+     "nazev": "Lhůta čety na odpověď",
+     "popis": "Poptávka montáže jde četám po řadě od nejbližší k adrese klienta (e-mail a SMS). Když četa "
+              "neodpoví ve lhůtě nebo odmítne, jde poptávka další četě.",
+     "kde": "Montáže (krok 3e).", "vypinatelne": False,
+     "parametry": [{"klic": "pracovnich_dnu", "nazev": "Lhůta", "typ": "cislo", "vychozi": 2, "min": 1, "max": 20,
+                    "jednotka": "prac. dny"}]},
+]
+
+PODLE_KODU = {p["kod"]: p for p in PRAVIDLA}
+
+_CACHE = {"cas": 0.0, "data": None}
+_ZAMEK = threading.Lock()
+PLATNOST_CACHE = 30
+
+
+def vymaz_cache():
+    with _ZAMEK:
+        _CACHE["cas"], _CACHE["data"] = 0.0, None
+
+
+def _vychozi(d):
+    return {"aktivni": True, "parametry": {x["klic"]: x["vychozi"] for x in d["parametry"]}, "upraveno": None,
+            "upravil": None}
+
+
+def nacti(conn):
+    """{kod: {aktivni, parametry, upraveno, upravil}} – výchozí hodnoty přepsané uloženými."""
+    ulozene = {r["kod"]: r for r in conn.execute("SELECT * FROM pravidlo").fetchall()}
+    vysledek = {}
+    for d in PRAVIDLA:
+        v = _vychozi(d)
+        r = ulozene.get(d["kod"])
+        if r:
+            v["aktivni"] = r["aktivni"] if d["vypinatelne"] else True
+            p = r["parametry"] or {}
+            for x in d["parametry"]:
+                if x["klic"] in p:
+                    v["parametry"][x["klic"]] = p[x["klic"]]
+            v["upraveno"], v["upravil"] = r["upraveno"], r["upravil"]
+        vysledek[d["kod"]] = v
+    return vysledek
+
+
+def _aktualni():
+    with _ZAMEK:
+        if _CACHE["data"] is not None and time.monotonic() - _CACHE["cas"] < PLATNOST_CACHE:
+            return _CACHE["data"]
+    from . import db
+    with db.spojeni() as conn:
+        data = nacti(conn)
+    with _ZAMEK:
+        _CACHE["data"], _CACHE["cas"] = data, time.monotonic()
+    return data
+
+
+def plati(kod):
+    """Je pravidlo zapnuté?"""
+    return _aktualni()[kod]["aktivni"]
+
+
+def hodnota(kod, klic):
+    return _aktualni()[kod]["parametry"][klic]
+
+
+def _cas(text, nazev):
+    m = re.fullmatch(r"\s*(\d{1,2})[:.](\d{2})\s*", str(text or ""))
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise HTTPException(status_code=400, detail=f"{nazev}: zadejte čas ve tvaru HH:MM.")
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+
+def z_formulare(kod, f):
+    """Formulář jednoho pravidla → (aktivni, parametry) s kontrolou hodnot."""
+    d = PODLE_KODU.get(kod)
+    if d is None:
+        raise HTTPException(status_code=404, detail="Pravidlo neexistuje.")
+    if d["stav"] == "pevne":
+        raise HTTPException(status_code=409, detail="Pevné pravidlo se mění jen úpravou programu.")
+    aktivni = bool(f.get("aktivni")) if d["vypinatelne"] else True
+    par = {}
+    for x in d["parametry"]:
+        v = f.get(x["klic"])
+        if x["typ"] == "bool":
+            par[x["klic"]] = bool(v)
+        elif x["typ"] == "cas":
+            par[x["klic"]] = _cas(v, x["nazev"])
+        elif x["typ"] == "zeme":
+            if v not in ZEME:
+                raise HTTPException(status_code=400, detail=f"{x['nazev']}: neznámá země.")
+            par[x["klic"]] = v
+        elif x["typ"] == "cislo":
+            try:
+                n = int(str(v).strip())
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail=f"{x['nazev']}: zadejte celé číslo.")
+            if not x.get("min", n) <= n <= x.get("max", n):
+                raise HTTPException(status_code=400,
+                                    detail=f"{x['nazev']}: povoleno {x.get('min')}–{x.get('max')}.")
+            par[x["klic"]] = n
+    if kod == "sms_okno" and par["od"] >= par["do"]:
+        raise HTTPException(status_code=400, detail="Čas „nejdříve od“ musí být dřív než „nejpozději do“.")
+    return aktivni, par
+
+
+def uloz(conn, kdo, kod, f):
+    from . import audit
+    aktivni, par = z_formulare(kod, f)
+    stare = nacti(conn)[kod]
+    conn.execute("INSERT INTO pravidlo (kod, aktivni, parametry, upraveno, upravil) VALUES (%s, %s, %s, now(), %s) "
+                 "ON CONFLICT (kod) DO UPDATE SET aktivni = EXCLUDED.aktivni, parametry = EXCLUDED.parametry, "
+                 "upraveno = now(), upravil = EXCLUDED.upravil", (kod, aktivni, json.dumps(par), kdo))
+    audit.zapis(conn, kdo, "pravidlo", kod, "zmena", {"aktivni": stare["aktivni"], **stare["parametry"]},
+                {"aktivni": aktivni, **par})
+    vymaz_cache()
+
+
+def vratit_vychozi(conn, kdo, kod):
+    from . import audit
+    if kod not in PODLE_KODU:
+        raise HTTPException(status_code=404, detail="Pravidlo neexistuje.")
+    stare = nacti(conn)[kod]
+    conn.execute("DELETE FROM pravidlo WHERE kod = %s", (kod,))
+    audit.zapis(conn, kdo, "pravidlo", kod, "vychozi", {"aktivni": stare["aktivni"], **stare["parametry"]}, None)
+    vymaz_cache()
+
+
+# --- SMS: povolené okno odeslání
+
+def zeme_z_telefonu(telefon):
+    t = re.sub(r"[^\d+]", "", telefon or "")
+    if t.startswith("+421") or t.startswith("00421"):
+        return "SK"
+    if t.startswith("+420") or t.startswith("00420"):
+        return "CZ"
+    return None
+
+
+def _pracovni(den, zeme):
+    from .vyroba import svatky
+    return den.weekday() < 5 and den not in svatky(zeme, den.year)
+
+
+def sms_okno(ted=None, zeme=None, nastaveni=None):
+    """(smi_ted, nejdrive) – smí SMS odejít teď, a pokud ne, nejbližší povolený okamžik (Europe/Prague)."""
+    n = nastaveni or _aktualni()["sms_okno"]
+    ted = (ted or dt.datetime.now(PRAHA)).astimezone(PRAHA)
+    if not n["aktivni"]:
+        return True, ted
+    p = n["parametry"]
+    zeme = zeme or p["zeme"]
+    od = dt.time(*map(int, p["od"].split(":")))
+    do = dt.time(*map(int, p["do"].split(":")))
+
+    def povoleny_den(d):
+        return not p["jen_pracovni"] or _pracovni(d, zeme)
+
+    if povoleny_den(ted.date()) and od <= ted.time().replace(second=0, microsecond=0) <= do:
+        return True, ted
+    den = ted.date()
+    if povoleny_den(den) and ted.time() < od:
+        return False, dt.datetime.combine(den, od, PRAHA)
+    for _ in range(30):
+        den += dt.timedelta(days=1)
+        if povoleny_den(den):
+            return False, dt.datetime.combine(den, od, PRAHA)
+    return False, dt.datetime.combine(den, od, PRAHA)

@@ -395,7 +395,8 @@ def v_raynetu(p):
 
 
 def _po_raynetu(p):
-    if not v_raynetu(p):
+    from . import pravidla
+    if pravidla.plati("nabidka_po_raynetu") and not v_raynetu(p):
         raise HTTPException(status_code=409, detail="Nabídka se klientovi posílá až po přenosu do Raynetu. "
                                                     "Doplňte u poptávky kód obchodního případu (OWF-…).")
 

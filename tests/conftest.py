@@ -19,7 +19,7 @@ os.environ["ADMINI"] = "admin@comfort-group.cz"
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, db  # noqa: E402
+from app import auth, db, pravidla  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -36,6 +36,7 @@ def cista_databaze(monkeypatch):
     with psycopg.connect(URL, autocommit=True) as c:
         c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
     monkeypatch.setattr(auth, "over_google_token", _falesne_overeni)
+    pravidla.vymaz_cache()
     yield
     db.zavri()
 

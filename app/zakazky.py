@@ -122,6 +122,9 @@ def seznam(conn, stav="", q="", strediska=None, vlastnik=None):
 
 
 def brana_otevrena(z):
+    from . import pravidla
+    if not pravidla.plati("brana_zalohy"):
+        return True
     return bool(z["zaloha_uhrazena"] or z["vyjimka"])
 
 

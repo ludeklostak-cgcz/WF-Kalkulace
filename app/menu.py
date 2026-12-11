@@ -80,6 +80,7 @@ MENU = [
          ("Střediska", "/strediska", ("sprava", "cteni")),
          ("Číselníky kategorií", "/kategorie", ("kategorie", "uprava")),
          ("Nastavení", "/nastaveni", ("sprava", "cteni")),
+         ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]

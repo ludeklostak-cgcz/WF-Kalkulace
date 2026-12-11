@@ -401,6 +401,22 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## Pravidla (v0.30.0)
+
+**Správa → Pravidla** (`/nastaveni/pravidla`, také záložka v Nastavení): pravidla, podle kterých se aplikace řídí,
+po oblastech (SMS, obchod, zakázky, sklad, montáže). Definice je v `app/pravidla.py` (`PRAVIDLA`), v tabulce
+`pravidlo` jen změny proti výchozím hodnotám; každá změna jde do auditu, instance ji převezme do 30 s.
+
+- **Platí** – aplikace se pravidlem řídí: čas odesílání SMS (výchozí 8:00–18:00, jen pracovní dny, svátky
+  ČR / SR), nabídka až po přenosu do Raynetu, brána zálohy (obojí jde vypnout).
+- **Připraveno** – hodnota pro modul, který se staví: evidence zbytků od 20 % plochy, lhůta čety 2 prac. dny.
+- **Pevné** – popis pravidla zabudovaného v programu (kalkulace jen z poptávaného, uzavřená schválená verze,
+  kurz ČNB ke dni nákupu).
+
+API pro Make: `GET /api/pravidla/sms-okno?telefon=…&cas=…` (klíč `x-wfk-token`) →
+`{"smi": false, "nejdrive": "2026-12-14T08:00+01:00", "zeme": "CZ", "pravidlo_zapnuto": true}`.
+Číslo +421 se řídí svátky Slovenska.
+
 ## Role a práva (v0.29.0)
 
 Práva jsou v databázi a mění se v aplikaci (**Správa → Role a práva**, `/role`), bez nasazení:

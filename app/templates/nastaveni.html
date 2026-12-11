@@ -45,6 +45,7 @@
   <button type="button" role="tab" data-panel="{{ pr }}">{{ ikona(pr) }} {{ nazev }}
     {% if not kontrola[pr].ok or kontrola[pr].chybi_parametry %}<span class="pocet chyba-pocet">!</span>{% endif %}</button>
   {% endfor %}
+  <a class="zalozka-odkaz" href="/nastaveni/pravidla">{{ ikona('sprava') }} Pravidla</a>
 </div>
 
 <section class="karta panel" id="firma" role="tabpanel">
