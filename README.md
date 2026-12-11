@@ -69,6 +69,12 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Faktury jen z aplikace (v0.40.1)
+
+- Synchronizace s iDokladem aktualizuje jen doklady vystavené z aplikace (záloha, doplatek, daňový doklad –
+  `faktura.vystavil`); ostatní faktury z iDokladu se nenačítají. Migrace 031 odstranila doklady načtené první
+  synchronizací (v iDokladu zůstávají). Zálohy vystavené ručně v iDokladu dál hlásí Make (`/api/zakazky/zaloha`).
+
 ## Logistika (v0.40.0)
 
 - Modul **Logistika** (`/logistika`, `app/logistika.py`, migrace 030 `preprava`, `preprava_nabidka`, `preprava_udalost`,

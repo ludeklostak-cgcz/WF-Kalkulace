@@ -113,7 +113,8 @@ def _meny():
 
 
 def synchronizuj(conn, kdo, vse=False):
-    """Načte doklady změněné od poslední úspěšné synchronizace (poprvé od 1. 1. loňského roku)."""
+    """Aktualizuje stav úhrady JEN dokladů vystavených z aplikace (Luděk 11. 12. 2026: ostatní faktury z iDokladu
+    se nenačítají). Projde doklady změněné od poslední úspěšné synchronizace a cizí přeskočí."""
     if not idoklad.zapnuto():
         raise HTTPException(status_code=409, detail="iDoklad není napojený (chybí Client ID, Client secret nebo ID aplikace).")
     posledni = None if vse else conn.execute(
@@ -121,10 +122,17 @@ def synchronizuj(conn, kdo, vse=False):
     od = (posledni - dt.timedelta(hours=2)).astimezone(dt.timezone.utc).strftime("%Y-%m-%d %H:%M") if posledni else None
     vystaveno_od = None if od else dt.date(dt.date.today().year - 1, 1, 1).isoformat()
     nacteno = zmeneno = 0
+    nase = {(r["druh"], r["idoklad_id"]) for r in conn.execute(
+        "SELECT druh, idoklad_id FROM faktura WHERE vystavil IS NOT NULL").fetchall()}
+    if not nase:
+        conn.execute("INSERT INTO faktura_synchronizace (kdo, nacteno, zmeneno) VALUES (%s, 0, 0)", (kdo,))
+        return {"ok": True, "nacteno": 0, "zmeneno": 0}
     try:
         meny = _meny()
         for druh in idoklad.DOKLADY:
             for d in idoklad.seznam(druh, zmeneno_od=od, vystaveno_od=vystaveno_od):
+                if (druh, d.get("Id")) not in nase:
+                    continue                             # faktura vystavená mimo aplikaci
                 f, zmena, uhrazena = uloz_doklad(conn, druh, d, meny)
                 nacteno += 1
                 zmeneno += int(zmena)

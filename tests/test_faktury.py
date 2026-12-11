@@ -42,32 +42,31 @@ def _zakazka(klient, technik, kod="OWF-26-0900"):  # noqa: F811
         return conn.execute("SELECT cislo FROM zakazka").fetchone()["cislo"], kod
 
 
-def test_synchronizace_parovani_a_brana(klient, admin, technik, prijem_zapnuty, api):  # noqa: F811
+def test_synchronizace_jen_faktur_z_aplikace(klient, admin, technik, prijem_zapnuty, api):  # noqa: F811
     cislo_z, kod = _zakazka(klient, technik)
-    with db.spojeni() as conn:
-        assert conn.execute("SELECT stav FROM zakazka WHERE cislo = %s", (cislo_z,)).fetchone()["stav"] == "ceka_zaloha"
-    api["zalohova"] = [_doklad(1, "ZF20260001", kod, 60500, 0)]
-    api["vydana"] = [_doklad(2, "FV20260001", "", 12100, 0, popis="Montáž – bez kódu")]
-    r = admin.post("/faktury/synchronizovat", follow_redirects=False)
-    assert "na%C4%8Dteno%202" in r.headers["location"]
-    t = admin.get("/faktury").text
-    assert "ZF20260001" in t and cislo_z in t and "po splatnosti" in t and "Bez zakázky" in t
-    # záloha zaplacena → brána otevřená, zakázka v přípravě
+    # faktury vystavené jinde v iDokladu se do aplikace nenačtou, ani když nesou kód OWF
     api["zalohova"] = [_doklad(1, "ZF20260001", kod, 60500, 60500, stav=1)]
+    api["vydana"] = [_doklad(2, "FV20260001", "", 12100, 0, popis="Montáž – bez kódu")]
     admin.post("/faktury/synchronizovat")
     with db.spojeni() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM faktura").fetchone()["n"] == 0
+        assert conn.execute("SELECT stav FROM zakazka WHERE cislo = %s", (cislo_z,)).fetchone()["stav"] == "ceka_zaloha"
+    # záloha vystavená z aplikace → synchronizace aktualizuje její úhradu a otevře bránu
+    admin.post(f"/zakazky/{cislo_z}/fakturovat", data={"ucel": "zaloha", "castka": "50000", "potvrzeno": "1"})
+    with db.spojeni() as conn:
+        f = conn.execute("SELECT * FROM faktura").fetchone()
+    zaplacena = _doklad(f["idoklad_id"], f["cislo"], kod, 60500, 60500, stav=1, zmena="2026-12-11T12:00:00")
+    api["zalohova"] = [zaplacena, _doklad(1, "ZF20260001", kod, 60500, 60500, stav=1)]
+    r = admin.post("/faktury/synchronizovat", follow_redirects=False)
+    assert "na%C4%8Dteno%201" in r.headers["location"]
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM faktura").fetchone()["n"] == 1
         z = conn.execute("SELECT * FROM zakazka WHERE cislo = %s", (cislo_z,)).fetchone()
-        assert z["zaloha_uhrazena"] and z["stav"] == "priprava" and z["zaloha_doklad"] == "ZF20260001"
-        fid = conn.execute("SELECT id FROM faktura WHERE cislo = 'FV20260001'").fetchone()["id"]
-    # ruční přiřazení nespárované faktury
-    admin.post(f"/faktury/{fid}/zakazka", data={"zakazka": cislo_z})
-    with db.spojeni() as conn:
-        assert conn.execute("SELECT zakazka_id FROM faktura WHERE id = %s", (fid,)).fetchone()["zakazka_id"] == z["id"]
-    admin.post("/faktury/synchronizovat")                                 # synchronizace přiřazení nepřepíše
-    with db.spojeni() as conn:
-        assert conn.execute("SELECT zakazka_id FROM faktura WHERE id = %s", (fid,)).fetchone()["zakazka_id"] == z["id"]
-    assert technik.post(f"/faktury/{fid}/zakazka", data={"zakazka": ""}).status_code == 403
-    assert "ZF20260001" in technik.get("/faktury").text
+        assert z["zaloha_uhrazena"] and z["stav"] == "priprava" and z["zaloha_doklad"] == f["cislo"]
+    t = admin.get("/faktury").text
+    assert f["cislo"] in t and "ZF20260001" not in t and "FV20260001" not in t
+    assert technik.post(f"/faktury/{f['id']}/zakazka", data={"zakazka": ""}).status_code == 403
+    assert f["cislo"] in technik.get("/faktury").text
 
 
 def test_vystaveni_zalohy_a_doplatku(klient, admin, technik, prijem_zapnuty, api):  # noqa: F811

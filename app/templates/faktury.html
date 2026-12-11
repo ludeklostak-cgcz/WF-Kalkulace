@@ -5,8 +5,8 @@
   <div class="radek" style="gap:8px;flex:0 0 auto">{{ sestavy_menu(sestavy_pro(u, 'faktury')) }}</div>
   {% if muze_zapis and zapnuto %}<form method="post" action="/faktury/synchronizovat" class="radek" style="gap:8px;flex:0 0 auto">
     <button class="btn sedy">{{ ikona('obnovit') }} Synchronizovat s iDokladem</button></form>{% endif %}</div>
-<p class="podnadpis">Zálohové a vydané faktury z iDokladu se stavem úhrady. Spárují se se zakázkou podle kódu OWF, čísla zakázky
-  nebo poptávky v čísle objednávky či popisu faktury; uhrazená záloha otevře bránu zakázky.
+<p class="podnadpis">Faktury vystavené z aplikace (záloha a doplatek u zakázky, daňový doklad k záloze) se stavem úhrady
+  z iDokladu. Ostatní faktury v iDokladu se do aplikace nenačítají. Uhrazená záloha otevře bránu zakázky.
   {% if posledni %}Poslední synchronizace {{ posledni.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
   {% if posledni.chyba %}<span class="cervene">– chyba: {{ posledni.chyba }}</span>{% else %}(změněno {{ posledni.zmeneno }}){% endif %}.{% endif %}</p>
 {% if not zapnuto %}<p class="hlaska">iDoklad zatím není napojený. Potřeba je Client ID a Client secret z iDokladu (Nastavení → Aplikace → API)
