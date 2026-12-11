@@ -401,6 +401,23 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## Úkoly a kalendář (v0.32.0)
+
+Modul **Úkoly a kalendář** (`/ukoly`, `/kalendar`, `/aktivity/{id}`, tabulka `aktivita`, migrace 023):
+
+- **Úkol** – co, řešitel, termín (nepovinný), priorita, popis; splnění jedním klikem (s výsledkem), zrušení,
+  znovu otevření. **Událost** – typ z číselníku (schůzka, zaměření, telefonát, prezentace, montáž, předání…),
+  začátek a konec nebo celý den (i přes více dní), místo, účastníci.
+- **Vazby** na firmu, osobu, poptávku a zakázku (zakázka doplní poptávku, poptávka firmu). Seznam s tlačítky
+  „+ Úkol / + Událost“ je na kartě firmy (záložka Komunikace a úkoly), u poptávky (záložka Úkoly) a u zakázky.
+- **Kalendář** po týdnech (můj / všech / konkrétního kolegy), **Přehled** ukazuje moje úkoly do zítřka
+  a počet po termínu.
+- **Práva** – modul „Úkoly a události“: obchodník, technik a plánovač vidí vše, ostatní jen svoje
+  (řešitel, účastník, zakladatel); upravuje a ruší každý svoje, admin vše.
+- **Připomenutí** (minut předem, e-mail / SMS) se ukládá; odesílání přijde s napojením Microsoft 365 a modulem
+  SMS (`aktivity.k_pripomenuti`), SMS se bude řídit pravidlem času odesílání. Sloupec `outlook_id` je připravený
+  pro synchronizaci s kalendářem Outlooku.
+
 ## CRM – firmy a osoby (v0.31.0)
 
 **Firmy (CRM)** v levém menu (`/firmy`) nahrazují samostatné seznamy zákazníků a dodavatelů: jedna firma (nebo

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_ikony.html" import ikona %}
 {% block titulek %}{{ p.cislo }} – {{ z.nazev }}{% endblock %}
+{% from "_aktivity.html" import aktivity_seznam %}
 {% block obsah %}
 <p class="napoveda"><a href="/poptavky">Poptávky</a> ›</p>
 
@@ -94,6 +95,8 @@
   {% endif %}
   <button type="button" role="tab" data-panel="prilohy">{{ ikona('nabidka') }} Přílohy
     <span class="pocet">{{ prilohy_seznam | length }}</span></button>
+  {% if aktivity is not none %}<button type="button" role="tab" data-panel="ukoly">{{ ikona('nova') }} Úkoly
+    {% set otevrene = aktivity|selectattr('stav', 'equalto', 'otevreno')|list %}{% if otevrene %}<span class="pocet">{{ otevrene|length }}</span>{% endif %}</button>{% endif %}
   <button type="button" role="tab" data-panel="historie">{{ ikona('historie') }} Historie
     <span class="pocet">{{ historie | length }}</span></button>
 </div>
@@ -144,6 +147,12 @@
 <section class="karta panel" id="prilohy" role="tabpanel">
   {% include "_poptavka_prilohy.html" %}
 </section>
+
+{% if aktivity is not none %}
+<section class="karta panel tabulka" id="ukoly" role="tabpanel">
+  {{ aktivity_seznam(aktivity, u, zpet='/poptavky/' ~ p.cislo, nova='poptavka=' ~ p.cislo, vazby=false) }}
+</section>
+{% endif %}
 
 <section class="karta panel" id="historie" role="tabpanel">
   {% if muze_pracovat %}

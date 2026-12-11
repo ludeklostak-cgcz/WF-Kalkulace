@@ -11,6 +11,7 @@ Stránky:
   POST /uzivatele/upravit         změnit role / zablokovat
   GET  /audit                     auditní záznam (administrátor)
 """
+import datetime
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -24,7 +25,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, nakup_web, firmy_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -53,7 +54,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto, RAYNET_ZAPNUTO=raynet.zapnuto, RAYNET_ODKAZ=raynet.odkaz_op,
-                           MENU=menu.menu,
+                           MENU=menu.menu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -73,6 +74,7 @@ app.include_router(kategorie_web.router)
 app.include_router(prava_web.router)
 app.include_router(pravidla_web.router)
 app.include_router(firmy_web.router)
+app.include_router(aktivity_web.router)
 
 
 @app.middleware("http")
@@ -167,6 +169,11 @@ def prehled(request: Request, u=Depends(auth.prihlaseny)):
             kontext["pocty"] = kk.pocty(conn)
             kontext["cenik_verze"] = cenik.aktualni_verze(conn)
             kontext["moje"] = poptavky.poptavky_seznam(conn, osoba=u["email"], limit=10)
+            if prava.smi(u, "aktivity", "cteni"):
+                from . import aktivity
+                kontext["ukoly"] = aktivity.seznam(conn, kdo=u["email"], druh="", limit=8,
+                                                   do=datetime.datetime.now(aktivity.PRAHA) + datetime.timedelta(days=2))
+                kontext["ukoly_pocty"] = aktivity.pocty(conn, u["email"])
             kontext["nazvy_roli"] = {r["kod"]: r["nazev"] for r in prava.role_seznam(conn)}
             kontext["fronta"] = kk.fronta(conn) if (prava.zvlastni(u, "schvaleni_kalkulace")
                                                      or prava.zvlastni(u, "odeslani_nabidky")) else None

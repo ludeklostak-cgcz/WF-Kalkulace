@@ -51,6 +51,15 @@
 </div>
 {% endif %}
 
+{% if ukoly_pocty and (ukoly or ukoly_pocty.ukolu) %}
+<div class="karta tabulka">
+  <h2>Moje úkoly a události {% if ukoly_pocty.po_terminu %}<span class="stitek bad">po termínu {{ ukoly_pocty.po_terminu }}</span>{% endif %}</h2>
+  {% from "_aktivity.html" import aktivity_seznam %}
+  {{ aktivity_seznam(ukoly, u, zpet='/', prazdno='Na dnešek a zítřek nic.') }}
+  <p><a href="/ukoly">Všechny moje úkoly ({{ ukoly_pocty.ukolu }}) →</a> · <a href="/kalendar">Kalendář →</a></p>
+</div>
+{% endif %}
+
 {% if moje %}
 <div class="karta tabulka">
   <h2>Moje otevřené poptávky</h2>

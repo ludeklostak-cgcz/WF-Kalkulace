@@ -1,0 +1,31 @@
+{# Seznam úkolů a událostí s rychlým „hotovo“. Použití:
+   {% from "_aktivity.html" import aktivity_seznam %}{{ aktivity_seznam(seznam, u, zpet='/firmy/1?tab=komunikace', nova='firma=1') }} #}
+{% macro aktivity_seznam(seznam, u, zpet='', nova='', prazdno='Zatím žádné úkoly ani události.', vazby=true) -%}
+{% from "_ikony.html" import ikona %}
+{% if smi(u, "aktivity", "zapis") and nova %}
+<p class="radek" style="gap:8px">
+  <a class="btn maly" href="/aktivity/nova?druh=ukol&{{ nova }}&zpet={{ zpet|urlencode }}">{{ ikona('plus', 14) }} Úkol</a>
+  <a class="btn maly sedy" href="/aktivity/nova?druh=udalost&{{ nova }}&zpet={{ zpet|urlencode }}">{{ ikona('plus', 14) }} Událost</a>
+</p>
+{% endif %}
+<table class="seznam aktivity">
+  {% for a in seznam %}
+  {% set po = a.stav == 'otevreno' and a.zacatek and a.zacatek < now_praha() and (a.druh == 'ukol' or (a.konec and a.konec < now_praha())) %}
+  <tr class="{{ 'hotovo' if a.stav == 'hotovo' }}{{ ' zruseno' if a.stav == 'zruseno' }}">
+    <td style="width:32px">{% if a.stav == 'otevreno' and a.druh == 'ukol' and smi(u, "aktivity", "uprava") %}
+      <form method="post" action="/aktivity/{{ a.id }}/stav"><input type="hidden" name="stav" value="hotovo"><input type="hidden" name="zpet" value="{{ zpet }}">
+        <button class="zaskrtnout" title="Označit jako splněné" aria-label="Splněno"></button></form>
+      {% elif a.stav == 'hotovo' %}<span class="zaskrtnuto" title="Splněno">✓</span>
+      {% else %}{{ ikona('historie' if a.druh == 'udalost' else 'nova', 16) }}{% endif %}</td>
+    <td><a href="/aktivity/{{ a.id }}{% if zpet %}?zpet={{ zpet|urlencode }}{% endif %}"><strong>{{ a.nazev }}</strong></a>
+      {% if a.druh == 'udalost' %}<span class="stitek sedy">{{ a.typ or 'událost' }}</span>{% endif %}
+      {% if a.priorita == 'vysoka' %}<span class="stitek bad">vysoká priorita</span>{% endif %}
+      {% if vazby %}<br><span class="napoveda">{% if a.firma %}{{ a.firma }}{% endif %}{% if a.poptavka_cislo %} · {{ a.poptavka_cislo }}{% endif %}{% if a.zakazka_cislo %} · {{ a.zakazka_cislo }}{% endif %}{% if a.osoba %} · {{ a.osoba }}{% endif %}</span>{% endif %}</td>
+    <td class="{{ 'cervene' if po }}" style="white-space:nowrap">{% if a.zacatek %}{{ a.zacatek.astimezone(PRAHA).strftime('%d. %m. %Y') }}{% if not a.cely_den %} {{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}{% if po %}<br><span class="napoveda cervene">po termínu</span>{% endif %}{% else %}<span class="napoveda">bez termínu</span>{% endif %}</td>
+    <td class="napoveda">{{ a.resitel_jmeno }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4" class="napoveda">{{ prazdno }}</td></tr>
+  {% endfor %}
+</table>
+{%- endmacro %}

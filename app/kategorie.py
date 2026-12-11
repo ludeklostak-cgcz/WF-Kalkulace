@@ -13,6 +13,7 @@ CISELNIKY = {
     "druh_adresy": {"nazev": "Druhy adres firem"},
     "pravni_forma": {"nazev": "Typ společnosti (právní forma)"},
     "forma_uhrady": {"nazev": "Forma úhrady"},
+    "typ_udalosti": {"nazev": "Typy událostí v kalendáři"},
 }
 
 

@@ -12,7 +12,7 @@ router = APIRouter()
 
 ZALOZKY = [("zaklad", "Základ", "zakaznik"), ("osoby", "Osoby", "zakaznici"), ("adresy", "Adresy", "mapa"),
            ("obchod", "Obchod", "poptavky"), ("nakup", "Nákup", "nakup"), ("kredit", "Kredit a platby", "kredit"),
-           ("cenik", "Ceník", "cenik"), ("komunikace", "E-maily a SMS", "email"), ("reklamace", "Reklamace", "reklamace"),
+           ("cenik", "Ceník", "cenik"), ("komunikace", "Komunikace a úkoly", "email"), ("reklamace", "Reklamace", "reklamace"),
            ("servis", "Servis", "servis"), ("historie", "Historie", "historie"), ("dokumenty", "Dokumenty", "dokumenty")]
 
 
@@ -57,6 +57,9 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         }
         ctx["dodavatel"], ctx["objednavky"], ctx["karet"] = firmy.nakup_firmy(conn, fid)
         ctx["dokumenty"], ctx["dokumenty_poptavek"] = firmy.dokumenty(conn, fid)
+        from . import aktivity
+        ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),
+                                          limit=200) if prava.smi(u, "aktivity", "cteni") else []
         interval = pravidla.hodnota("cribis_kontrola", "interval_dni")
         ctx["kontrola"] = firmy.kontrola_cribis(z, interval) if pravidla.plati("cribis_kontrola") else None
         ctx["interval_kontroly"] = interval

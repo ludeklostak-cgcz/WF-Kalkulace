@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_ciselnik.html" import vyber, vyber_vice %}
 {% from "_vyber.html" import vyber_zaznam %}
+{% from "_aktivity.html" import aktivity_seznam %}
 {% block titulek %}{{ z.nazev }}{% endblock %}
 {% block obsah %}
 {% set je_dodavatel = 'dodavatel' in z.vztahy_kody %}
@@ -31,6 +32,7 @@
     {% if t == 'osoby' and kontakty %}<span class="pocet">{{ kontakty|length }}</span>{% endif %}
     {% if t == 'adresy' and adresy %}<span class="pocet">{{ adresy|length }}</span>{% endif %}
     {% if t == 'obchod' and poptavky %}<span class="pocet">{{ poptavky|length }}</span>{% endif %}
+    {% if t == 'komunikace' and aktivity %}{% set otevrene = aktivity|selectattr('stav', 'equalto', 'otevreno')|list %}{% if otevrene %}<span class="pocet">{{ otevrene|length }}</span>{% endif %}{% endif %}
     {% if t == 'dokumenty' and dokumenty %}<span class="pocet">{{ dokumenty|length }}</span>{% endif %}</button>
   {% endfor %}
 </div>
@@ -277,7 +279,11 @@
 
 {# ---------- Připravované moduly ---------- #}
 <section class="panel" id="p-komunikace" {% if tab != 'komunikace' %}hidden{% endif %}>
-<div class="prazdny-stav">{{ ikona('email', 32) }}<h3>E-maily a SMS</h3>
+{% if smi(u, "aktivity", "cteni") %}
+<h2>Úkoly a události</h2>
+{{ aktivity_seznam(aktivity, u, zpet='/firmy/' ~ z.id ~ '?tab=komunikace', nova='firma=' ~ z.id, vazby=true) }}
+{% endif %}
+<div class="prazdny-stav" style="padding:20px 16px">{{ ikona('email', 28) }}<h3>E-maily a SMS</h3>
   <p>Sem se bude ukládat e-mailová komunikace z Exchange (podle e-mailů firmy a jejích osob a podle čísel P-, OWF-, Z-, OBJ-)
     a odchozí i příchozí SMS. Připravujeme – body 3 a 5 vývojového listu.</p></div>
 </section>

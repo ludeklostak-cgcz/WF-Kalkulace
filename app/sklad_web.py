@@ -258,6 +258,9 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
         karty = []                                   # karta se vybírá v okně s hledáním (/api/vyber/karta)
         from .vyroba_web import detail_zakazky
         vyr = detail_zakazky(conn, z, u)
+        from . import aktivity
+        vyr["aktivity"] = aktivity.seznam(conn, stav="", zakazka_id=z["id"], vlastnik=prava.jen_moje(u, "aktivity"),
+                                          limit=100) if prava.smi(u, "aktivity", "cteni") else None
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
                         sklady=ctx["sklady_pristupne"], karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI, STR=ctx,

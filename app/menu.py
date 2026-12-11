@@ -12,6 +12,14 @@ from . import prava
 
 MENU = [
     {"klic": "prehled", "text": "Přehled", "ikona": "prehled", "url": "/", "pravo": None, "prefixy": ()},
+    {"klic": "aktivity", "text": "Úkoly a kalendář", "ikona": "historie", "url": "/ukoly", "pravo": "aktivity",
+     "prefixy": ("/ukoly", "/kalendar", "/aktivity"), "deti": [
+         ("Moje úkoly", "/ukoly", ("aktivity", "cteni")),
+         ("Po termínu", "/ukoly?po_terminu=1", ("aktivity", "cteni")),
+         ("Kalendář", "/kalendar", ("aktivity", "cteni")),
+         ("Události", "/ukoly?druh=udalost", ("aktivity", "cteni")),
+         ("Nový úkol", "/aktivity/nova?druh=ukol", ("aktivity", "zapis")),
+     ]},
     {"klic": "poptavky", "text": "Poptávky", "ikona": "poptavky", "url": "/poptavky", "pravo": "poptavky",
      "prefixy": ("/poptavky",), "deti": [
          ("Aktivní", "/poptavky", ("poptavky", "cteni")),

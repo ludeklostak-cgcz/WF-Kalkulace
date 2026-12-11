@@ -27,6 +27,10 @@ MODULY = {
     "zakaznici": {"nazev": "Firmy a osoby (CRM)", "rozsahy": V, "akce": {
         "cteni": "seznam a karta firmy a osoby", "zapis": "nová firma (ARES), osoba, dokument",
         "uprava": "údaje, vztahy, adresy, kontaktní osoby", "mazani": "odebrání osoby, adresy, dokumentu"}},
+    "aktivity": {"nazev": "Úkoly a události", "rozsahy": O, "akce": {
+        "cteni": "úkoly a kalendář (Jen moje = kde je řešitelem, účastníkem nebo je založil)",
+        "zapis": "nový úkol a událost", "uprava": "úprava, splnění, přeřazení řešiteli",
+        "mazani": "zrušení úkolu nebo události"}},
     "kalkulace": {"nazev": "Kalkulace", "rozsahy": O, "akce": {
         "cteni": "kalkulace, verze, porovnání, kontrola", "zapis": "nová kalkulace, verze, varianta, import matice",
         "uprava": "parametry, části střechy, texty nabídky, přepočet, vzdálenost"}},
@@ -206,6 +210,13 @@ VYCHOZI = {
         "cenik": {"cteni": "vse"}, "parametry": {"cteni": "vse"},
         "*": ["ceny", "b2b", "export", "tisk"]},
 }
+
+# úkoly a události (v0.32.0, migrace 023): tým vidí vše, ostatní jen svoje; upravuje a ruší každý svoje
+for _r in ("obchodnik", "technik", "planovac"):
+    VYCHOZI[_r]["aktivity"] = {"cteni": "vse", "zapis": "vse", "uprava": "moje", "mazani": "moje"}
+for _r in ("spravce_cen", "vyroba", "sklad"):
+    VYCHOZI[_r]["aktivity"] = {"cteni": "moje", "zapis": "vse", "uprava": "moje", "mazani": "moje"}
+VYCHOZI["ctenar"]["aktivity"] = {"cteni": "vse"}
 
 
 def vychozi_radky():

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_ciselnik.html" import vyber %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}{{ ('Nová událost' if a.druh == 'udalost' else 'Nový úkol') if nova else a.nazev }}{% endblock %}
+{% block obsah %}
+{% set ud = a.druh == 'udalost' %}
+{% macro cas(v, jen_datum=false) %}{% if v %}{{ v.astimezone(PRAHA).strftime('%Y-%m-%d' if jen_datum else '%Y-%m-%dT%H:%M') }}{% endif %}{% endmacro %}
+<p class="napoveda">{% if zpet %}<a href="{{ zpet }}">Zpět</a>{% else %}<a href="{{ '/kalendar' if ud else '/ukoly' }}">{{ 'Kalendář' if ud else 'Úkoly' }}</a>{% endif %} ›</p>
+<div class="nadpis-radek">
+  <h1>{% if nova %}{{ 'Nová událost' if ud else 'Nový úkol' }}{% else %}{{ a.nazev }}
+    <span class="stitek {{ 'ok' if a.stav == 'hotovo' else ('sedy' if a.stav == 'zruseno' else 'modra') }}">{{ STAVY_A[a.stav] }}</span>{% endif %}</h1>
+  {% if not nova %}<div class="radek" style="gap:8px;flex:0 0 auto">
+    {% if a.stav == 'otevreno' and muze_upravit %}
+    <form method="post" action="/aktivity/{{ a.id }}/stav" class="radek" style="gap:6px">
+      <input type="hidden" name="stav" value="hotovo"><input type="hidden" name="zpet" value="{{ zpet }}">
+      <input type="text" name="vysledek" placeholder="Výsledek (nepovinné)" style="max-width:220px">
+      <button class="btn">✓ Splněno</button></form>
+    {% elif a.stav != 'otevreno' and muze_upravit %}
+    <form method="post" action="/aktivity/{{ a.id }}/stav"><input type="hidden" name="stav" value="otevreno"><button class="btn sedy">Znovu otevřít</button></form>
+    {% endif %}
+    {% if a.stav == 'otevreno' and muze_zrusit %}
+    <form method="post" action="/aktivity/{{ a.id }}/stav" onsubmit="return confirm('Zrušit?')"><input type="hidden" name="stav" value="zruseno">
+      <input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn sedy">Zrušit</button></form>{% endif %}
+  </div>{% endif %}
+</div>
+{% if not nova %}<p class="podnadpis">{{ DRUHY[a.druh] }}{% if a.typ %} · {{ a.typ }}{% endif %} · řeší {{ a.resitel_jmeno }}
+  {% if a.hotovo_kdy %} · splněno {{ a.hotovo_kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
+  {% if a.vysledek %} · výsledek: {{ a.vysledek }}{% endif %}</p>{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<form method="post" action="{{ '/aktivity/nova' if nova else '/aktivity/' ~ a.id }}" class="karta" style="max-width:920px">
+  <input type="hidden" name="zpet" value="{{ zpet }}">
+  {% if nova %}<div class="volby">
+    <label><input type="radio" name="druh" value="ukol" {% if not ud %}checked{% endif %} onchange="wfDruh()">Úkol</label>
+    <label><input type="radio" name="druh" value="udalost" {% if ud %}checked{% endif %} onchange="wfDruh()">Událost v kalendáři</label>
+  </div>{% else %}<input type="hidden" name="druh" value="{{ a.druh }}">{% endif %}
+  <fieldset {% if not muze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div class="cela"><label>{{ 'Co' }} *</label><input type="text" name="nazev" value="{{ a.nazev or '' }}" required placeholder="např. Zavolat klientovi kvůli termínu zaměření"></div>
+    <div class="jen-udalost"><label>Typ události</label>{{ vyber('typ_id', 'typ_udalosti', typy, a.typ_id, muze_ciselnik) }}</div>
+    <div><label>Řešitel</label><select name="resitel">{% for l in lide %}<option value="{{ l.email }}" {% if l.email == a.resitel %}selected{% endif %}>{{ l.jmeno }}</option>{% endfor %}</select></div>
+    <div><label><span class="jen-ukol">Termín</span><span class="jen-udalost">Začátek *</span></label>
+      <input type="datetime-local" name="zacatek" value="{{ cas(a.zacatek) }}" class="cas-pole"></div>
+    <div class="jen-udalost"><label>Konec</label><input type="datetime-local" name="konec" value="{{ cas(a.konec) }}" class="cas-pole"></div>
+    <div class="jen-udalost" style="align-self:end"><label class="zaskrt"><input type="checkbox" name="cely_den" value="1" {% if a.cely_den %}checked{% endif %} onchange="wfDruh()">Celý den</label></div>
+    <div class="jen-udalost"><label>Místo</label><input type="text" name="misto" value="{{ a.misto or '' }}" placeholder="adresa, showroom, Teams…"></div>
+    <div><label>Priorita</label><select name="priorita">{% for k, n in PRIORITY.items() %}<option value="{{ k }}" {% if a.priorita == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="cela"><label>Popis</label><textarea name="popis" rows="3">{{ a.popis or '' }}</textarea></div>
+    <div class="cela"><label>Další účastníci</label><div class="volby">
+      {% for l in lide %}<label><input type="checkbox" name="ucastnik" value="{{ l.email }}" {% if l.email in (a.ucastnici or []) %}checked{% endif %}>{{ l.jmeno }}</label>{% endfor %}</div></div>
+  </div>
+  <div class="nadpis-maly" style="margin-top:14px">Vazba</div>
+  <div class="mrizka">
+    <div><label>Firma</label>{{ vyber_zaznam('firma_id', 'firma', a.firma_id, a.firma or '') }}</div>
+    <div><label>Osoba</label>{{ vyber_zaznam('osoba_id', 'osoba', a.osoba_id, a.osoba or '') }}</div>
+    <div><label>Poptávka (číslo)</label><input type="text" name="poptavka" value="{{ a.poptavka_cislo or '' }}" placeholder="P-26-0001"></div>
+    <div><label>Zakázka (číslo)</label><input type="text" name="zakazka" value="{{ a.zakazka_cislo or '' }}" placeholder="Z-26-0001"></div>
+  </div>
+  <div class="nadpis-maly" style="margin-top:14px">Připomenutí</div>
+  <div class="mrizka">
+    <div><label>Kdy</label><select name="pripomenout_min">{% for k, n in PRIPOMENUTI.items() %}<option value="{{ k }}" {% if (a.pripomenout_min|string if a.pripomenout_min is not none else '') == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div style="align-self:end"><div class="volby">{% for k, n in KANALY.items() %}<label><input type="checkbox" name="kanal" value="{{ k }}" {% if k in (a.pripomenout_kanaly or []) %}checked{% endif %}>{{ n }}</label>{% endfor %}</div></div>
+    <div class="cela napoveda">Připomenutí e-mailem a SMS začne chodit po napojení Microsoft 365 a modulu SMS; SMS se řídí pravidlem času odesílání.</div>
+  </div>
+  </fieldset>
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Založit' if nova else 'Uložit' }}</button>
+    {% if zpet %}<a class="btn sedy" href="{{ zpet }}">Zpět</a>{% endif %}</p>{% endif %}
+</form>
+
+{% if historie %}<div class="karta" style="max-width:920px"><h2>Historie</h2>
+  {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo }} ·
+    {{ {'zalozeni': 'založení', 'zmena': 'změna', 'splneni': 'splněno', 'zruseni': 'zrušeno', 'obnoveni': 'znovu otevřeno'}.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
+
+<script>
+function wfDruh() {
+  const r = document.querySelector('input[name=druh]:checked'), ud = (r ? r.value : '{{ a.druh }}') === 'udalost';
+  document.querySelectorAll('.jen-udalost').forEach(e => e.style.display = ud ? '' : 'none');
+  document.querySelectorAll('.jen-ukol').forEach(e => e.style.display = ud ? 'none' : '');
+  const cd = document.querySelector('input[name=cely_den]').checked && ud;
+  document.querySelectorAll('.cas-pole').forEach(i => {
+    const v = i.value; i.type = cd ? 'date' : 'datetime-local';
+    if (v) i.value = cd ? v.slice(0, 10) : (v.length === 10 ? v + 'T09:00' : v);
+  });
+}
+wfDruh();
+</script>
+{% endblock %}

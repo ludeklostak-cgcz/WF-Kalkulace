@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_aktivity.html" import aktivity_seznam %}
+{% block titulek %}Úkoly{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ 'Události' if druh == 'udalost' else ('Úkoly a události' if not druh else 'Úkoly') }}</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/kalendar">{{ ikona('historie') }} Kalendář</a>
+  {% if muze_zapis %}<a class="btn" href="/aktivity/nova?druh=ukol">{{ ikona('plus') }} Nový úkol</a>{% endif %}</div></div>
+<p class="podnadpis">Moje otevřené úkoly: <strong>{{ pocty.ukolu }}</strong>{% if pocty.po_terminu %} · <span class="cervene">po termínu {{ pocty.po_terminu }}</span>{% endif %}{% if pocty.dnes %} · dnes {{ pocty.dnes }}{% endif %}
+  {% if pocty.udalosti_dnes %} · událostí dnes {{ pocty.udalosti_dnes }}{% endif %}</p>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div style="flex:0 1 240px"><label>Čí</label><select name="kdo" onchange="this.form.submit()">
+    <option value="moje" {% if kdo == 'moje' %}selected{% endif %}>moje</option>
+    {% if lide %}<option value="vse" {% if kdo == 'vse' %}selected{% endif %}>všech</option>
+    {% for l in lide %}<option value="{{ l.email }}" {% if kdo == l.email %}selected{% endif %}>{{ l.jmeno }}</option>{% endfor %}{% endif %}</select></div>
+  <div style="flex:0 1 200px"><label>Co</label><select name="druh" onchange="this.form.submit()">
+    <option value="ukol" {% if druh == 'ukol' %}selected{% endif %}>úkoly</option>
+    <option value="udalost" {% if druh == 'udalost' %}selected{% endif %}>události</option>
+    <option value="" {% if not druh %}selected{% endif %}>úkoly i události</option></select></div>
+  <div style="flex:0 1 200px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="otevreno" {% if stav == 'otevreno' %}selected{% endif %}>otevřené</option>
+    <option value="hotovo" {% if stav == 'hotovo' %}selected{% endif %}>splněné</option>
+    <option value="zruseno" {% if stav == 'zruseno' %}selected{% endif %}>zrušené</option>
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option></select></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="po_terminu" value="1" {% if po_terminu %}checked{% endif %} onchange="this.form.submit()">jen po termínu</label></div>
+</form>
+<div class="karta tabulka">{{ aktivity_seznam(seznam, u, zpet=request.url.path ~ ('?' ~ request.url.query if request.url.query else ''), prazdno='Nic k vyřízení.') }}</div>
+{% endblock %}

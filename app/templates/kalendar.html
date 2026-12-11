@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulek %}Kalendář{% endblock %}
+{% block obsah %}
+{% set DNY = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'] %}
+<div class="nadpis-radek"><h1>Kalendář</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/ukoly">Úkoly</a>
+  {% if muze_zapis %}<a class="btn" href="/aktivity/nova?druh=udalost">{{ ikona('plus') }} Nová událost</a>{% endif %}</div></div>
+<form method="get" class="radek" style="margin:8px 0 12px;align-items:flex-end">
+  <div style="flex:0 0 auto" class="radek">
+    <a class="btn sedy" href="/kalendar?tyden={{ predchozi }}&kdo={{ kdo|urlencode }}" aria-label="Předchozí týden">‹</a>
+    <a class="btn sedy" href="/kalendar?kdo={{ kdo|urlencode }}">Tento týden</a>
+    <a class="btn sedy" href="/kalendar?tyden={{ dalsi }}&kdo={{ kdo|urlencode }}" aria-label="Další týden">›</a>
+  </div>
+  <div style="flex:0 0 auto"><strong>{{ po.day }}. {{ po.month }}. – {{ dny[-1].day }}. {{ dny[-1].month }}. {{ dny[-1].year }}</strong></div>
+  {% if lide %}<div style="flex:0 1 240px"><label>Čí</label><input type="hidden" name="tyden" value="{{ po }}"><select name="kdo" onchange="this.form.submit()">
+    <option value="moje" {% if kdo == 'moje' %}selected{% endif %}>můj</option>
+    <option value="vse" {% if kdo == 'vse' %}selected{% endif %}>všech</option>
+    {% for l in lide %}<option value="{{ l.email }}" {% if kdo == l.email %}selected{% endif %}>{{ l.jmeno }}</option>{% endfor %}</select></div>{% endif %}
+</form>
+<div class="kalendar-tyden">
+  {% for d in dny %}
+  <div class="kal-den{% if d == dnes %} dnes{% endif %}{% if loop.index > 5 %} vikend{% endif %}">
+    <div class="kal-hlava"><span>{{ DNY[loop.index0] }}</span> <strong>{{ d.day }}. {{ d.month }}.</strong>
+      {% if muze_zapis %}<a class="kal-plus" href="/aktivity/nova?druh=udalost&datum={{ d }}&zpet={{ ('/kalendar?tyden=' ~ po ~ '&kdo=' ~ kdo)|urlencode }}" title="Nová událost tento den" aria-label="Nová událost">+</a>{% endif %}</div>
+    {% for a in kal[d] %}
+    <a class="kal-polozka {{ a.druh }} {{ a.stav }}{% if a.priorita == 'vysoka' %} vysoka{% endif %}" href="/aktivity/{{ a.id }}?zpet={{ ('/kalendar?tyden=' ~ po ~ '&kdo=' ~ kdo)|urlencode }}">
+      <span class="kal-cas">{% if a.cely_den %}celý den{% elif a.zacatek.astimezone(PRAHA).date() == d %}{{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% else %}pokračuje{% endif %}</span>
+      <span class="kal-nazev">{% if a.druh == 'ukol' %}☐ {% endif %}{{ a.nazev }}</span>
+      <span class="kal-info">{{ a.typ or ('úkol' if a.druh == 'ukol' else '') }}{% if a.firma %} · {{ a.firma }}{% endif %}{% if kdo != 'moje' %} · {{ a.resitel_jmeno }}{% endif %}</span>
+    </a>
+    {% else %}<div class="kal-prazdno">—</div>{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<p class="napoveda">Synchronizace s kalendářem Outlooku přijde s napojením Microsoft 365.</p>
+{% endblock %}

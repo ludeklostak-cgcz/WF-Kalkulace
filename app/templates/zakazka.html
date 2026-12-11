@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulek %}{{ z.cislo }} – {{ z.zakaznik }}{% endblock %}
+{% from "_aktivity.html" import aktivity_seznam %}
 {% block obsah %}
 {% from "_vyber.html" import vyber_zaznam %}
 <p class="napoveda"><a href="/zakazky">Zakázky</a> ›</p>
@@ -179,6 +180,13 @@
   </table></div>
   {% endif %}
 
+
+  {% if aktivity is not none %}
+  <div class="karta tabulka">
+    <h2>Úkoly a události</h2>
+    {{ aktivity_seznam(aktivity, u, zpet='/zakazky/' ~ z.cislo, nova='zakazka=' ~ z.cislo, vazby=false) }}
+  </div>
+  {% endif %}
 
   <div class="karta">
     <h2>Historie</h2>
