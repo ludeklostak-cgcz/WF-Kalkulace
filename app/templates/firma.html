@@ -27,16 +27,24 @@
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta karta-zalozky">
-<div class="karta-taby zalamovat" role="tablist">
-  {% for t, nazev, ik in ZALOZKY %}
-  <button type="button" role="tab" class="zalozka{% if t == tab %} aktivni{% endif %}" aria-selected="{{ 'true' if t == tab else 'false' }}" data-panel="p-{{ t }}">{{ ikona(ik, 16) }} {{ nazev }}
-    {% if t == 'osoby' and kontakty %}<span class="pocet">{{ kontakty|length }}</span>{% endif %}
-    {% if t == 'adresy' and adresy %}<span class="pocet">{{ adresy|length }}</span>{% endif %}
-    {% if t == 'obchod' and poptavky %}<span class="pocet">{{ poptavky|length }}</span>{% endif %}
-    {% if t == 'komunikace' and aktivity %}{% set otevrene = aktivity|selectattr('stav', 'equalto', 'otevreno')|list %}{% if otevrene %}<span class="pocet">{{ otevrene|length }}</span>{% endif %}{% endif %}
-    {% if t == 'dokumenty' and dokumenty %}<span class="pocet">{{ dokumenty|length }}</span>{% endif %}</button>
+{% set NAZVY = {} %}{% for t, nazev, ik in ZALOZKY %}{% set _ = NAZVY.update({t: (nazev, ik)}) %}{% endfor %}
+{% set otevrene = (aktivity or [])|selectattr('stav', 'equalto', 'otevreno')|list %}
+{% set POCTY = {'osoby': kontakty|length if kontakty else 0, 'adresy': adresy|length if adresy else 0,
+                'obchod': poptavky|length if poptavky else 0, 'komunikace': otevrene|length,
+                'dokumenty': dokumenty|length if dokumenty else 0} %}
+<div class="karta-taby" role="tablist" aria-label="Oddíly karty firmy">
+  {% for sk, nazev, ik, deti in SKUPINY %}{% set ns = namespace(soucet=0) %}{% for t in deti %}{% set ns.soucet = ns.soucet + (POCTY.get(t) or 0) %}{% endfor %}{% set soucet = ns.soucet %}
+  <button type="button" role="tab" class="zalozka{% if tab in deti %} aktivni{% endif %}" aria-selected="{{ 'true' if tab in deti else 'false' }}"
+          data-skupina="{{ sk }}" data-prvni="p-{{ deti[0] }}">{{ ikona(ik, 16) }} {{ nazev }}{% if soucet %}<span class="pocet">{{ soucet }}</span>{% endif %}</button>
   {% endfor %}
 </div>
+{% for sk, nazev, ik, deti in SKUPINY if deti|length > 1 %}
+<div class="podtaby" data-skupina-panel="{{ sk }}" role="tablist" aria-label="{{ nazev }}" {% if tab not in deti %}hidden{% endif %}>
+  {% for t in deti %}
+  <button type="button" role="tab" class="podtab{% if t == tab %} aktivni{% endif %}" aria-selected="{{ 'true' if t == tab else 'false' }}" data-panel="p-{{ t }}">{{ ikona(NAZVY[t][1], 15) }} {{ NAZVY[t][0] }}{% if POCTY.get(t) %}<span class="pocet">{{ POCTY[t] }}</span>{% endif %}</button>
+  {% endfor %}
+</div>
+{% endfor %}
 
 {# ---------- Základ ---------- #}
 <section class="panel" id="p-zaklad" {% if tab != 'zaklad' %}hidden{% endif %}>
@@ -418,13 +426,21 @@
 
 <script>
 (function () {
-  const tlacitka = document.querySelectorAll('.karta-taby [data-panel]');
-  tlacitka.forEach(b => b.addEventListener('click', () => {
-    tlacitka.forEach(x => { const ano = x === b; x.classList.toggle('aktivni', ano); x.setAttribute('aria-selected', ano);
-      document.getElementById(x.dataset.panel).hidden = !ano; });
-    const url = new URL(location.href); url.searchParams.set('tab', b.dataset.panel.slice(2)); url.searchParams.delete('zprava');
+  const panely = document.querySelectorAll('section.panel[id^="p-"]');
+  const podtaby = document.querySelectorAll('.podtab[data-panel]');
+  function ukaz(id) {
+    panely.forEach(p => { p.hidden = p.id !== id; });
+    podtaby.forEach(x => { const ano = x.dataset.panel === id; x.classList.toggle('aktivni', ano); x.setAttribute('aria-selected', ano); });
+    const sk = document.querySelector('.podtab[data-panel="' + id + '"]')?.closest('[data-skupina-panel]')?.dataset.skupinaPanel
+      || [...document.querySelectorAll('.karta-taby [data-skupina]')].find(b => b.dataset.prvni === id)?.dataset.skupina;
+    document.querySelectorAll('.karta-taby [data-skupina]').forEach(b => { const ano = b.dataset.skupina === sk;
+      b.classList.toggle('aktivni', ano); b.setAttribute('aria-selected', ano); });
+    document.querySelectorAll('[data-skupina-panel]').forEach(d => { d.hidden = d.dataset.skupinaPanel !== sk; });
+    const url = new URL(location.href); url.searchParams.set('tab', id.slice(2)); url.searchParams.delete('zprava');
     history.replaceState(null, '', url);
-  }));
+  }
+  document.querySelectorAll('.karta-taby [data-skupina]').forEach(b => b.addEventListener('click', () => ukaz(b.dataset.prvni)));
+  podtaby.forEach(b => b.addEventListener('click', () => ukaz(b.dataset.panel)));
 })();
 </script>
 {% endblock %}

@@ -14,6 +14,13 @@ ZALOZKY = [("zaklad", "Základ", "zakaznik"), ("osoby", "Osoby", "zakaznici"), (
            ("obchod", "Obchod", "poptavky"), ("nakup", "Nákup", "nakup"), ("kredit", "Kredit a platby", "kredit"),
            ("cenik", "Ceník", "cenik"), ("komunikace", "Komunikace a úkoly", "email"), ("reklamace", "Reklamace", "reklamace"),
            ("servis", "Servis", "servis"), ("historie", "Historie", "historie"), ("dokumenty", "Dokumenty", "dokumenty")]
+# hlavní záložky karty firmy a jejich podzáložky (Luděk 11. 12. 2026)
+SKUPINY = [("zakladni", "Základ", "zakaznik", ("zaklad", "osoby", "adresy")),
+           ("obchodni", "Obchod", "poptavky", ("obchod", "nakup", "kredit", "cenik")),
+           ("komunikacni", "Komunikace", "email", ("komunikace", "historie")),
+           ("reklamace", "Reklamace", "reklamace", ("reklamace",)),
+           ("servis", "Servis", "servis", ("servis",)),
+           ("dokumenty", "Dokumenty", "dokumenty", ("dokumenty",))]
 
 
 def _url(fid, tab="", zprava=""):
@@ -92,7 +99,7 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             ctx["STAVY_F"], ctx["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
     if tab not in {t for t, _, _ in ZALOZKY}:
         tab = "zaklad"
-    return _stranka(request, "firma.html", u, **ctx, tab=tab, zprava=zprava, ZALOZKY=ZALOZKY, ZEME=firmy.ZEME,
+    return _stranka(request, "firma.html", u, **ctx, tab=tab, zprava=zprava, ZALOZKY=ZALOZKY, SKUPINY=SKUPINY, ZEME=firmy.ZEME,
                     RIZIKO=firmy.RIZIKO, DRUHY_DOKUMENTU=firmy.DRUHY_DOKUMENTU,
                     muze_upravit=prava.smi(u, "zakaznici", "uprava"), muze_zapis=prava.smi(u, "zakaznici", "zapis"),
                     muze_mazat=prava.smi(u, "zakaznici", "mazani"), muze_kredit=_muze_kredit(u),

@@ -83,6 +83,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Výrobky, Další nastavení – odkazy na Pravidla, Šablony nabídek, Šablony sestav, Střediska, Číselníky kategorií),
   Šablony nabídek (výrobky), Pravidla (oblasti), Šablony sestav (kde se generuje).
 - Karty s jemným stínem, záhlaví tabulek podbarvené, zvýraznění řádku pod myší.
+- v0.43.1 **karta firmy**: 6 hlavních záložek se podzáložkami (`SKUPINY` v `app/firmy_web.py`) – Základ (Základ, Osoby,
+  Adresy), Obchod (Obchod, Nákup, Kredit a platby, Ceník), Komunikace (Komunikace a úkoly, Historie), Reklamace, Servis,
+  Dokumenty; `?tab=` zůstává podle podzáložky, počty se u hlavní záložky sčítají.
 
 ## Konec Raynetu (v0.42.0)
 

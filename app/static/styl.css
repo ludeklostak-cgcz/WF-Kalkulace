@@ -748,3 +748,11 @@ padding:12px 10px 4px;border-top:1px solid var(--line);margin-top:6px}
 .nadpis-radek{margin-bottom:6px}
 footer{text-align:right;opacity:.7}
 .prazdny-stav{border:1px dashed var(--line-tm);border-radius:12px;background:#fbfcfe}
+/* karta firmy: hlavní záložky a podzáložky */
+.podtaby{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 16px;padding:8px;background:#f5f8fb;border:1px solid var(--line);border-radius:10px}
+.podtab{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;font:inherit;font-size:13.5px;font-weight:500;
+color:var(--quiet);padding:6px 12px;border-radius:8px;cursor:pointer;min-height:34px;transition:background .12s,color .12s,border-color .12s}
+.podtab:hover{background:#fff;color:var(--accent);border-color:var(--line)}
+.podtab.aktivni{background:#fff;color:var(--accent);border-color:#b9d3ea;font-weight:600;box-shadow:0 1px 3px rgba(15,112,183,.12)}
+.podtab .pocet{font-size:11px;font-weight:600;background:#d8e1ea;color:var(--quiet);border-radius:9px;padding:0 6px}
+.podtab.aktivni .pocet{background:var(--accent-soft);color:var(--accent)}
