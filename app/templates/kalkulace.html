@@ -95,6 +95,12 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
+  {% if ma_sablonu and k.stav in ('schvaleno', 'odeslano', 'prijato') %}
+    {% if nabidka_w %}<a class="btn s-ikonou" href="/nabidky/{{ nabidka_w.cislo }}">{{ ikona('faktura', 16) }} Nabídka {{ nabidka_w.cislo }}</a>
+    {% elif muze_novou %}<form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka-word"
+      onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Připravuji nabídku… (Claude píše úvod)'">
+      <button class="btn s-ikonou">{{ ikona('faktura', 16) }} Připravit nabídku</button></form>{% endif %}
+  {% endif %}
   {% set ses = sestavy_pro(u, 'kalkulace', cislo=p.cislo, verze=k.verze) | map(attribute='kod') | list %}
   {% if muze_tisk %}
   {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}

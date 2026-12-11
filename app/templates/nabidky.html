@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulek %}Nabídky{% endblock %}
+{% block obsah %}
+<h1>Nabídky</h1>
+<p class="podnadpis">Cenové nabídky ze šablon výrobků (Word → PDF), číslo NWF-RR-NNNN. Připravují se u schválené kalkulace.</p>
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, klient, poptávka…"></div>
+  <div style="flex:0 1 200px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, t in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Číslo</th><th>Klient</th><th>Výrobek</th><th>Poptávka</th><th>Verze</th><th>Stav</th><th>Platnost do</th>
+    {% if ceny %}<th class="cislo" data-soucet>Bez DPH</th><th class="cislo" data-soucet data-skryty>S DPH</th>{% endif %}<th data-skryty>Zpracoval</th><th data-skryty>Vytvořeno</th></tr>
+  {% for n in seznam %}
+  <tr data-href="/nabidky/{{ n.cislo }}"><td style="white-space:nowrap"><strong>{{ n.cislo }}</strong></td><td>{{ n.klient }}</td>
+    <td>{{ PRODUKTY.get(n.produkt, n.produkt) }}</td><td><a href="/poptavky/{{ n.poptavka_cislo }}">{{ n.poptavka_cislo }}</a></td><td>V{{ n.verze }}</td>
+    <td data-hodnota="{{ STAVY[n.stav] }}"><span class="stitek {{ {'koncept': 'warn', 'odeslana': 'modra', 'prijata': 'ok'}.get(n.stav, 'sedy') }}">{{ STAVY[n.stav] }}</span></td>
+    <td data-hodnota="{{ n.platnost_do }}" class="{{ 'cervene' if n.stav == 'odeslana' and n.platnost_do < dnes }}">{{ n.platnost_do | datum }}</td>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ n.bez_dph }}">{{ n.bez_dph | penize }}</td><td class="cislo" data-hodnota="{{ n.s_dph }}">{{ n.s_dph | penize }}</td>{% endif %}
+    <td>{{ n.zpracoval }}</td><td data-hodnota="{{ n.vytvoreno }}">{{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
+  {% else %}<tr><td colspan="11" class="napoveda">Zatím žádná nabídka – připravíte ji tlačítkem „Připravit nabídku“ u schválené kalkulace.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -30,10 +30,11 @@ MENU = [
          ("Poptávka z e-mailu", "/poptavky/z-emailu", ("poptavky", "zapis")),
      ]},
     {"klic": "kalkulace", "text": "Kalkulace", "ikona": "kalkulace", "url": "/kalkulace", "pravo": "kalkulace",
-     "prefixy": ("/kalkulace", "/kontrola"), "deti": [
+     "prefixy": ("/kalkulace", "/kontrola", "/nabidky"), "deti": [
          ("Přehled kalkulací", "/kalkulace", ("kalkulace", "cteni")),
          ("Moje kalkulace", "/kalkulace?moje=1", ("kalkulace", "cteni")),
          ("Kontrola a schválení", "/kontrola", ("kalkulace", "cteni")),
+         ("Nabídky", "/nabidky", ("kalkulace", "cteni")),
          ("Všechny verze", "/kalkulace?vse=1", ("kalkulace", "cteni")),
      ]},
     {"klic": "zakaznici", "text": "Firmy (CRM)", "ikona": "zakaznici", "url": "/firmy", "pravo": "zakaznici",
@@ -128,6 +129,7 @@ MENU = [
          ("Nastavení", "/nastaveni", ("sprava", "cteni")),
          ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
          ("Šablony sestav", "/nastaveni/sestavy", ("sprava", "cteni")),
+         ("Šablony nabídek", "/nastaveni/nabidky", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]

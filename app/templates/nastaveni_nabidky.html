@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulek %}Šablony nabídek{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/nastaveni">Nastavení</a> ›</p>
+<h1>Šablony nabídek</h1>
+<p class="podnadpis">Word šablona cenové nabídky pro každý výrobek a pravidla, podle kterých Claude píše oslovení, úvod a popis řešení.
+  Šablona používá stejné značky jako dřív Raynet ({{ '{code}, {companyName}, {NAB_…}, {#items}…{/items}' }}).</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="karta tabulka">
+<table class="seznam" data-mrizka="ne">
+  <tr><th>Výrobek</th><th>Šablona</th><th></th></tr>
+  {% for kod, x in prehled.items() %}
+  <tr{% if kod == produkt %} class="vybrany"{% endif %} data-href="/nastaveni/nabidky?produkt={{ kod }}"><td><strong>{{ PRODUKTY.get(kod, kod) }}</strong></td>
+    <td>{% if x.vlastni %}vlastní: {{ x.vlastni.nazev }} <span class="napoveda">({{ x.vlastni.nahral }}, {{ x.vlastni.nahrano.astimezone(PRAHA).strftime('%d. %m. %Y') }})</span>
+      {% elif x.vychozi %}výchozí WOOD FORTE{% else %}<span class="cervene">chybí</span>{% endif %}</td>
+    <td><a href="/nastaveni/nabidky?produkt={{ kod }}">upravit</a></td></tr>
+  {% endfor %}
+</table></div>
+
+<div class="karta" style="max-width:1000px">
+  <h2>{{ PRODUKTY.get(produkt, produkt) }}</h2>
+  <div class="radek" style="gap:8px;align-items:end;flex-wrap:wrap">
+    <a class="btn sedy" href="/nastaveni/nabidky/{{ produkt }}/sablona.docx">Stáhnout aktuální šablonu</a>
+    {% if muze %}
+    <form method="post" action="/nastaveni/nabidky/{{ produkt }}/sablona" enctype="multipart/form-data" class="radek" style="gap:6px;align-items:end">
+      <div><label>Nahrát novou šablonu (.docx)</label><input type="file" name="soubor" accept=".docx" required></div>
+      <div style="flex:0 0 auto"><button class="btn">Nahrát</button></div></form>
+    {% if prehled[produkt].vlastni %}<form method="post" action="/nastaveni/nabidky/{{ produkt }}/vychozi" onsubmit="return confirm('Vrátit výchozí šablonu WOOD FORTE?')"><button class="btn sedy">Vrátit výchozí</button></form>{% endif %}
+    {% endif %}
+  </div>
+  {% if znacky %}<p class="napoveda" style="margin-top:8px">Značky v šabloně: {{ znacky | join(' ') }}</p>{% endif %}
+
+  <form method="post" action="/nastaveni/nabidky/{{ produkt }}/pravidla" style="margin-top:14px">
+    <label>Pravidla pro Clauda – oslovení, úvod a popis řešení</label>
+    <textarea name="pravidla" rows="22" {% if not muze %}disabled{% endif %}>{{ pravidla }}</textarea>
+    {% if muze %}<div class="radek" style="gap:8px;margin-top:6px"><button class="btn">Uložit pravidla</button>
+      {% if pravidla.strip() != vychozi_pravidla.strip() %}<button class="btn sedy" name="vychozi" value="1" onclick="return confirm('Vrátit výchozí pravidla?')">Vrátit výchozí</button>{% endif %}</div>{% endif %}
+    <p class="napoveda">Výchozí text je převzatý z Google tabulky (list AI_Nabídka) k 11. 12. 2026.</p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+"""Nabídky ze šablon výrobků: příprava u kalkulace, úprava textů, PDF a Word, seznam, nastavení šablon a pravidel AI."""
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import RedirectResponse, Response
+
+from . import auth, db, nabidka_texty as nt, nabidky as nb, prava
+from . import kalkulace as kk
+from . import poptavky as pp
+from .sklad_web import _form, _stranka, _zpet
+
+router = APIRouter()
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _over(u, n_or_cislo, conn=None):
+    """Nabídku vidí ten, kdo vidí poptávku (rozsah práv kalkulace)."""
+    from .kalkulace_web import _over_kalkulaci
+    _over_kalkulaci(u, n_or_cislo)
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/nabidka-word")
+async def priprav(cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    _over(u, cislo)
+
+    def proved():
+        with db.spojeni() as conn:
+            p = pp.poptavka(conn, cislo)
+            return nb.priprav(conn, u, p, kk.kalkulace(conn, p, verze))
+    c = await run_in_threadpool(proved)
+    return _zpet(f"/nabidky/{c}", "Nabídka připravena – zkontrolujte texty a stáhněte PDF")
+
+
+@router.get("/nabidky")
+def seznam(request: Request, stav: str = "", q: str = "", u=Depends(auth.pravo("kalkulace", "cteni"))):
+    with db.spojeni() as conn:
+        x = nb.seznam(conn, stav, q.strip())
+    if prava.jen_moje(u, "kalkulace"):
+        with db.spojeni() as conn:
+            moje = {r["id"] for r in conn.execute("SELECT id FROM poptavka WHERE obchodnik = %s OR technik = %s OR "
+                                                  "vytvoril = %s", (u["email"],) * 3).fetchall()}
+        x = [n for n in x if n["poptavka_id"] in moje]
+    import datetime as dt
+    return _stranka(request, "nabidky.html", u, seznam=x, stav=stav, q=q, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY,
+                    dnes=dt.date.today(),
+                    ceny=prava.zvlastni(u, "ceny"))
+
+
+@router.get("/nabidky/{cislo}")
+def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo("kalkulace", "cteni"))):
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+        _over(u, n["poptavka_cislo"])
+        jine = [x for x in nb.k_poptavce(conn, n["poptavka_id"]) if x["id"] != n["id"]]
+    from . import ai
+    return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY,
+                    zprava=zprava, muze=prava.smi(u, "kalkulace", "zapis"), muze_tisk=prava.zvlastni(u, "tisk"),
+                    ai_zapnuto=ai.zapnuto())
+
+
+@router.post("/nabidky/{cislo}")
+async def uloz(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    f = await _form(request)
+    with db.spojeni() as conn:
+        _over(u, nb.nabidka(conn, cislo)["poptavka_cislo"])
+        nb.uloz(conn, u["email"], cislo, f)
+    if f.get("akce") == "pdf":
+        return RedirectResponse(f"/nabidky/{cislo}/soubor.pdf", status_code=303)
+    return _zpet(f"/nabidky/{cislo}", "Texty uloženy")
+
+
+@router.post("/nabidky/{cislo}/ai")
+async def prepis_ai(cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    def proved():
+        with db.spojeni() as conn:
+            _over(u, nb.nabidka(conn, cislo)["poptavka_cislo"])
+            return nb.prepis_ai(conn, u["email"], cislo)
+    stav = await run_in_threadpool(proved)
+    return _zpet(f"/nabidky/{cislo}", "Claude napsal oslovení, úvod a řešení znovu" if stav == "hotovo"
+                 else f"Claude texty nenapsal ({stav})")
+
+
+@router.post("/nabidky/{cislo}/zrusit")
+async def zrusit(cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+        _over(u, n["poptavka_cislo"])
+        nb.zrus(conn, u["email"], cislo)
+    return _zpet(f"/poptavky/{n['poptavka_cislo']}/kalkulace/{n['verze']}", f"Nabídka {cislo} zrušena")
+
+
+@router.get("/nabidky/{cislo}/soubor.{fmt}")
+async def soubor(cislo: str, fmt: str, u=Depends(auth.zvlastni("tisk"))):
+    if fmt not in ("pdf", "docx"):
+        raise HTTPException(status_code=404, detail="Neznámý formát.")
+
+    def proved():
+        with db.spojeni() as conn:
+            n = nb.nabidka(conn, cislo)
+            _over(u, n["poptavka_cislo"])
+            obsah = nb.docx(conn, n)
+        return n, (nb.na_pdf(obsah) if fmt == "pdf" else obsah)
+    n, obsah = await run_in_threadpool(proved)
+    jmeno = nb.soubor(n, fmt)
+    return Response(obsah, media_type="application/pdf" if fmt == "pdf" else DOCX,
+                    headers={"Content-Disposition": f"{'inline' if fmt == 'pdf' else 'attachment'}; "
+                                                    f"filename*=UTF-8''{quote(jmeno)}"})
+
+
+# --- Nastavení → Šablony nabídek ---------------------------------------------------------------------------------
+
+@router.get("/nastaveni/nabidky")
+def nastaveni(request: Request, produkt: str = "", zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
+    produkt = produkt if produkt in nt.GENERATORY else "krov"
+    with db.spojeni() as conn:
+        prehled = nb.sablony_prehled(conn)
+        pravidla = nb.pravidla(conn, produkt)
+        s = nb.sablona(conn, produkt)
+        znacky = nb.docx_sablona.znacky_sablony(s) if s else []
+    return _stranka(request, "nastaveni_nabidky.html", u, prehled=prehled, produkt=produkt, pravidla=pravidla,
+                    vychozi_pravidla=nt.PRAVIDLA_VYCHOZI.get(produkt, ""), znacky=znacky, PRODUKTY=pp.PRODUKTY,
+                    zprava=zprava, muze=prava.smi(u, "sprava", "uprava"))
+
+
+@router.post("/nastaveni/nabidky/{produkt}/sablona")
+async def nahraj_sablonu(produkt: str, soubor_: UploadFile = File(..., alias="soubor"),
+                         u=Depends(auth.pravo("sprava", "uprava"))):
+    obsah = await soubor_.read()
+    if len(obsah) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Šablona je větší než 25 MB.")
+    with db.spojeni() as conn:
+        znacky = nb.uloz_sablonu(conn, u["email"], produkt, soubor_.filename or f"{produkt}.docx", obsah)
+    return _zpet(f"/nastaveni/nabidky?produkt={produkt}", f"Šablona nahrána ({len(znacky)} značek)")
+
+
+@router.post("/nastaveni/nabidky/{produkt}/vychozi")
+async def vychozi_sablona(produkt: str, u=Depends(auth.pravo("sprava", "uprava"))):
+    with db.spojeni() as conn:
+        nb.smaz_sablonu(conn, u["email"], produkt)
+    return _zpet(f"/nastaveni/nabidky?produkt={produkt}", "Vrácena výchozí šablona")
+
+
+@router.get("/nastaveni/nabidky/{produkt}/sablona.docx")
+def stahni_sablonu(produkt: str, u=Depends(auth.pravo("sprava", "cteni"))):
+    with db.spojeni() as conn:
+        obsah = nb.sablona(conn, produkt)
+    if not obsah:
+        raise HTTPException(status_code=404, detail="Šablona neexistuje.")
+    return Response(obsah, media_type=DOCX,
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(f'Sablona nabidky {produkt}.docx')}"})
+
+
+@router.post("/nastaveni/nabidky/{produkt}/pravidla")
+async def uloz_pravidla(request: Request, produkt: str, u=Depends(auth.pravo("sprava", "uprava"))):
+    if produkt not in nt.GENERATORY:
+        raise HTTPException(status_code=404, detail="Neznámý výrobek.")
+    f = await _form(request)
+    with db.spojeni() as conn:
+        nb.uloz_pravidla(conn, u["email"], produkt, "" if f.get("vychozi") else f.get("pravidla", ""))
+    return _zpet(f"/nastaveni/nabidky?produkt={produkt}", "Pravidla pro Clauda uložena")
+

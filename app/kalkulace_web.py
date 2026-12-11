@@ -159,12 +159,15 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
         texty = {**_vychozi_texty(conn, p["produkt"]), **(k["nabidka_texty"] or {})}
         from .chat_web import kontext_chatu
         chat_k = kontext_chatu(conn, u, p, verze)
+        from . import nabidka_texty, nabidky as nb
+        nabidka_w = nb.posledni_k_verzi(conn, k["id"])
+        ma_sablonu = p["produkt"] in nabidka_texty.GENERATORY and bool(nb.sablona(conn, p["produkt"]))
     v = k["vysledek"]
     upravitelna = k["stav"] in kk.UPRAVITELNE
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
                    **chat_k, veliciny=produkty.veliciny(p["produkt"]),
                    poradi_sekci=produkty.poradi_sekci(p["produkt"]),
-                   texty=texty,
+                   texty=texty, nabidka_w=nabidka_w, ma_sablonu=ma_sablonu,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
                    muze_pracovat=prava.smi(u, "kalkulace", "uprava") and upravitelna,
                    muze_korigovat=prava.zvlastni(u, "korekce_kalkulace") and upravitelna,
@@ -515,8 +518,15 @@ def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani
     from . import prilohy
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        kk.oznac_odeslanou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
-        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze))     # přesně to, co klient dostal
+        k = kk.kalkulace(conn, p, verze)
+        kk.oznac_odeslanou(conn, u["email"], p, k)
+        from . import nabidky as nb
+        n = nb.posledni_k_verzi(conn, k["id"])
+        if n:                                            # nabídka ze šablony výrobku (Word → PDF)
+            pdf, nazev = nb.na_pdf(nb.docx(conn, n)), nb.soubor(n, "pdf")
+            nb.zmen_stav(conn, u["email"], k["id"], "odeslana")
+        else:
+            pdf, nazev = pdf_nabidky(conn, p, k)          # přesně to, co klient dostal
         prilohy.uloz(conn, u["email"], p["id"], nazev, "application/pdf", pdf, "nabidka", "nabidka",
                      popis=f"Odeslaná nabídka V{verze}")
     return _zpet(cislo, verze, "Nabídka označena jako odeslaná klientovi, PDF uloženo k přílohám")
@@ -527,7 +537,10 @@ def kalkulace_prijato(cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani_
     _over_kalkulaci(u, cislo)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        kk.oznac_prijatou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+        k = kk.kalkulace(conn, p, verze)
+        kk.oznac_prijatou(conn, u["email"], p, k)
+        from . import nabidky as nb
+        nb.zmen_stav(conn, u["email"], k["id"], "prijata")
     return _zpet(cislo, verze, "Klient nabídku přijal – poptávka je vyhraná")
 
 

@@ -69,6 +69,21 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Nabídky ze šablon výrobků (v0.41.0)
+
+- U schválené kalkulace **Připravit nabídku** → `/nabidky/<NWF-RR-NNNN>` (řada od 1, migrace 032 `nabidka`,
+  `nabidka_rada`, `nabidka_sablona`). Texty jako dřív vlastní pole nabídky v Raynetu – parametry, v ceně, není
+  v ceně, termín, platby, DPH – počítá `app/nabidka_texty.py` (převzato 1 : 1 ze scénářů Make „Nabídka … –
+  vygenerovat nabídku z OP“, vstupem jsou stejná pole OP z `raynet.vlastni_pole` a list Výstup kalkulace);
+  oslovení, úvod a popis řešení píše Claude podle pravidel výrobku (výchozí z listu AI_Nabídka, úprava
+  Správa → Šablony nabídek). Texty jdou upravit, pak **PDF** a **Word** ze šablony výrobku.
+- Šablony `app/sablony_nabidek/<výrobek>.docx` (výchozí WOOD FORTE), vlastní nahrání v Nastavení; značky jako
+  Raynet / docxtemplater (`{code}`, `{companyName}`, `{NAB_…}`, `{#items}…{/items}`, `{#hasVatBreakdown}`,
+  `{~~description}`) vyplňuje `app/docx_sablona.py`; PDF dělá LibreOffice v kontejneru (`soffice`, Liberation
+  místo Arial; Cloud Run 1 GiB).
+- „Odesláno klientovi“ uloží k přílohám PDF nabídky ze šablony (je-li připravená) a nabídku uzamkne;
+  „Klient přijal“ ji označí přijatou. Seznam Kalkulace → Nabídky. Scénáře Nabídka v Make jsou pozastavené.
+
 ## Faktury jen z aplikace (v0.40.1)
 
 - Synchronizace s iDokladem aktualizuje jen doklady vystavené z aplikace (záloha, doplatek, daňový doklad –

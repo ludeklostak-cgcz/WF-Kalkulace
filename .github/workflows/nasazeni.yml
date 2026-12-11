@@ -117,7 +117,7 @@ jobs:
             --set-secrets "$TAJEMSTVI" \
             --set-env-vars "^;^GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID};ADMINI=${ADMINI};POVOLENE_DOMENY=${POVOLENE_DOMENY};CLAUDE_MODEL=${CLAUDE_MODEL};VEREJNA_ADRESA=${VEREJNA_ADRESA};RAYNET_UZIVATEL=${RAYNET_UZIVATEL};DISK_ZAPNUTO=${DISK_ZAPNUTO};GOSMS_KANAL=${GOSMS_KANAL};GRAPH_TENANT=${GRAPH_TENANT};GRAPH_CLIENT_ID=${GRAPH_CLIENT_ID};MARKETING_SCHRANKA=${MARKETING_SCHRANKA};IDOKLAD_CLIENT_ID=${IDOKLAD_CLIENT_ID};IDOKLAD_APPLICATION_ID=${IDOKLAD_APPLICATION_ID}" \
             --no-invoker-iam-check \
-            --memory 512Mi --cpu 1 \
+            --memory 1Gi --cpu 1 \
             --min-instances 0 --max-instances 3 \
             --timeout 600 \
             --quiet
