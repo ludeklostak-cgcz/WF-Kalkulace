@@ -81,8 +81,8 @@ jobs:
           GOSMS_ZAPNUTO: ${{ vars.GOSMS_ZAPNUTO }}
           GOSMS_KANAL: ${{ vars.GOSMS_KANAL }}
           GRAPH_ZAPNUTO: ${{ vars.GRAPH_ZAPNUTO }}
-          GRAPH_TENANT: ${{ vars.GRAPH_TENANT }}
-          GRAPH_CLIENT_ID: ${{ vars.GRAPH_CLIENT_ID }}
+          GRAPH_TENANT: ${{ vars.GRAPH_TENANT || '024046b9-4698-4457-9dd7-75e5f9c4f5f3' }}
+          GRAPH_CLIENT_ID: ${{ vars.GRAPH_CLIENT_ID || '214fbbcb-7475-481c-b2c5-7b7a4413c26c' }}
           MARKETING_SCHRANKA: ${{ vars.MARKETING_SCHRANKA }}
         run: |
           TAJEMSTVI="DATABASE_URL=wfk-database-url:latest,SESSION_KEY=wfk-session-key:latest"
@@ -96,8 +96,8 @@ jobs:
           if [ "$RAYNET_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,RAYNET_KLIC=wfk-raynet-klic:latest"; fi
           # SMS GoSMS: wfk-gosms-client-id + wfk-gosms-secret, kanál GOSMS_KANAL, zapíná GOSMS_ZAPNUTO=1
           if [ "$GOSMS_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOSMS_CLIENT_ID=wfk-gosms-client-id:latest,GOSMS_CLIENT_SECRET=wfk-gosms-secret:latest"; fi
-          # E-maily z Microsoft 365 (Graph): wfk-graph-secret, GRAPH_TENANT, GRAPH_CLIENT_ID, MARKETING_SCHRANKA, zapíná GRAPH_ZAPNUTO=1
-          if [ "$GRAPH_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GRAPH_SECRET=wfk-graph-secret:latest"; fi
+          # E-maily z Microsoft 365 (Graph): wfk-graph-secret (zapne se sám, jakmile tajemství existuje, nebo GRAPH_ZAPNUTO=1), tenant a ID aplikace mají výchozí hodnoty
+          if [ "$GRAPH_ZAPNUTO" = "1" ] || gcloud secrets describe wfk-graph-secret >/dev/null 2>&1; then TAJEMSTVI="$TAJEMSTVI,GRAPH_SECRET=wfk-graph-secret:latest"; fi
           # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky.
           # --no-invoker-iam-check: adresa je dostupná bez IAM (přihlášení řeší aplikace sama). Udělit roli
           # allUsers firemní politika „Domain restricted sharing“ nedovolí. Schválil L. Lošťák 9. 12. 2026.
