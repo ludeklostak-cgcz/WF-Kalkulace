@@ -95,7 +95,8 @@ jobs:
           # Přenos do Raynetu: API klíč wfk-raynet-klic, zapíná RAYNET_ZAPNUTO=1 (uživatel RAYNET_UZIVATEL)
           if [ "$RAYNET_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,RAYNET_KLIC=wfk-raynet-klic:latest"; fi
           # SMS GoSMS: wfk-gosms-client-id + wfk-gosms-secret, kanál GOSMS_KANAL, zapíná GOSMS_ZAPNUTO=1
-          if [ "$GOSMS_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOSMS_CLIENT_ID=wfk-gosms-client-id:latest,GOSMS_CLIENT_SECRET=wfk-gosms-secret:latest"; fi
+          if [ "$GOSMS_ZAPNUTO" = "1" ] && gcloud secrets describe wfk-gosms-secret >/dev/null 2>&1 && gcloud secrets describe wfk-gosms-client-id >/dev/null 2>&1; then TAJEMSTVI="$TAJEMSTVI,GOSMS_CLIENT_ID=wfk-gosms-client-id:latest,GOSMS_CLIENT_SECRET=wfk-gosms-secret:latest"; fi
+          if [ "$GOSMS_ZAPNUTO" = "1" ] && ! echo "$TAJEMSTVI" | grep -q GOSMS; then echo "::warning::GoSMS je zapnuté, ale klíče wfk-gosms-client-id / wfk-gosms-secret v Secret Manageru nejsou – SMS zůstávají ve frontě"; fi
           # E-maily z Microsoft 365 (Graph): wfk-graph-secret (zapne se sám, jakmile tajemství existuje, nebo GRAPH_ZAPNUTO=1), tenant a ID aplikace mají výchozí hodnoty
           if [ "$GRAPH_ZAPNUTO" = "1" ] || gcloud secrets describe wfk-graph-secret >/dev/null 2>&1; then TAJEMSTVI="$TAJEMSTVI,GRAPH_SECRET=wfk-graph-secret:latest"; fi
           # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky.
