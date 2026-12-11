@@ -87,7 +87,7 @@ MODULY = {
 ZVLASTNI = {
     "schvaleni_kalkulace": "Schválení kalkulace",
     "korekce_kalkulace": "Ruční korekce kalkulace a koeficienty",
-    "odeslani_nabidky": "Odeslání nabídky, přijetí, přenos do Raynetu",
+    "odeslani_nabidky": "Odeslání nabídky, přijetí, kód obchodního případu",
     "ceny": "Nákupní ceny a marže",
     "b2b": "B2B ceny dodavatelů",
     "vyjimka_zalohy": "Výjimka brány zálohy a ruční zápis zálohy",

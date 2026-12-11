@@ -3,7 +3,7 @@
 ROLE = {
     "admin": ("Administrátor", "Vše: uživatelé a role, číselníky, koeficienty, šablony produktů, nastavení integrací"),
     "obchodnik": ("Obchodník", "Poptávky a zákazníci, zadání parametrů, spuštění kalkulace, návrh nabídky, "
-                                "odeslání schválené kalkulace do Raynetu"),
+                                "odeslání nabídky klientovi"),
     "technik": ("Technik", "Zadání a úprava parametrů u zákazníka, ruční korekce položek, schválení kalkulace"),
     "spravce_cen": ("Správce cen", "Úprava číselníků materiálu a práce, B2B nákupní ceny, import nabídek dodavatelů"),
     "vyroba": ("Výroba", "Zakázky, sklad a plán výroby bez cen, výdej materiálu do zakázky, hotové operace"),

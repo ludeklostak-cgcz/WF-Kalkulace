@@ -79,8 +79,8 @@ PRAVIDLA = [
      "kde": "Výpočet všech výrobků a texty nabídky.", "vypinatelne": False, "parametry": []},
     {"kod": "schvalena_verze", "oblast": "obchod", "stav": "pevne",
      "nazev": "Schválená verze kalkulace je uzavřená",
-     "popis": "Změna schválené kalkulace = nová verze; ruční korekce se do nové verze přenáší. Do Raynetu jde "
-              "vždy poslední schválená verze.",
+     "popis": "Změna schválené kalkulace = nová verze; ruční korekce se do nové verze přenáší. Do nabídky a "
+              "obchodního případu jde vždy poslední schválená verze.",
      "kde": "Kalkulace.", "vypinatelne": False, "parametry": []},
     {"kod": "brana_zalohy", "oblast": "zakazky", "stav": "plati",
      "nazev": "Brána zálohy",
