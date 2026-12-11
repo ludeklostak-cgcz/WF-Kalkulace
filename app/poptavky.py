@@ -19,7 +19,7 @@ PRODUKTY = {
 }
 ZDROJE = {
     "formular": "Webový formulář (Tally)", "email": "E-mail", "telefon": "Telefon", "osobne": "Osobně",
-    "technik": "Technik na místě", "raynet": "Raynet (stávající OP)", "jine": "Jiné",
+    "technik": "Technik na místě", "raynet": "Převzato z Raynetu", "jine": "Jiné",
 }
 STAVY = {
     "nova": "Nová", "v_reseni": "V řešení", "nabidka": "Nabídka odeslána",
@@ -112,7 +112,7 @@ def zakaznik_data(form):
         raise HTTPException(status_code=400, detail=f"IČO {ico} není platné (8 číslic s kontrolní číslicí).")
     d = {"typ": typ, "nazev": _text(form.get("nazev")), "ico": ico, "dic": _text(form.get("dic")).upper() or None,
          "adresa": _text(form.get("adresa")), "email": _email(form.get("email")), "telefon": _text(form.get("telefon")),
-         "raynet_id": _cele(form.get("raynet_id"), "Raynet ID"), "poznamka": _text(form.get("poznamka"))}
+         "raynet_id": None, "poznamka": _text(form.get("poznamka"))}
     if not d["nazev"]:
         raise HTTPException(status_code=400, detail="Vyplňte jméno (Příjmení Jméno) nebo název firmy.")
     return d
@@ -255,7 +255,7 @@ def zakaznici_hledej(conn, q="", limit=200):
 
 def kontakt_data(form):
     d = {"jmeno": _text(form.get("jmeno")), "funkce": _text(form.get("funkce")), "email": _email(form.get("email")),
-         "telefon": _text(form.get("telefon")), "raynet_id": _cele(form.get("raynet_id"), "Raynet ID")}
+         "telefon": _text(form.get("telefon")), "raynet_id": None}
     if not d["jmeno"]:
         raise HTTPException(status_code=400, detail="Vyplňte jméno kontaktní osoby.")
     return d
@@ -516,10 +516,6 @@ def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_
         podminky.append("p.smazano IS NULL")
     else:
         podminky.append("p.archivovano IS NULL AND p.smazano IS NULL")
-    if raynet == "ano":
-        podminky.append("(p.raynet_op_id IS NOT NULL OR p.kod_op IS NOT NULL)")
-    elif raynet == "ne":
-        podminky.append("(p.raynet_op_id IS NULL AND p.kod_op IS NULL)")
     if stav == "otevrene":
         podminky.append("p.stav = ANY(%(otevrene)s)")
         arg["otevrene"] = list(OTEVRENE)

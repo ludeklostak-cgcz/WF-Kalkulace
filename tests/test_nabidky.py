@@ -8,7 +8,7 @@ import pytest
 from app import db, nabidka_texty as nt
 from test_kalkulace import technik  # noqa: F401  (fixture)
 from test_prijem import prijem_zapnuty  # noqa: F401  (fixture)
-from test_raynet import _poptavka_z_formulare
+from test_obchodni_pripad import _poptavka_z_formulare
 
 POLOZKY = [{"name": "Krov", "description": "Dodávka krovu", "count": 1, "unit": "kpl", "price": 100000, "taxRate": 12},
            {"name": "Montáž krovu", "description": "", "count": 1, "unit": "kpl", "price": 50000, "taxRate": 12}]

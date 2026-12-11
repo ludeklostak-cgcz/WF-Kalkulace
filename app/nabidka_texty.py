@@ -1,8 +1,8 @@
 """Texty cenové nabídky podle výrobku – převzato 1 : 1 ze scénářů Make „Nabídka … – vygenerovat nabídku z OP“
 (Luděk 11. 12. 2026: nabídky už jen v aplikaci, Raynet nabídky se vypínají).
 
-Vstup je stejný jako v Make: `cf` = vlastní pole obchodního případu (raynet.vlastni_pole – stejné interní názvy
-KRO_…, PER_…), `polozky` = položky nabídky (raynet.polozky) a `v` = list Výstup kalkulace. Výstup = pole nabídky
+Vstup je stejný jako v Make: `cf` = vlastní pole obchodního případu (pole_op.vlastni_pole – stejné interní názvy
+KRO_…, PER_…), `polozky` = položky nabídky (pole_op.polozky) a `v` = list Výstup kalkulace. Výstup = pole nabídky
 v Raynetu: parametry, v_cene, neni_v_cene, termin, platby, dph (+ podklady pro Clauda: polozky, nazev).
 Oslovení, úvod a popis řešení píše Claude podle pravidel výrobku (Nastavení → Nabídka, převzato z listu AI_Nabídka).
 """

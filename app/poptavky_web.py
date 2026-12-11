@@ -116,20 +116,20 @@ def kontakt_smazat(zid: int, kid: int, u=Depends(auth.pravo("zakaznici", "mazani
 
 @router.get("/poptavky")
 def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str = "", moje: str = "",
-             raynet: str = "", slozka: str = "", zprava: str = "", u=Depends(auth.pravo("poptavky", "cteni"))):
+             slozka: str = "", zprava: str = "", u=Depends(auth.pravo("poptavky", "cteni"))):
     if slozka == "kos" and not prava.smi(u, "poptavky", "mazani"):
         slozka = ""
     if slozka in ("archiv", "kos") and stav == "otevrene":
         stav = ""                                       # v archivu a koši ukázat všechny stavy
     with db.spojeni() as conn:
-        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", raynet=raynet, slozka=slozka,
+        seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", slozka=slozka,
                                     vlastnik=prava.jen_moje(u, "poptavky"))
         pocty = pp.pocty_slozek(conn)
         obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
         technici = pp.lide_s_rolemi(conn, "technik")
     from .kalkulace import STAVY as STAVY_K
     return _stranka(request, "poptavky.html", u, seznam=seznam, q=q, stav=stav, produkt=produkt, moje=moje,
-                    raynet=raynet, slozka=slozka, pocty=pocty, SLOZKY=pp.SLOZKY, STAVY_K=STAVY_K, zprava=zprava,
+                    slozka=slozka, pocty=pocty, SLOZKY=pp.SLOZKY, STAVY_K=STAVY_K, zprava=zprava,
                     obchodnici=obchodnici, technici=technici)
 
 

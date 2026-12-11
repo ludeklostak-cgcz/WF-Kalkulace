@@ -8,7 +8,7 @@
 <div class="karta hlavicka-poptavky">
   <div class="hlavicka-radek">
     <div>
-      <div class="napoveda">{{ PRODUKTY[p.produkt] }} · <strong>{{ p.cislo }}</strong>{% if p.kod_op %} · {% if p.raynet_op_id %}<a href="{{ RAYNET_ODKAZ(p.raynet_op_id) }}" target="_blank" rel="noopener" title="obchodní případ v Raynetu">{{ p.kod_op }}</a>{% else %}{{ p.kod_op }}{% endif %}{% endif %}{% if zakazka %} · zakázka <a href="/zakazky/{{ zakazka.cislo }}"><strong>{{ zakazka.cislo }}</strong></a>{% endif %}{% if p.raynet_chyba %} · <span class="stitek bad" title="{{ p.raynet_chyba }}">chyba přenosu do Raynetu</span>{% endif %}</div>
+      <div class="napoveda">{{ PRODUKTY[p.produkt] }} · <strong>{{ p.cislo }}</strong>{% if p.kod_op %} · {{ p.kod_op }}{% endif %}{% if zakazka %} · zakázka <a href="/zakazky/{{ zakazka.cislo }}"><strong>{{ zakazka.cislo }}</strong></a>{% endif %}</div>
       <h1><a class="tichy" href="/zakaznici/{{ z.id }}" title="Detail zákazníka">{{ z.nazev }}</a></h1>
       <div class="napoveda">
         {% if p.obchodnik %}obchodník {{ jmena.get(p.obchodnik, p.obchodnik) }}{% endif %}

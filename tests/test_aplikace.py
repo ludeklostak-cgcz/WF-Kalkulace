@@ -164,7 +164,7 @@ def test_seznam_uzivatelu_aktivni_a_vypnuti(admin, novy_klient):
 
 def test_mrizka_skript_a_volitelne_sloupce(admin):
     r = admin.get("/uzivatele")
-    assert '/static/mrizka.js' in r.text and '<th data-skryty>Raynet ID</th>' in r.text
+    assert '/static/mrizka.js' in r.text and '<th data-skryty>Založen</th>' in r.text
     assert admin.get("/static/mrizka.js").status_code == 200
     assert "<th data-skryty>E-mail zákazníka</th>" in admin.get("/poptavky").text
     assert "<th data-skryty>IČO</th>" in admin.get("/firmy").text

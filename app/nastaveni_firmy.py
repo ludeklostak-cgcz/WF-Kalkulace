@@ -13,8 +13,10 @@ FIRMA_POLE = [
     ("web", "Web", ""),
     ("provozovny", "Provozovny pro výpočet vzdálenosti (oddělené středníkem)",
      "Bohdanečská 203, 190 17 Praha 9 – Vinoř; Rýmařov"),
-    ("raynet_vlastnik", "Raynet – vlastník obchodních případů, když poptávka nemá obchodníka (ID osoby)", "2"),
-    ("raynet_resitel", "Raynet – řešitel úkolů, když poptávka nemá obchodníka (ID osoby)", "4"),
+    ("vychozi_obchodnik", "Výchozí obchodník (e-mail) – úkol odeslat nabídku, když poptávka nemá obchodníka",
+     "lostak@wood-forte.eu"),
+    ("resitel_poptavek", "Kdo volá nové poptávky a chaty z webu (e-mail) – úkoly z formulářů a chatu",
+     "petra.cejkova@wood-forte.eu"),
 ]
 
 UVOD = ("děkujeme za Vaši poptávku a za zájem o naše řešení. Na základě údajů z Vaší poptávky jsme pro Vás připravili "

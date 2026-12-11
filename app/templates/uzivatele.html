@@ -7,7 +7,7 @@
 <div class="nadpis-radek"><h1>Uživatelé</h1>
   <div>{% if muze_upravit %}<a class="btn" href="/uzivatele/novy">{{ ikona('plus') }} Pozvat uživatele</a>{% endif %}
   <a class="btn sedy" href="/role">Role a práva</a></div></div>
-<p class="podnadpis">Kliknutím na řádek otevřete nastavení uživatele – role, střediska, Raynet ID, mobil a blokaci.</p>
+<p class="podnadpis">Kliknutím na řádek otevřete nastavení uživatele – role, střediska, mobil a blokaci.</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta karta-zalozky">
@@ -23,7 +23,7 @@
 </form>
 <div class="tabulka">
 <table class="seznam" {{ hromadne('uzivatel', u) }}>
-  <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Mobil</th><th>Stav</th><th>Poslední přihlášení</th><th data-skryty>Raynet ID</th><th data-skryty>Založen</th></tr>
+  <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Mobil</th><th>Stav</th><th>Poslední přihlášení</th><th data-skryty>Založen</th></tr>
   {% for x in lide %}{% set odkaz = '/uzivatele/detail?email=' ~ (x.email | urlencode) %}
   <tr data-href="{{ odkaz }}" data-id="{{ x.email }}"{% if not x.aktivni %} class="neaktivni"{% endif %}>
     <td><a href="{{ odkaz }}"><strong>{{ x.jmeno or x.email }}</strong></a><br><span class="napoveda email">{{ x.email }}</span></td>
@@ -35,7 +35,7 @@
       {% elif not x.role %}<span class="stitek warn">čeká na roli</span>
       {% else %}<span class="stitek ok">aktivní</span>{% endif %}</td>
     <td class="napoveda" data-hodnota="{{ x.posledni_prihlaseni.isoformat() if x.posledni_prihlaseni else '' }}">{{ x.posledni_prihlaseni.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') if x.posledni_prihlaseni else 'zatím ne' }}</td>
-    <td>{{ x.raynet_id or '' }}</td><td>{{ x.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') if x.vytvoreno else '' }}</td>
+    <td>{{ x.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') if x.vytvoreno else '' }}</td>
   </tr>
   {% else %}
   <tr><td colspan="8" class="napoveda">Nikdo nenalezen.</td></tr>

@@ -47,7 +47,6 @@
       <div><label>E-mail (osobní / hlavní)</label><input type="email" name="email" value="{{ o.email or '' }}" {% if not muze_upravit %}disabled{% endif %}></div>
       <div><label>Mobil</label><input type="tel" name="telefon" value="{{ o.telefon }}" {% if not muze_upravit %}disabled{% endif %}></div>
       <div><label>Další telefon</label><input type="tel" name="telefon2" value="{{ o.telefon2 }}" {% if not muze_upravit %}disabled{% endif %}></div>
-      <div><label>Raynet ID</label><input type="text" name="raynet_id" value="{{ o.raynet_id or '' }}" {% if not muze_upravit %}disabled{% endif %}></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3" {% if not muze_upravit %}disabled{% endif %}>{{ o.poznamka }}</textarea></div>
       {% if muze_upravit %}<div class="cela"><button class="btn">Uložit</button></div>{% endif %}
     </form>

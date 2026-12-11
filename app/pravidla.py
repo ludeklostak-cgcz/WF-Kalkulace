@@ -65,12 +65,6 @@ PRAVIDLA = [
      "vypinatelne": True,
      "parametry": [{"klic": "interval_dni", "nazev": "Kontrolovat každých", "typ": "cislo", "vychozi": 90,
                     "min": 7, "max": 730, "jednotka": "dní"}]},
-    {"kod": "nabidka_po_raynetu", "oblast": "obchod", "stav": "plati",
-     "nazev": "Nabídka klientovi až po přenosu do Raynetu",
-     "popis": "„Odesláno klientovi“ a „Klient přijal“ jdou zapsat jen u poptávky s obchodním případem "
-              "(přenesená do Raynetu nebo vyplněný kód OP).",
-     "kde": "Kalkulace → Odesláno klientovi / Klient přijal.",
-     "vypinatelne": True, "parametry": []},
     {"kod": "cenik_expirace", "oblast": "obchod", "stav": "plati",
      "nazev": "Upozornění na konec platnosti ceníku",
      "popis": "Prodejní ceník, kterému brzy končí platnost, se v seznamu ceníků a na kartě ceníku označí „brzy končí“ "

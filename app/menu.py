@@ -38,12 +38,15 @@ MENU = [
          ("Všechny verze", "/kalkulace?vse=1", ("kalkulace", "cteni")),
      ]},
     {"klic": "zakaznici", "text": "Firmy (CRM)", "ikona": "zakaznici", "url": "/firmy", "pravo": "zakaznici",
-     "prefixy": ("/firmy", "/osoby", "/zakaznici"), "deti": [
+     "prefixy": ("/firmy", "/osoby", "/zakaznici", "/chaty"), "deti": [
          ("Všechny firmy", "/firmy", ("zakaznici", "cteni")),
          ("Zákazníci", "/firmy?vztah=zakaznik", ("zakaznici", "cteni")),
          ("Dodavatelé", "/firmy?vztah=dodavatel", ("zakaznici", "cteni")),
          ("Obchodní partneři", "/firmy?vztah=b2b", ("zakaznici", "cteni")),
          ("Osoby", "/osoby", ("zakaznici", "cteni")),
+         ("Chaty z webu", "/chaty", ("zakaznici", "cteni")),
+         ("Architekti a designéři", "/firmy?vztah=projektant", ("zakaznici", "cteni")),
+         ("Stavební firmy", "/firmy?vztah=stavebni_firma", ("zakaznici", "cteni")),
          ("Nová firma", "/zakaznici/novy", ("zakaznici", "zapis")),
      ]},
     {"klic": "prodej", "text": "Prodej a ceníky", "ikona": "cenik", "url": "/produkty", "pravo": "produkty",

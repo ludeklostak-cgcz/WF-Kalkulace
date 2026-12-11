@@ -30,7 +30,7 @@
     {% if ceny %}<td class="cislo" data-hodnota="{{ z.zaloha_castka if z.zaloha_castka is not none else '' }}">{{ KC(z.zaloha_castka) + ' Kč' if z.zaloha_castka is not none else '' }}</td>{% endif %}
     <td>{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
   {% else %}
-  <tr><td colspan="14" class="napoveda">Žádné zakázky. Zakázka se založí, když klient přijme nabídku (nebo vyhraje obchodní případ v Raynetu).</td></tr>
+  <tr><td colspan="14" class="napoveda">Žádné zakázky. Zakázka se založí, když klient přijme nabídku .</td></tr>
   {% endfor %}
 </table>
 </div>

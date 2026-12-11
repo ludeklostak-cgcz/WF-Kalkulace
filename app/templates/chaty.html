@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulek %}Chaty z webu{% endblock %}
+{% block obsah %}
+<h1>Chaty z webu</h1>
+<p class="podnadpis">Rozhovory s asistentem na webu WOOD FORTE. Každý chat se uloží ke klientovi (karta firmy → Komunikace)
+  a vznikne úkol „kontaktovat klienta“ pro řešitele poptávek (Nastavení → Firma).</p>
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="jméno, e-mail, ticket, text…"></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div></form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Přijato</th><th>Klient</th><th>Obor</th><th>Ticket</th><th>Telefon</th><th>E-mail</th><th>Obec</th><th>Úkol</th><th data-skryty>Co poptává</th><th data-skryty>Stránka</th></tr>
+  {% for c in chaty %}
+  <tr data-href="/firmy/{{ c.firma_id }}?tab=komunikace"><td data-hodnota="{{ c.prijato }}" style="white-space:nowrap">{{ c.prijato.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
+    <td>{{ c.firma_nazev or c.jmeno }}</td><td>{{ c.obor }}</td><td>{{ c.ticket }}</td><td>{{ c.telefon }}</td><td>{{ c.email }}</td><td>{{ c.obec }}</td>
+    <td>{% if c.aktivita_id %}<span class="stitek {{ 'ok' if c.ukol_stav == 'hotovo' else 'warn' }}">{{ {'hotovo': 'hotovo', 'zruseno': 'zrušen'}.get(c.ukol_stav, 'otevřený') }}</span>{% endif %}</td>
+    <td>{{ c.popis }}</td><td>{{ c.stranka }}</td></tr>
+  {% else %}<tr><td colspan="10" class="napoveda">Zatím žádný chat.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

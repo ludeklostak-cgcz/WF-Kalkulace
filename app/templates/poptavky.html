@@ -29,11 +29,6 @@
     <option value="">všechny produkty</option>
     {% for k, n in PRODUKTY.items() %}<option value="{{ k }}" {% if produkt == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
   </select>
-  <select name="raynet" onchange="this.form.submit()" title="Raynet">
-    <option value="">Raynet: vše</option>
-    <option value="ano" {% if raynet == 'ano' %}selected{% endif %}>v Raynetu</option>
-    <option value="ne" {% if raynet == 'ne' %}selected{% endif %}>mimo Raynet</option>
-  </select>
   <label class="prepinac"><input type="checkbox" name="moje" value="1" {% if moje %}checked{% endif %} onchange="this.form.submit()">jen moje</label>
   <button class="btn sedy">Hledat</button>
 </form>
@@ -62,7 +57,7 @@
 <div class="karta tabulka seznam-poptavek">
 <table class="seznam">
   <tr>{% if muze_pracovat %}<th class="vyber"><input type="checkbox" id="vybrat-vse" title="Vybrat vše"></th>{% endif %}
-    <th>Číslo</th><th>Zákazník</th><th>Raynet</th><th data-soucet>Kalkulace</th><th class="sl-resi">Řeší</th><th class="sl-termin">Termín</th><th>Stav</th><th class="sl-zmena">Změna</th>
+    <th>Číslo</th><th>Zákazník</th><th>Kód OP</th><th data-soucet>Kalkulace</th><th class="sl-resi">Řeší</th><th class="sl-termin">Termín</th><th>Stav</th><th class="sl-zmena">Změna</th>
     <th data-skryty>Výrobek</th><th data-skryty>Zdroj</th><th data-skryty>Místo realizace</th><th data-skryty>Vzdálenost</th>
     <th data-skryty>Obchodník</th><th data-skryty>Technik</th><th data-skryty>Založeno</th><th data-skryty>E-mail zákazníka</th></tr>
   {% for p in seznam %}
@@ -72,8 +67,7 @@
       <span><strong>{{ p.cislo }}</strong><br><span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></span></a></td>
     <td data-hodnota="{{ p.zakaznik_nazev }}"><a class="tichy" href="/zakaznici/{{ p.zakaznik_id }}">{{ p.zakaznik_nazev }}</a>
       {% if p.kontakt_jmeno %}<br><span class="napoveda">{{ p.kontakt_jmeno }}</span>{% endif %}</td>
-    <td data-hodnota="{{ p.kod_op or ('propojeno' if p.raynet_op_id else 'mimo Raynet') }}">{% if p.raynet_op_id or p.kod_op %}<span class="stitek ok s-ikonou" title="obchodní případ v Raynetu">{{ ikona('raynet', 13) }} {{ p.kod_op or 'propojeno' }}</span>
-      {% else %}<span class="stitek sedy" title="obchodní případ v Raynetu zatím není">mimo Raynet</span>{% endif %}</td>
+    <td data-hodnota="{{ p.kod_op or '' }}">{% if p.kod_op %}<span class="stitek ok">{{ p.kod_op }}</span>{% else %}<span class="napoveda">—</span>{% endif %}</td>
     <td data-hodnota="{{ p.kalk_cena if p.kalk_verze and p.kalk_cena is not none else '' }}">{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
         <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
         <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>

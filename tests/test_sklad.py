@@ -7,7 +7,7 @@ from app import db, sklad
 from conftest import prihlas
 from test_kalkulace import technik  # noqa: F401  (fixture)
 from test_prijem import posli, prijem_zapnuty  # noqa: F401  (fixture)
-from test_raynet import _poptavka_z_formulare
+from test_obchodni_pripad import _poptavka_z_formulare
 
 
 @pytest.fixture

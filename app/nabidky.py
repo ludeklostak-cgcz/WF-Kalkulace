@@ -106,22 +106,22 @@ def _cislo(conn):
 
 def _podklady(conn, p, k):
     """cf (pole OP jako v Raynetu), položky, výstup kalkulace, klient a kontaktní osoba."""
-    from . import kalkulace as kk, poptavky as pp, raynet
+    from . import kalkulace as kk, pole_op, poptavky as pp
     parametry = {kl: r["hodnota"] for kl, r in kk.parametry(conn, p["id"]).items()}
     o = None
     if p.get("prijem"):
         from .prijem import Odpoved
         o = Odpoved(p["prijem"])
-    cf, _ = raynet.vlastni_pole(p, k, parametry, o)
+    cf, _ = pole_op.vlastni_pole(p, k, parametry, o)
     _doplnit_pole(p["produkt"], cf, parametry)
-    vystup = dict(zip(*[raynet.vystup_sloupce(k["vysledek"]["vystup"])["valueRanges"][0]["values"][i] for i in (0, 2)]))
+    vystup = dict(zip(*[pole_op.vystup_sloupce(k["vysledek"]["vystup"])["valueRanges"][0]["values"][i] for i in (0, 2)]))
     z = pp.zakaznik(conn, p["zakaznik_id"])
     kontakt = None
     if p.get("kontakt_id"):
         kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
     if kontakt is None and z["typ"] == "firma":
         kontakt = next(iter(pp.kontakty(conn, z["id"])), None)
-    return cf, raynet.polozky(k), vystup, z, kontakt
+    return cf, pole_op.polozky(k), vystup, z, kontakt
 
 
 def _doplnit_pole(produkt, cf, parametry):
@@ -310,7 +310,7 @@ def _d(d):
 
 
 def data_sablony(conn, n):
-    from . import poptavky as pp, raynet
+    from . import pole_op, poptavky as pp
     p = conn.execute("SELECT * FROM poptavka WHERE id = %s", (n["poptavka_id"],)).fetchone()
     z = pp.zakaznik(conn, p["zakaznik_id"])
     kontakt = None
@@ -318,7 +318,7 @@ def data_sablony(conn, n):
         kontakt = next((x for x in pp.kontakty(conn, z["id"]) if x["id"] == p["kontakt_id"]), None)
     if kontakt is None and z["typ"] == "firma":
         kontakt = next(iter(pp.kontakty(conn, z["id"])), None)
-    ulice, psc, mesto = raynet._rozdel_adresu(z.get("adresa"))
+    ulice, psc, mesto = pole_op.rozdel_adresu(z.get("adresa"))
     ob = conn.execute("SELECT jmeno, email, telefon FROM uzivatel WHERE email = %s", (n["zpracoval"],)).fetchone() or {}
     t = n["texty"] or {}
     polozky = n["polozky"] or []

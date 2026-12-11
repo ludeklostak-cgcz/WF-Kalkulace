@@ -64,7 +64,8 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),
                                           limit=200) if prava.smi(u, "aktivity", "cteni") else []
         from . import marketing
-        from . import sms as smsm
+        from . import chat_z_webu, sms as smsm
+        ctx["chaty"] = chat_z_webu.k_firme(conn, fid) if prava.smi(u, "zakaznici", "cteni") else []
         ctx["sms"] = sorted(smsm.seznam(conn, "out", firma_id=fid, limit=50) + smsm.seznam(conn, "in", firma_id=fid, limit=50),
                             key=lambda x: x["vytvoreno"], reverse=True)[:60] if prava.smi(u, "sms", "cteni") else None
         adresy_mk = []
@@ -253,3 +254,37 @@ async def osoba_k_firme(request: Request, oid: int, u=Depends(auth.pravo("zakazn
     with db.spojeni() as conn:
         firmy.vazba_pridej(conn, u["email"], int(f["firma_id"]), oid, firmy.vazba_data(f))
     return _zpet(f"/osoby/{oid}", "Osoba přidána k firmě")
+
+
+@router.get("/chaty")
+def chaty(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+    from . import chat_z_webu
+    with db.spojeni() as conn:
+        x = chat_z_webu.seznam(conn, q.strip())
+    return _stranka(request, "chaty.html", u, chaty=x, q=q)
+
+
+# --- jednorázový převod z Raynetu (Správa) ----------------------------------------------------------------------
+
+@router.get("/nastaveni/prevod-raynet")
+def prevod_raynet(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
+    from . import raynet_import
+    with db.spojeni() as conn:
+        posledni = conn.execute("SELECT kdy, nove FROM audit WHERE objekt = 'import' AND objekt_id = 'raynet' "
+                                "ORDER BY id DESC LIMIT 1").fetchone()
+    return _stranka(request, "prevod_raynet.html", u, vysledek=None, posledni=posledni, zapnuto=raynet_import.zapnuto())
+
+
+@router.post("/nastaveni/prevod-raynet")
+async def prevod_raynet_spustit(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
+    from fastapi.concurrency import run_in_threadpool
+
+    from . import raynet_import
+    if not raynet_import.zapnuto():
+        raise HTTPException(status_code=409, detail="Klíč k Raynetu v aplikaci není (RAYNET_KLIC).")
+
+    def proved():
+        with db.spojeni() as conn:
+            return raynet_import.proved(conn)
+    v = await run_in_threadpool(proved)
+    return _stranka(request, "prevod_raynet.html", u, vysledek=v, posledni=None, zapnuto=True)

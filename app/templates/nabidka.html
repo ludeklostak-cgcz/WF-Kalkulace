@@ -11,7 +11,7 @@
   · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval }}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if n.ai_stav.startswith('chyba') %}<p class="hlaska warn">Claude oslovení, úvod a řešení nenapsal ({{ n.ai_stav[7:] }}). Doplňte je ručně nebo zkuste znovu.</p>{% endif %}
-{% if n.stav == 'koncept' %}<p class="napoveda">Texty jsou předvyplněné podle výrobku stejně jako dřív v Raynetu (parametry, v ceně, není v ceně, termín,
+{% if n.stav == 'koncept' %}<p class="napoveda">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,
   platby, DPH) a Claude napsal oslovení, úvod a popis řešení. Zkontrolujte je, uložte a stáhněte PDF. Odesláním klientovi
   (u kalkulace „Odesláno klientovi“) se nabídka uzamkne a PDF uloží k přílohám poptávky.</p>{% endif %}
 

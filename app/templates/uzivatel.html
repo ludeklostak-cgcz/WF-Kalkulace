@@ -32,8 +32,6 @@
   <div class="radek">
     <div><label for="telefon">Mobil</label><input type="tel" id="telefon" name="telefon" value="{{ x.telefon or '' }}" placeholder="+420 777 123 456" {% if not muze_upravit %}disabled{% endif %}>
       <span class="napoveda">Pro SMS připomínky úkolů.</span></div>
-    <div><label for="raynet_id">Raynet ID</label><input type="text" id="raynet_id" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" {% if not muze_upravit %}disabled{% endif %}>
-      <span class="napoveda">ID osoby v Raynetu – vlastník obchodních případů a řešitel úkolů.</span></div>
   </div>
 
   <h2>Přístup</h2>

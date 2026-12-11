@@ -68,7 +68,7 @@ def test_stranka_ulozeni_a_audit(admin, obchod):  # noqa: F811
 
 
 def test_vychozi_hodnoty_bez_zaznamu(klient):
-    assert pravidla.plati("nabidka_po_raynetu") is True       # výchozí bez DB záznamu
+    assert pravidla.plati("brana_zalohy") is True             # výchozí bez DB záznamu
 
 
 def test_api_sms_okno(admin, klient, monkeypatch):
@@ -90,9 +90,7 @@ def test_vypnuta_brana_zalohy_a_nabidka_bez_op(klient, admin, technik, prijem_za
     admin.post("/nastaveni/pravidla/brana_zalohy", data={})                       # vypnout
     assert pravidla.plati("brana_zalohy") is False
     assert technik.post(f"/zakazky/{zc}/stav", data={"stav": "ve_fronte"}).status_code == 200
-    # nabídka bez obchodního případu
+    # nabídka jde odeslat hned po schválení (kód OP přidělí aplikace)
     cislo = _poptavka_z_formulare(klient, "stoly")
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
-    assert technik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano").status_code == 409
-    admin.post("/nastaveni/pravidla/nabidka_po_raynetu", data={})
     assert technik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano").status_code == 200

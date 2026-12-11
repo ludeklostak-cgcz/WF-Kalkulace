@@ -62,7 +62,6 @@
     <div><label>Telefon (ústředna)</label><input type="tel" name="telefon" value="{{ z.telefon }}"></div>
     <div><label>Správce firmy (obchodník)</label><select name="vlastnik"><option value="">—</option>
       {% for o in obchodnici %}<option value="{{ o.email }}" {% if o.email == z.vlastnik %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}</select></div>
-    <div><label>Raynet ID</label><input type="text" name="raynet_id" value="{{ z.raynet_id or '' }}" inputmode="numeric"></div>
     <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3">{{ z.poznamka }}</textarea></div>
     <div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if z.aktivni %}checked{% endif %}>Aktivní firma (neaktivní se v seznamech a výběrech nenabízí)</label></div>
   </div>
@@ -306,6 +305,19 @@
 {% if smi(u, "aktivity", "cteni") %}
 <h2>Úkoly a události</h2>
 {{ aktivity_seznam(aktivity, u, zpet='/firmy/' ~ z.id ~ '?tab=komunikace', nova='firma=' ~ z.id, vazby=true) }}
+{% endif %}
+{% if chaty %}
+<h2 style="margin-top:18px">Chaty z webu</h2>
+{% for c in chaty %}
+<details class="karta" style="margin:6px 0;padding:10px 14px"{% if loop.first %} open{% endif %}>
+  <summary><strong>{{ c.prijato.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</strong> · {{ c.obor or 'poptávka' }}{% if c.ticket %} · ticket {{ c.ticket }}{% endif %}
+    {% if c.aktivita_id %} · <a href="/aktivity/{{ c.aktivita_id }}">úkol</a>{% endif %}</summary>
+  <p class="napoveda">{{ c.jmeno }} · {{ c.telefon }} · {{ c.email }} · obec {{ c.obec or '–' }} · stránka {{ c.stranka or '–' }}
+    {% if c.lokalita %} · {{ c.lokalita }}{% endif %}{% if c.zdroj_navstevy %} · přišel z {{ c.zdroj_navstevy }}{% endif %}</p>
+  {% if c.popis %}<p><strong>Co poptává:</strong> {{ c.popis }}</p>{% endif %}
+  <pre style="white-space:pre-wrap;font-family:inherit;margin:0">{{ c.prubeh }}</pre>
+</details>
+{% endfor %}
 {% endif %}
 {% if sms is not none %}
 <h2 style="margin-top:18px">SMS {% if smi(u, "sms", "zapis") %}<a class="btn maly" href="/sms?smer=nova&firma={{ z.id }}">Poslat SMS</a>{% endif %}</h2>

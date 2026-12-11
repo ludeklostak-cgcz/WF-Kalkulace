@@ -245,16 +245,14 @@ def test_nova_poptavka_ico_bez_ares_a_chyby(obchod, monkeypatch):
     assert "má víc zákazníků" in t and t.count(">Vybrat</a>") == 2
 
 
-def test_seznam_poptavek_raynet_a_kalkulace(obchod):
+def test_seznam_poptavek_kod_op_a_kalkulace(obchod):
     zid = zid_z(zaloz_zakaznika(obchod, nazev="Seznam Test", email="s@example.cz"))
     obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "krov", "zdroj": "email",
                                         "kod_op": "OWF-26-0099"})
     obchod.post("/poptavky/nova", data={"zakaznik_id": zid, "produkt": "pergola", "zdroj": "email"})
     t = obchod.get("/poptavky").text
-    assert "<th>Raynet</th>" in t and "<th>Místo</th>" not in t
-    assert "OWF-26-0099" in t and "mimo Raynet" in t and "bez kalkulace" in t
-    assert "OWF-26-0099" in obchod.get("/poptavky?raynet=ano").text
-    assert "OWF-26-0099" not in obchod.get("/poptavky?raynet=ne").text
+    assert "<th>Kód OP</th>" in t and "<th>Místo</th>" not in t and "Raynet" not in t
+    assert "OWF-26-0099" in t and "bez kalkulace" in t
 
 
 def test_uprava_firmy_s_ico_i_emailem_neni_duplicita_sama_se_sebou(obchod):

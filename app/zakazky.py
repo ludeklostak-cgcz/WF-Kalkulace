@@ -233,9 +233,8 @@ def zapis_zalohu(conn, kdo, cislo, den, doklad="", castka=None, zdroj="ručně")
 
 
 def najdi_pro_zalohu(conn, d):
-    """Zakázka podle čísla zakázky, kódu OP v Raynetu nebo čísla poptávky (co pošle iDoklad / Make)."""
-    for klic, sql in (("zakazka", "z.cislo = %s"), ("kod_op", "p.kod_op = %s"), ("poptavka", "p.cislo = %s"),
-                      ("raynet_op_id", "p.raynet_op_id::text = %s")):
+    """Zakázka podle čísla zakázky, kódu OP nebo čísla poptávky (co pošle iDoklad / Make)."""
+    for klic, sql in (("zakazka", "z.cislo = %s"), ("kod_op", "p.kod_op = %s"), ("poptavka", "p.cislo = %s")):
         v = str(d.get(klic) or "").strip()
         if v:
             r = conn.execute("SELECT z.cislo FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id WHERE " + sql,

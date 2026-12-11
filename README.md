@@ -69,6 +69,24 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Konec Raynetu (v0.42.0)
+
+- Aplikace už do Raynetu nic neposílá (smazán `app/raynet.py`, tlačítko přenosu, synchronizace stavu
+  `/api/raynet/synchronizace`, `/api/raynet/vystup`, Raynet ID uživatelů / firem / osob ve formulářích, pravidlo
+  „nabídka až po přenosu do Raynetu“). Sloupce `raynet_id` v DB zůstávají jen jako historie převodu.
+- Při schválení kalkulace `app/obchodni_pripad.py`: kód **OWF-RR-NNNN** (tabulka `op_rada`, navazuje na nejvyšší
+  použitý kód roku), úkol obchodníkovi „odeslat nabídku“ (bez obchodníka výchozí z Nastavení → Firma), složka OP
+  na Disku. Pole výrobků (dříve vlastní pole OP) jsou v `app/pole_vyrobku.py` + `app/pole_op.py` – vychází z nich
+  texty nabídek.
+- Úkoly z poptávek: nová poptávka z formuláře → úkol pro řešitele poptávek (Nastavení → Firma, výchozí Petra
+  Čejková) podle úplnosti; **chat z webu** `POST /api/chat/web` (x-wfk-token, pole webhooku chatu) → klient,
+  přepis chatu na kartě firmy (Komunikace) a v seznamu Firmy → Chaty z webu, úkol kontaktovat klienta
+  (`app/chat_z_webu.py`, tabulka `chat_web`).
+- Jednorázový **převod z Raynetu** Správa → `/nastaveni/prevod-raynet` (`app/raynet_import.py`): firmy mimo
+  kategorii Klient (Architekt → Projektant / architekt, Interiérový designer, Stavební firma), sídlo, kontakty,
+  poznámka, splatnost a prověrka B2B, štítky jako skupiny; OP Holubec a Raven jako poptávky s parametry,
+  kalkulací V1 a úkolem Petře na 11. 1. 2027.
+
 ## Nabídky ze šablon výrobků (v0.41.0)
 
 - U schválené kalkulace **Připravit nabídku** → `/nabidky/<NWF-RR-NNNN>` (řada od 1, migrace 032 `nabidka`,

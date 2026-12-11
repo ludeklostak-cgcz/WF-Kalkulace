@@ -7,7 +7,7 @@
 {% set skupiny = [
   ('ke_kontrole', 'Ke kontrole', 'Výpočet narazil na něco, co musí posoudit technik (důvod u kalkulace). Po úpravě schválit.'),
   ('koncept', 'Koncepty ke schválení', 'Bez automatických upozornění – technik zkontroluje a schválí.'),
-  ('schvaleno', 'Schváleno – čeká na odeslání', 'Po přenosu do Raynetu (kód OP) obchodník odešle nabídku klientovi a označí ji jako odeslanou.')] %}
+  ('schvaleno', 'Schváleno – čeká na odeslání', 'Obchodník připraví nabídku, odešle ji klientovi a označí ji jako odeslanou.')] %}
 {% for klic, nazev, popis in skupiny %}
 <div class="karta tabulka">
   <h2>{{ nazev }} <span class="stitek {{ 'pozor' if klic == 'ke_kontrole' else ('ok' if klic == 'schvaleno' else 'sedy') }}">{{ fronta[klic] | length }}</span></h2>

@@ -4,7 +4,7 @@ import pytest
 from app import db, faktury, idoklad
 from test_kalkulace import technik  # noqa: F401  (fixture)
 from test_prijem import prijem_zapnuty  # noqa: F401  (fixture)
-from test_raynet import _poptavka_z_formulare
+from test_obchodni_pripad import _poptavka_z_formulare
 
 
 def _doklad(i, cislo, objednavka, s_dph, uhrazeno, stav=0, popis="", ico="", zmena="2026-12-11T10:00:00"):

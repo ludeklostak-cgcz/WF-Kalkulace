@@ -4,7 +4,7 @@
 <p class="napoveda"><a href="/zakaznici">Zákazníci</a> ›</p>
 <h1>{{ z.nazev }} {% if z.typ == 'firma' %}<span class="stitek sedy">firma</span>{% endif %}</h1>
 <p class="podnadpis">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{% if z.email %}{{ z.email }} · {% endif %}{{ z.telefon }}
-  {% if z.raynet_id %} · Raynet {{ z.raynet_id }}{% endif %}</p>
+</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="dva-sloupce">

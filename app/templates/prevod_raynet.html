@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulek %}Převod z Raynetu{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/nastaveni">Nastavení</a> ›</p>
+<h1>Převod dat z Raynetu</h1>
+<p class="podnadpis">Jednorázově převezme z Raynetu firmy mimo kategorii Klient (architekti, interiéroví designéři, stavební
+  firmy) s adresou, kontakty, poznámkou a štítky (jako skupiny firem) a obchodní případy klientů Michal Holubec
+  (OWF-26-0059) a Vojtěch Raven (OWF-26-0061) jako poptávky s úkolem pro Petru Čejkovou na 11. 1. 2027.
+  Opakované spuštění nic nezdvojí – jen doplní, co chybí.</p>
+{% if posledni %}<p class="hlaska">Převod už proběhl {{ posledni.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}: {{ posledni.nove }}</p>{% endif %}
+{% if vysledek %}
+<div class="karta">
+  <h2>Hotovo</h2>
+  <p>Načteno z Raynetu <strong>{{ vysledek.nacteno }}</strong> firem: nově založeno <strong>{{ vysledek.nove }}</strong>,
+    doplněno u existujících <strong>{{ vysledek.doplnene }}</strong>, vynecháno (klienti, RAYNET, vlastní firma) {{ vysledek.vynechano }}.</p>
+  <ul>{% for x in vysledek.op %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% if vysledek.chyby %}<p class="cervene">Chyby ({{ vysledek.chyby|length }}):</p><ul>{% for x in vysledek.chyby[:50] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="/firmy?vztah=stavebni_firma">Stavební firmy</a> · <a href="/firmy?vztah=projektant">Architekti</a> ·
+    <a href="/firmy?vztah=interierovy_designer">Interiéroví designéři</a> · <a href="/marketing/skupiny">Skupiny ze štítků</a> ·
+    <a href="/poptavky">Poptávky</a></p>
+</div>
+{% elif zapnuto %}
+<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Převádím… (trvá asi minutu)'">
+  <button class="btn">Převést data z Raynetu</button></form>
+{% else %}<p class="hlaska warn">V aplikaci chybí klíč k Raynetu – převod nejde spustit.</p>{% endif %}
+{% endblock %}

@@ -379,7 +379,31 @@ def zpracuj(data, zaklad_url=""):
         "kontakt_doba": o.hodnota("Preferovaná doba"), "popis": _popis(o),
     })
     vysledek["oznameni_predmet"], vysledek["oznameni_html"] = oznameni(vysledek, o, produkt)
+    if nova:
+        vysledek["ukol"] = _krok("Úkol pro řešitele poptávek", cislo, lambda: _ukol(cislo, vysledek))
     return vysledek
+
+
+def _ukol(cislo, v):
+    """Úkol jako dřív v Raynetu: řešitel poptávek (Petra) kontaktuje klienta / doplní údaje / domluví zaměření."""
+    from . import aktivity, chat_z_webu
+    co = {"kompletni": "zkontrolovat kalkulaci a ozvat se klientovi",
+          "neuplna": "neúplná – zavolat klientovi a doplnit údaje",
+          "zamereni": "klient chce zaměření – domluvit termín", "poradit": "klient potřebuje poradit – zavolat"}[v["stav"]]
+    k = v.get("kalkulace") or {}
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        return aktivity.zaloz(conn, KDO, {
+            "druh": "ukol", "nazev": f"Poptávka {cislo} – {pp.PRODUKTY[p['produkt']]} – {v['jmeno'] or v['email']}: {co}",
+            "popis": f"<p>Poptávka z webového formuláře ({_e(v['stav'])}). "
+                     + (f"Chybí: {_e(v['chybi'])}. " if v["chybi"] else "")
+                     + (f"Kalkulace V{k['verze']}: {round(k['cena']):,} Kč bez DPH. ".replace(",", " ") if k.get("cena") else "")
+                     + (f"Kontakt: {_e(', '.join(x for x in (v['kontakt_zpusob'], v['kontakt_termin'], v['kontakt_doba']) if x))}. "
+                        if v["kontakt_zpusob"] or v["kontakt_termin"] else "")
+                     + f"</p><p>{_e(v['popis']).replace(chr(10), '<br>')}</p>",
+            "zacatek": chat_z_webu.termin_zitra(), "resitel": chat_z_webu.resitel(conn),
+            "priorita": "normalni" if v["stav"] == "kompletni" else "vysoka",
+            "firma_id": p["zakaznik_id"], "poptavka_id": p["id"]})
 
 
 def _e(t):

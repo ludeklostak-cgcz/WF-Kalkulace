@@ -124,7 +124,7 @@ def zaklad_data(conn, form):
          "pravni_forma_id": _hodnota_id(conn, "pravni_forma", form.get("pravni_forma_id"), nazev="Typ společnosti"),
          "datum_zalozeni": datum, "datova_schranka": ds, "cislo_uctu": _t(form.get("cislo_uctu"), 50), "iban": iban,
          "web": web, "email": pp._email(form.get("email")), "telefon": _t(form.get("telefon"), 50),
-         "vlastnik": vlastnik, "raynet_id": pp._cele(form.get("raynet_id"), "Raynet ID"),
+         "vlastnik": vlastnik,
          "poznamka": _t(form.get("poznamka"), 4000), "aktivni": bool(form.get("aktivni"))}
     if not d["nazev"]:
         raise HTTPException(status_code=400, detail="Vyplňte název firmy (u osoby Příjmení Jméno).")
@@ -136,9 +136,9 @@ def uloz_zaklad(conn, kdo, fid, d, vztahy):
     if stary is None:
         raise HTTPException(status_code=404, detail="Firma nenalezena.")
     tvrde = [z for z in pp.duplicity(conn, d, krome_id=fid)
-             if (d["ico"] and z["ico"] == d["ico"]) or (d["raynet_id"] and z["raynet_id"] == d["raynet_id"])]
+             if d["ico"] and z["ico"] == d["ico"]]
     if tvrde:
-        raise HTTPException(status_code=409, detail=f"Stejné IČO / Raynet ID má firma {tvrde[0]['nazev']} "
+        raise HTTPException(status_code=409, detail=f"Stejné IČO má firma {tvrde[0]['nazev']} "
                                                     f"(č. {tvrde[0]['id']}).")
     zmeny = {k: (stary[k], v) for k, v in d.items() if stary[k] != v}
     if zmeny:
@@ -321,8 +321,7 @@ def sidlo_z_textu(conn, fid, text):
 def osoba_data(form):
     d = {"jmeno": _t(form.get("jmeno"), 200), "titul": _t(form.get("titul"), 50),
          "email": pp._email(form.get("email")), "telefon": _t(form.get("telefon"), 50),
-         "telefon2": _t(form.get("telefon2"), 50), "poznamka": _t(form.get("poznamka"), 4000),
-         "raynet_id": pp._cele(form.get("raynet_id"), "Raynet ID")}
+         "telefon2": _t(form.get("telefon2"), 50), "poznamka": _t(form.get("poznamka"), 4000)}
     if not d["jmeno"]:
         raise HTTPException(status_code=400, detail="Vyplňte jméno osoby (Příjmení Jméno).")
     return d
@@ -338,7 +337,7 @@ def osoba(conn, oid):
 def osoba_zaloz(conn, kdo, d):
     o = conn.execute("INSERT INTO osoba (jmeno, titul, email, telefon, telefon2, poznamka, raynet_id, vytvoril) "
                      "VALUES (%(jmeno)s, %(titul)s, %(email)s, %(telefon)s, %(telefon2)s, %(poznamka)s, %(raynet_id)s, "
-                     "%(kdo)s) RETURNING *", {**d, "kdo": kdo}).fetchone()
+                     "%(kdo)s) RETURNING *", {"raynet_id": None, **d, "kdo": kdo}).fetchone()
     audit.zapis(conn, kdo, "osoba", o["id"], "zalozeni", None, {k: v for k, v in d.items() if v})
     return o
 

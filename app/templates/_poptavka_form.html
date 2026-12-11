@@ -24,7 +24,7 @@
     <select name="technik"><option value="">—</option>
       {% for o in technici %}<option value="{{ o.email }}" {% if p.technik == o.email %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}
     </select></div>
-  <div><label>Kód OP v Raynetu</label><input type="text" name="kod_op" value="{{ p.kod_op or '' }}" placeholder="OWF-26-0054">
-    <div class="napoveda">Doplňte, jakmile OP v Raynetu existuje</div></div>
+  <div><label>Kód obchodního případu</label><input type="text" name="kod_op" value="{{ p.kod_op or '' }}" placeholder="OWF-26-0054">
+    <div class="napoveda">Přidělí aplikace při schválení kalkulace</div></div>
   <div><label>Složka na Disku</label><input type="url" name="slozka_url" value="{{ p.slozka_url or '' }}" placeholder="https://drive.google.com/…"></div>
 </div>

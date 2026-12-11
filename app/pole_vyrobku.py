@@ -1,4 +1,4 @@
-"""Vlastní pole obchodního případu v Raynetu (vygenerováno z konfigurace polí Raynetu a štítků formulářů).
+"""Vlastní pole obchodního případu podle výrobku (převzato z konfigurace Raynetu a štítků formulářů; Raynet se už nepoužívá).
 
 POLE: výrobek → {klíč parametru: (interní název pole, datový typ, povolené hodnoty)}.
 SPOLECNE: výrobek → {význam: (interní název, typ, hodnoty)} – pole, která mají všechny výrobky
