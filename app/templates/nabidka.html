@@ -16,11 +16,11 @@
 
 <form method="post" action="/nabidky/{{ n.cislo }}" class="karta karta-zalozky" id="nabidka-form">
   <div class="karta-taby" role="tablist" aria-label="Části nabídky">
+    <button type="button" role="tab" class="zalozka" data-panel="n-polozky">{{ ikona('kalkulace', 16) }} Položky a ceny <span class="pocet">{{ n.polozky | length }}</span></button>
     {% for z, nazev, ik, pole in ZALOZKY_NAB %}
     <button type="button" role="tab" class="zalozka" data-panel="n-{{ z }}">{{ ikona(ik, 16) }} {{ nazev }}
       {% set ns = namespace(p=0) %}{% for kl, r in pole if kl != 'informace' and not (n.texty.get(kl) or '').strip() %}{% set ns.p = ns.p + 1 %}{% endfor %}{% if ns.p %}<span class="pocet chyba-pocet" title="Nevyplněná pole: {{ ns.p }}">{{ ns.p }}</span>{% endif %}</button>
     {% endfor %}
-    <button type="button" role="tab" class="zalozka" data-panel="n-polozky">{{ ikona('kalkulace', 16) }} Položky a ceny <span class="pocet">{{ n.polozky | length }}</span></button>
   </div>
   <fieldset {% if n.stav != 'koncept' or not muze %}disabled{% endif %} style="border:0;padding:0;margin:0;min-width:0">
   {% for z, nazev, ik, pole in ZALOZKY_NAB %}
@@ -81,7 +81,7 @@
   taby.forEach(b => b.addEventListener('click', () => { ukaz(b.dataset.panel); history.replaceState(null, '', '#' + b.dataset.panel); }));
   let posledni = null; try { posledni = sessionStorage.getItem(klic); } catch (e) {}
   const h = location.hash.slice(1);
-  if (!(h && ukaz(h)) && !(posledni && ukaz(posledni))) ukaz('n-dopis');
+  if (!(h && ukaz(h)) && !(posledni && ukaz(posledni))) ukaz('n-polozky');
 })();
 </script>
 {% endblock %}
