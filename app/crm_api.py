@@ -72,7 +72,9 @@ def klient(conn, d):
         if doplnit:
             conn.execute("UPDATE zakaznik SET " + ", ".join(f"{k} = %s" for k in doplnit) + ", zmeneno = now() WHERE id = %s",
                          (*doplnit.values(), fid))
-    firmy.pridej_vztah(conn, fid, _t(d, "vztah", 50) or "zakaznik")
+    for v in (_t(d, "vztah", 200) or "zakaznik").split(","):
+        if v.strip():
+            firmy.pridej_vztah(conn, fid, v.strip())
     if _t(d, "osoba_jmeno", 200):
         oid = firmy.osoba_pro_kontakt(conn, KDO, _t(d, "osoba_jmeno", 200), _email(_t(d, "osoba_email", 200)),
                                       _t(d, "osoba_telefon", 50))
