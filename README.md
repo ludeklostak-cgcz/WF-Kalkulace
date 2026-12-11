@@ -401,6 +401,36 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## SMS a marketing (v0.34.0)
+
+Modul **SMS a marketing** (`/sms`, `/marketing`, migrace 025):
+
+- **SMS přes GoSMS přímo z aplikace** (`app/brany.py`): odchozí fronta – čas odeslání podle pravidla (8–18,
+  pracovní dny, svátky podle +420 / +421), doručenky, příchozí odpovědi (spárují se k firmě podle čísla),
+  odpověď **STOP** odhlásí číslo z marketingu; šablony; historie a „Poslat SMS“ na kartě firmy; SMS připomínky
+  úkolů na mobil uživatele (Uživatelé → Mobil).
+- **Marketingové kampaně** – e-mail (newsletter) nebo SMS: příjemci podle vztahu firmy, skupin a ručního výběru,
+  „komu ve firmě“ (hlavní kontakt / všechny osoby / obecný kontakt). **Oslovit lze jen kontakt se souhlasem nebo
+  stávajícího zákazníka (má poptávku) a nikdy odhlášeného** (§ 7 zák. 480/2004 Sb.); výpočet ukáže, kdo a proč
+  je vynechán.
+- **Newsletter**: šablona WOOD FORTE (logo z Nastavení, modrý pruh, patička s identifikací firmy, označením
+  „obchodní sdělení“, důvodem zaslání a odhlášením) + bloky (nadpis, text, obrázek, produkty z ceníku s obrázkem
+  a cenou z hladiny, tlačítko, oddělovač, vlastní HTML), nebo celé hotové HTML (navrhuje Claude). Náhled počítač /
+  mobil, testovací odeslání, odeslání hned nebo naplánované.
+- **Doručitelnost**: každý příjemce dostane vlastní e-mail ze schránky Microsoft 365 (Graph, MIME) s hlavičkami
+  `List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (odhlášení jedním klikem v Gmailu
+  a Outlooku), textovou i HTML verzí; odesílá se po dávkách 25 za minutu (limity Exchange). Doména musí mít SPF,
+  DKIM a DMARC.
+- **Statistiky**: odesláno, otevřeno (pixel), kliknuto (podepsané odkazy `/m/k/…`), odhlášeno, chyby;
+  veřejné odkazy bez přihlášení: `/m/o/{token}` odhlášení, `/m/v/{token}` v prohlížeči, `/m/produkt/{id}`, `/m/logo`.
+- **Fronta**: `POST /api/fronta/zpracuj` (klíč `x-wfk-token`) – volat každou minutu (Cloud Scheduler nebo Make);
+  ručně tlačítko „Zpracovat frontu“. Zpracuje SMS, dávku kampaní, doručenky / odpovědi a připomínky úkolů.
+- **Nastavení bran** (proměnné repozitáře a Secret Manager): `GOSMS_ZAPNUTO=1`, `GOSMS_KANAL`, tajemství
+  `wfk-gosms-client-id`, `wfk-gosms-secret`; `GRAPH_ZAPNUTO=1`, `GRAPH_TENANT`, `GRAPH_CLIENT_ID`,
+  `MARKETING_SCHRANKA`, tajemství `wfk-graph-secret`. Bez nich se nic neodesílá (fronta čeká).
+- **Práva**: moduly „SMS“ (obchodník, technik, plánovač odesílají) a „Marketingové kampaně“ (obchodník připravuje
+  a odesílá, admin ruší a spravuje odhlášení), čtenář čte.
+
 ## Prodej – produkty a ceníky (v0.33.0)
 
 Modul **Prodej a ceníky** (`/produkty`, `/ceniky`, migrace 024; kalkulační ceník materiálu a práce zůstává zvlášť):

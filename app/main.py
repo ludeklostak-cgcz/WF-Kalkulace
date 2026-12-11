@@ -25,7 +25,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, produkty_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, komunikace_web, produkty_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -76,6 +76,7 @@ app.include_router(pravidla_web.router)
 app.include_router(firmy_web.router)
 app.include_router(aktivity_web.router)
 app.include_router(produkty_web.router)
+app.include_router(komunikace_web.router)
 
 
 @app.middleware("http")
@@ -208,13 +209,14 @@ def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[s
 
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
-                      raynet_id: str = Form(""), stredisko: list[int] = Form(default=[]),
+                      raynet_id: str = Form(""), telefon: str = Form(""), stredisko: list[int] = Form(default=[]),
                       strediska_pole: str = Form(""), u=Depends(auth.pravo("sprava", "uprava"))):
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
         if strediska_pole:
             strediska.nastav_prirazeni(conn, u["email"], email, stredisko)
         uzivatele.raynet_id(conn, u["email"], email, raynet_id)
+        uzivatele.telefon(conn, u["email"], email, telefon)
     return RedirectResponse("/uzivatele?zprava=Uloženo", status_code=303)
 
 

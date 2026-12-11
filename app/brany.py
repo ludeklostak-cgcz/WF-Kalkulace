@@ -1,0 +1,156 @@
+"""Brány pro odesílání: GoSMS (SMS) a Microsoft Graph (e-mail ze schránky Microsoft 365).
+
+GoSMS (https://app.gosms.cz): OAuth2 client_credentials na /oauth/v2/token, odeslání POST /api/v1/messages
+{message, recipients, channel}, detail GET /api/v1/messages/{id}, odpovědi GET /api/v1/messages/{id}/replies.
+Proměnné: GOSMS_CLIENT_ID, GOSMS_CLIENT_SECRET (Secret Manager), GOSMS_KANAL (ID kanálu), volitelně GOSMS_API.
+
+Graph: token client_credentials (GRAPH_TENANT, GRAPH_CLIENT_ID, GRAPH_SECRET), odeslání POST
+/users/{schránka}/sendMail v MIME formátu (base64, Content-Type text/plain) – jen tak jdou přidat hlavičky
+List-Unsubscribe a List-Unsubscribe-Post (JSON formát povolí jen hlavičky x-…). Schránka: MARKETING_SCHRANKA.
+Bez nastavení brány se nic neodesílá (zpráva čeká ve frontě s chybou „brána není nastavená“).
+"""
+import base64
+import datetime
+import json
+import os
+import time
+import urllib.parse
+import urllib.request
+from email.headerregistry import Address
+from email.message import EmailMessage
+from email.utils import format_datetime, make_msgid
+
+_TOKENY = {}
+
+
+class ChybaBrany(Exception):
+    pass
+
+
+def _http(metoda, url, data=None, hlavicky=None, timeout=20):
+    req = urllib.request.Request(url, data=data, method=metoda, headers=hlavicky or {})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            telo = r.read()
+            return r.status, (json.loads(telo) if telo and telo[:1] in (b"{", b"[") else telo)
+    except urllib.error.HTTPError as e:
+        telo = e.read()[:500].decode("utf-8", "replace")
+        raise ChybaBrany(f"HTTP {e.code}: {telo}")
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise ChybaBrany(f"Spojení selhalo: {e}")
+
+
+# --- GoSMS
+
+def gosms_zapnuto():
+    return bool(os.environ.get("GOSMS_CLIENT_ID") and os.environ.get("GOSMS_CLIENT_SECRET") and os.environ.get("GOSMS_KANAL"))
+
+
+def _gosms_api():
+    return os.environ.get("GOSMS_API", "https://app.gosms.cz").rstrip("/")
+
+
+def _gosms_token():
+    t = _TOKENY.get("gosms")
+    if t and t[1] > time.time() + 60:
+        return t[0]
+    data = urllib.parse.urlencode({"client_id": os.environ["GOSMS_CLIENT_ID"],
+                                   "client_secret": os.environ["GOSMS_CLIENT_SECRET"],
+                                   "grant_type": "client_credentials"}).encode()
+    _, r = _http("POST", _gosms_api() + "/oauth/v2/token", data,
+                 {"Content-Type": "application/x-www-form-urlencoded"})
+    _TOKENY["gosms"] = (r["access_token"], time.time() + int(r.get("expires_in", 3600)))
+    return r["access_token"]
+
+
+def _gosms(metoda, cesta, telo=None):
+    data = json.dumps(telo).encode() if telo is not None else None
+    hl = {"Authorization": f"Bearer {_gosms_token()}", "Accept": "application/json"}
+    if data:
+        hl["Content-Type"] = "application/json"
+    return _http(metoda, _gosms_api() + cesta, data, hl)[1]
+
+
+def sms_odesli(telefon, text):
+    """Odešle SMS; vrací ID zprávy v GoSMS. Chyba = ChybaBrany."""
+    if not gosms_zapnuto():
+        raise ChybaBrany("SMS brána GoSMS není nastavená.")
+    r = _gosms("POST", "/api/v1/messages", {"message": text, "recipients": [telefon],
+                                            "channel": int(os.environ["GOSMS_KANAL"])})
+    prijemci = r.get("recipients") or {}
+    if prijemci.get("invalid") or (prijemci.get("notSent") and not prijemci.get("sent")):
+        raise ChybaBrany(f"GoSMS zprávu neodeslala (neplatné číslo {telefon}).")
+    odkaz = r.get("link") or ""
+    return odkaz.rstrip("/").split("/")[-1] or str(r.get("id") or "")
+
+
+def sms_detail(gosms_id):
+    """(doručeno?, odpovědi: [(telefon, text)])"""
+    r = _gosms("GET", f"/api/v1/messages/{gosms_id}")
+    dorucena = bool((r.get("delivery") or {}).get("isDelivered"))
+    odpovedi = []
+    if (r.get("reply") or {}).get("hasReplies"):
+        rr = _gosms("GET", f"/api/v1/messages/{gosms_id}/replies")
+        for p in ((rr.get("reply") or {}).get("recipients") or []):
+            tel = p.get("recipient") or p.get("phoneNumber") or ""
+            for z in (p.get("messages") or p.get("replies") or []):
+                text = z.get("message") if isinstance(z, dict) else str(z)
+                if text:
+                    odpovedi.append((tel, text))
+    return dorucena, odpovedi
+
+
+# --- Microsoft Graph (e-mail)
+
+def graph_zapnuto():
+    return all(os.environ.get(k) for k in ("GRAPH_TENANT", "GRAPH_CLIENT_ID", "GRAPH_SECRET", "MARKETING_SCHRANKA"))
+
+
+def schranka():
+    return os.environ.get("MARKETING_SCHRANKA", "")
+
+
+def _graph_token():
+    t = _TOKENY.get("graph")
+    if t and t[1] > time.time() + 60:
+        return t[0]
+    data = urllib.parse.urlencode({"client_id": os.environ["GRAPH_CLIENT_ID"], "client_secret": os.environ["GRAPH_SECRET"],
+                                   "scope": "https://graph.microsoft.com/.default",
+                                   "grant_type": "client_credentials"}).encode()
+    _, r = _http("POST", f"https://login.microsoftonline.com/{os.environ['GRAPH_TENANT']}/oauth2/v2.0/token", data,
+                 {"Content-Type": "application/x-www-form-urlencoded"})
+    _TOKENY["graph"] = (r["access_token"], time.time() + int(r.get("expires_in", 3600)))
+    return r["access_token"]
+
+
+def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_url=None, odhlaseni_mailto=None,
+                 hlavicky=None):
+    """MIME zpráva (multipart/alternative: text + HTML) s hlavičkami pro hromadnou poštu."""
+    z = EmailMessage()
+    od = schranka() or "noreply@example.invalid"
+    z["From"] = Address(odesilatel, addr_spec=od)
+    z["To"] = komu
+    z["Subject"] = predmet
+    z["Date"] = format_datetime(datetime.datetime.now().astimezone())
+    z["Message-ID"] = make_msgid(domain=od.split("@")[-1] if "@" in od else None)
+    if odhlaseni_url:
+        polozky = [f"<{odhlaseni_url}>"] + ([f"<mailto:{odhlaseni_mailto}>"] if odhlaseni_mailto else [])
+        z["List-Unsubscribe"] = ", ".join(polozky)
+        z["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+        z["Precedence"] = "bulk"
+    for k, v in (hlavicky or {}).items():
+        z[k] = v
+    z.set_content(text or "")
+    z.add_alternative(html, subtype="html")
+    return z
+
+
+def email_odesli(zprava):
+    """Odešle MIME zprávu ze schránky přes Graph (202 = přijato k doručení)."""
+    if not graph_zapnuto():
+        raise ChybaBrany("Odesílání e-mailů (Microsoft 365) není nastavené.")
+    data = base64.b64encode(zprava.as_bytes())
+    stav, _ = _http("POST", f"https://graph.microsoft.com/v1.0/users/{urllib.parse.quote(schranka())}/sendMail", data,
+                    {"Authorization": f"Bearer {_graph_token()}", "Content-Type": "text/plain"})
+    if stav not in (200, 202):
+        raise ChybaBrany(f"Graph vrátil {stav}")

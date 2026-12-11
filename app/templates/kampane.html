@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulek %}Marketingové kampaně{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Marketingové kampaně</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/marketing/skupiny">Skupiny příjemců</a>
+    <a class="btn sedy" href="/marketing/odhlaseni">Souhlasy a odhlášení</a></div></div>
+<p class="podnadpis">Newsletter e-mailem nebo SMS vybraným firmám. Oslovíme jen kontakty se souhlasem nebo stávající zákazníky,
+  nikdy odhlášené; každý e-mail je označený jako obchodní sdělení a má odhlášení jedním klikem.</p>
+{% if not graph %}<p class="hlaska warn">Odesílání e-mailů ze schránky Microsoft 365 zatím není nastavené – kampaně jde připravit a prohlédnout, odejdou po zapnutí.</p>{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if muze_zapis %}
+<form method="post" action="/marketing/nova" class="karta radek" style="align-items:flex-end;gap:12px">
+  <div><label>Nová kampaň</label><input type="text" name="nazev" required placeholder="např. Jarní akce pergoly 2027"></div>
+  <div style="flex:0 1 200px"><label>Kanál</label><select name="kanal"><option value="email">E-mail (newsletter)</option><option value="sms">SMS</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn">Založit</button></div>
+</form>
+{% endif %}
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Kampaň</th><th>Stav</th><th class="cislo">Příjemců</th><th class="cislo">Odesláno</th><th class="cislo">Otevřeno</th><th class="cislo">Kliknuto</th><th class="cislo">Odhlášeno</th></tr>
+  {% for k in seznam %}
+  <tr><td><a href="/marketing/{{ k.id }}"><strong>{{ k.nazev }}</strong></a> <span class="stitek sedy">{{ 'e-mail' if k.kanal == 'email' else 'SMS' }}</span>
+      <br><span class="napoveda">{{ k.predmet or k.sms_text | truncate(80) }}</span></td>
+    <td><span class="stitek {{ {'odeslano': 'ok', 'odesila': 'modra', 'naplanovano': 'warn', 'zruseno': 'sedy'}.get(k.stav, 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+      {% if k.stav == 'naplanovano' and k.naplanovano_na %}<br><span class="napoveda">{{ k.naplanovano_na.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}</span>{% endif %}</td>
+    <td class="cislo">{{ k.prijemcu or '' }}</td><td class="cislo">{{ k.odeslano or '' }}</td>
+    <td class="cislo">{% if k.odeslano and k.kanal == 'email' %}{{ (k.otevreno * 100 / k.odeslano) | round | int }} %{% endif %}</td>
+    <td class="cislo">{% if k.odeslano and k.kanal == 'email' %}{{ (k.kliknuto * 100 / k.odeslano) | round | int }} %{% endif %}</td>
+    <td class="cislo">{{ k.odhlaseno or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Zatím žádná kampaň.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

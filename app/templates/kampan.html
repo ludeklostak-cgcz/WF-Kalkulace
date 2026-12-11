@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}{{ k.nazev }}{% endblock %}
+{% block obsah %}
+{% set email = k.kanal == 'email' %}{% set seg = k.segment or {} %}
+<p class="napoveda"><a href="/marketing">Kampaně</a> ›</p>
+<div class="nadpis-radek">
+  <h1>{{ k.nazev }} <span class="stitek sedy">{{ 'e-mail' if email else 'SMS' }}</span>
+    <span class="stitek {{ {'odeslano': 'ok', 'odesila': 'modra', 'naplanovano': 'warn'}.get(k.stav, 'sedy') }}">{{ STAVY_K[k.stav] }}</span></h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% if muze_zapis %}<form method="post" action="/marketing/{{ k.id }}/kopie"><button class="btn sedy">Kopírovat</button></form>{% endif %}
+    {% if muze_mazat and k.stav not in ('odeslano', 'zruseno') %}<form method="post" action="/marketing/{{ k.id }}/zrusit" onsubmit="return confirm('Zrušit kampaň? Neodeslané zprávy neodejdou.')"><button class="btn sedy">Zrušit</button></form>{% endif %}
+  </div>
+</div>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if email and not graph %}<p class="hlaska warn">Odesílání e-mailů ze schránky Microsoft 365 zatím není nastavené.</p>{% endif %}
+{% if not email and not gosms %}<p class="hlaska warn">SMS brána GoSMS zatím není nastavená.</p>{% endif %}
+
+<div class="karta karta-zalozky">
+<div class="karta-taby zalamovat" role="tablist">
+  {% if upravitelna %}
+  <button type="button" class="zalozka{% if tab == 'prijemci' %} aktivni{% endif %}" data-panel="p-prijemci">1 · Příjemci</button>
+  <button type="button" class="zalozka{% if tab == 'obsah' %} aktivni{% endif %}" data-panel="p-obsah">2 · Obsah</button>
+  <button type="button" class="zalozka{% if tab == 'nahled' %} aktivni{% endif %}" data-panel="p-nahled">3 · Náhled a test</button>
+  <button type="button" class="zalozka{% if tab == 'odeslani' %} aktivni{% endif %}" data-panel="p-odeslani">4 · Odeslání</button>
+  {% else %}
+  <button type="button" class="zalozka{% if tab == 'vysledky' %} aktivni{% endif %}" data-panel="p-vysledky">Výsledky</button>
+  <button type="button" class="zalozka{% if tab == 'nahled' %} aktivni{% endif %}" data-panel="p-nahled">Náhled</button>
+  {% endif %}
+</div>
+
+{% if upravitelna %}
+{# ---------- příjemci ---------- #}
+<section class="panel" id="p-prijemci" {% if tab != 'prijemci' %}hidden{% endif %}>
+<form method="post" action="/marketing/{{ k.id }}/prijemci">
+<fieldset {% if not muze_uprava %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div class="cela"><label>Firmy podle vztahu</label><div class="volby">
+      {% for v in vztahy %}<label><input type="checkbox" name="vztah" value="{{ v.id }}" {% if v.id in (seg.vztahy or []) %}checked{% endif %}>{{ v.nazev }}</label>{% endfor %}</div></div>
+    <div class="cela"><label>Skupiny příjemců <a class="napoveda" href="/marketing/skupiny">(spravovat)</a></label><div class="volby">
+      {% for s in skupiny %}<label><input type="checkbox" name="skupina" value="{{ s.id }}" {% if s.id in (seg.skupiny or []) %}checked{% endif %}>{{ s.nazev }} <span class="napoveda">({{ s.clenu }})</span></label>{% else %}<span class="napoveda">Zatím žádné skupiny.</span>{% endfor %}</div></div>
+    <div class="cela"><label>Ručně vybrané firmy</label><div class="volby">
+      {% for f in firmy_seg %}<label><input type="checkbox" name="firma" value="{{ f.id }}" checked>{{ f.nazev }}</label>{% endfor %}</div>
+      {{ vyber_zaznam('firma', 'firma', none, '', false, 'Přidat firmu…') }}</div>
+    <div><label>Komu ve firmě</label><select name="komu">{% for kk, n in KOMU.items() %}<option value="{{ kk }}" {% if seg.komu == kk %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div style="align-self:end"><label class="zaskrt"><input type="checkbox" name="jen_souhlas" value="1" {% if seg.jen_souhlas %}checked{% endif %}>Jen kontakty s výslovným souhlasem</label></div>
+  </div>
+</fieldset>
+  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn">Uložit a spočítat příjemce</button></p>{% endif %}
+</form>
+{% set ok = kand | selectattr('vynechano', 'equalto', '') | list %}
+<div class="cisla-kampane">
+  <div><b>{{ ok|length }}</b><span>oslovíme</span></div>
+  <div><b>{{ ok | selectattr('duvod', 'equalto', 'souhlas') | list | length }}</b><span>se souhlasem</span></div>
+  <div><b>{{ ok | selectattr('duvod', 'equalto', 'zakaznik') | list | length }}</b><span>stávající zákazníci</span></div>
+  <div><b>{{ kand|length - ok|length }}</b><span>vynecháme (odhlášení, bez souhlasu)</span></div>
+</div>
+{% if kand %}<details><summary>Seznam adres ({{ kand|length }})</summary>
+<table class="seznam">{% for x in kand %}<tr{% if x.vynechano %} class="neaktivni"{% endif %}><td>{{ x.adresa }}</td><td>{{ x.jmeno }}</td><td>{{ x.firma }}</td>
+  <td>{% if x.vynechano %}<span class="stitek sedy">{{ x.vynechano }}</span>{% else %}<span class="stitek ok">{{ 'souhlas' if x.duvod == 'souhlas' else 'zákazník' }}</span>{% endif %}</td></tr>{% endfor %}</table></details>{% endif %}
+</section>
+
+{# ---------- obsah ---------- #}
+<section class="panel" id="p-obsah" {% if tab != 'obsah' %}hidden{% endif %}>
+<form method="post" action="/marketing/{{ k.id }}/obsah" id="obsah-form">
+<fieldset {% if not muze_uprava %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div class="cela"><label>Název kampaně (interní)</label><input type="text" name="nazev" value="{{ k.nazev }}"></div>
+    {% if email %}
+    <div class="cela"><label>Předmět e-mailu *</label><input type="text" name="predmet" value="{{ k.predmet }}" maxlength="200" placeholder="např. Jarní nabídka pergol – sleva 10 %"></div>
+    <div class="cela"><label>Úvodní text v náhledu schránky (preheader)</label><input type="text" name="preheader" value="{{ k.preheader }}" maxlength="250"></div>
+    <div><label>Jméno odesílatele</label><input type="text" name="odesilatel" value="{{ k.odesilatel }}"><span class="napoveda">Adresa: {{ schranka or 'schránka zatím nenastavena' }}</span></div>
+    <div><label>Ceny produktů z hladiny</label><select name="cenik_hladina_id"><option value="">základní prodejní ceny</option>
+      {% for h in hladiny %}<option value="{{ h.id }}" {% if h.id == k.cenik_hladina_id %}selected{% endif %}>{{ h.cenik }} – {{ h.nazev }}</option>{% endfor %}</select></div>
+    <div class="cela"><div class="volby">
+      <label><input type="radio" name="rezim" value="bloky" {% if k.rezim == 'bloky' %}checked{% endif %} onchange="wfRezim()">Šablona WOOD FORTE + bloky</label>
+      <label><input type="radio" name="rezim" value="html" {% if k.rezim == 'html' %}checked{% endif %} onchange="wfRezim()">Hotové HTML (navrhne Claude)</label></div></div>
+    {% else %}
+    <div class="cela"><label>Text SMS *</label><textarea name="sms_text" rows="4" maxlength="600">{{ k.sms_text }}</textarea>
+      <span class="napoveda">Na konec se doplní „Odhlášení: odpovězte STOP“ (pokud STOP v textu není). {{ '{{jmeno}}' }} = jméno příjemce. Odhad: {{ pocet_sms }} SMS na příjemce.</span></div>
+    {% endif %}
+  </div>
+  {% if email %}
+  <div id="rezim-bloky" {% if k.rezim != 'bloky' %}hidden{% endif %}>
+    <p class="napoveda">Bloky se skládají do grafické šablony WOOD FORTE (logo z Nastavení, modrý pruh, patička s odhlášením).
+      V textu: **tučně**, [odkaz](https://…), {{ '{{osloveni}}' }}, {{ '{{jmeno}}' }}, {{ '{{firma}}' }}.</p>
+    <div id="bloky"></div>
+    <div class="radek" style="gap:6px;flex-wrap:wrap">{% for t, n in TYPY.items() %}<button type="button" class="btn maly sedy" onclick="wfPridej('{{ t }}')">+ {{ n }}</button>{% endfor %}</div>
+    <input type="hidden" name="bloky_json" id="bloky_json">
+  </div>
+  <div id="rezim-html" {% if k.rezim != 'html' %}hidden{% endif %}>
+    <label>HTML newsletteru</label><textarea name="html" rows="16" style="font-family:monospace;font-size:12.5px">{{ k.html }}</textarea>
+    <p class="napoveda">Celé HTML připravím v chatu podle zadání akce. Patička s identifikací firmy a odhlášením se doplní automaticky (nebo použijte {{ '{{odhlaseni}}' }}).</p>
+  </div>
+  {% endif %}
+</fieldset>
+  {% if muze_uprava %}<p class="tlacitka-formulare"><button class="btn">Uložit</button> <button class="btn sedy" name="a_nahled" value="1">Uložit a zobrazit náhled</button></p>{% endif %}
+</form>
+</section>
+
+{# ---------- odeslání ---------- #}
+<section class="panel" id="p-odeslani" {% if tab != 'odeslani' %}hidden{% endif %}>
+{% set ok = kand | selectattr('vynechano', 'equalto', '') | list %}
+<p>Kampaň půjde <strong>{{ ok|length }}</strong> příjemcům{% if email %} s předmětem „{{ k.predmet or '— doplňte —' }}“{% endif %}.
+  {% if email %}E-maily odcházejí po dávkách ({{ 25 }} za minutu kvůli limitům Microsoft 365).{% else %}SMS se řídí pravidlem času odesílání.{% endif %}</p>
+{% if muze_uprava %}
+<form method="post" action="/marketing/{{ k.id }}/spustit" class="mrizka" style="max-width:640px">
+  <div><label>Odeslat</label><input type="datetime-local" name="kdy"><span class="napoveda">Prázdné = hned.</span></div>
+  <div class="cela"><label class="zaskrt"><input type="checkbox" name="potvrzeno" value="1" required>Zkontroloval(a) jsem náhled, test a příjemce – odeslat {{ ok|length }} příjemcům</label></div>
+  <div class="cela"><button class="btn" {% if not ok %}disabled{% endif %}>{{ 'Odeslat kampaň' }}</button></div>
+</form>
+{% endif %}
+</section>
+{% else %}
+{# ---------- výsledky ---------- #}
+<section class="panel" id="p-vysledky" {% if tab != 'vysledky' %}hidden{% endif %}>
+<div class="cisla-kampane">
+  <div><b>{{ stat.prijemcu }}</b><span>příjemců</span></div>
+  <div><b>{{ stat.odeslano }}</b><span>odesláno{% if stat.fronta %} · {{ stat.fronta }} čeká{% endif %}</span></div>
+  {% if email %}<div><b>{{ (stat.otevreno * 100 / stat.odeslano) | round | int if stat.odeslano else 0 }} %</b><span>otevřelo ({{ stat.otevreno }})</span></div>
+  <div><b>{{ (stat.kliknuto * 100 / stat.odeslano) | round | int if stat.odeslano else 0 }} %</b><span>kliklo ({{ stat.kliknuto }})</span></div>{% endif %}
+  <div><b>{{ stat.odhlaseno }}</b><span>odhlášeno</span></div>
+  <div><b>{{ stat.chyb }}</b><span>chyb</span></div>
+  <div><b>{{ stat.vynechano }}</b><span>vynecháno</span></div>
+</div>
+{% if email %}<p class="napoveda">Otevření měří obrázek v e-mailu – část schránek obrázky blokuje nebo načítá předem, berte číslo orientačně.</p>{% endif %}
+{% if k.stav in ('odesila', 'naplanovano') and muze_uprava %}<form method="post" action="/sms/zpracovat"><input type="hidden" name="zpet" value="/marketing/{{ k.id }}?tab=vysledky"><button class="btn sedy">Zpracovat frontu teď</button></form>{% endif %}
+<table class="seznam">
+  <tr><th>Adresa</th><th>Firma</th><th>Stav</th>{% if email %}<th>Otevřeno</th><th>Kliknuto</th>{% endif %}</tr>
+  {% for p in prij %}
+  <tr{% if p.stav == 'vynechano' %} class="neaktivni"{% endif %}><td>{{ p.adresa }}<br><span class="napoveda">{{ p.jmeno }}</span></td><td>{{ p.firma or '' }}</td>
+    <td><span class="stitek {{ {'odeslano': 'ok', 'chyba': 'bad', 'fronta': 'warn'}.get(p.stav, 'sedy') }}">{{ {'fronta': 'čeká', 'odeslano': 'odesláno', 'chyba': 'chyba', 'vynechano': 'vynecháno'}[p.stav] }}</span>
+      {% if p.chyba %}<br><span class="napoveda">{{ p.chyba }}</span>{% endif %}{% if p.odhlaseno %} <span class="stitek sedy">odhlásil se</span>{% endif %}</td>
+    {% if email %}<td class="napoveda">{{ p.otevreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') if p.otevreno else '' }}</td>
+    <td class="napoveda">{{ p.kliku if p.kliku else '' }}</td>{% endif %}</tr>
+  {% endfor %}
+</table>
+</section>
+{% endif %}
+
+{# ---------- náhled ---------- #}
+<section class="panel" id="p-nahled" {% if tab != 'nahled' %}hidden{% endif %}>
+{% if email %}
+<div class="radek" style="gap:8px;margin-bottom:10px">
+  <button type="button" class="btn maly sedy" onclick="document.getElementById('ramec').classList.remove('mobil')">Počítač</button>
+  <button type="button" class="btn maly sedy" onclick="document.getElementById('ramec').classList.add('mobil')">Mobil</button>
+  {% if upravitelna and muze_uprava %}<form method="post" action="/marketing/{{ k.id }}/test" class="radek" style="gap:6px;margin-left:auto">
+    <input type="email" name="komu" value="{{ u.email }}" style="max-width:260px"><button class="btn maly">Poslat test</button></form>{% endif %}
+</div>
+<p class="napoveda">Předmět: <strong>{{ k.predmet or '—' }}</strong> · náhled pro „Jan Novák, Stavby Novák s.r.o.“</p>
+<iframe id="ramec" class="nahled-ramec" src="/marketing/{{ k.id }}/nahled" sandbox="allow-same-origin allow-popups" title="Náhled newsletteru"></iframe>
+{% else %}
+<div class="dodavatel-info" style="max-width:420px;white-space:pre-wrap">{{ k.sms_text }}{% if 'STOP' not in k.sms_text|upper %} Odhlášení: odpovězte STOP{% endif %}</div>
+<p class="napoveda">{{ pocet_sms }} SMS na příjemce.</p>
+{% if upravitelna and muze_uprava %}<form method="post" action="/marketing/{{ k.id }}/test" class="radek" style="gap:6px">
+  <input type="tel" name="komu" placeholder="+420…" style="max-width:220px" required><button class="btn maly">Poslat test SMS</button></form>{% endif %}
+{% endif %}
+</section>
+</div>
+
+<script>
+(function () {
+  const tl = document.querySelectorAll('.karta-taby [data-panel]');
+  tl.forEach(b => b.addEventListener('click', () => tl.forEach(x => {
+    const ano = x === b; x.classList.toggle('aktivni', ano); document.getElementById(x.dataset.panel).hidden = !ano; })));
+})();
+{% if email and upravitelna %}
+const PRODUKTY = {{ produkty_vyber | json | safe }};
+let BLOKY = {{ bloky_json | safe }};
+const NAZVY = {{ TYPY | json | safe }};
+function wfRezim() {
+  const html = document.querySelector('input[name=rezim]:checked').value === 'html';
+  document.getElementById('rezim-bloky').hidden = html; document.getElementById('rezim-html').hidden = !html;
+}
+function el(tag, attrs, ...deti) { const e = document.createElement(tag); Object.assign(e, attrs || {}); deti.forEach(d => e.append(d)); return e; }
+function pole(b, klic, popis, typ) {
+  const vstup = typ === 'area' ? el('textarea', {rows: 5, value: b[klic] || ''}) : el('input', {type: typ || 'text', value: b[klic] || ''});
+  vstup.addEventListener('input', () => { b[klic] = vstup.value; });
+  return el('div', {}, el('label', {textContent: popis}), vstup);
+}
+function vykresli() {
+  const box = document.getElementById('bloky'); box.replaceChildren();
+  BLOKY.forEach((b, i) => {
+    const hlava = el('div', {className: 'blok-hlava'}, el('strong', {textContent: NAZVY[b.typ] || b.typ}),
+      el('span', {}, ...[['↑', -1], ['↓', 1]].map(([t, d]) => el('button', {type: 'button', className: 'odkaz', textContent: t + ' ',
+        onclick: () => { const j = i + d; if (j < 0 || j >= BLOKY.length) return; [BLOKY[i], BLOKY[j]] = [BLOKY[j], BLOKY[i]]; vykresli(); }})),
+        el('button', {type: 'button', className: 'odkaz cervene', textContent: 'odebrat', onclick: () => { BLOKY.splice(i, 1); vykresli(); }})));
+    const telo = el('div', {className: 'mrizka'});
+    if (b.typ === 'nadpis') telo.append(Object.assign(pole(b, 'text', 'Nadpis'), {className: 'cela'}));
+    if (b.typ === 'text') telo.append(Object.assign(pole(b, 'text', 'Text', 'area'), {className: 'cela'}));
+    if (b.typ === 'obrazek') { telo.append(Object.assign(pole(b, 'url', 'Adresa obrázku (https://…)', 'url'), {className: 'cela'}), pole(b, 'alt', 'Popis obrázku'), pole(b, 'odkaz', 'Odkaz po kliknutí', 'url')); }
+    if (b.typ === 'tlacitko') { telo.append(pole(b, 'text', 'Text tlačítka'), pole(b, 'url', 'Odkaz', 'url')); }
+    if (b.typ === 'html') telo.append(Object.assign(pole(b, 'html', 'HTML', 'area'), {className: 'cela'}));
+    if (b.typ === 'produkty') {
+      b.karta_ids = b.karta_ids || []; if (b.ceny === undefined) b.ceny = true;
+      const vyber = el('select', {multiple: true, size: 8});
+      PRODUKTY.forEach(p => vyber.append(el('option', {value: p.id, textContent: p.kod + ' – ' + p.nazev, selected: b.karta_ids.includes(p.id)})));
+      vyber.addEventListener('change', () => { b.karta_ids = [...vyber.selectedOptions].map(o => +o.value); });
+      const hledat = el('input', {type: 'search', placeholder: 'filtrovat produkty…'});
+      hledat.addEventListener('input', () => { const q = hledat.value.toLowerCase(); [...vyber.options].forEach(o => { o.hidden = q && !o.textContent.toLowerCase().includes(q); }); });
+      const sl = el('select', {}, el('option', {value: 2, textContent: 'dva vedle sebe'}), el('option', {value: 1, textContent: 'pod sebou'}));
+      sl.value = b.sloupce || 2; sl.addEventListener('change', () => { b.sloupce = +sl.value; });
+      const cena = el('input', {type: 'checkbox', checked: b.ceny !== false}); cena.addEventListener('change', () => { b.ceny = cena.checked; });
+      telo.append(el('div', {className: 'cela'}, el('label', {textContent: 'Produkty (Ctrl/Cmd pro více)'}), hledat, vyber),
+        el('div', {}, el('label', {textContent: 'Rozložení'}), sl), el('div', {}, el('label', {className: 'zaskrt'}, cena, ' zobrazit cenu')));
+    }
+    box.append(el('div', {className: 'blok-editor'}, hlava, telo));
+  });
+}
+function wfPridej(t) { BLOKY.push({typ: t}); vykresli(); }
+document.getElementById('obsah-form').addEventListener('submit', () => { document.getElementById('bloky_json').value = JSON.stringify(BLOKY); });
+vykresli();
+{% endif %}
+</script>
+{% endblock %}

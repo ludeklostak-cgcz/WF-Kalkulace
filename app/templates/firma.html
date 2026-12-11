@@ -291,9 +291,31 @@
 <h2>Úkoly a události</h2>
 {{ aktivity_seznam(aktivity, u, zpet='/firmy/' ~ z.id ~ '?tab=komunikace', nova='firma=' ~ z.id, vazby=true) }}
 {% endif %}
-<div class="prazdny-stav" style="padding:20px 16px">{{ ikona('email', 28) }}<h3>E-maily a SMS</h3>
-  <p>Sem se bude ukládat e-mailová komunikace z Exchange (podle e-mailů firmy a jejích osob a podle čísel P-, OWF-, Z-, OBJ-)
-    a odchozí i příchozí SMS. Připravujeme – body 3 a 5 vývojového listu.</p></div>
+{% if sms is not none %}
+<h2 style="margin-top:18px">SMS {% if smi(u, "sms", "zapis") %}<a class="btn maly" href="/sms?smer=nova&firma={{ z.id }}">Poslat SMS</a>{% endif %}</h2>
+<table class="seznam">
+  {% for s in sms %}<tr><td class="napoveda" style="white-space:nowrap">{{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
+    <td>{{ '←' if s.smer == 'in' else '→' }} {{ s.telefon }}</td><td>{{ s.text }}</td>
+    <td class="napoveda">{{ {'fronta': 've frontě', 'odeslano': 'odesláno', 'doruceno': 'doručeno', 'chyba': 'chyba', 'zruseno': 'zrušeno', 'prijato': 'přijato'}.get(s.stav, s.stav) }}</td></tr>
+  {% else %}<tr><td class="napoveda">Zatím žádné SMS.</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if adresy_mk is not none %}
+<h2 style="margin-top:18px">Obchodní sdělení</h2>
+<p class="napoveda">{% if zakaznik_ma_poptavku %}Firma je stávající zákazník – smíme posílat nabídky vlastních obdobných výrobků (s možností odhlášení).{% else %}Firma zatím nemá poptávku – oslovit ji smíme jen se zapsaným souhlasem.{% endif %}</p>
+<table class="seznam">
+  {% for a in adresy_mk %}<tr><td>{{ a.adresa }} <span class="stitek sedy">{{ 'e-mail' if a.kanal == 'email' else 'SMS' }}</span><br><span class="napoveda">{{ a.kdo }}</span></td>
+    <td>{% if a.odhlasen %}<span class="stitek bad">odhlášen</span>{% elif a.souhlas %}<span class="stitek ok">souhlas</span>{% else %}<span class="stitek sedy">bez souhlasu</span>{% endif %}</td>
+    <td>{% if smi(u, "marketing", "zapis") and not a.odhlasen %}<form method="post" action="/marketing/souhlas" class="radek" style="gap:4px">
+      <input type="hidden" name="kanal" value="{{ a.kanal }}"><input type="hidden" name="adresa" value="{{ a.adresa }}"><input type="hidden" name="zpet" value="/firmy/{{ z.id }}?tab=komunikace">
+      {% if not a.souhlas %}<input type="text" name="zdroj" placeholder="zdroj souhlasu" style="max-width:160px;height:32px"><button class="btn maly" name="akce" value="souhlas">Souhlas</button>{% endif %}
+      <button class="btn maly sedy" name="akce" value="odhlasit">Odhlásit</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td class="napoveda">Firma nemá e-mail ani telefon.</td></tr>{% endfor %}
+</table>
+{% endif %}
+<div class="prazdny-stav" style="padding:20px 16px">{{ ikona('email', 28) }}<h3>E-maily z Exchange</h3>
+  <p>Sem se bude ukládat e-mailová komunikace (podle e-mailů firmy a jejích osob a podle čísel P-, OWF-, Z-, OBJ-)
+    po napojení Microsoft 365 – bod 3 vývojového listu.</p></div>
 </section>
 <section class="panel" id="p-reklamace" {% if tab != 'reklamace' %}hidden{% endif %}>
 <div class="prazdny-stav">{{ ikona('reklamace', 32) }}<h3>Reklamace</h3>

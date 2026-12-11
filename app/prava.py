@@ -31,6 +31,13 @@ MODULY = {
         "cteni": "produkty a služby, ceníky, ceny v hladinách", "zapis": "nový produkt / služba, nový ceník",
         "uprava": "popisy, prodejní ceny, DPH, obrázky, hladiny a pravidla ceníku",
         "mazani": "vyřazení produktu, zrušení ceníku, smazání obrázku"}},
+    "sms": {"nazev": "SMS", "rozsahy": V, "akce": {
+        "cteni": "odchozí a příchozí SMS, historie", "zapis": "odeslání SMS (do fronty)",
+        "uprava": "šablony SMS, označení příchozích", "mazani": "zrušení SMS ve frontě"}},
+    "marketing": {"nazev": "Marketingové kampaně", "rozsahy": V, "akce": {
+        "cteni": "kampaně, statistiky, skupiny, odhlášení", "zapis": "nová kampaň, skupina, souhlas",
+        "uprava": "obsah, příjemci, test, odeslání a naplánování kampaně",
+        "mazani": "zrušení kampaně, odebrání odhlášení"}},
     "aktivity": {"nazev": "Úkoly a události", "rozsahy": O, "akce": {
         "cteni": "úkoly a kalendář (Jen moje = kde je řešitelem, účastníkem nebo je založil)",
         "zapis": "nový úkol a událost", "uprava": "úprava, splnění, přeřazení řešiteli",
@@ -226,6 +233,13 @@ VYCHOZI["ctenar"]["aktivity"] = {"cteni": "vse"}
 for _r in ("obchodnik", "technik", "sklad", "ctenar"):
     VYCHOZI[_r]["produkty"] = {"cteni": "vse"}
 VYCHOZI["spravce_cen"]["produkty"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
+
+# SMS a marketing (v0.34.0, migrace 025)
+for _r in ("obchodnik", "technik", "planovac"):
+    VYCHOZI[_r]["sms"] = {"cteni": "vse", "zapis": "vse"}
+VYCHOZI["obchodnik"]["marketing"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
+VYCHOZI["ctenar"]["sms"] = {"cteni": "vse"}
+VYCHOZI["ctenar"]["marketing"] = {"cteni": "vse"}
 
 
 def vychozi_radky():

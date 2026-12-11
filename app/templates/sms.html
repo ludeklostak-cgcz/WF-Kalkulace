@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}SMS{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>SMS</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% if muze_zapis %}<form method="post" action="/sms/zpracovat"><input type="hidden" name="zpet" value="/sms"><button class="btn sedy" title="Odeslat, co je na řadě, a načíst doručenky a odpovědi">Zpracovat frontu{% if fronta %} ({{ fronta }}){% endif %}</button></form>{% endif %}
+  </div></div>
+{% if not brana %}<p class="hlaska warn">SMS brána GoSMS zatím není nastavená – zprávy se řadí do fronty a odejdou po jejím zapnutí.</p>{% endif %}
+<p class="podnadpis">{% if sms_smi %}Teď SMS odcházejí hned.{% else %}Teď je mimo povolený čas – nová SMS odejde {{ sms_kdy.strftime('%-d. %-m. v %H:%M') }}.{% endif %}
+  Čas odesílání řídí <a href="/nastaveni/pravidla#sms_okno">pravidlo</a>; odpověď STOP odhlásí číslo z marketingových SMS.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta karta-zalozky">
+<div class="karta-taby zalamovat" role="tablist">
+  <a class="zalozka{% if smer == 'out' %} aktivni{% endif %}" href="/sms">{{ ikona('nova', 16) }} Odchozí</a>
+  <a class="zalozka{% if smer == 'in' %} aktivni{% endif %}" href="/sms?smer=in">{{ ikona('email', 16) }} Příchozí {% if neprectene %}<span class="pocet chyba-pocet">{{ neprectene }}</span>{% endif %}</a>
+  {% if muze_zapis %}<a class="zalozka{% if smer == 'nova' %} aktivni{% endif %}" href="/sms?smer=nova">{{ ikona('plus', 16) }} Nová SMS</a>{% endif %}
+  <a class="zalozka{% if smer == 'sablony' %} aktivni{% endif %}" href="/sms?smer=sablony">{{ ikona('nabidka', 16) }} Šablony</a>
+</div>
+
+{% if smer == 'nova' and muze_zapis %}
+<form method="post" action="/sms/odeslat" class="mrizka" style="max-width:760px" id="nova">
+  <div><label>Telefon *</label><input type="tel" name="telefon" required value="{{ predvyplneno.telefon or '' }}" placeholder="+420 777 123 456"></div>
+  <div><label>Firma (nepovinné)</label>{{ vyber_zaznam('firma_id', 'firma', predvyplneno.firma_id or none, predvyplneno.firma_nazev or '') }}</div>
+  {% if sablony %}<div class="cela"><label>Šablona</label><select onchange="if(this.value){document.getElementById('sms-text').value=this.value;wfPocet()}">
+    <option value="">— vlastní text —</option>{% for s in sablony if s.aktivni %}<option value="{{ s.text }}">{{ s.nazev }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="cela"><label>Text *</label><textarea name="text" id="sms-text" rows="4" maxlength="612" required oninput="wfPocet()"></textarea>
+    <span class="napoveda" id="sms-pocet">0 znaků</span></div>
+  <div class="cela"><button class="btn">Zařadit k odeslání</button></div>
+</form>
+<script>
+function wfPocet(){ const t=document.getElementById('sms-text').value, uni=/[^\x00-\x7F€£¥èéùìòÇØøÅåÆæßÉÄÖÑÜäöñüà§¿¡]/.test(t);
+  const n=t.length, sms = uni ? (n<=70?1:Math.ceil(n/67)) : (n<=160?1:Math.ceil(n/153));
+  document.getElementById('sms-pocet').textContent = n + ' znaků · ' + (n ? sms : 0) + ' SMS' + (uni ? ' (s diakritikou 70 znaků na SMS)' : ''); }
+</script>
+
+{% elif smer == 'sablony' %}
+<table class="seznam">
+  <tr><th>Šablona</th><th>Text</th>{% if muze_uprava %}<th></th>{% endif %}</tr>
+  {% for s in sablony %}
+  <tr{% if not s.aktivni %} class="neaktivni"{% endif %}><td><strong>{{ s.nazev }}</strong></td><td>{{ s.text }}</td>
+    {% if muze_uprava %}<td><details><summary class="napoveda">upravit</summary>
+      <form method="post" action="/sms/sablona" class="mrizka" style="min-width:300px"><input type="hidden" name="sid" value="{{ s.id }}">
+        <div class="cela"><label>Název</label><input type="text" name="nazev" value="{{ s.nazev }}"></div>
+        <div class="cela"><label>Text</label><textarea name="text" rows="3">{{ s.text }}</textarea></div>
+        <div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if s.aktivni %}checked{% endif %}>aktivní</label><input type="hidden" name="aktivni_pole" value="1"></div>
+        <div class="cela"><button class="btn maly">Uložit</button></div></form></details></td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% if muze_uprava %}<form method="post" action="/sms/sablona" class="dodavatel-info mrizka" style="max-width:640px">
+  <div class="cela nadpis-maly">Nová šablona</div>
+  <div class="cela"><label>Název</label><input type="text" name="nazev" required></div>
+  <div class="cela"><label>Text</label><textarea name="text" rows="3" required placeholder="Dobrý den, …"></textarea>
+    <span class="napoveda">Proměnné ve složených závorkách, např. {datum}, {cas}, si doplníte při odeslání.</span></div>
+  <div class="cela"><button class="btn maly">Přidat šablonu</button></div></form>{% endif %}
+
+{% else %}
+<form method="get" class="radek" style="margin:4px 0 8px"><input type="hidden" name="smer" value="{{ smer }}">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="telefon, text, firma…"></div>
+  {% if smer == 'out' %}<div style="flex:0 1 200px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">všechny</option>
+    {% for k, n in STAVY_S.items() if k != 'prijato' %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div></form>
+<table class="seznam">
+  <tr><th>Kdy</th><th>Telefon</th><th>Text</th><th>Stav</th></tr>
+  {% for z in seznam %}
+  <tr{% if z.smer == 'in' and not z.precteno %} style="font-weight:600"{% endif %}>
+    <td class="napoveda" style="white-space:nowrap">{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}
+      {% if z.stav == 'fronta' %}<br>odejde {{ z.naplanovano.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% endif %}</td>
+    <td style="white-space:nowrap">{{ z.telefon }}{% if z.firma %}<br><a class="napoveda" href="/firmy/{{ z.firma_id }}?tab=komunikace">{{ z.firma }}</a>{% endif %}</td>
+    <td>{{ z.text }}{% if z.kampan %}<br><span class="stitek sedy">kampaň {{ z.kampan }}</span>{% endif %}
+      {% if z.ucel != 'obchodni' and z.smer == 'out' %}<span class="stitek sedy">{{ UCELY[z.ucel] }}</span>{% endif %}
+      {% if z.chyba %}<br><span class="cervene napoveda">{{ z.chyba }}</span>{% endif %}
+      {% if z.smer == 'out' %}<br><span class="napoveda">{{ z.kdo_jmeno or '' }}</span>{% endif %}</td>
+    <td style="white-space:nowrap"><span class="stitek {{ {'doruceno': 'ok', 'odeslano': 'modra', 'chyba': 'bad', 'fronta': 'warn'}.get(z.stav, 'sedy') }}">{{ STAVY_S[z.stav] }}</span>
+      {% if z.stav in ('fronta', 'chyba') and muze_mazat %}<form method="post" action="/sms/{{ z.id }}/zrusit" style="display:inline"><button class="odkaz napoveda">zrušit</button></form>{% endif %}
+      {% if z.stav == 'chyba' and muze_zapis %}<form method="post" action="/sms/{{ z.id }}/znovu" style="display:inline"><button class="odkaz napoveda">znovu</button></form>{% endif %}
+      {% if z.smer == 'in' %}{% if not z.precteno %}<form method="post" action="/sms/{{ z.id }}/precteno" style="display:inline"><button class="odkaz napoveda">přečteno</button></form>{% endif %}
+        {% if muze_zapis %}<a class="napoveda" href="/sms?smer=nova&telefon={{ z.telefon|urlencode }}{% if z.firma_id %}&firma={{ z.firma_id }}{% endif %}">odpovědět</a>{% endif %}{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="napoveda">Žádné zprávy.</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+</div>
+{% endblock %}

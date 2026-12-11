@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}Skupiny příjemců{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/marketing">Kampaně</a> ›</p>
+<h1>Skupiny příjemců</h1>
+<p class="podnadpis">Vlastní skupiny firem pro kampaně (např. „Architekti Praha“, „Odběratelé BSH“). Vedle skupin jde v kampani vybírat i podle vztahu firmy.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="dva-sloupce">
+<div class="karta tabulka">
+  <table class="seznam"><tr><th>Skupina</th><th class="cislo">Firem</th></tr>
+  {% for s in skupiny %}<tr><td><a href="/marketing/skupiny?sid={{ s.id }}"><strong>{{ s.nazev }}</strong></a>{% if s.popis %}<br><span class="napoveda">{{ s.popis }}</span>{% endif %}</td><td class="cislo">{{ s.clenu }}</td></tr>
+  {% else %}<tr><td colspan="2" class="napoveda">Zatím žádná skupina.</td></tr>{% endfor %}</table>
+  {% if muze_zapis %}<form method="post" action="/marketing/skupiny" class="dodavatel-info mrizka">
+    <div class="cela nadpis-maly">Nová skupina</div>
+    <div class="cela"><label>Název</label><input type="text" name="nazev" required></div>
+    <div class="cela"><label>Popis</label><input type="text" name="popis"></div>
+    <div class="cela"><button class="btn maly">Založit</button></div></form>{% endif %}
+</div>
+{% if vybrana %}
+<div class="karta tabulka">
+  <h2>{{ vybrana.nazev }}</h2>
+  <table class="seznam">{% for c in clenove %}<tr><td><a href="/firmy/{{ c.id }}">{{ c.nazev }}</a><br><span class="napoveda">{{ c.email or '' }}</span></td>
+    {% if muze_zapis %}<td><form method="post" action="/marketing/skupiny/{{ vybrana.id }}/clen"><input type="hidden" name="firma_id" value="{{ c.id }}">
+      <input type="hidden" name="akce" value="odebrat"><button class="odkaz napoveda">odebrat</button></form></td>{% endif %}</tr>
+  {% else %}<tr><td class="napoveda">Skupina je prázdná.</td></tr>{% endfor %}</table>
+  {% if muze_zapis %}<form method="post" action="/marketing/skupiny/{{ vybrana.id }}/clen" class="dodavatel-info">
+    <div class="nadpis-maly">Přidat firmu</div>{{ vyber_zaznam('firma_id', 'firma', none, '', true, 'Klikněte a vyhledejte firmu…') }}
+    <p><button class="btn maly">Přidat</button></p></form>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

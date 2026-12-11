@@ -52,7 +52,7 @@ def test_seznam_karta_a_presmerovani(admin, obchod):  # noqa: F811
     assert r.status_code == 303 and r.headers["location"] == f"/firmy/{zid}"
     assert obchod.get("/zakaznici", follow_redirects=False).headers["location"] == "/firmy?vztah=zakaznik"
     t = obchod.get(f"/firmy/{zid}").text
-    for zalozka in ("Základ", "Osoby", "Adresy", "Obchod", "Nákup", "Kredit a platby", "Ceník", "E-maily a SMS",
+    for zalozka in ("Základ", "Osoby", "Adresy", "Obchod", "Nákup", "Kredit a platby", "Ceník", "Komunikace a úkoly",
                     "Reklamace", "Servis", "Historie", "Dokumenty"):
         assert f"{zalozka}" in t
     assert "Lipová 12" in t and "405 02" in t                                     # sídlo z textu

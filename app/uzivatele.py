@@ -60,3 +60,17 @@ def raynet_id(conn, kdo, email, hodnota):
         return
     conn.execute("UPDATE uzivatel SET raynet_id = %s WHERE email = %s", (nove, email))
     audit.zapis(conn, kdo, "uzivatel", email, "zmena", {"raynet_id": u["raynet_id"]}, {"raynet_id": nove})
+
+
+def telefon(conn, kdo, email, hodnota):
+    """Mobil uživatele pro SMS připomínky úkolů (+420… / +421…, prázdné = bez SMS)."""
+    from . import sms
+    hodnota = (hodnota or "").strip()
+    nove = sms.telefon(hodnota) if hodnota else ""
+    if hodnota and not nove:
+        raise HTTPException(status_code=400, detail=f"Telefon {hodnota} není platné číslo.")
+    u = conn.execute("SELECT telefon FROM uzivatel WHERE email = %s", (email,)).fetchone()
+    if u is None or u["telefon"] == nove:
+        return
+    conn.execute("UPDATE uzivatel SET telefon = %s WHERE email = %s", (nove, email))
+    audit.zapis(conn, kdo, "uzivatel", email, "zmena", {"telefon": u["telefon"]}, {"telefon": nove})

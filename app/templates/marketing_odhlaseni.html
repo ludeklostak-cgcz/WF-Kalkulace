@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulek %}Souhlasy a odhlášení{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/marketing">Kampaně</a> ›</p>
+<h1>Souhlasy a odhlášení</h1>
+<p class="podnadpis">Odhlášená adresa už nikdy nedostane obchodní sdělení (e-mail ani SMS). Souhlas umožní oslovit i kontakt, který není zákazníkem.
+  Odhlášení z odkazu v e-mailu, jedním klikem v Gmailu / Outlooku i odpovědí STOP se zapisují samy.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="get" class="radek" style="margin:4px 0 8px"><div><label>Hledat adresu</label><input type="search" name="q" value="{{ q }}"></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div></form>
+{% if muze_zapis %}
+<form method="post" action="/marketing/souhlas" class="karta radek" style="align-items:flex-end;gap:12px">
+  <div style="flex:0 1 140px"><label>Kanál</label><select name="kanal"><option value="email">e-mail</option><option value="sms">SMS</option></select></div>
+  <div><label>Adresa / telefon</label><input type="text" name="adresa" required></div>
+  <div><label>Zdroj souhlasu</label><input type="text" name="zdroj" placeholder="např. veletrh FOR ARCH, formulář na webu"></div>
+  <div style="flex:0 0 auto"><button class="btn" name="akce" value="souhlas">Zapsat souhlas</button>
+    <button class="btn sedy" name="akce" value="odhlasit">Odhlásit</button></div>
+</form>
+{% endif %}
+<div class="dva-sloupce">
+<div class="karta tabulka"><h2>Odhlášení ({{ seznam|length }})</h2>
+  <table class="seznam">{% for o in seznam %}<tr><td><strong>{{ o.adresa }}</strong> <span class="stitek sedy">{{ o.kanal }}</span><br>
+    <span class="napoveda">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ o.zdroj }}{% if o.kampan %} · {{ o.kampan }}{% endif %}</span></td>
+    {% if muze_mazat %}<td><form method="post" action="/marketing/souhlas" onsubmit="return confirm('Zrušit odhlášení? Jen když o to odběratel výslovně požádal.')">
+      <input type="hidden" name="kanal" value="{{ o.kanal }}"><input type="hidden" name="adresa" value="{{ o.adresa }}">
+      <button class="odkaz napoveda" name="akce" value="zrusit_odhlaseni">zrušit</button></form></td>{% endif %}</tr>
+  {% else %}<tr><td class="napoveda">Nikdo se zatím neodhlásil.</td></tr>{% endfor %}</table></div>
+<div class="karta tabulka"><h2>Souhlasy ({{ souhlasy|length }})</h2>
+  <table class="seznam">{% for o in souhlasy %}<tr><td><strong>{{ o.adresa }}</strong> <span class="stitek sedy">{{ o.kanal }}</span><br>
+    <span class="napoveda">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ o.zdroj or '—' }}{% if o.kdo %} · {{ o.kdo }}{% endif %}</span></td>
+    {% if muze_zapis %}<td><form method="post" action="/marketing/souhlas"><input type="hidden" name="kanal" value="{{ o.kanal }}">
+      <input type="hidden" name="adresa" value="{{ o.adresa }}"><button class="odkaz napoveda" name="akce" value="odebrat">odebrat</button></form></td>{% endif %}</tr>
+  {% else %}<tr><td class="napoveda">Zatím žádné zapsané souhlasy.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

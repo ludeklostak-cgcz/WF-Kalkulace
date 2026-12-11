@@ -53,6 +53,15 @@ MENU = [
          ("Nová služba", "/produkty/novy?sluzba=1", ("produkty", "zapis")),
          ("Nový ceník", "/ceniky/novy", ("produkty", "zapis")),
      ]},
+    {"klic": "komunikace", "text": "SMS a marketing", "ikona": "email", "url": "/sms", "pravo": ("sms", "marketing"),
+     "prefixy": ("/sms", "/marketing"), "deti": [
+         ("SMS", "/sms", ("sms", "cteni")),
+         ("Příchozí SMS", "/sms?smer=in", ("sms", "cteni")),
+         ("Nová SMS", "/sms?smer=nova", ("sms", "zapis")),
+         ("Kampaně", "/marketing", ("marketing", "cteni")),
+         ("Skupiny příjemců", "/marketing/skupiny", ("marketing", "cteni")),
+         ("Souhlasy a odhlášení", "/marketing/odhlaseni", ("marketing", "cteni")),
+     ]},
     {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "pravo": "zakazky",
      "prefixy": ("/zakazky",), "deti": [
          ("Otevřené", "/zakazky", ("zakazky", "cteni")),

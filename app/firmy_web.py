@@ -60,6 +60,22 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import aktivity
         ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),
                                           limit=200) if prava.smi(u, "aktivity", "cteni") else []
+        from . import marketing
+        from . import sms as smsm
+        ctx["sms"] = sorted(smsm.seznam(conn, "out", firma_id=fid, limit=50) + smsm.seznam(conn, "in", firma_id=fid, limit=50),
+                            key=lambda x: x["vytvoreno"], reverse=True)[:60] if prava.smi(u, "sms", "cteni") else None
+        adresy_mk = []
+        zdroje = [("email", z["email"], "firma"), ("sms", z["telefon"], "firma")]
+        for k_ in ctx["kontakty"]:
+            zdroje += [("email", k_["email"] or k_["osoba_email"], k_["jmeno"]),
+                       ("sms", k_["telefon"] or k_["osoba_telefon"], k_["jmeno"])]
+        for kanal, a, kdo in zdroje:
+            a2 = marketing.adresa(kanal, a) if a else None
+            if a2 and not any(x["adresa"] == a2 for x in adresy_mk):
+                adresy_mk.append({"kanal": kanal, "adresa": a2, "kdo": kdo, "souhlas": marketing.ma_souhlas(conn, kanal, a2),
+                                  "odhlasen": marketing.je_odhlasen(conn, kanal, a2)})
+        ctx["adresy_mk"] = adresy_mk if prava.smi(u, "marketing", "cteni") else None
+        ctx["zakaznik_ma_poptavku"] = bool(conn.execute("SELECT 1 FROM poptavka WHERE zakaznik_id = %s LIMIT 1", (fid,)).fetchone())
         from . import ceniky
         ctx["hladiny_ceniku"] = ceniky.hladiny_pro_vyber(conn) if prava.smi(u, "produkty", "cteni") else []
         ctx["hladina_firmy"] = ceniky.hladina(conn, z["cenik_hladina_id"]) if z["cenik_hladina_id"] else None

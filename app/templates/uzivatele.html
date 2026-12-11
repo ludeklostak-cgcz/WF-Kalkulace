@@ -14,6 +14,8 @@
     <td><strong>{{ x.jmeno or '—' }}</strong><br><span class="napoveda email">{{ x.email }}</span>
       <br><label class="napoveda" style="font-weight:400" title="ID osoby uživatele v Raynetu – vlastník obchodních případů a řešitel úkolů">Raynet ID
         <input form="{{ f }}" type="text" name="raynet_id" value="{{ x.raynet_id or '' }}" inputmode="numeric" style="width:70px;padding:2px 6px"></label>
+      <label class="napoveda" style="font-weight:400" title="Mobil pro SMS připomínky úkolů">Mobil
+        <input form="{{ f }}" type="tel" name="telefon" value="{{ x.telefon or '' }}" style="width:130px;padding:2px 6px;height:auto;display:inline-block"></label>
       <br><a href="/role/uzivatel?email={{ x.email | urlencode }}" class="napoveda">Práva a výjimky{% if vyjimky.get(x.email) %} <span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</a></td>
     <td><div class="volby">
       {% for r in role_vse %}
