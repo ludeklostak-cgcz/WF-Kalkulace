@@ -2,7 +2,7 @@
 
 Přihlášení: OAuth2 client credentials – Client ID a Client secret z iDokladu (Nastavení → Aplikace → API) a ID aplikace
 s tokem ClientCredentials z developer.idoklad.cz. Proměnné IDOKLAD_CLIENT_ID, IDOKLAD_APPLICATION_ID (proměnné
-repozitáře) a IDOKLAD_CLIENT_SECRET (Secret Manager wfk-idoklad-secret), zapíná IDOKLAD_ZAPNUTO=1.
+repozitáře) a IDOKLAD_CLIENT_SECRET (Secret Manager wfk-idoklad-secret1), zapíná IDOKLAD_ZAPNUTO=1.
 Limit API: 200 požadavků za minutu.
 """
 import base64
@@ -35,8 +35,9 @@ def _token():
     if _TOKEN["hodnota"] and time.time() < _TOKEN["plati_do"]:
         return _TOKEN["hodnota"]
     telo = urllib.parse.urlencode({
-        "grant_type": "client_credentials", "client_id": os.environ["IDOKLAD_CLIENT_ID"],
-        "client_secret": os.environ["IDOKLAD_CLIENT_SECRET"], "application_id": os.environ["IDOKLAD_APPLICATION_ID"],
+        "grant_type": "client_credentials", "client_id": os.environ["IDOKLAD_CLIENT_ID"].strip(),
+        "client_secret": os.environ["IDOKLAD_CLIENT_SECRET"].strip(),     # secret vložený s koncem řádku
+        "application_id": os.environ["IDOKLAD_APPLICATION_ID"].strip(),
         "scope": "idoklad_api"}).encode()
     req = urllib.request.Request(TOKEN_URL, data=telo, method="POST",
                                  headers={"Content-Type": "application/x-www-form-urlencoded"})
@@ -44,8 +45,11 @@ def _token():
         with urllib.request.urlopen(req, timeout=20) as r:
             d = json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
-        raise ChybaIdokladu(f"Přihlášení do iDokladu selhalo (HTTP {e.code}): {e.read().decode()[:300]} – "
-                            "zkontrolujte Client ID, Client secret a ID aplikace.")
+        odpoved = e.read().decode()[:300]
+        rada = (" Client ID a Client secret musí být ze stejného (posledního) vygenerování v iDokladu Nastavení → "
+                "Aplikace → API; nové vygenerování staré klíče zneplatní." if "invalid_client" in odpoved else "")
+        raise ChybaIdokladu(f"Přihlášení do iDokladu selhalo (HTTP {e.code}): {odpoved} – "
+                            f"zkontrolujte Client ID, Client secret a ID aplikace.{rada}")
     except (urllib.error.URLError, TimeoutError) as e:
         raise ChybaIdokladu(f"iDoklad neodpovídá ({e}).")
     _TOKEN.update(hodnota=d["access_token"], plati_do=time.time() + max(60, int(d.get("expires_in", 3600)) - 60))

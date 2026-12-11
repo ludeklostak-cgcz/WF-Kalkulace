@@ -86,7 +86,7 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 ## Faktury z iDokladu (v0.38.0)
 
 - `app/idoklad.py` (API v3, OAuth client credentials: IDOKLAD_CLIENT_ID + IDOKLAD_APPLICATION_ID v proměnných
-  repozitáře, IDOKLAD_CLIENT_SECRET = Secret Manager `wfk-idoklad-secret`, zapíná IDOKLAD_ZAPNUTO=1),
+  repozitáře, IDOKLAD_CLIENT_SECRET = Secret Manager `wfk-idoklad-secret1`, zapíná IDOKLAD_ZAPNUTO=1),
   `app/faktury.py`, `/faktury`, migrace 028 (`faktura`, `faktura_synchronizace`), modul práv `faktury`.
 - Synchronizace: tlačítko na /faktury nebo `POST /api/faktury/synchronizace` (x-wfk-token, Make každou hodinu);
   zálohové, vydané faktury a dobropisy změněné od poslední synchronizace (poprvé od 1. 1. loňského roku).
