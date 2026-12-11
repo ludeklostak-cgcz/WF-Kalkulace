@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulek %}Faktury{% endblock %}
 {% block obsah %}
-<div class="nadpis-radek"><h1>Faktury</h1>
+{% from "_sestavy.html" import sestavy_menu %}<div class="nadpis-radek"><h1>Faktury</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">{{ sestavy_menu(sestavy_pro(u, 'faktury')) }}</div>
   {% if muze_zapis and zapnuto %}<form method="post" action="/faktury/synchronizovat" class="radek" style="gap:8px;flex:0 0 auto">
     <button class="btn sedy">{{ ikona('obnovit') }} Synchronizovat s iDokladem</button></form>{% endif %}</div>
 <p class="podnadpis">Zálohové a vydané faktury z iDokladu se stavem úhrady. Spárují se se zakázkou podle kódu OWF, čísla zakázky

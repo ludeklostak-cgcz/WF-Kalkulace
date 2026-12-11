@@ -67,6 +67,8 @@ DRUHY = {
                  "akce": {"": ["splnit", "zrusit", "otevrit"]}},
     "sms": {"modul": "sms", "tabulka": "sms_zprava", "objekt": "sms", "prava": {"zrusit": "mazani"},
             "akce": {"": ["zrusit", "gdpr"], "in": ["precteno", "gdpr"]}, "nazvy": {"zrusit": "Zrušit odeslání"}},
+    "sestava": {"modul": "sprava", "objekt": "sestava", "klic": "adresa", "prava": {"archivovat": "uprava", "aktivovat": "uprava"},
+                "akce": {"": ["archivovat", "aktivovat"]}, "nazvy": {"archivovat": "Vypnout", "aktivovat": "Zapnout"}},
     "cenik": {"modul": "cenik", "objekt": "cenik", "klic": "adresa",
               "akce": {"material": ["vyradit"], "prace": ["vyradit"], "parametr": []}},
     "marketing_adresa": {"modul": "marketing", "objekt": "marketing", "klic": "adresa",
@@ -135,6 +137,11 @@ def proved(conn, u, druh, akce, ids):
         return _marketing(conn, kdo, akce, ids)
     if druh == "cenik":
         return _cenik(conn, kdo, ids)
+    if druh == "sestava":
+        from . import sestavy
+        platne = [i for i in ids if i in sestavy.SESTAVY]
+        sestavy.prepni(conn, kdo, platne, akce == "aktivovat")
+        return len(platne), len(ids) - len(platne)
     if akce == "gdpr":
         f = {"firma": anonymizuj_firmu, "osoba": anonymizuj_osobu}[druh]
         n = sum(1 for i in ids if f(conn, kdo, i))

@@ -10,6 +10,7 @@
   · <a href="/poptavky/{{ z.poptavka_cislo }}/kalkulace/{{ z.verze }}">kalkulace V{{ z.verze }}</a>
   {% if z.kod_op %} · {% if z.raynet_op_id %}<a href="{{ RAYNET_ODKAZ(z.raynet_op_id) }}" target="_blank" rel="noopener">{{ z.kod_op }}</a>{% else %}{{ z.kod_op }}{% endif %}{% endif %}
   {% if ceny %} · {{ KC(z.cena) }} Kč bez DPH{% endif %}{% if z.misto %} · {{ z.misto }}{% endif %}</p>
+{% from "_sestavy.html" import sestavy_menu %}<div class="sestavy-lista">{{ sestavy_menu(sestavy_pro(u, 'zakazka', id=z.cislo)) }}</div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta">

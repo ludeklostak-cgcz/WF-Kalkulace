@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulek %}{{ n.titul or d.nazev }} – sestava{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/nastaveni">Nastavení</a> › <a href="/nastaveni/sestavy">Šablony sestav</a> ›</p>
+<div class="nadpis-radek"><h1>{{ n.titul or d.nazev }} <span class="stitek {{ 'ok' if n.aktivni else 'sedy' }}">{{ 'zapnuto' if n.aktivni else 'vypnuto' }}</span></h1>
+  {% if d.druh == 'dokument' and ukazka is not none and n.aktivni %}<div class="radek" style="gap:8px;flex:0 0 auto">
+    {% for f in n.formaty %}<a class="btn sedy" target="_blank" rel="noopener" href="/sestavy/{{ kod }}.{{ f }}?id={{ ukazka | urlencode }}">Ukázka {{ 'PDF' if f == 'pdf' else 'Excel' }}</a>{% endfor %}</div>{% endif %}</div>
+<p class="podnadpis">{{ d.popis }} · generuje se v: <strong>{{ KONTEXTY[d.kontext] }}</strong></p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="post" action="/nastaveni/sestavy/{{ kod }}" class="karta" style="max-width:860px">
+  <fieldset {% if not muze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if n.aktivni %}checked{% endif %}> Sestava je zapnutá (nabízí se v modulu)</label>
+  <div class="mrizka">
+    <div class="cela"><label>Vlastní název sestavy</label><input type="text" name="titul" value="{{ n.titul }}" placeholder="{{ d.nazev }}"></div>
+    <div class="cela"><label>Formáty</label><div class="volby">
+      {% for f in d.formaty %}<label><input type="checkbox" name="format_{{ f }}" value="1" {% if f in n.formaty %}checked{% endif %}>{{ 'PDF' if f == 'pdf' else 'Excel (.xlsx)' }}</label>{% endfor %}</div></div>
+    {% if d.druh == 'dokument' %}
+    <div class="cela"><label>Text pod hlavičkou</label><textarea name="zahlavi" rows="3" placeholder="např. upozornění, interní pokyny">{{ n.zahlavi }}</textarea></div>
+    <div class="cela"><label>Zápatí</label><input type="text" name="zapati" value="{{ n.zapati }}" placeholder="např. WOOD FORTE s.r.o. · zapsáno v OR…"></div>
+    <div><label>Orientace</label><select name="orientace">
+      {% for k, t in [('auto', 'automaticky podle šířky tabulek'), ('na_vysku', 'na výšku'), ('na_sirku', 'na šířku')] %}<option value="{{ k }}" {% if n.orientace == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>Barva</label><select name="barva">
+      {% for k, t in BARVY.items() %}<option value="{{ k }}" {% if n.barva == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="cela"><label class="zaskrt"><input type="checkbox" name="logo" value="1" {% if n.logo %}checked{% endif %}> Logo firmy v hlavičce (Nastavení → Firma)</label></div>
+    {% else %}
+    <div class="cela napoveda">Stávající výstup – vzhled se nastavuje u něj (např. Nastavení → Nabídka). Tady ho jde zapnout, vypnout a přejmenovat.</div>
+    <input type="hidden" name="logo" value="1">
+    {% endif %}
+  </div>
+  </fieldset>
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">Uložit</button> <a class="btn sedy" href="/nastaveni/sestavy">Zpět</a></p>{% endif %}
+</form>
+{% endblock %}

@@ -7,6 +7,7 @@
   <h1>{{ k.kod }} <span class="napoveda" style="font-weight:400">{{ k.nazev }}</span>
     {% if k.smazano %}<span class="stitek bad">v koši</span>{% elif not k.aktivni %}<span class="stitek sedy">vyřazená</span>{% endif %}</h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'karta', id=k.id)) }}
     {% if smi(u, "produkty", "cteni") %}<a class="btn sedy" href="/produkty/{{ k.id }}">Prodej a ceny</a>{% endif %}
     {% if muze_upravit %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}?upravit=1">Upravit kartu</a>{% endif %}</div>
 </div>

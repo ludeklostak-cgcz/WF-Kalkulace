@@ -118,6 +118,7 @@ MENU = [
          ("Číselníky kategorií", "/kategorie", ("kategorie", "uprava")),
          ("Nastavení", "/nastaveni", ("sprava", "cteni")),
          ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
+         ("Šablony sestav", "/nastaveni/sestavy", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]

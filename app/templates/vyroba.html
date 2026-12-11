@@ -3,7 +3,7 @@
 {% block obsah %}
 <div class="nadpis-radek">
   <h1>Fronta a plán výroby{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
-  <div><a class="btn sedy" href="/vyroba/vytizeni">Vytížení zdrojů</a> <a class="btn sedy" href="/zdroje">Zdroje</a></div>
+  <div class="radek" style="gap:8px;flex:0 0 auto">{% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'vyroba')) }}<a class="btn sedy" href="/vyroba/vytizeni">Vytížení zdrojů</a> <a class="btn sedy" href="/zdroje">Zdroje</a></div>
 </div>
 <p class="podnadpis">Zakázky se plánují podle pořadí ve frontě: operace jdou za sebou a berou volné hodiny svých zdrojů den po dni.
   Posun ve frontě přepočítá termíny všech zakázek. Do fronty jde jen zakázka s uhrazenou zálohou.</p>

@@ -8,7 +8,8 @@
   <h1>{% if k %}{{ k.kod }} <span style="font-weight:500">{{ k.nazev }}</span>
     {% if not k.skladova %}<span class="stitek modra">služba</span>{% endif %}{% if k.smazano %}<span class="stitek bad">v koši</span>{% elif not k.aktivni %}<span class="stitek sedy">vyřazeno</span>{% endif %}
     {% else %}{{ 'Nová služba' if sluzba else 'Nový produkt' }}{% endif %}</h1>
-  {% if k and k.skladova and vidi_sklad %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}">Skladová karta</a>{% endif %}
+  <div class="radek" style="gap:8px;flex:0 0 auto">{% from "_sestavy.html" import sestavy_menu %}{% if k %}{{ sestavy_menu(sestavy_pro(u, 'produkt', id=k.id)) }}{% endif %}
+  {% if k and k.skladova and vidi_sklad %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}">Skladová karta</a>{% endif %}</div>
 </div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 

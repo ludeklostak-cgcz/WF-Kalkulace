@@ -69,6 +69,20 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Šablony sestav (v0.39.0)
+
+- Správa → **Šablony sestav** (`/nastaveni/sestavy`, `app/sestavy.py`, migrace 029 `sestava_nastaveni`): seznam
+  sestav podle kontextu (kalkulace, zakázka, seznam zakázek, výroba, produkt, ceník, skladová karta, sklad,
+  objednávka, faktura, faktury) – zapnout / vypnout (i hromadně), vlastní název, formáty PDF / Excel, text pod
+  hlavičkou, zápatí, orientace, barva, logo; „Ukázka“ na posledním záznamu.
+- Navržené sestavy („dokument“): zakázkový list, seznam zakázek, plán výroby, produktový list, skladová karta,
+  výpis skladu, neuhrazené faktury – generátor vrací strukturu bloků (údaje, tabulka se součty, text, obrázek),
+  `app/sestavy_render.py` ji vykreslí do PDF (DejaVu, logo, barva, zápatí, číslo strany) nebo Excelu.
+  Stávající výstupy („odkaz“): nabídka čistá / grafická, ekonomické zhodnocení, ceník PDF / Excel, objednávka,
+  faktura z iDokladu – v nastavení jde zapnout / vypnout a přejmenovat.
+- V modulech tlačítko **Tisk a sestavy** (`_sestavy.html` → `sestavy_menu(sestavy_pro(u, kontext, id=…))`);
+  `GET /sestavy/<kód>.<pdf|xlsx>?id=…` (právo modulu + Tisk / Export). Nová sestava = položka v `SESTAVY`.
+
 ## Faktury z iDokladu (v0.38.0)
 
 - `app/idoklad.py` (API v3, OAuth client credentials: IDOKLAD_CLIENT_ID + IDOKLAD_APPLICATION_ID v proměnných

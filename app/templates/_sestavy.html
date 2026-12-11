@@ -1,0 +1,16 @@
+{# Tlačítko „Tisk a sestavy“ s aktivními sestavami pro stránku (Správa → Šablony sestav).
+   {% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'zakazka', id=z.cislo)) }} #}
+{% macro sestavy_menu(polozky) -%}
+{% from "_ikony.html" import ikona %}
+{% if polozky %}
+<details class="sestavy-menu">
+  <summary class="btn sedy">{{ ikona('sestava', 16) }} Tisk a sestavy</summary>
+  <div class="sestavy-nabidka">
+    {% for s in polozky %}
+    <div class="sestavy-polozka"><span>{{ s.nazev }}</span>
+      {% for fmt, url in s.odkazy %}<a class="stitek {{ 'modra' if fmt == 'pdf' else 'ok' }}" href="{{ url }}" target="_blank" rel="noopener">{{ 'PDF' if fmt == 'pdf' else 'Excel' }}</a>{% endfor %}</div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+{%- endmacro %}

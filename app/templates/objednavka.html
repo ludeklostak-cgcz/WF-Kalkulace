@@ -6,7 +6,7 @@
 <p class="napoveda"><a href="/nakup/objednavky">Objednávky</a> ›</p>
 <div class="nadpis-radek">
   <h1>{{ o.cislo }} · {{ o.dodavatel_nazev }} <span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></h1>
-  <div>{% if muze_tisk %}<a class="btn sedy" href="/nakup/objednavky/{{ o.cislo }}/tisk" target="_blank">Tisk / PDF</a>{% endif %}
+  <div class="radek" style="gap:8px;flex:0 0 auto">{% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'objednavka', cislo=o.cislo)) }}
     {% if o.dodavatel_email %}<a class="btn sedy" href="mailto:{{ o.dodavatel_email }}?subject={{ ('Objednávka ' ~ o.cislo) | urlencode }}">E-mail dodavateli</a>{% endif %}</div>
 </div>
 <p class="podnadpis">Středisko {{ o.stredisko_nazev }} · na sklad {{ o.sklad_nazev }} ({{ o.mena }}) · dodavatel <a href="/nakup/dodavatele/{{ o.dodavatel_id }}">{{ o.dodavatel_nazev }}</a>{% if o.dodavatel_email %} · {{ o.dodavatel_email }}{% endif %}

@@ -95,10 +95,11 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/schvalit" onsubmit="return confirm('Schválit kalkulaci V{{ k.verze }}? Schválenou verzi už nepůjde měnit.')">
     <button class="btn">Schválit kalkulaci</button></form>
   {% endif %}
+  {% set ses = sestavy_pro(u, 'kalkulace', cislo=p.cislo, verze=k.verze) | map(attribute='kod') | list %}
   {% if muze_tisk %}
-  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>
-  <a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>
-  {% if vidi_ceny %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
+  {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}
+  {% if 'nabidka_graficka' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>{% endif %}
+  {% if vidi_ceny and 'zhodnoceni' in ses %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
   {% endif %}
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano', 'prijato') and RAYNET_ZAPNUTO() %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/raynet"

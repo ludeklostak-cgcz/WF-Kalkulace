@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulek %}Zakázky{% endblock %}
 {% block obsah %}
-<h1>Zakázky{% if STR.vybrane %} · {{ STR.vybrane.nazev }}{% endif %}</h1>
+<div class="nadpis-radek"><h1>Zakázky{% if STR.vybrane %} · {{ STR.vybrane.nazev }}{% endif %}</h1>
+  {% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'zakazky', id=stav or '')) }}</div>
 <p class="podnadpis">Zakázka vzniká z přijaté nabídky. Plánovat a rezervovat lze až po uhrazení zálohové faktury.</p>
 <form method="get" class="radek" style="margin:8px 0 4px">
   <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="zakázka, poptávka, kód OP, zákazník…"></div>

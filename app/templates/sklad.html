@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulek %}Sklad{% endblock %}
 {% block obsah %}
-<h1>Sklad{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
+<div class="nadpis-radek"><h1>Sklad{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
+  {% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'sklad')) }}</div>
 <p class="podnadpis">Stavy v kusech po skladech: fyzicky na skladě · rezervováno pro zakázky · volné.
   <a href="/sklad/pohyby">Všechny pohyby</a></p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}

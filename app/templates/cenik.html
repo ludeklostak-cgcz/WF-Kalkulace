@@ -7,6 +7,7 @@
 <div class="nadpis-radek">
   <h1>{% if c %}{{ c.nazev }} <span class="stitek {{ {'platny': 'ok', 'konci': 'warn', 'budouci': 'modra'}.get(stav[0], 'sedy') }}">{{ STAVY_C[stav[0]] }}{% if stav[1] is not none %} ({{ stav[1] }} dní){% endif %}</span>{% else %}Nový ceník{% endif %}</h1>
   {% if c %}<div class="radek" style="gap:8px;flex:0 0 auto">
+    {% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'cenik', id=c.id)) }}
     {% if muze_zapis %}<form method="post" action="/ceniky/{{ c.id }}/kopie" class="radek" style="gap:6px">
       <input type="date" name="platnost_od" title="Nová verze platí od" style="max-width:160px"><button class="btn sedy">Nová verze</button></form>{% endif %}
   </div>{% endif %}
