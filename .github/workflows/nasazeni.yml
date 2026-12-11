@@ -83,7 +83,7 @@ jobs:
           GRAPH_ZAPNUTO: ${{ vars.GRAPH_ZAPNUTO }}
           GRAPH_TENANT: ${{ vars.GRAPH_TENANT || '024046b9-4698-4457-9dd7-75e5f9c4f5f3' }}
           GRAPH_CLIENT_ID: ${{ vars.GRAPH_CLIENT_ID || '214fbbcb-7475-481c-b2c5-7b7a4413c26c' }}
-          MARKETING_SCHRANKA: ${{ vars.MARKETING_SCHRANKA }}
+          MARKETING_SCHRANKA: ${{ vars.MARKETING_SCHRANKA || 'obchod@wood-forte.eu' }}
         run: |
           TAJEMSTVI="DATABASE_URL=wfk-database-url:latest,SESSION_KEY=wfk-session-key:latest"
           # Claude: klíč v Secret Manageru wfk-anthropic-key, zapíná proměnná repozitáře CLAUDE_ZAPNUTO=1
