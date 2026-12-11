@@ -165,3 +165,10 @@ def test_eur_kopie_a_expirace(admin, ceny):
     assert ceniky.stav(stary, dnes=dt.date(2027, 1, 2))[0] == "expirovany"
     assert ceniky.stav(n, dnes=dt.date(2026, 12, 25))[0] == "budouci"
     assert ceny.post("/ceniky/novy", data={"nazev": "X", "platnost_od": "2027-01-01", "platnost_do": "2026-01-01"}).status_code == 400
+
+
+def test_formular_noveho_produktu_a_sluzby(admin, ceny):
+    for k in (admin, ceny):
+        for url in ("/produkty/novy", "/produkty/novy?sluzba=1"):
+            r = k.get(url)
+            assert r.status_code == 200 and "Nákupní cena" in r.text or "Prodejní cena" in r.text

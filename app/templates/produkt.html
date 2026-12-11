@@ -40,7 +40,7 @@
     <div><label>Prodejní jednotka</label><input type="text" name="prodejni_mj" list="mj-seznam" value="{{ k.prodejni_mj if k else ('h' if sluzba else 'ks') }}">
       <datalist id="mj-seznam">{% for m in PRODEJNI_MJ %}<option value="{{ m }}">{% endfor %}</datalist></div>
     {% if vidi_nakup %}<div><label>Nákupní cena (Kč / MJ)</label><input type="text" name="nakupni_cena" inputmode="decimal" value="{{ k.nakupni_cena | vstup if k and k.nakupni_cena is not none else '' }}">
-      <span class="napoveda">{% if prumer is not none %}Průměr skladu {{ prumer | penize }} Kč/ks – použije se, když je pole prázdné.{% else %}U skladové položky prázdné = vážený průměr skladu.{% endif %}</span></div>{% endif %}
+      <span class="napoveda">{% if prumer is defined and prumer is not none %}Průměr skladu {{ prumer | penize }} Kč/ks – použije se, když je pole prázdné.{% else %}U skladové položky prázdné = vážený průměr skladu.{% endif %}</span></div>{% endif %}
     <div><label>Základní prodejní cena bez DPH (Kč)</label><input type="text" name="prodejni_cena" inputmode="decimal" value="{{ k.prodejni_cena | vstup if k and k.prodejni_cena is not none else '' }}"></div>
     <div><label>Prodejní cena bez DPH (EUR)</label><input type="text" name="prodejni_cena_eur" inputmode="decimal" value="{{ k.prodejni_cena_eur | vstup if k and k.prodejni_cena_eur is not none else '' }}">
       <span class="napoveda">Prázdné = přepočet kurzem ČNB v eurovém ceníku.</span></div>

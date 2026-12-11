@@ -7,7 +7,7 @@ NBSP = " "
 
 def cislo(v, desetin=4):
     """12500 → '12 500', 0.15 → '0,15', 12141.38 → '12 141,38'. Nuly na konci se nezobrazují."""
-    if v is None or v == "":
+    if v is None or str(v) == "":
         return "—"
     d = Decimal(str(v)).quantize(Decimal(1).scaleb(-desetin))
     znamenko = "−" if d < 0 else ""
@@ -55,7 +55,7 @@ def hodnota(v):
 
 def penize(v):
     """Částka vždy na 2 desetinná místa: 653.4 → '653,40', 12500 → '12 500,00'."""
-    if v is None or v == "":
+    if v is None or str(v) == "":                       # i nedefinovaná proměnná šablony
         return "—"
     d = Decimal(str(v)).quantize(Decimal("0.01"))
     znamenko = "−" if d < 0 else ""
