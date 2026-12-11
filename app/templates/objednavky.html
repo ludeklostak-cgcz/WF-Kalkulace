@@ -16,7 +16,7 @@
 </form>
 <div class="karta tabulka">
 <table class="seznam" data-mrizka-lista>
-  <tr><th>Objednávka</th><th>Dodavatel</th><th>Sklad</th><th>Stav</th><th>Termín<br><span class="napoveda">potvrzený · požadovaný</span></th><th class="cislo">Položek</th><th class="cislo">Hodnota</th></tr>
+  <tr><th>Objednávka</th><th>Dodavatel</th><th>Sklad</th><th>Stav</th><th>Termín<br><span class="napoveda">potvrzený · požadovaný</span></th><th class="cislo" data-soucet>Položek</th><th class="cislo">Hodnota</th></tr>
   {% for o in objednavky %}
   <tr data-href="/nakup/objednavky/{{ o.cislo }}"><td data-hodnota="{{ o.cislo }}"><a href="/nakup/objednavky/{{ o.cislo }}"><strong>{{ o.cislo }}</strong></a><br><span class="napoveda">{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span></td>
     <td>{{ o.dodavatel_nazev }}</td><td>{{ o.stredisko_nazev }} – {{ o.sklad_nazev }}</td>

@@ -2,35 +2,68 @@
 {% block titulek %}Kalendář{% endblock %}
 {% block obsah %}
 {% set DNY = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle'] %}
+{% set MESICE = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'] %}
+{% set zde = '/kalendar?pohled=' ~ pohled ~ '&datum=' ~ den ~ '&kdo=' ~ kdo %}
 <div class="nadpis-radek"><h1>Kalendář</h1>
   <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/ukoly">Úkoly</a>
-  {% if muze_zapis %}<a class="btn" href="/aktivity/nova?druh=udalost">{{ ikona('plus') }} Nová událost</a>{% endif %}</div></div>
-<form method="get" class="radek" style="margin:8px 0 12px;align-items:flex-end">
+  {% if muze_zapis %}<a class="btn" href="/aktivity/nova?druh=udalost&datum={{ den }}&zpet={{ zde|urlencode }}">{{ ikona('plus') }} Nová událost</a>{% endif %}</div></div>
+<form method="get" class="radek kal-ovladani" style="margin:8px 0 12px;align-items:flex-end">
+  <input type="hidden" name="pohled" value="{{ pohled }}">
   <div style="flex:0 0 auto" class="radek">
-    <a class="btn sedy" href="/kalendar?tyden={{ predchozi }}&kdo={{ kdo|urlencode }}" aria-label="Předchozí týden">‹</a>
-    <a class="btn sedy" href="/kalendar?kdo={{ kdo|urlencode }}">Tento týden</a>
-    <a class="btn sedy" href="/kalendar?tyden={{ dalsi }}&kdo={{ kdo|urlencode }}" aria-label="Další týden">›</a>
+    <a class="btn sedy" href="/kalendar?pohled={{ pohled }}&datum={{ predchozi }}&kdo={{ kdo|urlencode }}" aria-label="Předchozí">‹</a>
+    <a class="btn sedy" href="/kalendar?pohled={{ pohled }}&kdo={{ kdo|urlencode }}">Dnes</a>
+    <a class="btn sedy" href="/kalendar?pohled={{ pohled }}&datum={{ dalsi }}&kdo={{ kdo|urlencode }}" aria-label="Další">›</a>
   </div>
-  <div style="flex:0 0 auto"><strong>{{ po.day }}. {{ po.month }}. – {{ dny[-1].day }}. {{ dny[-1].month }}. {{ dny[-1].year }}</strong></div>
-  {% if lide %}<div style="flex:0 1 240px"><label>Čí</label><input type="hidden" name="tyden" value="{{ po }}"><select name="kdo" onchange="this.form.submit()">
+  <div style="flex:0 0 auto"><label for="kal-datum">Datum</label>
+    <input type="date" id="kal-datum" name="datum" value="{{ den }}" onchange="this.form.submit()"></div>
+  <div class="kal-pohledy" role="tablist" aria-label="Zobrazení">
+    {% for k, n in POHLEDY.items() %}<a role="tab" class="btn maly {{ '' if pohled == k else 'sedy' }}" aria-selected="{{ 'true' if pohled == k else 'false' }}"
+      href="/kalendar?pohled={{ k }}&datum={{ den }}&kdo={{ kdo|urlencode }}">{{ n }}</a>{% endfor %}
+  </div>
+  {% if lide %}<div style="flex:0 1 220px"><label>Čí</label><select name="kdo" onchange="this.form.submit()">
     <option value="moje" {% if kdo == 'moje' %}selected{% endif %}>můj</option>
     <option value="vse" {% if kdo == 'vse' %}selected{% endif %}>všech</option>
     {% for l in lide %}<option value="{{ l.email }}" {% if kdo == l.email %}selected{% endif %}>{{ l.jmeno }}</option>{% endfor %}</select></div>{% endif %}
 </form>
-<div class="kalendar-tyden">
+<h2 class="kal-obdobi">{% if pohled == 'mesic' %}{{ MESICE[den.month - 1] | capitalize }} {{ den.year }}
+  {% elif pohled == 'den' %}{{ DNY[den.weekday()] }} {{ den.day }}. {{ den.month }}. {{ den.year }}
+  {% else %}{{ dny[0].day }}. {{ dny[0].month }}. – {{ dny[-1].day }}. {{ dny[-1].month }}. {{ dny[-1].year }}{% endif %}</h2>
+
+{% macro polozka(a, d) %}
+  {% if a.skryta %}<span class="kal-polozka soukroma"><span class="kal-cas">{% if a.cely_den %}celý den{% elif a.zacatek.astimezone(PRAHA).date() == d %}{{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}</span>
+    <span class="kal-nazev">Soukromé</span>{% if kdo != 'moje' %}<span class="kal-info">{{ a.resitel_jmeno }}</span>{% endif %}</span>
+  {% else %}
+  <a class="kal-polozka {{ a.druh }} {{ a.stav }}{% if a.priorita == 'vysoka' %} vysoka{% endif %}" href="/aktivity/{{ a.id }}?zpet={{ zde|urlencode }}">
+    <span class="kal-cas">{% if a.cely_den %}celý den{% elif a.zacatek.astimezone(PRAHA).date() == d %}{{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% if a.konec and pohled != 'mesic' %}–{{ a.konec.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}{% else %}pokračuje{% endif %}</span>
+    <span class="kal-nazev">{% if a.druh == 'ukol' %}{{ '☑' if a.stav == 'hotovo' else '☐' }} {% endif %}{{ a.nazev }}{% if a.soukroma %} 🔒{% endif %}</span>
+    {% if pohled != 'mesic' %}<span class="kal-info">{{ a.typ or ('úkol' if a.druh == 'ukol' else '') }}{% if a.firma %} · {{ a.firma }}{% endif %}{% if a.misto and pohled == 'den' %} · {{ a.misto }}{% endif %}{% if kdo != 'moje' %} · {{ a.resitel_jmeno }}{% endif %}</span>{% endif %}
+  </a>
+  {% endif %}
+{% endmacro %}
+
+{% if pohled == 'mesic' %}
+<div class="kal-mesic">
+  {% for n in DNY %}<div class="kal-mesic-hlava">{{ n[:2] }}</div>{% endfor %}
   {% for d in dny %}
-  <div class="kal-den{% if d == dnes %} dnes{% endif %}{% if loop.index > 5 %} vikend{% endif %}">
-    <div class="kal-hlava"><span>{{ DNY[loop.index0] }}</span> <strong>{{ d.day }}. {{ d.month }}.</strong>
-      {% if muze_zapis %}<a class="kal-plus" href="/aktivity/nova?druh=udalost&datum={{ d }}&zpet={{ ('/kalendar?tyden=' ~ po ~ '&kdo=' ~ kdo)|urlencode }}" title="Nová událost tento den" aria-label="Nová událost">+</a>{% endif %}</div>
-    {% for a in kal[d] %}
-    <a class="kal-polozka {{ a.druh }} {{ a.stav }}{% if a.priorita == 'vysoka' %} vysoka{% endif %}" href="/aktivity/{{ a.id }}?zpet={{ ('/kalendar?tyden=' ~ po ~ '&kdo=' ~ kdo)|urlencode }}">
-      <span class="kal-cas">{% if a.cely_den %}celý den{% elif a.zacatek.astimezone(PRAHA).date() == d %}{{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% else %}pokračuje{% endif %}</span>
-      <span class="kal-nazev">{% if a.druh == 'ukol' %}☐ {% endif %}{{ a.nazev }}</span>
-      <span class="kal-info">{{ a.typ or ('úkol' if a.druh == 'ukol' else '') }}{% if a.firma %} · {{ a.firma }}{% endif %}{% if kdo != 'moje' %} · {{ a.resitel_jmeno }}{% endif %}</span>
-    </a>
+  <div class="kal-mesic-den{% if d == dnes %} dnes{% endif %}{% if d.month != den.month %} mimo{% endif %}{% if d.weekday() > 4 %} vikend{% endif %}">
+    <div class="kal-mesic-cislo"><a href="/kalendar?pohled=den&datum={{ d }}&kdo={{ kdo|urlencode }}">{{ d.day }}</a>
+      {% if muze_zapis %}<a class="kal-plus" href="/aktivity/nova?druh=udalost&datum={{ d }}&zpet={{ zde|urlencode }}" title="Nová událost" aria-label="Nová událost">+</a>{% endif %}</div>
+    {% for a in kal[d][:4] %}{{ polozka(a, d) }}{% endfor %}
+    {% if kal[d] | length > 4 %}<a class="napoveda" href="/kalendar?pohled=den&datum={{ d }}&kdo={{ kdo|urlencode }}">+ další {{ kal[d] | length - 4 }}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="kalendar-tyden pocet-{{ dny | length }}">
+  {% for d in dny %}
+  <div class="kal-den{% if d == dnes %} dnes{% endif %}{% if d.weekday() > 4 %} vikend{% endif %}">
+    <div class="kal-hlava"><span>{{ DNY[d.weekday()] }}</span> <strong>{{ d.day }}. {{ d.month }}.</strong>
+      {% if muze_zapis %}<a class="kal-plus" href="/aktivity/nova?druh=udalost&datum={{ d }}&zpet={{ zde|urlencode }}" title="Nová událost tento den" aria-label="Nová událost">+</a>{% endif %}</div>
+    {% for a in kal[d] %}{{ polozka(a, d) }}
     {% else %}<div class="kal-prazdno">—</div>{% endfor %}
   </div>
   {% endfor %}
 </div>
-<p class="napoveda">Synchronizace s kalendářem Outlooku přijde s napojením Microsoft 365.</p>
+{% endif %}
+<p class="napoveda">Zobrazení si aplikace pamatuje. Synchronizace s kalendářem Outlooku přijde s napojením Microsoft 365.</p>
 {% endblock %}

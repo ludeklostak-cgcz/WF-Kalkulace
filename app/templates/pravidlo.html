@@ -25,6 +25,8 @@
         <div class="pole"><label for="{{ p.kod }}_{{ x.klic }}">{{ x.nazev }}{% if x.jednotka %} ({{ x.jednotka }}){% endif %}</label>
           {% if x.typ == 'cas' %}<input type="time" id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" value="{{ v }}" required {% if not muze_upravit %}disabled{% endif %}>
           {% elif x.typ == 'cislo' %}<input type="number" id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" value="{{ v }}" min="{{ x.min }}" max="{{ x.max }}" required {% if not muze_upravit %}disabled{% endif %}>
+          {% elif x.typ == 'volba' %}<select id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" {% if not muze_upravit %}disabled{% endif %}>
+            {% for k, n in x.volby.items() %}<option value="{{ k }}" {% if v == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
           {% elif x.typ == 'zeme' %}<select id="{{ p.kod }}_{{ x.klic }}" name="{{ x.klic }}" {% if not muze_upravit %}disabled{% endif %}>
             {% for k, n in ZEME.items() %}<option value="{{ k }}" {% if v == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>{% endif %}
         </div>

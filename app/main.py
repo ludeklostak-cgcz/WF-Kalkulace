@@ -167,23 +167,52 @@ def odhlaseni():
 @app.get("/")
 def prehled(request: Request, u=Depends(auth.prihlaseny)):
     from . import kalkulace as kk
+    from . import prehled as ph
+    widgety = ph.rozlozeni(u)
+    zap = {w["klic"] for w in widgety if not w["skryty"]}
     kontext = {}
-    if u["role"]:
-        with db.spojeni() as conn:
-            kontext["pocty"] = kk.pocty(conn)
-            kontext["cenik_verze"] = cenik.aktualni_verze(conn)
+    ted = datetime.datetime.now(ph.PRAHA)
+    with db.spojeni() as conn:
+        kontext["pocty"] = kk.pocty(conn)
+        kontext["cenik_verze"] = cenik.aktualni_verze(conn)
+        kontext["nazvy_roli"] = {r["kod"]: r["nazev"] for r in prava.role_seznam(conn)}
+        if "poptavky" in zap:
             kontext["moje"] = poptavky.poptavky_seznam(conn, osoba=u["email"], limit=10)
-            if prava.smi(u, "aktivity", "cteni"):
-                from . import aktivity
-                kontext["ukoly"] = aktivity.seznam(conn, kdo=u["email"], druh="", limit=8,
-                                                   do=datetime.datetime.now(aktivity.PRAHA) + datetime.timedelta(days=2))
-                kontext["ukoly_pocty"] = aktivity.pocty(conn, u["email"])
-            kontext["nazvy_roli"] = {r["kod"]: r["nazev"] for r in prava.role_seznam(conn)}
-            kontext["fronta"] = kk.fronta(conn) if (prava.zvlastni(u, "schvaleni_kalkulace")
-                                                     or prava.zvlastni(u, "odeslani_nabidky")) else None
-    return stranka(request, "prehled.html", u, moduly=moduly_pro(u), STAVY_K=kk.STAVY,
+        if zap & {"ukoly_po", "ukoly_pred", "schuzky", "delegovane"}:
+            from . import aktivity
+            e = u["email"]
+            kontext["ukoly_pocty"] = aktivity.pocty(conn, e)
+            kontext["ukoly_po"] = aktivity.seznam(conn, kdo=e, druh="ukol", po_terminu=True, limit=10, divak=e)
+            kontext["ukoly_pred"] = aktivity.seznam(conn, kdo=e, druh="ukol", od=ted, do=ted + datetime.timedelta(days=14),
+                                                    limit=10, divak=e)
+            kontext["schuzky"] = aktivity.seznam(conn, kdo=e, druh="udalost", od=ted, do=ted + datetime.timedelta(days=7),
+                                                 limit=10, divak=e)
+            kontext["delegovane"] = aktivity.seznam(conn, delegovane=e, druh="ukol", limit=10)
+        if "ceka" in zap:
+            kontext["fronta"] = kk.fronta(conn)
+        if "obchod" in zap:
+            kontext["obchod"] = ph.obchod(conn)
+        if "graf" in zap:
+            kontext["graf"] = ph.graf_svg(ph.graf_obratu(conn))
+    return stranka(request, "prehled.html", u, moduly=moduly_pro(u), STAVY_K=kk.STAVY, widgety=widgety,
+                   BARVY=ph.BARVY, VELIKOSTI=ph.VELIKOSTI, vidi_ceny=prava.zvlastni(u, "ceny"),
                    muze_schvalit=prava.zvlastni(u, "schvaleni_kalkulace"),
                    muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_spravu=prava.smi(u, "sprava"), **kontext)
+
+
+@app.post("/prehled/rozlozeni")
+async def prehled_rozlozeni(request: Request, u=Depends(auth.prihlaseny)):
+    from . import prehled as ph
+    try:
+        data = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Neplatná data.")
+    with db.spojeni() as conn:
+        if data.get("vychozi"):
+            conn.execute("UPDATE uzivatel SET prehled = NULL WHERE email = %s", (u["email"],))
+        else:
+            ph.uloz_rozlozeni(conn, u["email"], data)
+    return {"ok": True}
 
 
 def _uzivatele_kontext(conn):

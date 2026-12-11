@@ -13,9 +13,9 @@
 </form>
 <div class="karta tabulka">
 <table class="seznam">
-  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Středisko</th><th>Stav</th><th>Záloha</th><th class="cislo">Rezervací</th>{% if ceny %}<th class="cislo">Cena bez DPH</th>{% endif %}
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Středisko</th><th>Stav</th><th>Záloha</th><th class="cislo">Rezervací</th>{% if ceny %}<th class="cislo" data-soucet>Cena bez DPH</th>{% endif %}
     <th data-skryty>Poptávka</th><th data-skryty>Kód OP</th><th data-skryty>Termín výroby</th><th data-skryty>Termín expedice</th>
-    {% if ceny %}<th data-skryty class="cislo">Záloha Kč</th>{% endif %}<th data-skryty>Založeno</th></tr>
+    {% if ceny %}<th data-skryty data-soucet class="cislo">Záloha Kč</th>{% endif %}<th data-skryty>Založeno</th></tr>
   {% for z in zakazky %}
   <tr data-href="/zakazky/{{ z.cislo }}"><td data-hodnota="{{ z.cislo }}"><a href="/zakazky/{{ z.cislo }}"><strong>{{ z.cislo }}</strong></a><br>
       <span class="napoveda"><a href="/poptavky/{{ z.poptavka_cislo }}" class="tichy">{{ z.poptavka_cislo }}</a>{% if z.kod_op %} · {{ z.kod_op }}{% endif %} · V{{ z.verze }}</span></td>

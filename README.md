@@ -64,6 +64,30 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   z obchodních sdělení zůstává (aby adresa nebyla znovu oslovena). Raynet se neanonymizuje – udělat ručně.
   **Export** (zvláštní právo Export): `POST /hromadne/export` – označené řádky, jinak všechny zobrazené, jen
   zobrazené sloupce; Excel (čísla a data jako hodnoty, záhlaví, filtr, ukotvení) nebo CSV (středník, UTF-8 s BOM).
+- **Spodní lišta a stránkování** (v0.37.0): pod mřížkou počet záznamů (po filtru) a součty sloupců `<th data-soucet>`
+  (poptávky – kalkulace, zakázky – cena a záloha, firmy – poptávek, kampaně – příjemci, odesláno, odhlášeno,
+  objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
+  stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
+
+## Úkoly, kalendář a přehled z widgetů (v0.37.0)
+
+- **Vazby úkolu / události** (migrace 027, `aktivita_vazba`): klient (firma) a osoba + libovolný počet vazeb typu
+  poptávka, zakázka, objednávka, produkt, skladová karta, dodavatel, marketingová akce, prodejní ceník, zdroj
+  (výběr typu → okno se seznamem záznamů, `app/vybery.py`). První poptávka / zakázka se propíše do sloupců
+  (přehledy na poptávce a zakázce). `/ukoly?vazba=karta:12`, `/aktivity/nova?vazba=typ:id`.
+- **Popis** = formátovaný text (`static/editor.js` na `<textarea data-editor>`: tučné, kurzíva, podtržení, barva,
+  odkaz, zarovnání, odrážky, nadpis); server ho čistí (`nh3`, `aktivity.cisty_html`).
+- **Úkol už splněný / událost už proběhla** při založení; **soukromá aktivita** – vidí ji řešitel, zakladatel
+  a účastníci, ostatním v kalendáři jen „Soukromé“.
+- **Místo konání** s návrhy z map (`GET /api/misto`, `mapy.hledej_misto`): Google Maps (Places API (New) Text
+  Search, jinak Geocoding API; klíč wfk-maps-key) nebo Mapy.cz (`/v1/suggest`, klíč wfk-mapycz-key, proměnná
+  MAPYCZ_ZAPNUTO=1) podle pravidla **Mapy pro místa a adresy** (Správa → Pravidla → Obecné). Ukládá souřadnice,
+  typ lokality a zdroj; „Otevřít v mapě“.
+- **Kalendář**: den / týden (5 dní) / týden (7 dní) / měsíc, pole data, zobrazení si pamatuje (cookie).
+- **Přehled z widgetů** (`app/prehled.py`, `uzivatel.prehled`): úkoly po termínu, nadcházející, schůzky a události,
+  delegované, čeká na vás, obchodní souhrn (měsíc / rok: nové poptávky, odeslané nabídky, vyhrané zakázky a obrat,
+  úspěšnost; částky s právem „ceny“), graf obratu za 12 měsíců (SVG), moje poptávky, moduly, administrace.
+  „Upravit plochu“: přetažení, velikost malý / střední / široký, pastelová barva, skrýt; `POST /prehled/rozlozeni`.
 
 ## Střediska a skladová karta (v0.27.0)
 

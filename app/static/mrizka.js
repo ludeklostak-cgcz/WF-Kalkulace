@@ -77,7 +77,7 @@
     }
 
     const klic = 'wf-mrizka:' + location.pathname + ':' + (tab.id || poradi) + (druh ? ':v' : '');
-    const stav = Object.assign({skryte: null, razeni: null}, ulozene(klic));
+    const stav = Object.assign({skryte: null, razeni: null, strana: 50}, ulozene(klic));
     const vychoziSkryte = hlavy.map((h, i) => h.hasAttribute('data-skryty') ? i : -1).filter(i => i >= 0);
     let skryte = new Set(Array.isArray(stav.skryte) ? stav.skryte.filter(i => i < n) : vychoziSkryte);
     let razeni = stav.razeni && stav.razeni.sloupec < n ? stav.razeni : null;   // {sloupec, smer: 1 | -1}
@@ -103,10 +103,24 @@
       '<button type="button" class="odkaz" data-akce="vycistit" hidden>Zrušit filtry</button>' +
       '<span class="mrizka-vyber" hidden><strong class="mrizka-oznaceno"></strong>' +
       akce.map(a => `<button type="button" class="btn maly ${a.nebezpecne ? 'cerveny' : 'sedy'}" data-hromadna="${esc(a.kod)}">${esc(a.nazev)}</button>`).join('') +
+      '<button type="button" class="odkaz napoveda" data-akce="vsechny" hidden></button>' +
       '<button type="button" class="odkaz napoveda" data-akce="odznacit">zrušit výběr</button></span>' +
       '<span class="mrizka-pocet napoveda" aria-live="polite"></span>';
     const obal = tab.closest('.tabulka') || tab;
     if (velka) obal.parentNode.insertBefore(lista, obal);
+    // spodní lišta: počet, součty sloupců <th data-soucet>, stránkování
+    const VELIKOSTI = [50, 100, 150, 200, 0];
+    let naStranku = [50, 100, 150, 200, 0].includes(stav.strana) ? stav.strana : 50;
+    let stranka = 0;
+    const souctove = hlavy.map((h, i) => h.hasAttribute('data-soucet') ? i : -1).filter(i => i >= 0);
+    const pata = document.createElement('div');
+    pata.className = 'mrizka-pata';
+    pata.innerHTML = '<span class="mrizka-souhrn"></span><span class="mrizka-strankovani">' +
+      '<label class="napoveda">Na stránku <select data-strana aria-label="Řádků na stránku">' +
+      VELIKOSTI.map(v => `<option value="${v}" ${v === naStranku ? 'selected' : ''}>${v || 'vše'}</option>`).join('') +
+      '</select></label><span class="mrizka-stranky"></span></span>';
+    const sPata = velka || souctove.length || telo.length > 50;
+    if (sPata) obal.after(pata);
     const exportMenu = lista.querySelector('.mrizka-export .mrizka-menu');
     const menu = lista.querySelector('.mrizka-sloupce:not(.mrizka-export) .mrizka-menu');
     menu.innerHTML = nazvy.map((t, i) => !hlavy[i].textContent.trim() ? '' :      // výběr řádků apod. – vždy vidět
@@ -146,10 +160,11 @@
       h.tabIndex = 0;
       h.title = 'Seřadit – klikněte znovu pro opačné pořadí';
       const prepni = () => {
+        stranka = 0;
         if (!razeni || razeni.sloupec !== i) razeni = {sloupec: i, smer: 1};
         else if (razeni.smer === 1) razeni.smer = -1;
         else razeni = null;
-        uloz(klic, {skryte: [...skryte], razeni});
+        uloz(klic, {skryte: [...skryte], razeni, strana: naStranku});
         prekreslit();
       };
       h.addEventListener('click', e => { if (!e.target.closest('a,button,input,select,label')) prepni(); });
@@ -179,6 +194,7 @@
       prazdne.forEach(r => r.parentNode.appendChild(r));
       // filtry
       let videt = 0;
+      const prosle = [];
       serazene.forEach(r => {
         const ok = filtry.every((f, i) => {
           if (!f) return true;
@@ -186,8 +202,30 @@
           return f.presne ? t === f.hodnota : t.toLowerCase().includes(f.hodnota);
         });
         r.hidden = !ok;
-        if (ok) videt++;
+        if (ok) { videt++; prosle.push(r); }
       });
+      // stránkování (řádky mimo stránku jen skryté třídou – filtr, export a „označit vše“ s nimi dál počítají)
+      const stran = naStranku ? Math.max(1, Math.ceil(prosle.length / naStranku)) : 1;
+      if (stranka >= stran) stranka = stran - 1;
+      prosle.forEach((r, i) => r.classList.toggle('mrizka-mimo', !!naStranku && (i < stranka * naStranku || i >= (stranka + 1) * naStranku)));
+      if (sPata) {
+        const od = prosle.length ? stranka * (naStranku || prosle.length) + 1 : 0;
+        const doo = naStranku ? Math.min(prosle.length, (stranka + 1) * naStranku) : prosle.length;
+        const st = pata.querySelector('.mrizka-stranky');
+        st.innerHTML = stran > 1
+          ? `<button type="button" class="btn sedy maly" data-stranka="${stranka - 1}" ${stranka === 0 ? 'disabled' : ''} aria-label="Předchozí stránka">‹</button>` +
+            `<span>${od}–${doo} z ${prosle.length}</span>` +
+            `<button type="button" class="btn sedy maly" data-stranka="${stranka + 1}" ${stranka >= stran - 1 ? 'disabled' : ''} aria-label="Další stránka">›</button>`
+          : '';
+        pata.querySelector('.mrizka-strankovani').hidden = prosle.length <= 50 && naStranku === 50;
+        const soucty = souctove.filter(i => !skryte.has(i)).map(i => {
+          let s = 0, nasel = false;
+          prosle.forEach(r => { const v = hodnota(text(r.cells[i])); if (v !== null) { s += v; nasel = true; } });
+          return nasel ? `<span class="mrizka-soucet">${nazvy[i]}: <strong>${s.toLocaleString('cs-CZ', {maximumFractionDigits: 2})}</strong></span>` : '';
+        }).join('');
+        pata.querySelector('.mrizka-souhrn').innerHTML =
+          `<span>Počet: <strong>${prosle.length.toLocaleString('cs-CZ')}</strong>${prosle.length !== puvodni.length ? ` z ${puvodni.length.toLocaleString('cs-CZ')}` : ''}</span>` + soucty;
+      }
       const aktivni = filtry.some(Boolean);
       lista.querySelector('[data-akce=vycistit]').hidden = !aktivni;
       lista.querySelector('[data-akce=filtry]').classList.toggle('aktivni', aktivni);
@@ -198,7 +236,22 @@
       if (typeof vyber === 'function') vyber();
     }
 
+    pata.addEventListener('click', e => {
+      const b = e.target.closest('[data-stranka]');
+      if (!b || b.disabled) return;
+      stranka = +b.dataset.stranka;
+      prekreslit();
+      tab.scrollIntoView({block: 'nearest'});
+    });
+    pata.addEventListener('change', e => {
+      if (!e.target.matches('[data-strana]')) return;
+      naStranku = +e.target.value;
+      stranka = 0;
+      uloz(klic, {skryte: [...skryte], razeni, strana: naStranku});
+      prekreslit();
+    });
     rf.addEventListener('input', e => {
+      stranka = 0;
       const p = e.target.closest('[data-sloupec]');
       if (!p) return;
       const v = p.value.trim();
@@ -224,13 +277,16 @@
       } else if (a === 'export') {
         exportMenu.hidden = !exportMenu.hidden;
         b.setAttribute('aria-expanded', String(!exportMenu.hidden));
+      } else if (a === 'vsechny') {
+        boxy().forEach(c => { if (!c.closest('tr').hidden) c.checked = true; });
+        vyber();
       } else if (a === 'odznacit') {
         boxy().forEach(c => { c.checked = false; });
         vyber();
       } else if (a === 'vychozi') {
         skryte = new Set(vychoziSkryte);
         menu.querySelectorAll('input').forEach(c => { c.checked = !skryte.has(+c.value); });
-        uloz(klic, {skryte: [...skryte], razeni});
+        uloz(klic, {skryte: [...skryte], razeni, strana: naStranku});
         prekreslit();
       }
     });
@@ -240,7 +296,7 @@
       if (!c.checked && n - skryte.size <= 1) { c.checked = true; return; }   // aspoň jeden sloupec
       c.checked ? skryte.delete(i) : skryte.add(i);
       if (!c.checked && filtry[i]) { filtry[i] = ''; const p = rf.querySelector(`[data-sloupec="${i}"]`); if (p) p.value = ''; }
-      uloz(klic, {skryte: [...skryte], razeni});
+      uloz(klic, {skryte: [...skryte], razeni, strana: naStranku});
       prekreslit();
     });
     document.addEventListener('click', e => {
@@ -263,16 +319,20 @@
       lista.querySelector('.mrizka-oznaceno').textContent = `Označeno ${n}`;
       const vse = tab.querySelector('[data-vybrat-vse]');
       if (vse) {
-        const vid = boxy().filter(c => !c.closest('tr').hidden);
+        const vid = boxy().filter(c => !c.closest('tr').hidden && !c.closest('tr').classList.contains('mrizka-mimo'));
         vse.checked = vid.length > 0 && vid.every(c => c.checked);
         vse.indeterminate = !vse.checked && vid.some(c => c.checked);
       }
+      const vsech = puvodni.filter(r => !r.hidden).length;
+      const vs = lista.querySelector('[data-akce=vsechny]');
+      vs.hidden = !n || n >= vsech;
+      vs.textContent = `označit všech ${vsech}`;
       const ex = lista.querySelector('[data-akce=export]');
       if (ex) ex.textContent = n ? `Export (${n})` : 'Export';
     }
     tab.addEventListener('change', e => {
       if (e.target.matches('[data-vybrat-vse]')) {
-        boxy().forEach(c => { if (!c.closest('tr').hidden) c.checked = e.target.checked; });
+        boxy().forEach(c => { const r = c.closest('tr'); if (!r.hidden && !r.classList.contains('mrizka-mimo')) c.checked = e.target.checked; });
       }
       if (e.target.closest('td.vyber, th.vyber')) vyber();
     });

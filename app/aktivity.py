@@ -21,9 +21,84 @@ PRIPOMENUTI = {"": "bez připomenutí", "0": "v čase začátku", "15": "15 minu
                "60": "1 hodinu předem", "120": "2 hodiny předem", "1440": "1 den předem", "2880": "2 dny předem"}
 KANALY = {"email": "e-mail", "sms": "SMS"}
 
+# vazba úkolu / události na záznam libovolného modulu: typ → (název, druh výběru, odkaz, SQL ověření a popisku)
+VAZBY = {
+    "poptavka": ("Poptávka", "poptavka", "/poptavky/{}",
+                 "SELECT p.cislo AS id, concat_ws(' · ', p.cislo, z.nazev) AS nazev FROM poptavka p "
+                 "JOIN zakaznik z ON z.id = p.zakaznik_id WHERE p.cislo = %s"),
+    "zakazka": ("Zakázka", "zakazka", "/zakazky/{}",
+                "SELECT z.cislo AS id, concat_ws(' · ', z.cislo, f.nazev) AS nazev FROM zakazka z JOIN poptavka p "
+                "ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id WHERE z.cislo = %s"),
+    "objednavka": ("Objednávka", "objednavka", "/nakup/objednavky/{}",
+                   "SELECT o.cislo AS id, concat_ws(' · ', o.cislo, d.nazev) AS nazev FROM objednavka o "
+                   "JOIN dodavatel d ON d.id = o.dodavatel_id WHERE o.cislo = %s"),
+    "produkt": ("Produkt / služba", "produkt", "/produkty/{}",
+                "SELECT id::text AS id, kod || ' ' || nazev AS nazev FROM skladova_karta WHERE id::text = %s"),
+    "karta": ("Skladová karta", "karta", "/sklad/karta/{}",
+              "SELECT id::text AS id, kod || ' ' || nazev AS nazev FROM skladova_karta WHERE id::text = %s"),
+    "dodavatel": ("Dodavatel", "dodavatel", "/nakup/dodavatele/{}",
+                  "SELECT id::text AS id, nazev FROM dodavatel WHERE id::text = %s"),
+    "kampan": ("Marketingová akce", "kampan", "/marketing/{}",
+               "SELECT id::text AS id, nazev FROM kampan WHERE id::text = %s"),
+    "cenik": ("Prodejní ceník", "cenik_prodej", "/ceniky/{}",
+              "SELECT id::text AS id, nazev FROM cenik_prodej WHERE id::text = %s"),
+    "zdroj": ("Zdroj výroby", "zdroj", "/zdroje/{}",
+              "SELECT id::text AS id, kod || ' ' || nazev AS nazev FROM zdroj WHERE id::text = %s"),
+}
+
+
+def odkaz_vazby(v):
+    t = VAZBY.get(v.get("typ"))
+    return t[2].format(v.get("id")) if t else ""
+
+
+# popis = formátovaný text z editoru (HTML) – povolené jen bezpečné značky a styly
+_ZNACKY = {"p", "br", "b", "strong", "i", "em", "u", "s", "span", "div", "a", "ul", "ol", "li", "h3", "h4", "blockquote"}
+
+
+def cisty_html(v):
+    import html
+    import nh3
+    v = (v or "").strip()[:20000]
+    if not v:
+        return ""
+    if "<" not in v:                                    # starý prostý text → odstavce
+        return "<br>".join(html.escape(r) for r in v.splitlines())
+    return nh3.clean(v, tags=_ZNACKY, attributes={"a": {"href", "target"}, "span": {"style"}, "div": {"style"},
+                                                  "p": {"style"}, "li": {"style"}, "h3": {"style"}, "h4": {"style"}},
+                     filter_style_properties={"color", "background-color", "text-align", "font-weight"},
+                     url_schemes={"http", "https", "mailto", "tel"}, link_rel="noopener noreferrer")
+
+
+def vazby_z_formulare(conn, f):
+    """Řádky formuláře vazba_typ[] + vazba_id[] → [(typ, id, název)] ověřené v databázi."""
+    vysledek = []
+    for typ, zid in zip(_vice(f, "vazba_typ"), _vice(f, "vazba_id")):
+        typ, zid = _t(typ, 20), _t(zid, 60)
+        if not typ or not zid:
+            continue
+        if typ not in VAZBY:
+            raise HTTPException(status_code=400, detail="Neznámý typ vazby.")
+        r = conn.execute(VAZBY[typ][3], (zid,)).fetchone()
+        if r is None:
+            raise HTTPException(status_code=400, detail=f"{VAZBY[typ][0]} {zid} neexistuje.")
+        if (typ, r["id"]) not in [(a, b) for a, b, _ in vysledek]:
+            vysledek.append((typ, r["id"], r["nazev"]))
+    return vysledek[:30]
+
+
+def uloz_vazby(conn, aid, vazby):
+    """Nastaví vazby aktivity; první poptávka / zakázka se propíše i do sloupců (filtry a přehledy)."""
+    conn.execute("DELETE FROM aktivita_vazba WHERE aktivita_id = %s", (aid,))
+    for typ, zid, nazev in vazby:
+        conn.execute("INSERT INTO aktivita_vazba (aktivita_id, typ, zaznam_id, nazev) VALUES (%s, %s, %s, %s)",
+                     (aid, typ, zid, nazev))
+
 _SELECT = (
     "SELECT a.*, t.nazev AS typ, t.kod AS typ_kod, z.nazev AS firma, o.jmeno AS osoba, p.cislo AS poptavka_cislo, "
-    "zk.cislo AS zakazka_cislo, coalesce(nullif(us.jmeno, ''), a.resitel) AS resitel_jmeno "
+    "zk.cislo AS zakazka_cislo, coalesce(nullif(us.jmeno, ''), a.resitel) AS resitel_jmeno, "
+    "(SELECT json_agg(json_build_object('typ', v.typ, 'id', v.zaznam_id, 'nazev', v.nazev) ORDER BY v.id) "
+    " FROM aktivita_vazba v WHERE v.aktivita_id = a.id) AS vazby "
     "FROM aktivita a LEFT JOIN ciselnik_hodnota t ON t.id = a.typ_id LEFT JOIN zakaznik z ON z.id = a.firma_id "
     "LEFT JOIN osoba o ON o.id = a.osoba_id LEFT JOIN poptavka p ON p.id = a.poptavka_id "
     "LEFT JOIN zakazka zk ON zk.id = a.zakazka_id LEFT JOIN uzivatel us ON us.email = a.resitel")
@@ -109,14 +184,26 @@ def data(conn, f, kdo):
         if r is None:
             raise HTTPException(status_code=400, detail="Neplatný typ události.")
         typ_id = r["id"]
-    d = {"druh": druh, "typ_id": typ_id, "nazev": _t(f.get("nazev"), 300), "popis": _t(f.get("popis"), 8000),
+    lat, lon = _t(f.get("misto_lat"), 30), _t(f.get("misto_lon"), 30)
+    try:
+        lat, lon = (float(lat), float(lon)) if lat and lon else (None, None)
+    except ValueError:
+        lat = lon = None
+    vazby = vazby_z_formulare(conn, f)
+    pop = next((v[1] for v in vazby if v[0] == "poptavka"), None) or _t(f.get("poptavka"), 50)
+    zak = next((v[1] for v in vazby if v[0] == "zakazka"), None) or _t(f.get("zakazka"), 50)
+    d = {"druh": druh, "typ_id": typ_id, "nazev": _t(f.get("nazev"), 300), "popis": cisty_html(f.get("popis")),
+         "soukroma": bool(f.get("soukroma")),
+         "misto_lat": lat if druh == "udalost" else None, "misto_lon": lon if druh == "udalost" else None,
+         "misto_typ": _t(f.get("misto_typ"), 100) if druh == "udalost" and lat is not None else "",
+         "misto_zdroj": _t(f.get("misto_zdroj"), 20) if druh == "udalost" and lat is not None else "",
          "zacatek": zacatek, "konec": konec if druh == "udalost" else None, "cely_den": cely_den,
          "misto": _t(f.get("misto"), 300), "priorita": priorita,
          "resitel": _uzivatel(conn, f.get("resitel"), "Řešitel") or kdo, "ucastnici": ucastnici,
          "firma_id": _vazba(conn, "zakaznik", "id", f.get("firma_id"), "Firma"),
          "osoba_id": _vazba(conn, "osoba", "id", f.get("osoba_id"), "Osoba"),
-         "poptavka_id": _vazba(conn, "poptavka", "cislo", f.get("poptavka"), "Poptávka"),
-         "zakazka_id": _vazba(conn, "zakazka", "cislo", f.get("zakazka"), "Zakázka"),
+         "poptavka_id": _vazba(conn, "poptavka", "cislo", pop, "Poptávka"),
+         "zakazka_id": _vazba(conn, "zakazka", "cislo", zak, "Zakázka"),
          "pripomenout_min": int(prip) if prip else None, "pripomenout_kanaly": kanaly if prip else []}
     if not d["nazev"]:
         raise HTTPException(status_code=400, detail="Vyplňte, o co jde (název).")
@@ -127,6 +214,14 @@ def data(conn, f, kdo):
     if d["poptavka_id"] and not d["firma_id"]:
         d["firma_id"] = conn.execute("SELECT zakaznik_id FROM poptavka WHERE id = %s",
                                      (d["poptavka_id"],)).fetchone()["zakaznik_id"]
+    # poptávka / zakázka zadaná postaru (číslem) nebo odvozená – i mezi vazbami
+    for typ, sl in (("poptavka", "poptavka_id"), ("zakazka", "zakazka_id")):
+        if d[sl] and not any(v[0] == typ for v in vazby):
+            r = conn.execute(VAZBY[typ][3].replace("= %s", "= (SELECT cislo FROM " + typ + " WHERE id = %s)"),
+                             (d[sl],)).fetchone()
+            if r:
+                vazby.append((typ, r["id"], r["nazev"]))
+    d["_vazby"] = vazby
     return d
 
 
@@ -147,14 +242,31 @@ def je_moje(u, a):
     return e == a["resitel"] or e == a["vytvoril"] or e in (a["ucastnici"] or [])
 
 
+def vidi(u, a):
+    """Soukromou aktivitu vidí jen řešitel, zakladatel a účastníci."""
+    return not a.get("soukroma") or je_moje(u, a)
+
+
 def zaloz(conn, kdo, d):
+    d = dict(d)
+    vazby = d.pop("_vazby", [])
     a = conn.execute(f"INSERT INTO aktivita ({', '.join(d)}, vytvoril) VALUES "
                      f"({', '.join(['%s'] * len(d))}, %s) RETURNING id", list(d.values()) + [kdo]).fetchone()
-    audit.zapis(conn, kdo, "aktivita", a["id"], "zalozeni", None, _serial(d))
+    uloz_vazby(conn, a["id"], vazby)
+    audit.zapis(conn, kdo, "aktivita", a["id"], "zalozeni", None, {**_serial(d), "vazby": [list(v[:2]) for v in vazby]})
     return a["id"]
 
 
 def uprav(conn, kdo, aid, d):
+    d = dict(d)
+    vazby = d.pop("_vazby", None)
+    if vazby is not None:
+        stare_v = [(r["typ"], r["zaznam_id"]) for r in conn.execute(
+            "SELECT typ, zaznam_id FROM aktivita_vazba WHERE aktivita_id = %s ORDER BY id", (aid,)).fetchall()]
+        if stare_v != [v[:2] for v in vazby]:
+            uloz_vazby(conn, aid, vazby)
+            audit.zapis(conn, kdo, "aktivita", aid, "zmena", {"vazby": [list(v) for v in stare_v]},
+                        {"vazby": [list(v[:2]) for v in vazby]})
     st = conn.execute("SELECT * FROM aktivita WHERE id = %s FOR UPDATE", (aid,)).fetchone()
     if st is None:
         raise HTTPException(status_code=404, detail="Úkol / událost nenalezena.")
@@ -185,9 +297,22 @@ def zmen_stav(conn, kdo, aid, stav, vysledek=""):
 
 
 def seznam(conn, kdo=None, stav="otevreno", druh="", vlastnik=None, firma_id=None, poptavka_id=None,
-           zakazka_id=None, osoba_id=None, od=None, do=None, po_terminu=False, limit=500):
-    """kdo = jen řešitel / účastník; vlastnik = omezení rozsahem „jen moje“ (řešitel, účastník, zakladatel)."""
+           zakazka_id=None, osoba_id=None, od=None, do=None, po_terminu=False, limit=500, divak=None, vazba=None,
+           delegovane=None):
+    """kdo = jen řešitel / účastník; vlastnik = omezení rozsahem „jen moje“ (řešitel, účastník, zakladatel);
+    divak = kdo se dívá – soukromé aktivity jiných se nezobrazí; vazba = (typ, id) záznamu libovolného modulu;
+    delegovane = e-mail: úkoly, které uživatel založil a řeší je někdo jiný."""
     podm, arg = [], {"l": limit}
+    if divak:
+        podm.append("(NOT a.soukroma OR a.resitel = %(dv)s OR a.vytvoril = %(dv)s OR %(dv)s = ANY(a.ucastnici))")
+        arg["dv"] = divak
+    if vazba:
+        podm.append("EXISTS (SELECT 1 FROM aktivita_vazba v WHERE v.aktivita_id = a.id AND v.typ = %(vt)s "
+                    "AND v.zaznam_id = %(vi)s)")
+        arg.update(vt=vazba[0], vi=str(vazba[1]))
+    if delegovane:
+        podm.append("a.vytvoril = %(dg)s AND a.resitel <> %(dg)s")
+        arg["dg"] = delegovane
     if stav == "otevreno":
         podm.append("a.stav = 'otevreno'")
     elif stav in STAVY:
@@ -242,12 +367,15 @@ def tyden(den=None):
     return po, [po + dt.timedelta(days=i) for i in range(7)]
 
 
-def kalendar(conn, po, kdo=None, vlastnik=None):
-    """Aktivity týdne po dnech: {datum: [aktivita…]} (úkoly s termínem i události přes více dní)."""
+def kalendar(conn, po, kdo=None, vlastnik=None, dni=7, divak=None):
+    """Aktivity od dne `po` na `dni` dní: {datum: [aktivita…]} (úkoly s termínem i události přes více dní).
+    Soukromé aktivity jiných (divak) se ukážou jen jako „soukromé“ bez podrobností."""
     od = dt.datetime.combine(po, dt.time(0), PRAHA)
-    do = od + dt.timedelta(days=7)
-    dny = {po + dt.timedelta(days=i): [] for i in range(7)}
-    for a in seznam(conn, kdo=kdo, stav="", vlastnik=vlastnik, od=od, do=do):
+    do = od + dt.timedelta(days=dni)
+    dny = {po + dt.timedelta(days=i): [] for i in range(dni)}
+    for a in seznam(conn, kdo=kdo, stav="", vlastnik=vlastnik, od=od, do=do, limit=2000):
+        if divak and a["soukroma"] and divak not in (a["resitel"], a["vytvoril"], *(a["ucastnici"] or [])):
+            a = {**a, "nazev": "Soukromé", "firma": None, "typ": None, "skryta": True, "vazby": None}
         if a["zacatek"] is None:
             continue
         zac = a["zacatek"].astimezone(PRAHA).date()

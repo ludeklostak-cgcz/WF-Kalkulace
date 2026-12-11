@@ -17,7 +17,7 @@
 {% endif %}
 <div class="karta tabulka">
 <table class="seznam" data-mrizka-lista>
-  <tr><th>Kampaň</th><th>Stav</th><th class="cislo">Příjemců</th><th class="cislo">Odesláno</th><th class="cislo">Otevřeno</th><th class="cislo">Kliknuto</th><th class="cislo">Odhlášeno</th></tr>
+  <tr><th>Kampaň</th><th>Stav</th><th class="cislo" data-soucet>Příjemců</th><th class="cislo" data-soucet>Odesláno</th><th class="cislo">Otevřeno</th><th class="cislo">Kliknuto</th><th class="cislo" data-soucet>Odhlášeno</th></tr>
   {% for k in seznam %}
   <tr data-href="/marketing/{{ k.id }}"><td data-hodnota="{{ k.nazev }}"><a href="/marketing/{{ k.id }}"><strong>{{ k.nazev }}</strong></a> <span class="stitek sedy">{{ 'e-mail' if k.kanal == 'email' else 'SMS' }}</span>
       <br><span class="napoveda">{{ k.predmet or k.sms_text | truncate(80) }}</span></td>

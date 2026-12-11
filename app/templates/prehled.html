@@ -1,86 +1,184 @@
 {% extends "base.html" %}
 {% from "_ikony.html" import ikona %}
+{% from "_aktivity.html" import aktivity_seznam %}
 {% block titulek %}Přehled{% endblock %}
 {% block obsah %}
-<h1>Dobrý den{% if u.jmeno %}, {{ u.jmeno.split(' ')[0] }}{% endif %}</h1>
+<div class="nadpis-radek"><h1>Dobrý den{% if u.jmeno %}, {{ u.jmeno.split(' ')[0] }}{% endif %}</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    <button type="button" class="btn sedy" id="plocha-upravit" aria-pressed="false">Upravit plochu</button></div></div>
 <p class="podnadpis">Vaše role: {% for r in u.role %}<span class="stitek sedy">{{ nazvy_roli.get(r, nazev_role(r)) if nazvy_roli is defined else nazev_role(r) }}</span> {% endfor %}</p>
 
-{% set c = pocty or {} %}
-{% set souhrn = {
-  'poptavky': [(c.otevrene, 'otevřených'), (c.nove, 'nových')],
-  'kalkulace': [(c.kalkulaci, 'kalkulací'), (c.bez_kalkulace, 'poptávek bez kalkulace')],
-  'schvaleni': [(c.ke_kontrole, 'ke kontrole'), (c.koncepty, 'konceptů'), (c.k_odeslani, 'k odeslání')],
-  'verze': [(c.odeslane, 'odeslaných nabídek')]} %}
-<div class="moduly">
-  {% for m in moduly %}
-  {% if m.url %}
-  <a class="modul odkaz-karta{% if m.klic == 'schvaleni' and c.ke_kontrole %} modul-pozor{% endif %}" href="{{ m.url }}">
-    <h3>{{ m.nazev }}</h3>
-    {% if m.klic in ('material', 'prace', 'koeficienty') and cenik_verze %}
-      <div class="modul-cislo"><span class="napoveda">platí ceník verze</span> <strong>{{ cenik_verze }}</strong></div>
-    {% endif %}
-    {% for hodnota, popis in souhrn.get(m.klic, []) if hodnota is not none %}
-      <div class="modul-cislo{% if popis == 'ke kontrole' and hodnota %} cervene{% endif %}"><strong>{{ hodnota }}</strong> <span class="napoveda">{{ popis }}</span></div>
-    {% else %}{% if m.klic not in ('material', 'prace', 'koeficienty') %}<span class="stitek ok">v provozu</span>{% endif %}{% endfor %}
-    {% if m.klic == 'schvaleni' and c.ke_kontrole %}<span class="stitek pozor">čeká na technika</span>{% endif %}
-  </a>
-  {% else %}
-  <div class="modul">
-    <h3>{{ m.nazev }}</h3>
-    <span class="stitek sedy">připravuje se · etapa {{ m.etapa }}</span>
+<div class="plocha-nastaveni" hidden>
+  <p><strong>Úprava plochy:</strong> přetáhněte widget za záhlaví na jiné místo, u každého zvolte velikost a barvu, nebo ho skryjte.
+    Skryté widgety vrátíte zaškrtnutím níže. <button type="button" class="odkaz" id="plocha-vychozi">Vrátit výchozí rozložení</button></p>
+  <div class="volby" id="plocha-skryte">
+    {% for w in widgety %}<label><input type="checkbox" value="{{ w.klic }}" {% if not w.skryty %}checked{% endif %}>{{ w.nazev }}</label>{% endfor %}
   </div>
+  <p><button type="button" class="btn" id="plocha-hotovo">Hotovo</button> <span class="napoveda" id="plocha-stav" aria-live="polite"></span></p>
+</div>
+
+{% set c = pocty or {} %}
+{% macro penize(v) %}{{ KC(v) }} Kč{% endmacro %}
+<div class="plocha" id="plocha">
+{% for w in widgety %}
+<section class="widget vel-{{ w.velikost }}" data-klic="{{ w.klic }}" data-velikost="{{ w.velikost }}" data-barva="{{ w.barva }}"
+         style="--w-barva: {{ BARVY[w.barva] }}" {% if w.skryty %}hidden{% endif %} aria-label="{{ w.nazev }}">
+  <div class="widget-hlava">
+    <h2>{{ w.nazev }}</h2>
+    <div class="widget-ovladani" hidden>
+      <span class="widget-tah" title="Přetáhnout" aria-hidden="true">⠿</span>
+      <select data-nastav="velikost" aria-label="Velikost">{% for k, n in VELIKOSTI.items() %}<option value="{{ k }}" {% if k == w.velikost %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      <span class="widget-barvy">{% for k, v in BARVY.items() %}<button type="button" data-barva="{{ k }}" style="background:{{ v }}" title="{{ k }}" aria-label="Barva {{ k }}"></button>{% endfor %}</span>
+      <button type="button" class="odkaz" data-skryt title="Skrýt widget">skrýt</button>
+    </div>
+  </div>
+  <div class="widget-obsah">
+  {% if w.klic == 'moduly' %}
+    {% set souhrn = {
+      'poptavky': [(c.otevrene, 'otevřených'), (c.nove, 'nových')],
+      'kalkulace': [(c.kalkulaci, 'kalkulací'), (c.bez_kalkulace, 'poptávek bez kalkulace')],
+      'schvaleni': [(c.ke_kontrole, 'ke kontrole'), (c.koncepty, 'konceptů'), (c.k_odeslani, 'k odeslání')],
+      'verze': [(c.odeslane, 'odeslaných nabídek')]} %}
+    <div class="moduly">
+      {% for m in moduly if m.url %}
+      <a class="modul odkaz-karta{% if m.klic == 'schvaleni' and c.ke_kontrole %} modul-pozor{% endif %}" href="{{ m.url }}">
+        <h3>{{ m.nazev }}</h3>
+        {% if m.klic in ('material', 'prace', 'koeficienty') and cenik_verze %}<div class="modul-cislo"><span class="napoveda">platí ceník verze</span> <strong>{{ cenik_verze }}</strong></div>{% endif %}
+        {% for hodnota, popis in souhrn.get(m.klic, []) if hodnota is not none %}
+          <div class="modul-cislo{% if popis == 'ke kontrole' and hodnota %} cervene{% endif %}"><strong>{{ hodnota }}</strong> <span class="napoveda">{{ popis }}</span></div>
+        {% endfor %}
+        {% if m.klic == 'schvaleni' and c.ke_kontrole %}<span class="stitek pozor">čeká na technika</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  {% elif w.klic == 'ukoly_po' %}
+    {{ aktivity_seznam(ukoly_po or [], u, zpet='/', prazdno='Nic po termínu.', mrizka=false) }}
+    <p class="widget-pata"><a href="/ukoly?po_terminu=1">Všechny po termínu →</a></p>
+  {% elif w.klic == 'ukoly_pred' %}
+    {{ aktivity_seznam(ukoly_pred or [], u, zpet='/', nova='druh=ukol', prazdno='Na příštích 14 dní nic.', mrizka=false) }}
+    <p class="widget-pata"><a href="/ukoly">Všechny moje úkoly{% if ukoly_pocty %} ({{ ukoly_pocty.ukolu }}){% endif %} →</a></p>
+  {% elif w.klic == 'schuzky' %}
+    {{ aktivity_seznam(schuzky or [], u, zpet='/', prazdno='Na příštích 7 dní žádná událost.', mrizka=false) }}
+    <p class="widget-pata"><a href="/kalendar">Kalendář →</a></p>
+  {% elif w.klic == 'delegovane' %}
+    {{ aktivity_seznam(delegovane or [], u, zpet='/', prazdno='Nikomu jste nezadali otevřený úkol.', mrizka=false) }}
+    <p class="widget-pata"><a href="/ukoly?kdo=delegovane">Všechny delegované →</a></p>
+  {% elif w.klic == 'ceka' %}
+    {% set fr = fronta or {} %}
+    {% set polozky = (fr.ke_kontrole if muze_schvalit else []) + (fr.schvaleno if muze_odeslat else []) %}
+    {% if polozky %}
+    <table class="seznam" data-mrizka="ne">
+      {% for k in polozky[:8] %}
+      <tr><td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>{{ k.cislo }} V{{ k.verze }}</strong></a></td>
+        <td>{{ k.zakaznik }}</td>
+        <td><span class="stitek {{ 'pozor' if k.stav == 'ke_kontrole' else 'ok' }}">{{ 'zkontrolovat a schválit' if k.stav == 'ke_kontrole' else 'odeslat klientovi' }}</span></td>
+        <td class="cislo">{{ KC(k.cena) }} Kč</td></tr>
+      {% endfor %}
+    </table>{% else %}<p class="napoveda">Nic nečeká.</p>{% endif %}
+    <p class="widget-pata"><a href="/kontrola">Fronta kontroly a schválení →</a></p>
+  {% elif w.klic == 'obchod' and obchod %}
+    <div class="obchod-souhrn">
+      {% for k, nadpis in [('mesic', 'Tento měsíc'), ('rok', 'Tento rok')] %}{% set o = obchod[k] %}
+      <div class="obchod-obdobi"><h3>{{ nadpis }}</h3>
+        <div class="dlazdice">
+          <div class="dlazdice-cislo"><span>Nové poptávky</span><strong>{{ o.poptavek }}</strong></div>
+          <div class="dlazdice-cislo"><span>Odeslané nabídky</span><strong>{{ o.nabidek }}</strong>{% if vidi_ceny %}<small>{{ penize(o.nabidek_kc) }}</small>{% endif %}</div>
+          <div class="dlazdice-cislo"><span>Vyhrané zakázky</span><strong>{{ o.zakazek }}</strong>{% if vidi_ceny %}<small>obrat {{ penize(o.obrat) }}</small>{% endif %}</div>
+          <div class="dlazdice-cislo"><span>Úspěšnost</span><strong>{{ o.uspesnost ~ ' %' if o.uspesnost is not none else '—' }}</strong><small>{{ o.vyhrano }} z {{ o.rozhodnuto }} rozhodnutých</small></div>
+        </div></div>
+      {% endfor %}
+    </div>
+    {% if not vidi_ceny %}<p class="napoveda">Částky vidí role s právem „Nákupní ceny a marže“.</p>{% endif %}
+  {% elif w.klic == 'graf' %}
+    {% if graf %}{{ graf }}{% else %}<p class="napoveda">Zatím žádné vyhrané zakázky.</p>{% endif %}
+    <p class="napoveda">Obrat vyhraných zakázek (cena bez DPH podle přijaté kalkulace) za posledních 12 měsíců; najeďte na sloupec pro podrobnosti.</p>
+  {% elif w.klic == 'poptavky' %}
+    {% if moje %}
+    <table class="seznam" data-mrizka="ne">
+      {% for p in moje %}
+      <tr><td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a> <span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></td>
+        <td>{{ p.zakaznik_nazev }}</td><td>{% include "_stav.html" %}</td>
+        <td class="cislo">{% if p.kalk_verze %}{{ KC(p.kalk_cena) }} Kč{% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>{% else %}<p class="napoveda">Žádné otevřené poptávky.</p>{% endif %}
+    <p class="widget-pata"><a href="/poptavky?moje=1">Všechny moje poptávky →</a></p>
+  {% elif w.klic == 'admin' %}
+    <p class="admin-odkazy"><a href="/uzivatele">Uživatelé</a><a href="/role">Role a práva</a><a href="/strediska">Střediska</a>
+      <a href="/nastaveni">Nastavení</a><a href="/nastaveni/pravidla">Pravidla</a><a href="/audit">Auditní záznam</a></p>
   {% endif %}
-  {% endfor %}
+  </div>
+</section>
+{% endfor %}
 </div>
 
-{% if fronta and (fronta.ke_kontrole or fronta.schvaleno) %}
-<div class="karta tabulka">
-  <h2>Čeká na vás</h2>
-  <table class="seznam">
-    {% for k in (fronta.ke_kontrole if muze_schvalit else []) + (fronta.schvaleno if muze_odeslat else []) %}
-    {% if loop.index <= 8 %}
-    <tr><td><a href="/poptavky/{{ k.cislo }}/kalkulace/{{ k.verze }}"><strong>{{ k.cislo }} V{{ k.verze }}</strong></a></td>
-      <td>{{ k.zakaznik }}</td>
-      <td><span class="stitek {{ 'pozor' if k.stav == 'ke_kontrole' else 'ok' }}">{{ 'zkontrolovat a schválit' if k.stav == 'ke_kontrole' else 'odeslat klientovi' }}</span></td>
-      <td class="cislo">{{ KC(k.cena) }} Kč</td>
-      <td class="napoveda">{{ k.kontrola | truncate(90) if k.stav == 'ke_kontrole' and k.kontrola else '' }}</td></tr>
-    {% endif %}
-    {% endfor %}
-  </table>
-  <p><a href="/kontrola">Celá fronta kontroly a schválení →</a></p>
-</div>
-{% endif %}
+<script>
+(function () {
+  const plocha = document.getElementById('plocha'), panel = document.querySelector('.plocha-nastaveni');
+  const tl = document.getElementById('plocha-upravit'), stav = document.getElementById('plocha-stav');
+  const widgety = () => Array.from(plocha.querySelectorAll('.widget'));
+  let tazeny = null, casovac = null;
 
-{% if ukoly_pocty and (ukoly or ukoly_pocty.ukolu) %}
-<div class="karta tabulka">
-  <h2>Moje úkoly a události {% if ukoly_pocty.po_terminu %}<span class="stitek bad">po termínu {{ ukoly_pocty.po_terminu }}</span>{% endif %}</h2>
-  {% from "_aktivity.html" import aktivity_seznam %}
-  {{ aktivity_seznam(ukoly, u, zpet='/', prazdno='Na dnešek a zítřek nic.') }}
-  <p><a href="/ukoly">Všechny moje úkoly ({{ ukoly_pocty.ukolu }}) →</a> · <a href="/kalendar">Kalendář →</a></p>
-</div>
-{% endif %}
+  function data() {
+    const w = {};
+    widgety().forEach(x => { w[x.dataset.klic] = {velikost: x.dataset.velikost, barva: x.dataset.barva, skryty: x.hidden}; });
+    return {poradi: widgety().map(x => x.dataset.klic), widgety: w};
+  }
+  function uloz(telo) {
+    clearTimeout(casovac);
+    casovac = setTimeout(async () => {
+      stav.textContent = 'Ukládám…';
+      const r = await fetch('/prehled/rozlozeni', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(telo || data())});
+      stav.textContent = r.ok ? 'Uloženo' : 'Uložení se nepovedlo';
+      if (telo && telo.vychozi && r.ok) location.reload();
+    }, 300);
+  }
+  function rezim(zap) {
+    panel.hidden = !zap;
+    plocha.classList.toggle('upravuji', zap);
+    tl.setAttribute('aria-pressed', String(zap));
+    tl.textContent = zap ? 'Ukončit úpravy' : 'Upravit plochu';
+    widgety().forEach(x => { x.draggable = zap; x.querySelector('.widget-ovladani').hidden = !zap; });
+  }
+  tl.addEventListener('click', () => rezim(panel.hidden));
+  document.getElementById('plocha-hotovo').addEventListener('click', () => rezim(false));
+  document.getElementById('plocha-vychozi').addEventListener('click', () => uloz({vychozi: true}));
 
-{% if moje %}
-<div class="karta tabulka">
-  <h2>Moje otevřené poptávky</h2>
-  <table class="seznam">
-    {% for p in moje %}
-    <tr><td><a href="/poptavky/{{ p.cislo }}"><strong>{{ p.cislo }}</strong></a> <span class="napoveda">{{ PRODUKTY[p.produkt] }}</span></td>
-      <td>{{ p.zakaznik_nazev }}</td>
-      <td>{% include "_stav.html" %}</td>
-      <td>{% if p.kalk_verze %}V{{ p.kalk_verze }} · {{ KC(p.kalk_cena) }} Kč <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
-        {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
-      <td class="napoveda">{{ p.termin or '' }}</td></tr>
-    {% endfor %}
-  </table>
-  <p><a href="/poptavky?moje=1">Všechny moje poptávky →</a></p>
-</div>
-{% endif %}
-
-{% if muze_spravu %}
-<div class="karta">
-  <h2>Administrace</h2>
-  <p><a href="/uzivatele">Uživatelé</a> · <a href="/role">Role a práva</a> · <a href="/strediska">Střediska</a> · <a href="/nastaveni">Nastavení</a> · <a href="/audit">Auditní záznam</a></p>
-</div>
-{% endif %}
+  plocha.addEventListener('change', e => {
+    const s = e.target.closest('[data-nastav=velikost]'); if (!s) return;
+    const w = s.closest('.widget');
+    w.classList.remove('vel-' + w.dataset.velikost); w.dataset.velikost = s.value; w.classList.add('vel-' + s.value);
+    uloz();
+  });
+  plocha.addEventListener('click', e => {
+    const w = e.target.closest('.widget'); if (!w) return;
+    const b = e.target.closest('[data-barva]');
+    if (b && e.target.closest('.widget-barvy')) { w.dataset.barva = b.dataset.barva; w.style.setProperty('--w-barva', b.style.background); uloz(); }
+    if (e.target.closest('[data-skryt]')) {
+      w.hidden = true;
+      const c = document.querySelector(`#plocha-skryte input[value="${w.dataset.klic}"]`); if (c) c.checked = false;
+      uloz();
+    }
+  });
+  document.getElementById('plocha-skryte').addEventListener('change', e => {
+    const w = plocha.querySelector(`.widget[data-klic="${e.target.value}"]`);
+    if (w) { w.hidden = !e.target.checked; uloz(); }
+  });
+  plocha.addEventListener('dragstart', e => {
+    tazeny = e.target.closest('.widget');
+    if (!tazeny) return;
+    tazeny.classList.add('tazeny');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  plocha.addEventListener('dragover', e => {
+    if (!tazeny) return;
+    e.preventDefault();
+    const cil = e.target.closest('.widget');
+    if (!cil || cil === tazeny) return;
+    const r = cil.getBoundingClientRect();
+    const za = (e.clientY - r.top) > r.height / 2 || (e.clientX - r.left) > r.width * 0.66;
+    cil.parentNode.insertBefore(tazeny, za ? cil.nextSibling : cil);
+  });
+  plocha.addEventListener('dragend', () => { if (tazeny) { tazeny.classList.remove('tazeny'); tazeny = null; uloz(); } });
+})();
+</script>
 {% endblock %}

@@ -118,7 +118,54 @@ def _hledej_produkty(conn, q, limit, u):
              "data": {"nazev": k["nazev"]}} for k in produkty.seznam(conn, q, limit=limit)]
 
 
+# --- záznamy pro vazby úkolů a událostí (poptávka, zakázka, objednávka, kampaň, ceník, zdroj)
+
+def _hledej_sql(sql, hledat, poradi):
+    def f(conn, q, limit, u):
+        arg, w = [], ""
+        if q:
+            w = " AND (" + " OR ".join(f"{c} ILIKE %s" for c in hledat) + ")"
+            arg = [f"%{q}%"] * len(hledat)
+        return [{"id": r["id"], "nazev": r["nazev"], "popis": r["popis"] or "", "data": {}}
+                for r in conn.execute(f"{sql}{w} ORDER BY {poradi} LIMIT %s", arg + [limit]).fetchall()]
+    return f
+
+
+_hledej_poptavky = _hledej_sql(
+    "SELECT p.cislo AS id, p.cislo AS nazev, concat_ws(' · ', z.nazev, p.produkt, p.kod_op) AS popis "
+    "FROM poptavka p JOIN zakaznik z ON z.id = p.zakaznik_id WHERE p.smazano IS NULL",
+    ["p.cislo", "p.kod_op", "z.nazev"], "p.zmeneno DESC")
+_hledej_zakazky = _hledej_sql(
+    "SELECT z.cislo AS id, z.cislo AS nazev, concat_ws(' · ', f.nazev, p.cislo, p.kod_op) AS popis "
+    "FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id WHERE true",
+    ["z.cislo", "p.cislo", "p.kod_op", "f.nazev"], "z.id DESC")
+_hledej_objednavky = _hledej_sql(
+    "SELECT o.cislo AS id, o.cislo AS nazev, concat_ws(' · ', d.nazev, o.stav) AS popis "
+    "FROM objednavka o JOIN dodavatel d ON d.id = o.dodavatel_id WHERE true",
+    ["o.cislo", "d.nazev"], "o.id DESC")
+_hledej_kampane = _hledej_sql(
+    "SELECT k.id::text AS id, k.nazev, concat_ws(' · ', CASE k.kanal WHEN 'email' THEN 'e-mail' ELSE 'SMS' END, k.stav) "
+    "AS popis FROM kampan k WHERE true", ["k.nazev"], "k.id DESC")
+_hledej_ceniky = _hledej_sql(
+    "SELECT c.id::text AS id, c.nazev, concat_ws(' · ', c.mena, 'od ' || to_char(c.platnost_od, 'DD.MM.YYYY')) AS popis "
+    "FROM cenik_prodej c WHERE true", ["c.nazev"], "c.platnost_od DESC")
+_hledej_zdroje = _hledej_sql(
+    "SELECT z.id::text AS id, z.kod || ' ' || z.nazev AS nazev, z.druh AS popis FROM zdroj z WHERE z.aktivni",
+    ["z.kod", "z.nazev"], "z.kod")
+
+
+def _jen_cteni(titulek, modul, hledej):
+    return {"titulek": titulek, "novy": None, "cteni": modul, "pridani": None, "hledej": hledej, "pridej": None,
+            "pole": []}
+
+
 VYBERY = {
+    "poptavka": _jen_cteni("Vyberte poptávku", "poptavky", _hledej_poptavky),
+    "zakazka": _jen_cteni("Vyberte zakázku", "zakazky", _hledej_zakazky),
+    "objednavka": _jen_cteni("Vyberte objednávku", "nakup", _hledej_objednavky),
+    "kampan": _jen_cteni("Vyberte marketingovou akci", "marketing", _hledej_kampane),
+    "cenik_prodej": _jen_cteni("Vyberte prodejní ceník", "produkty", _hledej_ceniky),
+    "zdroj": _jen_cteni("Vyberte zdroj výroby", "zdroje", _hledej_zdroje),
     "dodavatel": {
         "titulek": "Vyberte dodavatele", "novy": "Nový dodavatel",
         "cteni": "dodavatele", "pridani": "dodavatele",

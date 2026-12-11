@@ -18,7 +18,7 @@
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="karta tabulka">
 <table class="seznam" {{ hromadne('firma', u, slozka) }}>
-  <tr><th>Firma</th><th>Vztah</th><th>Město</th><th>Kontakt</th><th class="cislo">Poptávek</th>
+  <tr><th>Firma</th><th>Vztah</th><th>Město</th><th>Kontakt</th><th class="cislo" data-soucet>Poptávek</th>
     <th data-skryty>IČO</th><th data-skryty>DIČ</th><th data-skryty>E-mail</th><th data-skryty>Telefon</th><th data-skryty>Web</th>
     <th data-skryty>Splatnost</th><th data-skryty>Poslední poptávka</th><th data-skryty>Založeno</th></tr>
   {% for z in seznam %}

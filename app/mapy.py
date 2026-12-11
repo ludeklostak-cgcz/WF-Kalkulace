@@ -6,6 +6,7 @@ technik. Výsledek je jedna cesta po silnici v km z té provozovny, ze které je
 import json
 import os
 import urllib.parse
+import urllib.error
 import urllib.request
 
 API = "https://maps.googleapis.com/maps/api/distancematrix/json"
@@ -75,3 +76,103 @@ def doplnit(conn, kdo, p):
             kk.uloz_parametry(conn, kdo, p, {"vzdalenost_km": f"{v['km']:g}"}, "mapy",
                               popis_zdroje="vzdálenost z mapy")
     return v
+
+
+# --- místo konání (návrhy a ověření adresy) – Google Maps nebo Mapy.cz podle pravidla „Mapy pro místa“
+
+class ChybaMap(Exception):
+    pass
+
+
+_TYPY_GOOGLE = [("street_address", "adresa"), ("premise", "adresa"), ("subpremise", "adresa"), ("route", "ulice"),
+                ("locality", "obec"), ("sublocality", "část obce"), ("postal_code", "PSČ"),
+                ("administrative_area_level_2", "okres"), ("administrative_area_level_1", "kraj"),
+                ("country", "stát"), ("establishment", "firma / bod zájmu"), ("point_of_interest", "bod zájmu")]
+
+
+def poskytovatel():
+    from . import pravidla
+    try:
+        return pravidla.hodnota("mapy", "poskytovatel") or "google"
+    except Exception:                                    # noqa: BLE001 – bez databáze / pravidla
+        return "google"
+
+
+def odkaz(lat, lon, kdo=None, text=""):
+    """Odkaz „Otevřít v mapě“ pro uložené souřadnice (nebo hledání textu)."""
+    kdo = kdo or poskytovatel()
+    if lat is None or lon is None:
+        if not text:
+            return ""
+        return ("https://mapy.cz/zakladni?q=" if kdo == "mapycz" else
+                "https://www.google.com/maps/search/?api=1&query=") + urllib.parse.quote(text)
+    if kdo == "mapycz":
+        return f"https://mapy.cz/zakladni?x={lon}&y={lat}&z=17&source=coor&id={lon}%2C{lat}"
+    return f"https://www.google.com/maps/search/?api=1&query={lat}%2C{lon}"
+
+
+def _json(req):
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            d = json.loads(e.read().decode("utf-8"))
+            zprava = (d.get("error") or {}).get("message") or d.get("message") or str(d)[:200]
+        except Exception:                                # noqa: BLE001
+            zprava = str(e)
+        raise ChybaMap(f"{e.code}: {zprava}")
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise ChybaMap(f"mapa neodpovídá ({e})")
+
+
+def _google(q):
+    klic = os.environ.get("GOOGLE_MAPS_KEY")
+    if not klic:
+        raise ChybaMap("Google Maps nemá klíč (wfk-maps-key).")
+    telo = json.dumps({"textQuery": q, "languageCode": "cs", "regionCode": "CZ", "maxResultCount": 6}).encode()
+    req = urllib.request.Request(
+        "https://places.googleapis.com/v1/places:searchText", data=telo, method="POST",
+        headers={"Content-Type": "application/json", "X-Goog-Api-Key": klic,
+                 "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.location,places.types,"
+                                     "places.primaryTypeDisplayName"})
+    try:
+        d = _json(req)
+    except ChybaMap as e:                                # Places API není povolené → zkusit Geocoding API
+        if "403" not in str(e) and "PERMISSION" not in str(e).upper():
+            raise
+        g = _json(GEOCODE + "?" + urllib.parse.urlencode({"address": q, "language": "cs", "region": "cz", "key": klic}))
+        if g.get("status") not in ("OK", "ZERO_RESULTS"):
+            raise ChybaMap(f"Google: {g.get('status')} {g.get('error_message', '')} – v Google Cloud zapněte "
+                           "Places API (New) nebo Geocoding API pro klíč map.")
+        return [{"nazev": r["formatted_address"].split(",")[0], "adresa": r["formatted_address"],
+                 "typ": next((n for k, n in _TYPY_GOOGLE if k in r.get("types", [])), "místo"),
+                 "lat": r["geometry"]["location"]["lat"], "lon": r["geometry"]["location"]["lng"]}
+                for r in g.get("results", [])[:6]]
+    vysledek = []
+    for p in d.get("places", []):
+        typy = p.get("types", [])
+        typ = (p.get("primaryTypeDisplayName") or {}).get("text") or \
+            next((n for k, n in _TYPY_GOOGLE if k in typy), "místo")
+        vysledek.append({"nazev": (p.get("displayName") or {}).get("text") or p.get("formattedAddress", ""),
+                         "adresa": p.get("formattedAddress", ""), "typ": typ.lower() if typ else "místo",
+                         "lat": p["location"]["latitude"], "lon": p["location"]["longitude"]})
+    return vysledek
+
+
+GEOCODE = "https://maps.googleapis.com/maps/api/geocode/json"
+
+
+def _mapycz(q):
+    klic = os.environ.get("MAPYCZ_KEY")
+    if not klic:
+        raise ChybaMap("Mapy.cz nemají klíč – vytvořte ho na developer.mapy.com a uložte jako wfk-mapycz-key.")
+    d = _json("https://api.mapy.cz/v1/suggest?" + urllib.parse.urlencode(
+        {"query": q, "lang": "cs", "limit": 6, "locality": "cz,sk", "apikey": klic}))
+    return [{"nazev": i.get("name", ""), "adresa": ", ".join(x for x in (i.get("name"), i.get("location")) if x),
+             "typ": (i.get("label") or "místo").lower(), "lat": i["position"]["lat"], "lon": i["position"]["lon"]}
+            for i in d.get("items", []) if i.get("position")]
+
+
+def hledej_misto(q, kdo=None):
+    return _mapycz(q) if (kdo or poskytovatel()) == "mapycz" else _google(q)

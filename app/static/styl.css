@@ -539,3 +539,95 @@ border:1px solid var(--line);border-radius:6px;font-weight:400;background:#fff}
 td.vyber,th.vyber{width:34px;text-align:center}
 td.vyber input,th.vyber input{width:18px;height:18px;margin:0;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* editor formátovaného textu (static/editor.js) */
+.editor{border:1px solid var(--line);border-radius:8px;background:#fff}
+.editor-lista{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:4px 6px;border-bottom:1px solid var(--line);background:#f7f9fb;
+border-radius:8px 8px 0 0;position:relative}
+.editor-tl{min-width:30px;height:30px;border:1px solid transparent;border-radius:6px;background:none;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.editor-tl:hover{background:#fff;border-color:var(--line)}
+.editor-oddel{width:1px;height:20px;background:var(--line);margin:0 4px}
+.ed-barva-ikona{border-bottom:3px solid var(--bad);font-weight:700;padding:0 2px}
+.editor-paleta{position:absolute;top:100%;left:120px;z-index:15;display:flex;gap:4px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.editor-paleta[hidden],.editor-odkaz[hidden]{display:none}
+.editor-paleta button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.editor-odkaz{display:inline-flex;gap:4px;align-items:center}
+.editor-odkaz input{height:30px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;width:240px}
+.editor-plocha{min-height:110px;padding:10px 12px;outline:none;line-height:1.5}
+.editor-plocha:empty::before{content:attr(data-placeholder);color:var(--quiet)}
+.editor-plocha h4{margin:6px 0;font-size:16px}.editor-plocha ul,.editor-plocha ol{margin:4px 0;padding-left:22px}
+.editor-plocha a{color:var(--accent);text-decoration:underline}
+/* vazby a místo konání u úkolů a událostí */
+.vazba-radek{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.vazba-radek select{max-width:200px}
+.vazba-radek .vyber-zaznam{flex:1 1 280px;max-width:460px}
+.vazba-pryc{color:var(--bad)}
+.misto-pole{position:relative}
+.misto-radek{display:flex;gap:8px;align-items:center}.misto-radek input{flex:1;max-width:none}
+.misto-stav{margin-top:4px;min-height:18px}
+.misto-navrhy{position:absolute;z-index:25;left:0;right:0;list-style:none;margin:2px 0 0;padding:4px;background:#fff;border:1px solid var(--line);
+border-radius:8px;box-shadow:0 8px 24px rgba(20,40,60,.14);max-height:320px;overflow:auto}
+.misto-navrhy li{padding:6px 8px;border-radius:6px;cursor:pointer}.misto-navrhy li:hover{background:var(--accent-soft)}
+.popis-html p{margin:4px 0}
+/* kalendář: zobrazení den / 5 dní / 7 dní / měsíc */
+.kalendar-tyden.pocet-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kalendar-tyden.pocet-1{grid-template-columns:minmax(0,720px)}
+.kalendar-tyden.pocet-1 .kal-den{min-height:320px}
+.kal-pohledy{display:flex;gap:4px;flex-wrap:wrap}
+.kal-obdobi{margin:0 0 10px;font-size:18px}
+.kal-ovladani input[type=date]{height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;font:inherit}
+.kal-mesic{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kal-mesic-hlava{font-size:12px;font-weight:700;color:var(--quiet);text-align:center;padding:4px 0}
+.kal-mesic-den{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 5px;min-height:104px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.kal-mesic-den.mimo{opacity:.5}.kal-mesic-den.vikend{background:#f6f8fa}
+.kal-mesic-den.dnes{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.kal-mesic-cislo{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.kal-mesic-cislo a:first-child{color:var(--ink)}
+.kal-mesic-den .kal-polozka{padding:2px 5px;font-size:12px}
+.kal-mesic-den .kal-polozka .kal-cas{font-size:11px}
+.kal-mesic-den .kal-nazev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.kal-polozka.soukroma{border-left-color:#9aa6b2;background:#eef1f4;color:var(--quiet)}
+@media (max-width:980px){.kalendar-tyden.pocet-5{grid-template-columns:1fr}.kal-mesic{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto}}
+/* přehled z widgetů */
+.plocha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.widget{grid-column:span 2;background:var(--w-barva,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.widget.vel-s{grid-column:span 1}.widget.vel-l{grid-column:1 / -1}
+.widget[hidden]{display:none}
+.widget-hlava{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.widget-hlava h2{margin:0 0 8px;font-size:16px}
+.widget-obsah .seznam{background:rgba(255,255,255,.65);border-radius:8px}
+.widget-obsah .modul{background:rgba(255,255,255,.8)}
+.widget-pata{margin:8px 0 0;font-size:14px}
+.widget-ovladani{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.widget-ovladani[hidden]{display:none}
+.widget-ovladani select{height:30px;padding:2px 6px;font-size:13px;width:auto}
+.widget-barvy{display:inline-flex;gap:3px}
+.widget-barvy button{width:18px;height:18px;border-radius:50%;border:1px solid #b9c4cf;cursor:pointer;padding:0}
+.widget-tah{cursor:grab;font-size:18px;color:var(--quiet)}
+.plocha.upravuji .widget{outline:2px dashed #b9c4cf;outline-offset:2px;cursor:grab}
+.widget.tazeny{opacity:.5}
+.plocha-nastaveni{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.obchod-souhrn{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.obchod-obdobi h3{margin:0 0 6px;font-size:14px;color:var(--quiet)}
+.dlazdice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dlazdice-cislo{background:rgba(255,255,255,.75);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
+.dlazdice-cislo span{font-size:12px;color:var(--quiet)}.dlazdice-cislo strong{font-size:22px;line-height:1.2}
+.dlazdice-cislo small{font-size:12px;color:var(--quiet)}
+.graf-obrat{width:100%;height:auto;display:block}
+.graf-osa{stroke:#c3ccd6;stroke-width:1}
+.graf-sloupec{fill:#0f70b7}
+.graf-zasah{fill:transparent}.graf-zasah:hover{fill:rgba(15,112,183,.08)}
+.graf-popisek{font-size:11px;fill:var(--quiet);text-anchor:middle}
+.graf-hodnota{font-size:11px;fill:var(--ink);text-anchor:middle;font-weight:600}
+.admin-odkazy{display:flex;flex-direction:column;gap:4px;margin:0}
+@media (max-width:980px){.plocha{grid-template-columns:1fr}.widget,.widget.vel-s,.widget.vel-l{grid-column:1 / -1}.obchod-souhrn{grid-template-columns:1fr}}
+.widget-obsah{overflow-x:auto}
+/* mřížka: spodní lišta – počet, součty, stránkování */
+tr.mrizka-mimo{display:none}
+.mrizka-pata{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 12px;padding:8px 12px;
+background:#fff;border:1px solid var(--line);border-radius:0 0 10px 10px;font-size:14px}
+.mrizka-souhrn{display:flex;gap:18px;flex-wrap:wrap;color:var(--quiet)}.mrizka-souhrn strong{color:var(--ink)}
+.mrizka-strankovani{display:flex;gap:10px;align-items:center}
+.mrizka-strankovani[hidden]{display:none}
+.mrizka-strankovani label{margin:0;display:flex;gap:6px;align-items:center;font-weight:400}
+.mrizka-strankovani select{height:30px;padding:2px 6px;width:auto}
+.mrizka-stranky{display:flex;gap:6px;align-items:center}

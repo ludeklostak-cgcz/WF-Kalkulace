@@ -25,6 +25,7 @@ OBLASTI = {
     "zakazky": "Zakázky a výroba",
     "sklad": "Sklad a nákup",
     "montaze": "Montáže a čety",
+    "obecne": "Obecné",
 }
 
 STAVY = {"plati": "platí", "pripraveno": "připraveno pro nový modul", "pevne": "pevné – mění se v programu"}
@@ -32,6 +33,15 @@ STAVY = {"plati": "platí", "pripraveno": "připraveno pro nový modul", "pevne"
 ZEME = {"CZ": "Česko", "SK": "Slovensko"}
 
 PRAVIDLA = [
+    {"kod": "mapy", "oblast": "obecne", "stav": "plati",
+     "nazev": "Mapy pro místa a adresy",
+     "popis": "Kterou mapu aplikace používá při zadávání místa konání události: návrhy míst při psaní, ověření adresy "
+              "a typu lokality (obec, ulice, adresa, firma / bod zájmu) a odkaz „Otevřít v mapě“.",
+     "kde": "Úkoly a kalendář → událost → Místo. Google Maps používá klíč wfk-maps-key (zapnout Places API a "
+            "Geocoding API), Mapy.cz klíč wfk-mapycz-key z developer.mapy.com.",
+     "vypinatelne": False,
+     "parametry": [{"klic": "poskytovatel", "nazev": "Mapa", "typ": "volba", "vychozi": "google",
+                    "volby": {"google": "Google Maps", "mapycz": "Mapy.cz"}}]},
     {"kod": "sms_okno", "oblast": "sms", "stav": "plati",
      "nazev": "Čas odesílání SMS",
      "popis": "SMS klientům ani četám neodchází mimo povolený čas. Zpráva zadaná mimo okno počká na nejbližší "
@@ -128,6 +138,8 @@ def souhrn(p, h):
                 casti.append(x["nazev"].split(" (")[0].lower())
         elif x["typ"] == "zeme":
             casti.append(f"svátky {hod}")
+        elif x["typ"] == "volba":
+            casti.append(x["volby"].get(hod, hod))
         elif x["typ"] == "cislo":
             casti.append(f"{x['nazev'].lower()} {hod}{' ' + x['jednotka'] if x.get('jednotka') else ''}")
         else:
@@ -210,6 +222,10 @@ def z_formulare(kod, f):
             par[x["klic"]] = bool(v)
         elif x["typ"] == "cas":
             par[x["klic"]] = _cas(v, x["nazev"])
+        elif x["typ"] == "volba":
+            if v not in x["volby"]:
+                raise HTTPException(status_code=400, detail=f"{x['nazev']}: neznámá volba.")
+            par[x["klic"]] = v
         elif x["typ"] == "zeme":
             if v not in ZEME:
                 raise HTTPException(status_code=400, detail=f"{x['nazev']}: neznámá země.")

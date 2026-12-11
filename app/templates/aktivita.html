@@ -43,19 +43,52 @@
       <input type="datetime-local" name="zacatek" value="{{ cas(a.zacatek) }}" class="cas-pole"></div>
     <div class="jen-udalost"><label>Konec</label><input type="datetime-local" name="konec" value="{{ cas(a.konec) }}" class="cas-pole"></div>
     <div class="jen-udalost" style="align-self:end"><label class="zaskrt"><input type="checkbox" name="cely_den" value="1" {% if a.cely_den %}checked{% endif %} onchange="wfDruh()">Celý den</label></div>
-    <div class="jen-udalost"><label>Místo</label><input type="text" name="misto" value="{{ a.misto or '' }}" placeholder="adresa, showroom, Teams…"></div>
+    <div class="jen-udalost cela misto-pole" data-poskytovatel="{{ mapy_poskytovatel }}">
+      <label>Místo konání <span class="napoveda" style="font-weight:400">– začněte psát, návrhy z {{ 'Mapy.cz' if mapy_poskytovatel == 'mapycz' else 'Google Maps' }}</span></label>
+      <div class="misto-radek"><input type="text" name="misto" value="{{ a.misto or '' }}" placeholder="adresa, obec, firma, showroom… (nebo Teams)" autocomplete="off">
+        <a class="btn sedy maly misto-mapa" target="_blank" rel="noopener" href="{{ a.misto_odkaz or '#' }}" {% if not a.misto %}hidden{% endif %}>Otevřít v mapě</a></div>
+      <input type="hidden" name="misto_lat" value="{{ a.misto_lat if a.misto_lat is not none else '' }}">
+      <input type="hidden" name="misto_lon" value="{{ a.misto_lon if a.misto_lon is not none else '' }}">
+      <input type="hidden" name="misto_typ" value="{{ a.misto_typ or '' }}"><input type="hidden" name="misto_zdroj" value="{{ a.misto_zdroj or '' }}">
+      <div class="misto-stav napoveda">{% if a.misto_lat is not none %}<span class="stitek ok">ověřeno</span> {{ a.misto_typ }}{% elif a.misto %}<span class="stitek sedy">neověřeno</span>{% endif %}</div>
+      <ul class="misto-navrhy" hidden role="listbox"></ul>
+    </div>
     <div><label>Priorita</label><select name="priorita">{% for k, n in PRIORITY.items() %}<option value="{{ k }}" {% if a.priorita == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-    <div class="cela"><label>Popis</label><textarea name="popis" rows="3">{{ a.popis or '' }}</textarea></div>
+    <div class="cela"><label>Popis</label><textarea name="popis" rows="5" data-editor placeholder="Podrobnosti, postup, odkazy…">{{ a.popis or '' }}</textarea></div>
+    <div class="cela volby">
+      <label title="Vidí ji jen řešitel, zakladatel a účastníci; ostatním se v kalendáři ukáže jen „Soukromé“."><input type="checkbox" name="soukroma" value="1" {% if a.soukroma %}checked{% endif %}>Soukromá aktivita</label>
+      {% if nova %}<label><input type="checkbox" name="hotovo" value="1" onchange="document.getElementById('vysledek-pole').hidden = !this.checked"><span class="jen-ukol">Úkol je už splněný</span><span class="jen-udalost">Událost už proběhla</span></label>{% endif %}
+    </div>
+    {% if nova %}<div class="cela" id="vysledek-pole" hidden><label>Výsledek</label><input type="text" name="vysledek" placeholder="Co se udělalo / jak to dopadlo (nepovinné)"></div>{% endif %}
     <div class="cela"><label>Další účastníci</label><div class="volby">
       {% for l in lide %}<label><input type="checkbox" name="ucastnik" value="{{ l.email }}" {% if l.email in (a.ucastnici or []) %}checked{% endif %}>{{ l.jmeno }}</label>{% endfor %}</div></div>
   </div>
-  <div class="nadpis-maly" style="margin-top:14px">Vazba</div>
+  <div class="nadpis-maly" style="margin-top:14px">Vazby</div>
   <div class="mrizka">
-    <div><label>Firma</label>{{ vyber_zaznam('firma_id', 'firma', a.firma_id, a.firma or '') }}</div>
+    <div><label>Klient (firma)</label>{{ vyber_zaznam('firma_id', 'firma', a.firma_id, a.firma or '') }}</div>
     <div><label>Osoba</label>{{ vyber_zaznam('osoba_id', 'osoba', a.osoba_id, a.osoba or '') }}</div>
-    <div><label>Poptávka (číslo)</label><input type="text" name="poptavka" value="{{ a.poptavka_cislo or '' }}" placeholder="P-26-0001"></div>
-    <div><label>Zakázka (číslo)</label><input type="text" name="zakazka" value="{{ a.zakazka_cislo or '' }}" placeholder="Z-26-0001"></div>
   </div>
+  <div id="vazby" class="vazby">
+    {% for v in (a.vazby or []) %}
+    {% if v.typ not in VAZBY %}
+    <div class="vazba-radek"><input type="hidden" name="vazba_typ" value="{{ v.typ }}"><input type="hidden" name="vazba_id" value="{{ v.id }}">
+      <span class="napoveda">{{ v.nazev }} (bez přístupu k modulu)</span></div>
+    {% else %}
+    <div class="vazba-radek">
+      <select name="vazba_typ" aria-label="Typ vazby">{% for k, x in VAZBY.items() %}<option value="{{ k }}" data-vyber="{{ x.vyber }}" {% if k == v.typ %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}</select>
+      {{ vyber_zaznam('vazba_id', VAZBY[v.typ].vyber if v.typ in VAZBY else 'poptavka', v.id, v.nazev) }}
+      {% if odkaz_vazby(v) %}<a class="napoveda" href="{{ odkaz_vazby(v) }}">otevřít</a>{% endif %}
+      <button type="button" class="odkaz napoveda vazba-pryc" title="Odebrat vazbu">odebrat vazbu</button>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% if VAZBY %}<p><button type="button" class="btn sedy maly" id="vazba-pridat">+ Přidat vazbu</button>
+    <span class="napoveda">poptávka, zakázka, objednávka, produkt, skladová karta, dodavatel, marketingová akce, ceník, zdroj…</span></p>
+  <template id="vazba-sablona"><div class="vazba-radek">
+    <select name="vazba_typ" aria-label="Typ vazby">{% for k, x in VAZBY.items() %}<option value="{{ k }}" data-vyber="{{ x.vyber }}">{{ x.nazev }}</option>{% endfor %}</select>
+    {{ vyber_zaznam('vazba_id', (VAZBY.values() | list)[0].vyber, none, '') }}
+    <button type="button" class="odkaz napoveda vazba-pryc" title="Odebrat vazbu">odebrat vazbu</button></div></template>{% endif %}
   <div class="nadpis-maly" style="margin-top:14px">Připomenutí</div>
   <div class="mrizka">
     <div><label>Kdy</label><select name="pripomenout_min">{% for k, n in PRIPOMENUTI.items() %}<option value="{{ k }}" {% if (a.pripomenout_min|string if a.pripomenout_min is not none else '') == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
@@ -72,6 +105,62 @@
     {{ {'zalozeni': 'založení', 'zmena': 'změna', 'splneni': 'splněno', 'zruseni': 'zrušeno', 'obnoveni': 'znovu otevřeno'}.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
 
 <script>
+(function () {
+  const box = document.getElementById('vazby'), sab = document.getElementById('vazba-sablona');
+  const pridat = document.getElementById('vazba-pridat');
+  if (pridat) pridat.addEventListener('click', () => {
+    box.appendChild(sab.content.cloneNode(true));
+    box.lastElementChild.querySelector('select').focus();
+  });
+  box.addEventListener('change', e => {
+    if (e.target.name !== 'vazba_typ') return;
+    const radek = e.target.closest('.vazba-radek'), pole = radek.querySelector('.vyber-zaznam');
+    pole.dataset.druh = e.target.selectedOptions[0].dataset.vyber;
+    pole.querySelector('.vyber-id').value = ''; pole.querySelector('.vyber-text').value = '';
+    const a = radek.querySelector('a.napoveda'); if (a) a.remove();
+  });
+  box.addEventListener('click', e => { if (e.target.closest('.vazba-pryc')) e.target.closest('.vazba-radek').remove(); });
+
+  // místo konání: návrhy z map při psaní
+  const mp = document.querySelector('.misto-pole');
+  if (!mp) return;
+  const vstup = mp.querySelector('input[name=misto]'), seznam = mp.querySelector('.misto-navrhy');
+  const stav = mp.querySelector('.misto-stav'), mapa = mp.querySelector('.misto-mapa');
+  const skryte = n => mp.querySelector(`input[name=${n}]`);
+  const odkaz = (lat, lon, text) => mp.dataset.poskytovatel === 'mapycz'
+    ? (lat ? `https://mapy.cz/zakladni?x=${lon}&y=${lat}&z=17&source=coor&id=${lon}%2C${lat}` : 'https://mapy.cz/zakladni?q=' + encodeURIComponent(text))
+    : 'https://www.google.com/maps/search/?api=1&query=' + (lat ? `${lat}%2C${lon}` : encodeURIComponent(text));
+  let casovac, navrhy = [];
+  vstup.addEventListener('input', () => {
+    ['misto_lat', 'misto_lon', 'misto_typ', 'misto_zdroj'].forEach(n => { skryte(n).value = ''; });
+    stav.innerHTML = vstup.value ? '<span class="stitek sedy">neověřeno</span>' : '';
+    mapa.hidden = !vstup.value; mapa.href = odkaz(null, null, vstup.value);
+    clearTimeout(casovac);
+    casovac = setTimeout(async () => {
+      if (vstup.value.trim().length < 3) { seznam.hidden = true; return; }
+      try {
+        const r = await fetch('/api/misto?q=' + encodeURIComponent(vstup.value));
+        const d = await r.json();
+        navrhy = d.mista || [];
+        if (d.chyba) { stav.innerHTML = '<span class="stitek sedy">neověřeno</span> <span class="cervene">' + d.chyba.replace(/</g, '&lt;') + '</span>'; }
+        seznam.innerHTML = navrhy.map((m, i) => `<li role="option" data-i="${i}"><strong>${m.nazev.replace(/</g, '&lt;')}</strong>
+          <span class="stitek sedy">${m.typ.replace(/</g, '&lt;')}</span><br><span class="napoveda">${m.adresa.replace(/</g, '&lt;')}</span></li>`).join('');
+        seznam.hidden = !navrhy.length;
+      } catch (e) { seznam.hidden = true; }
+    }, 300);
+  });
+  seznam.addEventListener('click', e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const m = navrhy[+li.dataset.i];
+    vstup.value = m.adresa && m.adresa !== m.nazev && !m.adresa.startsWith(m.nazev) ? `${m.nazev}, ${m.adresa}` : (m.adresa || m.nazev);
+    skryte('misto_lat').value = m.lat; skryte('misto_lon').value = m.lon; skryte('misto_typ').value = m.typ;
+    skryte('misto_zdroj').value = mp.dataset.poskytovatel;
+    stav.innerHTML = '<span class="stitek ok">ověřeno</span> ' + m.typ.replace(/</g, '&lt;');
+    mapa.hidden = false; mapa.href = odkaz(m.lat, m.lon);
+    seznam.hidden = true;
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.misto-pole')) seznam.hidden = true; });
+})();
 function wfDruh() {
   const r = document.querySelector('input[name=druh]:checked'), ud = (r ? r.value : '{{ a.druh }}') === 'udalost';
   document.querySelectorAll('.jen-udalost').forEach(e => e.style.display = ud ? '' : 'none');

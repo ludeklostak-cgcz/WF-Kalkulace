@@ -74,6 +74,7 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           PRIJEM_ZAPNUTO: ${{ vars.PRIJEM_ZAPNUTO }}
           MAPY_ZAPNUTO: ${{ vars.MAPY_ZAPNUTO }}
+          MAPYCZ_ZAPNUTO: ${{ vars.MAPYCZ_ZAPNUTO }}
           VEREJNA_ADRESA: ${{ vars.VEREJNA_ADRESA }}
           RAYNET_ZAPNUTO: ${{ vars.RAYNET_ZAPNUTO }}
           RAYNET_UZIVATEL: ${{ vars.RAYNET_UZIVATEL || 'lostak@wood-forte.eu' }}
@@ -92,6 +93,8 @@ jobs:
           if [ "$PRIJEM_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,PRIJEM_TOKEN=wfk-prijem-token:latest"; fi
           # Vzdálenost z mapy (Google Maps Distance Matrix API): klíč wfk-maps-key, zapíná MAPY_ZAPNUTO=1
           if [ "$MAPY_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOOGLE_MAPS_KEY=wfk-maps-key:latest"; fi
+          # Mapy.cz (místo konání událostí, volba v Pravidlech): klíč wfk-mapycz-key, zapíná MAPYCZ_ZAPNUTO=1
+          if [ "$MAPYCZ_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,MAPYCZ_KEY=wfk-mapycz-key:latest"; fi
           # Přenos do Raynetu: API klíč wfk-raynet-klic, zapíná RAYNET_ZAPNUTO=1 (uživatel RAYNET_UZIVATEL)
           if [ "$RAYNET_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,RAYNET_KLIC=wfk-raynet-klic:latest"; fi
           # SMS GoSMS: wfk-gosms-client-id + wfk-gosms-secret, kanál GOSMS_KANAL, zapíná GOSMS_ZAPNUTO=1
