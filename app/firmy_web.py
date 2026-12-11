@@ -262,29 +262,3 @@ def chaty(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cten
     with db.spojeni() as conn:
         x = chat_z_webu.seznam(conn, q.strip())
     return _stranka(request, "chaty.html", u, chaty=x, q=q)
-
-
-# --- jednorázový převod z Raynetu (Správa) ----------------------------------------------------------------------
-
-@router.get("/nastaveni/prevod-raynet")
-def prevod_raynet(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
-    from . import raynet_import
-    with db.spojeni() as conn:
-        posledni = conn.execute("SELECT kdy, nove FROM audit WHERE objekt = 'import' AND objekt_id = 'raynet' "
-                                "ORDER BY id DESC LIMIT 1").fetchone()
-    return _stranka(request, "prevod_raynet.html", u, vysledek=None, posledni=posledni, zapnuto=raynet_import.zapnuto())
-
-
-@router.post("/nastaveni/prevod-raynet")
-async def prevod_raynet_spustit(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
-    from fastapi.concurrency import run_in_threadpool
-
-    from . import raynet_import
-    if not raynet_import.zapnuto():
-        raise HTTPException(status_code=409, detail="Klíč k Raynetu v aplikaci není (RAYNET_KLIC).")
-
-    def proved():
-        with db.spojeni() as conn:
-            return raynet_import.proved(conn)
-    v = await run_in_threadpool(proved)
-    return _stranka(request, "prevod_raynet.html", u, vysledek=v, posledni=None, zapnuto=True)

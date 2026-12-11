@@ -82,7 +82,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Čejková) podle úplnosti; **chat z webu** `POST /api/chat/web` (x-wfk-token, pole webhooku chatu) → klient,
   přepis chatu na kartě firmy (Komunikace) a v seznamu Firmy → Chaty z webu, úkol kontaktovat klienta
   (`app/chat_z_webu.py`, tabulka `chat_web`).
-- Jednorázový **převod z Raynetu** Správa → `/nastaveni/prevod-raynet` (`app/raynet_import.py`): firmy mimo
+- Jednorázový **převod z Raynetu** (proběhl 11. 12. 2026, pak stránka i `app/raynet_import.py` odstraněny, z nasazení
+  odebrány RAYNET_* a klíč `wfk-raynet-klic` – v Secret Manageru zůstal, jde smazat): firmy mimo
   kategorii Klient (Architekt → Projektant / architekt, Interiérový designer, Stavební firma), sídlo, kontakty,
   poznámka, splatnost a prověrka B2B, štítky jako skupiny; OP Holubec a Raven jako poptávky s parametry,
   kalkulací V1 a úkolem Petře na 11. 1. 2027.
