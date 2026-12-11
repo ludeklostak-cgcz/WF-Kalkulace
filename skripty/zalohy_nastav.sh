@@ -29,7 +29,7 @@ gcloud storage buckets add-iam-policy-binding $B --member="serviceAccount:$SA_DB
 echo "4/5 Účet pro plánovač exportu"
 gcloud services enable cloudscheduler.googleapis.com sqladmin.googleapis.com
 gcloud iam service-accounts create wfk-zalohy --display-name="WFK – týdenní export DB" 2>/dev/null || echo "  účet už existuje"
-gcloud projects add-iam-policy-binding $P --member="serviceAccount:$SA_PLAN" --role=roles/cloudsql.viewer \
+gcloud projects add-iam-policy-binding $P --member="serviceAccount:$SA_PLAN" --role=roles/cloudsql.editor \
   --condition=None >/dev/null
 
 echo "5/5 Každou neděli ve 2:30 export celé databáze do $B"
