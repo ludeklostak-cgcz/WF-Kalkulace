@@ -54,7 +54,7 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
         _over(u, n["poptavka_cislo"])
         jine = [x for x in nb.k_poptavce(conn, n["poptavka_id"]) if x["id"] != n["id"]]
     from . import ai
-    return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY,
+    return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, ZALOZKY_NAB=nb.ZALOZKY, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY,
                     zprava=zprava, muze=prava.smi(u, "kalkulace", "zapis"), muze_tisk=prava.zvlastni(u, "tisk"),
                     ai_zapnuto=ai.zapnuto())
 

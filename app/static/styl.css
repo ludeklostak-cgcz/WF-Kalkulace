@@ -756,3 +756,5 @@ color:var(--quiet);padding:6px 12px;border-radius:8px;cursor:pointer;min-height:
 .podtab.aktivni{background:#fff;color:var(--accent);border-color:#b9d3ea;font-weight:600;box-shadow:0 1px 3px rgba(15,112,183,.12)}
 .podtab .pocet{font-size:11px;font-weight:600;background:#d8e1ea;color:var(--quiet);border-radius:9px;padding:0 6px}
 .podtab.aktivni .pocet{background:var(--accent-soft);color:var(--accent)}
+.karta-taby .pocet.chyba-pocet,.karta-taby .zalozka.aktivni .pocet.chyba-pocet{background:var(--bad);color:#fff}
+#nabidka-form input[type=date]{max-width:220px}

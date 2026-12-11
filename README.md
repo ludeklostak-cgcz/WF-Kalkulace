@@ -73,6 +73,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 
 - Luděk označil aplikaci za verzi **1.0** (`VERZE = "1.0"` v `app/__init__.py`), v patičce každé stránky
   „© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze 1.0“. Další úpravy podle provozu = 1.0.x / 1.x.
+- 1.0.1: **detail nabídky** v záložkách (`ZALOZKY` v `app/nabidky.py`): Dopis klientovi (oslovení, úvod, řešení),
+  Technické parametry, Rozsah dodávky (v ceně / není v ceně), Termín a podmínky (platnost, termín, platby, DPH,
+  informace), Položky a ceny; červené číslo = počet nevyplněných polí, uložení ukládá všechny záložky najednou.
 
 ## Vzhled (v0.43.0)
 

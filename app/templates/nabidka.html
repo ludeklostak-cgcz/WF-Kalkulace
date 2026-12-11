@@ -14,22 +14,41 @@
   platby, DPH) a Claude napsal oslovení, úvod a popis řešení. Zkontrolujte je, uložte a stáhněte PDF. Odesláním klientovi
   (u kalkulace „Odesláno klientovi“) se nabídka uzamkne a PDF uloží k přílohám poptávky.</p>{% endif %}
 
-<form method="post" action="/nabidky/{{ n.cislo }}" class="karta" style="max-width:1000px">
-  <fieldset {% if n.stav != 'koncept' or not muze %}disabled{% endif %} style="border:0;padding:0;margin:0">
-  <div class="mrizka">
-    <div><label>Platnost do</label><input type="date" name="platnost_do" value="{{ n.platnost_do }}"></div>
-    <div></div>
-    {% for kl, (znacka, popis, radku) in POLE.items() %}
-    <div class="cela"><label>{{ popis }}</label>
-      {% if radku == 1 %}<input type="text" name="{{ kl }}" value="{{ n.texty.get(kl, '') }}">
-      {% else %}<textarea name="{{ kl }}" rows="{{ radku }}">{{ n.texty.get(kl, '') }}</textarea>{% endif %}</div>
+<form method="post" action="/nabidky/{{ n.cislo }}" class="karta karta-zalozky" id="nabidka-form">
+  <div class="karta-taby" role="tablist" aria-label="Části nabídky">
+    {% for z, nazev, ik, pole in ZALOZKY_NAB %}
+    <button type="button" role="tab" class="zalozka" data-panel="n-{{ z }}">{{ ikona(ik, 16) }} {{ nazev }}
+      {% set ns = namespace(p=0) %}{% for kl, r in pole if kl != 'informace' and not (n.texty.get(kl) or '').strip() %}{% set ns.p = ns.p + 1 %}{% endfor %}{% if ns.p %}<span class="pocet chyba-pocet" title="Nevyplněná pole: {{ ns.p }}">{{ ns.p }}</span>{% endif %}</button>
     {% endfor %}
+    <button type="button" role="tab" class="zalozka" data-panel="n-polozky">{{ ikona('kalkulace', 16) }} Položky a ceny <span class="pocet">{{ n.polozky | length }}</span></button>
   </div>
+  <fieldset {% if n.stav != 'koncept' or not muze %}disabled{% endif %} style="border:0;padding:0;margin:0;min-width:0">
+  {% for z, nazev, ik, pole in ZALOZKY_NAB %}
+  <section class="panel" id="n-{{ z }}" role="tabpanel" hidden>
+    {% if z == 'dopis' and n.stav == 'koncept' and muze and ai_zapnuto %}
+    <p class="napoveda" style="margin-top:0">Oslovení, úvod a navržené řešení napsal Claude podle pravidel v Nastavení → Šablony nabídek.</p>{% endif %}
+    {% if z == 'podminky' %}<div class="mrizka"><div><label>Platnost nabídky do</label><input type="date" name="platnost_do" value="{{ n.platnost_do }}"></div></div>{% endif %}
+    {% for kl, radku in pole %}{% set popis = POLE[kl][1] %}
+    <div class="pole-textu"><label for="pole-{{ kl }}">{{ popis }}</label>
+      {% if POLE[kl][2] == 1 %}<input type="text" id="pole-{{ kl }}" name="{{ kl }}" value="{{ n.texty.get(kl, '') }}" style="max-width:none">
+      {% else %}<textarea id="pole-{{ kl }}" name="{{ kl }}" rows="{{ radku }}" class="velke-pole">{{ n.texty.get(kl, '') }}</textarea>{% endif %}</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
   </fieldset>
+  <section class="panel" id="n-polozky" role="tabpanel" hidden>
+<div class="tabulka">
+  <table class="seznam zalamovat" data-mrizka="ne"><tr><th>Položka</th><th class="cislo">Množství</th><th class="cislo">Cena / MJ bez DPH</th><th class="cislo">DPH</th></tr>
+  {% for x in n.polozky %}<tr><td><strong>{{ x.name }}</strong>{% if x.description %}<br><span class="napoveda">{{ x.description }}</span>{% endif %}</td>
+    <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
+  </table>
+  <p class="napoveda">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}; mění se novou verzí kalkulace.</p></div>
+  </section>
   {% if n.stav == 'koncept' and muze %}
-  <div class="radek" style="gap:8px;margin-top:8px">
+  <div class="tlacitka-formulare">
     <button class="btn ulozit" name="akce" value="ulozit">Uložit texty</button>
     {% if muze_tisk %}<button class="btn ulozit" name="akce" value="pdf" formtarget="_blank">Uložit a otevřít PDF</button>{% endif %}
+    <span class="napoveda">Ukládají se texty ze všech záložek najednou.</span>
   </div>
   {% endif %}
 </form>
@@ -44,14 +63,25 @@
 </div>
 {% endif %}
 
-<div class="karta tabulka"><h2>Položky</h2>
-  <table class="seznam zalamovat" data-mrizka="ne"><tr><th>Položka</th><th class="cislo">Množství</th><th class="cislo">Cena / MJ bez DPH</th><th class="cislo">DPH</th></tr>
-  {% for x in n.polozky %}<tr><td><strong>{{ x.name }}</strong>{% if x.description %}<br><span class="napoveda">{{ x.description }}</span>{% endif %}</td>
-    <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
-  </table>
-  <p class="napoveda">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}; mění se novou verzí kalkulace.</p></div>
 
 {% if jine %}<div class="karta tabulka"><h2>Další nabídky k poptávce</h2>
   <table class="seznam" data-mrizka="ne">{% for x in jine %}<tr data-href="/nabidky/{{ x.cislo }}"><td><a href="/nabidky/{{ x.cislo }}">{{ x.cislo }}</a></td>
     <td>V{{ x.verze }}</td><td>{{ STAVY[x.stav] }}</td><td>{{ x.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>{% endfor %}</table></div>{% endif %}
+<script>
+(function () {
+  const taby = document.querySelectorAll('#nabidka-form .karta-taby [data-panel]');
+  const klic = 'wfk-nabidka-tab';
+  function ukaz(id) {
+    let nalez = false;
+    taby.forEach(b => { const ano = b.dataset.panel === id; b.classList.toggle('aktivni', ano); b.setAttribute('aria-selected', ano);
+      const p = document.getElementById(b.dataset.panel); if (p) p.hidden = !ano; if (ano) nalez = true; });
+    if (nalez) { try { sessionStorage.setItem(klic, id); } catch (e) {} }
+    return nalez;
+  }
+  taby.forEach(b => b.addEventListener('click', () => { ukaz(b.dataset.panel); history.replaceState(null, '', '#' + b.dataset.panel); }));
+  let posledni = null; try { posledni = sessionStorage.getItem(klic); } catch (e) {}
+  const h = location.hash.slice(1);
+  if (!(h && ukaz(h)) && !(posledni && ukaz(posledni))) ukaz('n-dopis');
+})();
+</script>
 {% endblock %}

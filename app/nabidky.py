@@ -35,6 +35,11 @@ POLE = {
     "dph": ("NAB_DPH_500e4", "Sazba DPH", 3),
     "informace": ("description", "Informace k nabídce (nepovinné)", 3),
 }
+# záložky formuláře nabídky: (klíč, název, ikona, pole, výška textových polí v řádcích)
+ZALOZKY = [("dopis", "Dopis klientovi", "email", (("osloveni", 1), ("uvod", 7), ("reseni", 11))),
+           ("parametry", "Technické parametry", "parametry", (("parametry", 18),)),
+           ("rozsah", "Rozsah dodávky", "produkt", (("v_cene", 10), ("neni_v_cene", 14))),
+           ("podminky", "Termín a podmínky", "historie", (("termin", 6), ("platby", 6), ("dph", 3), ("informace", 4)))]
 PLATNOST_DNI = 14
 
 
