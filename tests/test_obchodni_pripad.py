@@ -136,3 +136,20 @@ def test_prevod_z_raynetu(admin, monkeypatch):
         assert conn.execute("SELECT count(*) AS n FROM zakaznik WHERE raynet_id = 1").fetchone()["n"] == 0
     t = admin.post("/nastaveni/prevod-raynet").text                       # opakování nic nezdvojí
     assert "nově založeno <strong>0</strong>" in t and "už je v aplikaci" in t
+
+
+def test_crm_api_pro_make(klient, monkeypatch):
+    monkeypatch.setenv("PRIJEM_TOKEN", "k")
+    h = {"x-wfk-token": "k"}
+    r = klient.post("/api/crm/klient", data={"nazev": "Stavby XY s.r.o.", "ico": "27835511", "email": "info@xy.cz",
+                                             "vztah": "b2b", "osoba_jmeno": "Novák Petr", "osoba_email": "p@xy.cz",
+                                             "kredit_poznamka": "bonita OK"}, headers=h).json()
+    assert r["nova"] and klient.post("/api/crm/klient", json={"ico": "27835511"}, headers=h).json()["firma_id"] == r["firma_id"]
+    u = klient.post("/api/crm/ukol", data={"nazev": "Zavolat", "popis": "řádek 1\nřádek 2", "ico": "27835511",
+                                           "resitel": "obchodnik", "termin": "2027-01-11", "priorita": "vysoka"},
+                    headers=h).json()
+    with db.spojeni() as conn:
+        a = conn.execute("SELECT * FROM aktivita WHERE id = %s", (u["ukol_id"],)).fetchone()
+        assert a["firma_id"] == r["firma_id"] and a["resitel"] == "lostak@wood-forte.eu" and "<br>" in a["popis"]
+        assert a["zacatek"].hour == 9 and conn.execute("SELECT count(*) AS n FROM kontakt").fetchone()["n"] == 1
+    assert klient.post("/api/crm/ukol", json={}, headers=h).status_code == 400

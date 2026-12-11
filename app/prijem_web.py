@@ -58,6 +58,40 @@ async def api_chat_web(request: Request):
     return await run_in_threadpool(proved)
 
 
+async def _data(request):
+    if "form" in (request.headers.get("content-type") or ""):
+        return dict(await request.form())
+    try:
+        d = json.loads(await request.body() or b"{}")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Tělo požadavku není JSON.")
+    return d["data"] if isinstance(d, dict) and isinstance(d.get("data"), dict) else d
+
+
+@router.post("/api/crm/klient")
+async def api_klient(request: Request):
+    from . import crm_api, db
+    _over_klic(request)
+    d = await _data(request)
+
+    def proved():
+        with db.spojeni() as conn:
+            return crm_api.klient(conn, d)
+    return await run_in_threadpool(proved)
+
+
+@router.post("/api/crm/ukol")
+async def api_ukol(request: Request):
+    from . import crm_api, db
+    _over_klic(request)
+    d = await _data(request)
+
+    def proved():
+        with db.spojeni() as conn:
+            return crm_api.ukol(conn, d)
+    return await run_in_threadpool(proved)
+
+
 @router.post("/api/zakazky/zaloha")
 async def zakazka_zaloha(request: Request):
     """Uhrazená zálohová faktura z iDokladu (přes Make): otevře bránu zakázky (plánování a rezervace).
