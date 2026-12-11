@@ -24,6 +24,10 @@ MODULY = {
         "zapis": "nová poptávka (ručně, z e-mailu), nahrání příloh a fotek",
         "uprava": "údaje, stav, řešitelé, archiv, poznámky, chat s Claudem, analýza a smazání přílohy",
         "mazani": "smazání do koše, koš a obnova"}},
+    "faktury": {"nazev": "Faktury (iDoklad)", "rozsahy": V, "akce": {
+        "cteni": "seznam faktur, stavy úhrad, faktury u zakázky a firmy",
+        "zapis": "vystavení zálohové faktury a doplatku do iDokladu, synchronizace",
+        "uprava": "ruční přiřazení faktury k zakázce", "mazani": "—"}},
     "zakaznici": {"nazev": "Firmy a osoby (CRM)", "rozsahy": V, "akce": {
         "cteni": "seznam a karta firmy a osoby", "zapis": "nová firma (ARES), osoba, dokument",
         "uprava": "údaje, vztahy, adresy, kontaktní osoby", "mazani": "odebrání osoby, adresy, dokumentu"}},
@@ -366,3 +370,8 @@ def uloz_vyjimky(conn, kdo, email, matice):
 
 def _txt(m):
     return {f"{k[0]}.{k[1]}": v for k, v in sorted(m.items())}
+
+# faktury z iDokladu (v0.38.0, migrace 028)
+VYCHOZI["obchodnik"]["faktury"] = {"cteni": "vse", "zapis": "vse"}
+for _r in ("technik", "planovac", "ctenar"):
+    VYCHOZI[_r]["faktury"] = {"cteni": "vse"}

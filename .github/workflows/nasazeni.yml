@@ -75,6 +75,9 @@ jobs:
           PRIJEM_ZAPNUTO: ${{ vars.PRIJEM_ZAPNUTO }}
           MAPY_ZAPNUTO: ${{ vars.MAPY_ZAPNUTO }}
           MAPYCZ_ZAPNUTO: ${{ vars.MAPYCZ_ZAPNUTO }}
+          IDOKLAD_ZAPNUTO: ${{ vars.IDOKLAD_ZAPNUTO }}
+          IDOKLAD_CLIENT_ID: ${{ vars.IDOKLAD_CLIENT_ID }}
+          IDOKLAD_APPLICATION_ID: ${{ vars.IDOKLAD_APPLICATION_ID }}
           VEREJNA_ADRESA: ${{ vars.VEREJNA_ADRESA }}
           RAYNET_ZAPNUTO: ${{ vars.RAYNET_ZAPNUTO }}
           RAYNET_UZIVATEL: ${{ vars.RAYNET_UZIVATEL || 'lostak@wood-forte.eu' }}
@@ -95,6 +98,8 @@ jobs:
           if [ "$MAPY_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOOGLE_MAPS_KEY=wfk-maps-key:latest"; fi
           # Mapy.cz (místo konání událostí, volba v Pravidlech): klíč wfk-mapycz-key, zapíná MAPYCZ_ZAPNUTO=1
           if [ "$MAPYCZ_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,MAPYCZ_KEY=wfk-mapycz-key:latest"; fi
+          # Faktury z iDokladu: Client secret wfk-idoklad-secret, Client ID a ID aplikace v proměnných, zapíná IDOKLAD_ZAPNUTO=1
+          if [ "$IDOKLAD_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,IDOKLAD_CLIENT_SECRET=wfk-idoklad-secret:latest"; fi
           # Přenos do Raynetu: API klíč wfk-raynet-klic, zapíná RAYNET_ZAPNUTO=1 (uživatel RAYNET_UZIVATEL)
           if [ "$RAYNET_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,RAYNET_KLIC=wfk-raynet-klic:latest"; fi
           # SMS GoSMS: wfk-gosms-client-id + wfk-gosms-secret, kanál GOSMS_KANAL, zapíná GOSMS_ZAPNUTO=1
@@ -110,7 +115,7 @@ jobs:
             --service-account "$RUNTIME" \
             --add-cloudsql-instances "$SQL_INSTANCE" \
             --set-secrets "$TAJEMSTVI" \
-            --set-env-vars "^;^GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID};ADMINI=${ADMINI};POVOLENE_DOMENY=${POVOLENE_DOMENY};CLAUDE_MODEL=${CLAUDE_MODEL};VEREJNA_ADRESA=${VEREJNA_ADRESA};RAYNET_UZIVATEL=${RAYNET_UZIVATEL};DISK_ZAPNUTO=${DISK_ZAPNUTO};GOSMS_KANAL=${GOSMS_KANAL};GRAPH_TENANT=${GRAPH_TENANT};GRAPH_CLIENT_ID=${GRAPH_CLIENT_ID};MARKETING_SCHRANKA=${MARKETING_SCHRANKA}" \
+            --set-env-vars "^;^GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID};ADMINI=${ADMINI};POVOLENE_DOMENY=${POVOLENE_DOMENY};CLAUDE_MODEL=${CLAUDE_MODEL};VEREJNA_ADRESA=${VEREJNA_ADRESA};RAYNET_UZIVATEL=${RAYNET_UZIVATEL};DISK_ZAPNUTO=${DISK_ZAPNUTO};GOSMS_KANAL=${GOSMS_KANAL};GRAPH_TENANT=${GRAPH_TENANT};GRAPH_CLIENT_ID=${GRAPH_CLIENT_ID};MARKETING_SCHRANKA=${MARKETING_SCHRANKA};IDOKLAD_CLIENT_ID=${IDOKLAD_CLIENT_ID};IDOKLAD_APPLICATION_ID=${IDOKLAD_APPLICATION_ID}" \
             --no-invoker-iam-check \
             --memory 512Mi --cpu 1 \
             --min-instances 0 --max-instances 3 \

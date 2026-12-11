@@ -21,7 +21,7 @@
   {% else %}
     <p class="hlaska pozor">Zálohová faktura zatím není uhrazená. Zakázku nejde plánovat ani rezervovat materiál{% if z.vyjimka %} –
       <strong>platí výjimka administrátora</strong>: {{ z.vyjimka }}{% endif %}.</p>
-    <p class="napoveda">Úhradu hlásí iDoklad automaticky přes Make.</p>
+    <p class="napoveda">Úhradu zálohové faktury hlásí synchronizace s iDokladem (Faktury).</p>
     {% if admin %}
     <div class="dva-sloupce">
       <form method="post" action="/zakazky/{{ z.cislo }}/zaloha" class="mrizka">
@@ -40,6 +40,57 @@
     {% endif %}
   {% endif %}
 </div>
+
+{% if fakturace %}{% set fz = fakturace %}
+<div class="karta tabulka" id="fakturace">
+  <h2>{{ ikona('faktura', 18) }} Fakturace</h2>
+  <div class="dlazdice fakturace-cisla">
+    <div class="dlazdice-cislo"><span>Cena zakázky bez DPH</span><strong>{{ KC(fz.cena) }} Kč</strong><small>DPH {{ fz.sazba | cislo(0) }} %</small></div>
+    <div class="dlazdice-cislo"><span>Zálohy</span><strong>{{ KC(fz.zalohy) }} Kč</strong><small>uhrazeno {{ KC(fz.uhrazene_zalohy) }} Kč</small></div>
+    <div class="dlazdice-cislo"><span>Vyfakturováno</span><strong>{{ KC(fz.vyfakturovano) }} Kč</strong></div>
+    <div class="dlazdice-cislo"><span>Zbývá vyfakturovat</span><strong>{{ KC(fz.zbyva) }} Kč</strong></div>
+  </div>
+  {% if fz.faktury %}
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Číslo</th><th>Druh</th><th>Vystaveno</th><th>Splatnost</th><th class="cislo">Bez DPH</th><th class="cislo">S DPH</th><th class="cislo">Uhrazeno</th><th>Stav</th><th></th></tr>
+    {% for f in fz.faktury %}
+    <tr><td><strong>{{ f.cislo }}</strong></td><td>{{ DRUHY_F[f.druh] }}{% if f.ucel %} <span class="napoveda">({{ {'zaloha': 'záloha', 'doplatek': 'doplatek'}.get(f.ucel, f.ucel) }})</span>{% endif %}</td>
+      <td>{{ f.datum_vystaveni | datum if f.datum_vystaveni else '' }}</td>
+      <td class="{{ 'cervene' if f.po_splatnosti }}">{{ f.splatnost | datum if f.splatnost else '' }}</td>
+      <td class="cislo">{{ f.bez_dph | penize }}</td><td class="cislo">{{ f.s_dph | penize }}</td><td class="cislo">{{ f.uhrazeno | penize }}</td>
+      <td><span class="stitek {{ 'bad' if f.po_splatnosti else {'uhrazeno': 'ok', 'preplaceno': 'ok', 'castecne': 'warn'}.get(f.stav, 'sedy') }}">{{ 'po splatnosti' if f.po_splatnosti else STAVY_F[f.stav] }}</span></td>
+      <td style="white-space:nowrap"><a class="napoveda" href="/faktury/{{ f.id }}/pdf" target="_blank" rel="noopener">PDF</a>
+        {% if fz.muze and f.druh == 'zalohova' and f.stav in ('uhrazeno', 'preplaceno') %}
+        <form method="post" action="/faktury/{{ f.id }}/danovy-doklad" style="display:inline"><input type="hidden" name="zpet" value="/zakazky/{{ z.cislo }}#fakturace">
+          <button class="odkaz napoveda">daňový doklad</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="napoveda">K zakázce zatím není žádná faktura.</p>{% endif %}
+  {% if fz.muze and fz.zbyva > 0 %}
+  <div class="dva-sloupce" style="margin-top:12px">
+    <form method="post" action="/zakazky/{{ z.cislo }}/fakturovat" class="mrizka" onsubmit="return this.potvrzeno.checked">
+      <input type="hidden" name="ucel" value="zaloha">
+      <div class="cela"><strong>Zálohová faktura</strong></div>
+      <div><label>Procento z ceny</label><input type="number" min="1" max="100" step="1" value="{{ fz.zaloha_procent | int }}"
+        oninput="this.form.castka.value = (Math.round({{ fz.cena }} * this.value) / 100).toFixed(2).replace('.', ',')"></div>
+      <div><label>Částka bez DPH (Kč)</label><input type="text" name="castka" inputmode="decimal" required
+        value="{{ '%.2f' | format(fz.cena * fz.zaloha_procent / 100) | replace('.', ',') }}"></div>
+      <div class="cela"><label class="zaskrt"><input type="checkbox" name="potvrzeno" value="1" required> Vystavit v iDokladu na firmu {{ fz.zakazka.firma_nazev }}</label></div>
+      <div class="cela"><button class="btn">Vystavit zálohovou fakturu</button></div>
+    </form>
+    <form method="post" action="/zakazky/{{ z.cislo }}/fakturovat" class="mrizka" onsubmit="return this.potvrzeno.checked">
+      <input type="hidden" name="ucel" value="doplatek">
+      <div class="cela"><strong>Doplatek (faktura)</strong></div>
+      <div class="cela"><label>Částka bez DPH (Kč)</label><input type="text" name="castka" inputmode="decimal" required
+        value="{{ '%.2f' | format(fz.zbyva) | replace('.', ',') }}"></div>
+      <div class="cela"><label class="zaskrt"><input type="checkbox" name="potvrzeno" value="1" required> Vystavit v iDokladu fakturu na zbývající částku</label></div>
+      <div class="cela"><button class="btn sedy">Vystavit doplatek</button></div>
+    </form>
+  </div>
+  <p class="napoveda">K uhrazené záloze vystavte v iDokladu daňový doklad (odkaz u faktury). Doplatek je faktura na částku, která ještě nebyla vyfakturovaná.</p>
+  {% endif %}
+</div>
+{% endif %}
 
   {% set plan_ops = {} %}{% if vyr_plan %}{% for x in vyr_plan.operace %}{% set _ = plan_ops.update({x.o.id: x}) %}{% endfor %}{% endif %}
   {% set lze_upravit = muze_operace and z.stav in ('ceka_zaloha', 'priprava', 've_fronte', 've_vyrobe', 'pozastaveno') %}

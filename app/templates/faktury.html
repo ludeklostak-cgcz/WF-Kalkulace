@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulek %}Faktury{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Faktury</h1>
+  {% if muze_zapis and zapnuto %}<form method="post" action="/faktury/synchronizovat" class="radek" style="gap:8px;flex:0 0 auto">
+    <button class="btn sedy">{{ ikona('obnovit') }} Synchronizovat s iDokladem</button></form>{% endif %}</div>
+<p class="podnadpis">Zálohové a vydané faktury z iDokladu se stavem úhrady. Spárují se se zakázkou podle kódu OWF, čísla zakázky
+  nebo poptávky v čísle objednávky či popisu faktury; uhrazená záloha otevře bránu zakázky.
+  {% if posledni %}Poslední synchronizace {{ posledni.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
+  {% if posledni.chyba %}<span class="cervene">– chyba: {{ posledni.chyba }}</span>{% else %}(změněno {{ posledni.zmeneno }}){% endif %}.{% endif %}</p>
+{% if not zapnuto %}<p class="hlaska">iDoklad zatím není napojený. Potřeba je Client ID a Client secret z iDokladu (Nastavení → Aplikace → API)
+  a ID aplikace z developer.idoklad.cz – postup v chatu / README.</p>{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="dlazdice faktury-dlazdice">
+  <a class="dlazdice-cislo" href="/faktury?stav=neuhrazene"><span>Neuhrazené</span><strong>{{ souhrn.neuhrazenych }}</strong><small>{{ KC(souhrn.k_uhrade) }} Kč s DPH</small></a>
+  <a class="dlazdice-cislo{% if souhrn.po_splatnosti %} cervene-ram{% endif %}" href="/faktury?stav=po_splatnosti"><span>Po splatnosti</span><strong>{{ souhrn.po_splatnosti }}</strong><small>{{ KC(souhrn.po_splatnosti_kc) }} Kč s DPH</small></a>
+  <a class="dlazdice-cislo" href="/faktury?stav=nesparovane"><span>Bez zakázky</span><strong>{{ souhrn.nesparovanych }}</strong><small>přiřadit ručně</small></a>
+</div>
+
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, odběratel, objednávka, VS, zakázka…"></div>
+  <div style="flex:0 1 200px"><label>Druh</label><select name="druh" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in DRUHY.items() %}<option value="{{ k }}" {% if druh == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 220px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">vše</option>
+    <option value="neuhrazene" {% if stav == 'neuhrazene' %}selected{% endif %}>neuhrazené</option>
+    <option value="po_splatnosti" {% if stav == 'po_splatnosti' %}selected{% endif %}>po splatnosti</option>
+    {% for k, n in STAVY_F.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    <option value="nesparovane" {% if stav == 'nesparovane' %}selected{% endif %}>bez zakázky</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam" data-mrizka-lista>
+  <tr><th>Číslo</th><th>Druh</th><th>Odběratel</th><th>Zakázka</th><th>Vystaveno</th><th>Splatnost</th>
+    <th class="cislo" data-soucet>Bez DPH</th><th class="cislo" data-soucet>S DPH</th><th class="cislo" data-soucet>Uhrazeno</th><th>Stav</th>
+    <th data-skryty>Č. objednávky</th><th data-skryty>VS</th><th data-skryty>Popis</th><th data-skryty>Uhrazeno dne</th><th data-skryty>Měna</th><th data-razeni="ne"></th></tr>
+  {% for f in seznam %}
+  <tr{% if f.po_splatnosti %} class="po-splatnosti"{% endif %}>
+    <td data-hodnota="{{ f.cislo }}"><strong>{{ f.cislo }}</strong>{% if f.ucel %}<br><span class="napoveda">{{ UCELY[f.ucel] }}</span>{% endif %}</td>
+    <td>{{ DRUHY[f.druh] }}</td>
+    <td>{% if f.firma_id %}<a class="tichy" href="/firmy/{{ f.firma_id }}">{{ f.partner or f.firma_nazev }}</a>{% else %}{{ f.partner }}{% endif %}</td>
+    <td>{% if f.zakazka_cislo %}<a href="/zakazky/{{ f.zakazka_cislo }}">{{ f.zakazka_cislo }}</a>{% elif muze_uprava %}
+      <form method="post" action="/faktury/{{ f.id }}/zakazka" class="radek" style="gap:4px;flex-wrap:nowrap"><input type="hidden" name="zpet" value="/faktury?stav={{ stav }}&druh={{ druh }}">
+        <input type="text" name="zakazka" placeholder="Z-26-0001" style="width:110px;height:30px;padding:2px 6px"><button class="btn maly sedy">Přiřadit</button></form>
+      {% else %}<span class="napoveda">—</span>{% endif %}</td>
+    <td data-hodnota="{{ f.datum_vystaveni or '' }}">{{ f.datum_vystaveni | datum if f.datum_vystaveni else '' }}</td>
+    <td data-hodnota="{{ f.splatnost or '' }}" class="{{ 'cervene' if f.po_splatnosti }}">{{ f.splatnost | datum if f.splatnost else '' }}</td>
+    <td class="cislo" data-hodnota="{{ f.bez_dph }}">{{ f.bez_dph | penize }}</td>
+    <td class="cislo" data-hodnota="{{ f.s_dph }}">{{ f.s_dph | penize }}</td>
+    <td class="cislo" data-hodnota="{{ f.uhrazeno }}">{{ f.uhrazeno | penize }}</td>
+    <td data-hodnota="{{ 'po splatnosti' if f.po_splatnosti else STAVY_F[f.stav] }}"><span class="stitek {{ 'bad' if f.po_splatnosti else {'uhrazeno': 'ok', 'preplaceno': 'ok', 'castecne': 'warn'}.get(f.stav, 'sedy') }}">{{ 'po splatnosti' if f.po_splatnosti else STAVY_F[f.stav] }}</span></td>
+    <td>{{ f.cislo_objednavky }}</td><td>{{ f.variabilni_symbol }}</td><td>{{ f.popis }}</td>
+    <td>{{ f.datum_uhrady | datum if f.datum_uhrady else '' }}</td><td>{{ f.mena }}</td>
+    <td style="white-space:nowrap"><a class="napoveda" href="/faktury/{{ f.id }}/pdf" target="_blank" rel="noopener">PDF</a>
+      {% if muze_zapis and f.druh == 'zalohova' and f.stav in ('uhrazeno', 'preplaceno') %}
+      <form method="post" action="/faktury/{{ f.id }}/danovy-doklad" style="display:inline"><input type="hidden" name="zpet" value="/faktury">
+        <button class="odkaz napoveda" title="Vystaví v iDokladu daňový doklad k přijaté platbě">daňový doklad</button></form>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="16" class="napoveda">{% if zapnuto %}Žádné faktury – spusťte synchronizaci.{% else %}Faktury se načtou po napojení iDokladu.{% endif %}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

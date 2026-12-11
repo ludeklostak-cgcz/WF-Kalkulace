@@ -69,6 +69,20 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Faktury z iDokladu (v0.38.0)
+
+- `app/idoklad.py` (API v3, OAuth client credentials: IDOKLAD_CLIENT_ID + IDOKLAD_APPLICATION_ID v proměnných
+  repozitáře, IDOKLAD_CLIENT_SECRET = Secret Manager `wfk-idoklad-secret`, zapíná IDOKLAD_ZAPNUTO=1),
+  `app/faktury.py`, `/faktury`, migrace 028 (`faktura`, `faktura_synchronizace`), modul práv `faktury`.
+- Synchronizace: tlačítko na /faktury nebo `POST /api/faktury/synchronizace` (x-wfk-token, Make každou hodinu);
+  zálohové, vydané faktury a dobropisy změněné od poslední synchronizace (poprvé od 1. 1. loňského roku).
+  Párování: kód OWF / číslo zakázky / poptávky v čísle objednávky, popisu, poznámce nebo VS → zakázka; IČO → firma;
+  ruční přiřazení synchronizace nepřepíše. Uhrazená zálohová faktura u zakázky zapíše zálohu (brána zálohy).
+- U zakázky sekce Fakturace: cena, zálohy (uhrazené), vyfakturováno, zbývá; „Vystavit zálohovou fakturu“
+  (procento z ceny, výchozí záloha % firmy, jinak 50 %), „Vystavit doplatek“ (zbývající částka), u uhrazené
+  zálohy „daňový doklad“ (PUT ProformaInvoices/{id}/Account). Odběratel se v iDokladu najde podle IČO / e-mailu /
+  názvu, jinak se založí. Faktury firmy na kartě firmy → Kredit a platby.
+
 ## Úkoly, kalendář a přehled z widgetů (v0.37.0)
 
 - **Vazby úkolu / události** (migrace 027, `aktivita_vazba`): klient (firma) a osoba + libovolný počet vazeb typu

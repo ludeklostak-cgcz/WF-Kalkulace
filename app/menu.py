@@ -70,6 +70,14 @@ MENU = [
          ("Ve výrobě", "/zakazky?stav=ve_vyrobe", ("zakazky", "cteni")),
          ("Všechny zakázky", "/zakazky?stav=vse", ("zakazky", "cteni")),
      ]},
+    {"klic": "faktury", "text": "Faktury", "ikona": "faktura", "url": "/faktury", "pravo": "faktury",
+     "prefixy": ("/faktury",), "deti": [
+         ("Všechny faktury", "/faktury", ("faktury", "cteni")),
+         ("Neuhrazené", "/faktury?stav=neuhrazene", ("faktury", "cteni")),
+         ("Po splatnosti", "/faktury?stav=po_splatnosti", ("faktury", "cteni")),
+         ("Zálohové faktury", "/faktury?druh=zalohova", ("faktury", "cteni")),
+         ("Nespárované", "/faktury?stav=nesparovane", ("faktury", "cteni")),
+     ]},
     {"klic": "sklad", "text": "Sklad", "ikona": "sklad", "url": "/sklad", "pravo": "sklad",
      "prefixy": ("/sklad",), "deti": [
          ("Stavy skladu", "/sklad", ("sklad", "cteni")),

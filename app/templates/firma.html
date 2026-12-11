@@ -265,6 +265,21 @@
   {% if muze_kredit %}<p class="tlacitka-formulare"><button class="btn">Uložit kredit a podmínky</button></p>
   {% else %}<p class="napoveda">Kredit a platební podmínky mění uživatel se zvláštním právem „Kredit, platební podmínky a ceník firmy“.</p>{% endif %}
 </form>
+{% if faktury_firmy is defined and faktury_firmy is not none %}
+<div class="karta tabulka"><h2>{{ ikona('faktura', 18) }} Faktury z iDokladu</h2>
+  {% if faktury_firmy %}<table class="seznam" data-mrizka-lista>
+    <tr><th>Číslo</th><th>Druh</th><th>Zakázka</th><th>Vystaveno</th><th>Splatnost</th><th class="cislo" data-soucet>S DPH</th><th class="cislo" data-soucet>Uhrazeno</th><th>Stav</th></tr>
+    {% for f in faktury_firmy %}
+    <tr{% if f.po_splatnosti %} class="po-splatnosti"{% endif %}><td><a href="/faktury/{{ f.id }}/pdf" target="_blank" rel="noopener"><strong>{{ f.cislo }}</strong></a></td>
+      <td>{{ DRUHY_F[f.druh] }}</td><td>{% if f.zakazka_cislo %}<a href="/zakazky/{{ f.zakazka_cislo }}">{{ f.zakazka_cislo }}</a>{% endif %}</td>
+      <td data-hodnota="{{ f.datum_vystaveni or '' }}">{{ f.datum_vystaveni | datum if f.datum_vystaveni else '' }}</td>
+      <td data-hodnota="{{ f.splatnost or '' }}" class="{{ 'cervene' if f.po_splatnosti }}">{{ f.splatnost | datum if f.splatnost else '' }}</td>
+      <td class="cislo" data-hodnota="{{ f.s_dph }}">{{ f.s_dph | penize }} {{ f.mena if f.mena != 'CZK' }}</td><td class="cislo" data-hodnota="{{ f.uhrazeno }}">{{ f.uhrazeno | penize }}</td>
+      <td><span class="stitek {{ 'bad' if f.po_splatnosti else {'uhrazeno': 'ok', 'preplaceno': 'ok', 'castecne': 'warn'}.get(f.stav, 'sedy') }}">{{ 'po splatnosti' if f.po_splatnosti else STAVY_F[f.stav] }}</span></td></tr>
+    {% endfor %}
+  </table>{% else %}<p class="napoveda">Žádné faktury v iDokladu (nebo zatím neproběhla synchronizace).</p>{% endif %}
+</div>
+{% endif %}
 </section>
 
 {# ---------- Ceník ---------- #}

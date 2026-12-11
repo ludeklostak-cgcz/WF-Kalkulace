@@ -85,6 +85,10 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         interval = pravidla.hodnota("cribis_kontrola", "interval_dni")
         ctx["kontrola"] = firmy.kontrola_cribis(z, interval) if pravidla.plati("cribis_kontrola") else None
         ctx["interval_kontroly"] = interval
+        if prava.smi(u, "faktury", "cteni"):
+            from . import faktury
+            ctx["faktury_firmy"] = faktury.seznam(conn, firma_id=fid, limit=200)
+            ctx["STAVY_F"], ctx["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
     if tab not in {t for t, _, _ in ZALOZKY}:
         tab = "zaklad"
     return _stranka(request, "firma.html", u, **ctx, tab=tab, zprava=zprava, ZALOZKY=ZALOZKY, ZEME=firmy.ZEME,
