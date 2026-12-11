@@ -42,12 +42,15 @@ async def api_chat_web(request: Request):
     """Chat na webu (Make): klient, přepis chatu ke kartě klienta a úkol kontaktovat klienta."""
     from . import chat_z_webu, db
     _over_klic(request)
-    try:
-        d = json.loads(await request.body() or b"{}")
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Tělo požadavku není JSON.")
-    if isinstance(d, dict) and isinstance(d.get("data"), dict):
-        d = d["data"]
+    if "form" in (request.headers.get("content-type") or ""):          # Make: application/x-www-form-urlencoded
+        d = dict(await request.form())
+    else:
+        try:
+            d = json.loads(await request.body() or b"{}")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Tělo požadavku není JSON.")
+        if isinstance(d, dict) and isinstance(d.get("data"), dict):
+            d = d["data"]
 
     def proved():
         with db.spojeni() as conn:

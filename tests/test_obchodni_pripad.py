@@ -73,7 +73,7 @@ def test_chat_z_webu(klient, admin, monkeypatch):
         assert conn.execute("SELECT nazev FROM zakaznik WHERE id = %s", (r["firma"],)).fetchone()["nazev"] == "Novák Jan"
     assert "Novák Jan" in admin.get("/chaty").text
     # stejný e-mail → stejný klient
-    r2 = klient.post("/api/chat/web", json={**data, "idKonverzace": "xyz"}, headers={"x-wfk-token": "k"}).json()
+    r2 = klient.post("/api/chat/web", data={**data, "idKonverzace": "xyz"}, headers={"x-wfk-token": "k"}).json()
     assert r2["firma"] == r["firma"] and not r2["novy_klient"]
 
 
