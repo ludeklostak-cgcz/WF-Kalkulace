@@ -339,3 +339,19 @@ def test_b2b_export_a_import(admin, novy_klient):
     tech = novy_klient()
     prihlas(tech, "tech@comfort-group.cz")
     assert tech.get("/cenik/b2b").status_code == 403
+
+
+def test_hromadne_vyrazeni_polozek(admin):
+    importuj(admin, sesit_db())
+    for i in ("PR-301", "PR-302"):
+        admin.post("/cenik/prace/novy", data={"id": i, "klic": "h_" + i, "skupina": "KROV", "nazev": "Test " + i,
+                                              "hodnota": "1", "jednotka": "h"})
+    s = admin.get("/cenik/prace").text
+    assert 'data-hromadne="cenik"' in s and 'data-id="prace|[&#34;PR-301&#34;]"' in s and "<th>Skupina</th>" in s
+    v = None
+    with db.spojeni() as conn:
+        v = cenik.aktualni_verze(conn)
+    admin.post("/hromadne/cenik/vyradit", data={"ids": ['prace|["PR-301"]', 'prace|["PR-302"]', "spatne"]})
+    with db.spojeni() as conn:
+        assert cenik.polozka(conn, cenik.PRACE, ("PR-301",)) is None and cenik.polozka(conn, cenik.PRACE, ("PR-302",)) is None
+        assert cenik.aktualni_verze(conn) == v + 1                     # jedna nová verze pro obě položky

@@ -50,6 +50,20 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   `<td data-hodnota="…">` = hodnota pro řazení a filtr; `<table data-mrizka="ne">` = vypnout. Lišta se ukáže od
   5 řádků nebo když má tabulka další sloupce. Filtr a řazení pracují s načtenými řádky (seznamy mají limit 200–500),
   hledání na serveru zůstává. Další sloupce: poptávky, firmy, zakázky, produkty, uživatelé, úkoly.
+- **Hromadný výběr a export** (v0.36.0, `app/hromadne.py`, `app/hromadne_web.py`): tabulka s
+  `{{ hromadne('<druh>', u, slozka) }}` a řádky `data-id` dostane sloupec zaškrtávátek („označit vše zobrazené“)
+  a lištu akcí podle práv. Druhy: firma, osoba (neaktivní / koš / GDPR), produkt, karta (vyřadit / koš), dodavatel,
+  zdroj, uživatel (vypnout / zapnout, ne sebe, vždy zůstane admin), aktivita (splněno / zrušit / otevřít), sms
+  (zrušit, přečteno, GDPR), marketing_adresa (odhlásit, odebrat souhlas, zrušit odhlášení), cenik (vyřadit položky
+  jednou novou verzí). `POST /hromadne/<druh>/<akce>` (ids, zpet) → zpráva „X z Y“; audit u každého záznamu.
+  **Koš** = `smazano` + `aktivni = false` (firmy, osoby, skladové karty; migrace 026), seznamy ho skrývají,
+  `?kos=1` vidí jen administrátor, obnovuje jen administrátor. **GDPR** (jen admin, nevratné, potvrzení „rozumím“):
+  soukromá osoba → jméno, e-mail, telefon, adresy, poznámky, popis a místo poptávek, přílohy firmy, SMS, souhlasy,
+  příjemci kampaní a obsah auditu; právnická osoba → obchodní údaje z rejstříku zůstanou, anonymizují se kontaktní
+  osoby, e-mail, telefon, poznámky a SMS. Poptávky, kalkulace, zakázky a částky zůstávají (účetnictví); odhlášení
+  z obchodních sdělení zůstává (aby adresa nebyla znovu oslovena). Raynet se neanonymizuje – udělat ručně.
+  **Export** (zvláštní právo Export): `POST /hromadne/export` – označené řádky, jinak všechny zobrazené, jen
+  zobrazené sloupce; Excel (čísla a data jako hodnoty, záhlaví, filtr, ukotvení) nebo CSV (středník, UTF-8 s BOM).
 
 ## Střediska a skladová karta (v0.27.0)
 

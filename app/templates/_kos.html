@@ -1,0 +1,10 @@
+{# Odkaz na koš seznamu (jen administrátor) a hlavička zobrazeného koše.
+   {% from "_kos.html" import kos_lista %}{{ kos_lista('/firmy', kos, v_kosi, u) }} #}
+{% macro kos_lista(url, kos, v_kosi, u) -%}
+{% if kos %}
+<p class="hlaska kos-hlaska">Koš – smazané záznamy ({{ v_kosi }}). Nezobrazují se v seznamech ani výběrech; označte je
+  a zvolte <strong>Obnovit z koše</strong>. <a href="{{ url }}">Zpět na seznam</a></p>
+{% elif v_kosi and 'admin' in (u.role or []) %}
+<p class="napoveda" style="margin:2px 0 6px"><a href="{{ url }}?kos=1">Koš ({{ v_kosi }})</a></p>
+{% endif %}
+{%- endmacro %}

@@ -11,7 +11,7 @@
 <script src="/static/vyber.js?v={{ VERZE }}" defer></script>
 <script src="/static/mrizka.js?v={{ VERZE }}" defer></script>
 </head>
-<body class="{{ 's-bokem' if u and u.role }}">
+<body class="{{ 's-bokem' if u and u.role }}"{% if u and zvlastni(u, "export") %} data-export="1"{% endif %}>
 {% from "_ikony.html" import ikona %}
 {% set cesta = request.url.path if request is defined else '' %}
 <header>

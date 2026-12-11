@@ -73,9 +73,9 @@ def nakupni_zaklad(conn, k):
     return k["nakupni_cena"] if k["nakupni_cena"] is not None else (prumerna_cena(conn, k["id"]) if k["skladova"] else None)
 
 
-def seznam(conn, q="", kategorie_id=None, typ="", jen_aktivni=True, limit=500):
-    podm, arg = [], {"l": limit}
-    if jen_aktivni:
+def seznam(conn, q="", kategorie_id=None, typ="", jen_aktivni=True, limit=500, kos=False):
+    podm, arg = ["k.smazano IS NOT NULL" if kos else "k.smazano IS NULL"], {"l": limit}
+    if jen_aktivni and not kos:
         podm.append("k.aktivni")
     if typ == "skladove":
         podm.append("k.skladova")

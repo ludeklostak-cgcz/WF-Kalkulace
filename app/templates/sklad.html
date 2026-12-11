@@ -12,18 +12,20 @@
     <select name="druh" onchange="this.form.submit()"><option value="">vše</option>
       {% for d in druhy %}<option {% if d == druh %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
   <div style="flex:0 0 auto"><label><input type="checkbox" name="minimum" value="1" {% if minimum %}checked{% endif %} onchange="this.form.submit()"> jen pod minimem</label></div>
+  <div style="flex:0 0 auto"><label><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()"> i vyřazené</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
   {% if muze_upravit %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/sklad/karta/nova">Nová skladová karta</a></div>{% endif %}
 </form>
 <p class="napoveda">{{ karty | length }} karet</p>
+{% from "_kos.html" import kos_lista %}{{ kos_lista('/sklad', kos, v_kosi, u) }}
 
 <div class="karta tabulka">
-<table class="seznam">
+<table class="seznam" {{ hromadne('karta', u, slozka) }}>
   <tr><th>Karta</th><th>Druh</th><th>Nákupní jednotka</th>
     {% for s in sklady %}<th class="cislo">{{ s.nazev }}<br><span class="napoveda">stav · rez. · volné</span></th>{% endfor %}</tr>
   {% for k in karty %}
-  <tr>
-    <td><a href="/sklad/karta/{{ k.id }}"><strong>{{ k.kod }}</strong></a>{% if not k.aktivni %} <span class="stitek sedy">vyřazená</span>{% endif %}<br>
+  <tr data-href="/sklad/karta/{{ k.id }}" data-id="{{ k.id }}"{% if not k.aktivni %} class="neaktivni"{% endif %}>
+    <td data-hodnota="{{ k.kod }}"><a href="/sklad/karta/{{ k.id }}"><strong>{{ k.kod }}</strong></a>{% if not k.aktivni %} <span class="stitek sedy">vyřazená</span>{% endif %}<br>
       <span class="napoveda">{{ k.nazev }}</span>{% if k.pod_minimem %} <span class="stitek bad">pod minimem</span>{% endif %}</td>
     <td>{{ k.druh }}</td>
     <td>{{ k.nakupni_mj }}{% if k.nakupni_mj != 'ks' %} = {{ k.ks_na_mj | cislo(3) }} ks{% endif %}</td>

@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, db, firmy, kategorie, pravidla, prava
+from . import hromadne, auth, db, firmy, kategorie, pravidla, prava
 from . import poptavky as pp
 from .sklad_web import _form, _stranka, _zpet
 
@@ -28,14 +28,17 @@ def _muze_kredit(u):
 
 
 @router.get("/firmy")
-def firmy_seznam(request: Request, q: str = "", vztah: str = "", neaktivni: str = "",
+def firmy_seznam(request: Request, q: str = "", vztah: str = "", neaktivni: str = "", kos: str = "", zprava: str = "",
                  u=Depends(auth.pravo("zakaznici", "cteni"))):
+    kos = bool(kos) and hromadne.je_admin(u)
     with db.spojeni() as conn:
-        seznam = firmy.seznam(conn, q, vztah, jen_aktivni=not neaktivni)
+        seznam = firmy.seznam(conn, q, vztah, jen_aktivni=not neaktivni, kos=kos)
         vztahy = kategorie.hodnoty(conn, "vztah_firmy")
+        v_kosi = conn.execute("SELECT count(*) AS n FROM zakaznik WHERE smazano IS NOT NULL").fetchone()["n"]
     nazev_vztahu = next((h["nazev"] for h in vztahy if h["kod"] == vztah or str(h["id"]) == vztah), "")
     return _stranka(request, "firmy.html", u, seznam=seznam, q=q, vztah=vztah, vztahy=vztahy, neaktivni=neaktivni,
-                    nazev_vztahu=nazev_vztahu)
+                    nazev_vztahu=nazev_vztahu, kos=kos, v_kosi=v_kosi, zprava=zprava,
+                    slozka="kos" if kos else ("vse" if neaktivni else ""))
 
 
 @router.get("/firmy/{fid}")
@@ -208,10 +211,15 @@ def firma_dokument_smazat(fid: int, did: str, u=Depends(auth.pravo("zakaznici", 
 # --- osoby
 
 @router.get("/osoby")
-def osoby_seznam(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+def osoby_seznam(request: Request, q: str = "", neaktivni: str = "", kos: str = "", zprava: str = "",
+                 u=Depends(auth.pravo("zakaznici", "cteni"))):
+    kos = bool(kos) and hromadne.je_admin(u)
+    slozka = "kos" if kos else ("vse" if neaktivni else "")
     with db.spojeni() as conn:
-        seznam = firmy.osoby_seznam(conn, q)
-    return _stranka(request, "osoby.html", u, seznam=seznam, q=q)
+        seznam = firmy.osoby_seznam(conn, q, slozka=slozka)
+        v_kosi = conn.execute("SELECT count(*) AS n FROM osoba WHERE smazano IS NOT NULL").fetchone()["n"]
+    return _stranka(request, "osoby.html", u, seznam=seznam, q=q, neaktivni=neaktivni, kos=kos, v_kosi=v_kosi,
+                    zprava=zprava, slozka=slozka)
 
 
 @router.get("/osoby/{oid}")

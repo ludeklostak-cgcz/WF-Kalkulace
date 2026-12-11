@@ -286,10 +286,10 @@ def stav(conn, kid, sid=None):
     return rows[0] if sid else rows
 
 
-def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=True, sklad_ids=None):
+def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=True, sklad_ids=None, kos=False):
     """Karty se stavem: jeden řádek na kartu, stavy skladů ve slovníku po id skladu."""
-    podminky, arg = ["k.skladova"], []                 # neskladové položky (služby) sklad neeviduje
-    if jen_aktivni:
+    podminky, arg = ["k.skladova", "k.smazano IS NOT NULL" if kos else "k.smazano IS NULL"], []
+    if jen_aktivni and not kos:
         podminky.append("k.aktivni")
     if q:
         podminky.append("(k.kod ILIKE %s OR k.nazev ILIKE %s OR k.dodavatel ILIKE %s OR k.material_id ILIKE %s)")

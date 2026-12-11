@@ -19,17 +19,23 @@
 {% endif %}
 <div class="dva-sloupce">
 <div class="karta tabulka"><h2>Odhlášení ({{ seznam|length }})</h2>
-  <table class="seznam">{% for o in seznam %}<tr><td><strong>{{ o.adresa }}</strong> <span class="stitek sedy">{{ o.kanal }}</span><br>
-    <span class="napoveda">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ o.zdroj }}{% if o.kampan %} · {{ o.kampan }}{% endif %}</span></td>
+  <table class="seznam" {{ hromadne('marketing_adresa', u, 'odhlaseni') }}>
+  {% if seznam %}<tr><th>Adresa</th><th>Kanál</th><th>Kdy</th><th>Zdroj</th>{% if muze_mazat %}<th data-razeni="ne"></th>{% endif %}</tr>{% endif %}
+  {% for o in seznam %}<tr data-id="{{ o.kanal }}:{{ o.adresa }}"><td><strong>{{ o.adresa }}</strong></td><td>{{ o.kanal }}</td>
+    <td data-hodnota="{{ o.kdy.astimezone(PRAHA).strftime('%Y-%m-%d') }}">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ o.zdroj }}{% if o.kampan %} · {{ o.kampan }}{% endif %}</td>
     {% if muze_mazat %}<td><form method="post" action="/marketing/souhlas" onsubmit="return confirm('Zrušit odhlášení? Jen když o to odběratel výslovně požádal.')">
       <input type="hidden" name="kanal" value="{{ o.kanal }}"><input type="hidden" name="adresa" value="{{ o.adresa }}">
       <button class="odkaz napoveda" name="akce" value="zrusit_odhlaseni">zrušit</button></form></td>{% endif %}</tr>
-  {% else %}<tr><td class="napoveda">Nikdo se zatím neodhlásil.</td></tr>{% endfor %}</table></div>
+  {% else %}<tr><td class="napoveda" colspan="5">Nikdo se zatím neodhlásil.</td></tr>{% endfor %}</table></div>
 <div class="karta tabulka"><h2>Souhlasy ({{ souhlasy|length }})</h2>
-  <table class="seznam">{% for o in souhlasy %}<tr><td><strong>{{ o.adresa }}</strong> <span class="stitek sedy">{{ o.kanal }}</span><br>
-    <span class="napoveda">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }} · {{ o.zdroj or '—' }}{% if o.kdo %} · {{ o.kdo }}{% endif %}</span></td>
+  <table class="seznam" {{ hromadne('marketing_adresa', u) }}>
+  {% if souhlasy %}<tr><th>Adresa</th><th>Kanál</th><th>Kdy</th><th>Zdroj</th>{% if muze_zapis %}<th data-razeni="ne"></th>{% endif %}</tr>{% endif %}
+  {% for o in souhlasy %}<tr data-id="{{ o.kanal }}:{{ o.adresa }}"><td><strong>{{ o.adresa }}</strong></td><td>{{ o.kanal }}</td>
+    <td data-hodnota="{{ o.kdy.astimezone(PRAHA).strftime('%Y-%m-%d') }}">{{ o.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ o.zdroj or '—' }}{% if o.kdo %} · {{ o.kdo }}{% endif %}</td>
     {% if muze_zapis %}<td><form method="post" action="/marketing/souhlas"><input type="hidden" name="kanal" value="{{ o.kanal }}">
       <input type="hidden" name="adresa" value="{{ o.adresa }}"><button class="odkaz napoveda" name="akce" value="odebrat">odebrat</button></form></td>{% endif %}</tr>
-  {% else %}<tr><td class="napoveda">Zatím žádné zapsané souhlasy.</td></tr>{% endfor %}</table></div>
+  {% else %}<tr><td class="napoveda" colspan="5">Zatím žádné zapsané souhlasy.</td></tr>{% endfor %}</table></div>
 </div>
 {% endblock %}

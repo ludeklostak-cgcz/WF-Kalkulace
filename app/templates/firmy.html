@@ -14,17 +14,20 @@
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i neaktivní</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
 </form>
+{% from "_kos.html" import kos_lista %}{{ kos_lista('/firmy', kos, v_kosi, u) }}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="karta tabulka">
-<table class="seznam">
+<table class="seznam" {{ hromadne('firma', u, slozka) }}>
   <tr><th>Firma</th><th>Vztah</th><th>Město</th><th>Kontakt</th><th class="cislo">Poptávek</th>
     <th data-skryty>IČO</th><th data-skryty>DIČ</th><th data-skryty>E-mail</th><th data-skryty>Telefon</th><th data-skryty>Web</th>
     <th data-skryty>Splatnost</th><th data-skryty>Poslední poptávka</th><th data-skryty>Založeno</th></tr>
   {% for z in seznam %}
-  <tr data-href="/firmy/{{ z.id }}"{% if not z.aktivni %} class="neaktivni"{% endif %}>
+  <tr data-href="/firmy/{{ z.id }}" data-id="{{ z.id }}"{% if not z.aktivni %} class="neaktivni"{% endif %}>
     <td data-hodnota="{{ z.nazev }}"><a href="/firmy/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
       <br><span class="napoveda">{% if z.ico %}IČO {{ z.ico }}{% elif z.typ == 'osoba' %}soukromá osoba{% endif %}{% if z.email %} · {{ z.email }}{% endif %}</span></td>
     <td data-hodnota="{{ (z.vztahy or []) | join(', ') }}">{% for v in z.vztahy or [] %}<span class="stitek {{ 'modra' if z.vztahy_kody[loop.index0] == 'zakaznik' else ('ok' if z.vztahy_kody[loop.index0] == 'dodavatel' else 'sedy') }}">{{ v }}</span> {% endfor %}
-      {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}</td>
+      {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}
+      {% if z.anonymizovano %}<span class="stitek sedy">anonymizováno</span>{% endif %}</td>
     <td>{{ z.mesto or '' }}</td>
     <td>{{ z.kontakt or '' }}{% if z.telefon %}<br><span class="napoveda">{{ z.telefon }}</span>{% endif %}</td>
     <td class="cislo">{{ z.poptavek or '' }}</td>

@@ -42,10 +42,11 @@ def _hodnota_id(conn, ciselnik, v, povinne=False, nazev="Hodnota"):
 
 # --- seznam a karta
 
-def seznam(conn, q="", vztah="", jen_aktivni=True, limit=300):
-    """Firmy s vztahy, městem sídla, hlavním kontaktem a počtem poptávek; vztah = kód nebo id hodnoty."""
-    podm, arg = [], {"l": limit}
-    if jen_aktivni:
+def seznam(conn, q="", vztah="", jen_aktivni=True, limit=300, kos=False):
+    """Firmy s vztahy, městem sídla, hlavním kontaktem a počtem poptávek; vztah = kód nebo id hodnoty.
+    kos = jen firmy v koši (jinak se smazané nezobrazují)."""
+    podm, arg = ["z.smazano IS NOT NULL" if kos else "z.smazano IS NULL"], {"l": limit}
+    if jen_aktivni and not kos:
         podm.append("z.aktivni")
     if vztah:
         podm.append("EXISTS (SELECT 1 FROM firma_vztah fv JOIN ciselnik_hodnota h ON h.id = fv.vztah_id "
@@ -362,19 +363,22 @@ def osoba_pro_kontakt(conn, kdo, jmeno, email, telefon, raynet_id=None):
                                    "telefon2": "", "poznamka": "", "raynet_id": raynet_id})["id"]
 
 
-def osoby_seznam(conn, q="", limit=300):
+def osoby_seznam(conn, q="", limit=300, slozka=""):
+    """slozka: '' aktivní, 'vse' i neaktivní, 'kos' smazané."""
     q = (q or "").strip()
     sql = ("SELECT o.*, (SELECT array_agg(z.nazev || CASE WHEN k.funkce <> '' THEN ' (' || k.funkce || ')' ELSE '' END "
            " ORDER BY k.hlavni DESC, z.nazev) FROM kontakt k JOIN zakaznik z ON z.id = k.zakaznik_id "
            " WHERE k.osoba_id = o.id) AS firmy FROM osoba o")
+    zaklad = ("o.smazano IS NOT NULL" if slozka == "kos" else "o.smazano IS NULL") + \
+        (" AND o.aktivni" if slozka == "" and not q else "")
     if not q:
-        return conn.execute(sql + " WHERE o.aktivni ORDER BY o.jmeno LIMIT %s", (limit,)).fetchall()
+        return conn.execute(sql + f" WHERE {zaklad} ORDER BY o.jmeno LIMIT %s", (limit,)).fetchall()
     c = re.sub(r"\D", "", q)
     return conn.execute(
-        sql + " WHERE o.jmeno ILIKE %(v)s OR o.email ILIKE %(v)s "
+        sql + f" WHERE {zaklad} AND (o.jmeno ILIKE %(v)s OR o.email ILIKE %(v)s "
         "OR (length(%(c)s) >= 6 AND regexp_replace(o.telefon, '\\D', '', 'g') LIKE '%%' || %(c)s || '%%') "
         "OR EXISTS (SELECT 1 FROM kontakt k JOIN zakaznik z ON z.id = k.zakaznik_id WHERE k.osoba_id = o.id "
-        " AND (z.nazev ILIKE %(v)s OR k.email ILIKE %(v)s)) ORDER BY o.jmeno LIMIT %(l)s",
+        " AND (z.nazev ILIKE %(v)s OR k.email ILIKE %(v)s))) ORDER BY o.jmeno LIMIT %(l)s",
         {"v": f"%{q}%", "c": c, "l": limit}).fetchall()
 
 

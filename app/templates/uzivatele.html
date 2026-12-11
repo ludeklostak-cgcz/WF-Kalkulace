@@ -22,10 +22,10 @@
   <div style="flex:0 0 auto;align-self:flex-end"><button class="btn sedy">Hledat</button></div>
 </form>
 <div class="tabulka">
-<table class="seznam">
+<table class="seznam" {{ hromadne('uzivatel', u) }}>
   <tr><th>Uživatel</th><th>Role</th><th>Střediska</th><th>Mobil</th><th>Stav</th><th>Poslední přihlášení</th><th data-skryty>Raynet ID</th><th data-skryty>Založen</th></tr>
   {% for x in lide %}{% set odkaz = '/uzivatele/detail?email=' ~ (x.email | urlencode) %}
-  <tr data-href="{{ odkaz }}"{% if not x.aktivni %} class="neaktivni"{% endif %}>
+  <tr data-href="{{ odkaz }}" data-id="{{ x.email }}"{% if not x.aktivni %} class="neaktivni"{% endif %}>
     <td><a href="{{ odkaz }}"><strong>{{ x.jmeno or x.email }}</strong></a><br><span class="napoveda email">{{ x.email }}</span></td>
     <td>{% for r in x.role %}<span class="stitek {{ 'modra' if r == 'admin' else 'sedy' }}">{{ nazvy_roli.get(r, r) }}</span> {% endfor %}
       {% if vyjimky.get(x.email) %}<span class="stitek warn">{{ vyjimky[x.email] }} výjimek</span>{% endif %}</td>

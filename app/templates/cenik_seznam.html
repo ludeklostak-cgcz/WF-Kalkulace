@@ -18,27 +18,24 @@
 <p class="napoveda">{{ polozky | length }} položek</p>
 
 <div class="karta tabulka">
-<table class="seznam">
-  <tr>{% if tab.jmeno == 'parametr' %}<th>Produkt</th>{% endif %}
+{% set se_skupinou = tab.jmeno != 'material' and polozky and 'skupina' in polozky[0].keys() and 'skupina' not in sloupce %}
+<table class="seznam" {{ hromadne('cenik', u, tab.jmeno) }}>
+  <tr>{% if tab.jmeno == 'parametr' %}<th>Produkt</th>{% endif %}{% if se_skupinou %}<th>Skupina</th>{% endif %}
     {% for s in sloupce %}<th {% if s in ('cena_mj','b2b_cena_mj','hodnota') %}class="cislo"{% endif %}>{{ popisky[s] }}</th>{% endfor %}</tr>
-  {% set skupina = namespace(v=None) %}
   {% for p in polozky %}
-  {% if tab.jmeno != 'material' and p.skupina != skupina.v %}{% set skupina.v = p.skupina %}
-  <tr class="skupina"><td colspan="{{ sloupce | length + 1 }}">{{ p.skupina or 'bez skupiny' }}</td></tr>
-  {% endif %}
-  {% set odkaz = odkaz_polozky(tab, p) %}
-  <tr>
-    {% if tab.jmeno == 'parametr' %}<td>{{ p.produkt }}</td>{% endif %}
+  {% set odkaz = odkaz_polozky(tab, p) %}{% set klic = [] %}{% for x in tab.klic %}{% set _ = klic.append(p[x]) %}{% endfor %}
+  <tr data-href="{{ odkaz }}" data-id="{{ tab.jmeno }}|{{ klic | tojson | forceescape }}">
+    {% if tab.jmeno == 'parametr' %}<td>{{ p.produkt }}</td>{% endif %}{% if se_skupinou %}<td>{{ p.skupina or 'bez skupiny' }}</td>{% endif %}
     {% for s in sloupce %}
     {% if loop.first %}<td><a href="{{ odkaz }}"><strong>{{ p[s] }}</strong></a></td>
-    {% elif s in ('cena_mj','b2b_cena_mj') %}<td class="cislo">{{ p[s] | cislo(2) }}</td>
+    {% elif s in ('cena_mj','b2b_cena_mj') %}<td class="cislo" data-hodnota="{{ p[s] if p[s] is not none else '' }}">{{ p[s] | cislo(2) }}</td>
     {% elif s == 'hodnota' %}<td class="cislo">{% if p.hodnota is not none %}{{ p.hodnota | cislo }}{% else %}{{ p.hodnota_text }}{% endif %}</td>
     {% elif s == 'nazev' %}<td><a href="{{ odkaz }}" class="tichy">{{ p[s] }}</a></td>
     {% else %}<td>{{ p[s] | hodnota }}</td>{% endif %}
     {% endfor %}
   </tr>
   {% else %}
-  <tr><td colspan="{{ sloupce | length + 1 }}" class="napoveda">Nic nenalezeno.</td></tr>
+  <tr><td colspan="{{ sloupce | length + 2 }}" class="napoveda">Nic nenalezeno.</td></tr>
   {% endfor %}
 </table>
 </div>

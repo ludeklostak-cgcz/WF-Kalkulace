@@ -239,15 +239,15 @@ def zakaznici_hledej(conn, q="", limit=200):
     sql = ("SELECT z.*, (SELECT count(*) FROM poptavka p WHERE p.zakaznik_id = z.id) AS poptavek, "
            "(SELECT max(p.zmeneno) FROM poptavka p WHERE p.zakaznik_id = z.id) AS posledni FROM zakaznik z ")
     if not q:
-        return conn.execute(sql + "ORDER BY coalesce((SELECT max(p.zmeneno) FROM poptavka p WHERE p.zakaznik_id = z.id),"
+        return conn.execute(sql + "WHERE z.smazano IS NULL ORDER BY coalesce((SELECT max(p.zmeneno) FROM poptavka p WHERE p.zakaznik_id = z.id),"
                             " z.vytvoreno) DESC LIMIT %s", (limit,)).fetchall()
     vzor = f"%{q}%"
     cislice = re.sub(r"\D", "", q)
     return conn.execute(
-        sql + "WHERE z.nazev ILIKE %(v)s OR z.ico = %(q)s OR z.email ILIKE %(v)s OR z.adresa ILIKE %(v)s "
+        sql + "WHERE z.smazano IS NULL AND (z.nazev ILIKE %(v)s OR z.ico = %(q)s OR z.email ILIKE %(v)s OR z.adresa ILIKE %(v)s "
         "OR (%(c)s <> '' AND length(%(c)s) >= 6 AND regexp_replace(z.telefon, '\\D', '', 'g') LIKE '%%' || %(c)s || '%%') "
         "OR EXISTS (SELECT 1 FROM kontakt k WHERE k.zakaznik_id = z.id AND (k.jmeno ILIKE %(v)s OR k.email ILIKE %(v)s)) "
-        "OR EXISTS (SELECT 1 FROM poptavka p WHERE p.zakaznik_id = z.id AND (p.cislo ILIKE %(v)s OR p.kod_op ILIKE %(v)s)) "
+        "OR EXISTS (SELECT 1 FROM poptavka p WHERE p.zakaznik_id = z.id AND (p.cislo ILIKE %(v)s OR p.kod_op ILIKE %(v)s))) "
         "ORDER BY z.nazev LIMIT %(l)s", {"v": vzor, "q": q, "c": cislice, "l": limit}).fetchall()
 
 

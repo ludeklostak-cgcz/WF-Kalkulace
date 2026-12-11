@@ -17,12 +17,14 @@
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i vyřazené</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
 </form>
+{% from "_kos.html" import kos_lista %}{{ kos_lista('/produkty', kos, v_kosi, u) }}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="karta tabulka">
-<table class="seznam produkty">
+<table class="seznam produkty" {{ hromadne('produkt', u, slozka) }}>
   <tr><th></th><th>Produkt</th><th>Kategorie</th><th>MJ</th>{% if vidi_nakup %}<th class="cislo">Nákup</th>{% endif %}<th class="cislo">Prodej bez DPH</th><th class="cislo">DPH</th>
     <th data-skryty>Kód</th><th data-skryty>Typ</th><th data-skryty>Prodává se</th><th data-skryty class="cislo">Prodej EUR</th></tr>
   {% for k in seznam %}
-  <tr data-href="/produkty/{{ k.id }}"{% if not k.aktivni %} class="neaktivni"{% endif %}>
+  <tr data-href="/produkty/{{ k.id }}" data-id="{{ k.id }}"{% if not k.aktivni %} class="neaktivni"{% endif %}>
     <td style="width:52px">{% if k.obrazek_verze %}<img class="nahled-produktu" src="/produkty/{{ k.id }}/obrazek?v={{ k.obrazek_verze }}" alt="" loading="lazy">{% else %}<span class="nahled-produktu prazdny">{{ ikona('cenik', 18) }}</span>{% endif %}</td>
     <td data-hodnota="{{ k.nazev }}"><a href="/produkty/{{ k.id }}"><strong>{{ k.kod }}</strong></a> {{ k.nazev }}
       {% if not k.skladova %}<span class="stitek modra">služba</span>{% endif %}{% if not k.prodejni %}<span class="stitek sedy">neprodejní</span>{% endif %}

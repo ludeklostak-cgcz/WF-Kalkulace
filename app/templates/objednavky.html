@@ -15,10 +15,10 @@
     {% for d in dodavatele %}<option value="{{ d.id }}" {% if d.id == vybrany_dodavatel %}selected{% endif %}>{{ d.nazev }}</option>{% endfor %}</select></div>
 </form>
 <div class="karta tabulka">
-<table class="seznam">
+<table class="seznam" data-mrizka-lista>
   <tr><th>Objednávka</th><th>Dodavatel</th><th>Sklad</th><th>Stav</th><th>Termín<br><span class="napoveda">potvrzený · požadovaný</span></th><th class="cislo">Položek</th><th class="cislo">Hodnota</th></tr>
   {% for o in objednavky %}
-  <tr><td><a href="/nakup/objednavky/{{ o.cislo }}"><strong>{{ o.cislo }}</strong></a><br><span class="napoveda">{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span></td>
+  <tr data-href="/nakup/objednavky/{{ o.cislo }}"><td data-hodnota="{{ o.cislo }}"><a href="/nakup/objednavky/{{ o.cislo }}"><strong>{{ o.cislo }}</strong></a><br><span class="napoveda">{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span></td>
     <td>{{ o.dodavatel_nazev }}</td><td>{{ o.stredisko_nazev }} – {{ o.sklad_nazev }}</td>
     <td><span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></td>
     <td>{% if o.potvrzeny_termin %}<strong>{{ o.potvrzeny_termin | datum }}</strong>{% else %}—{% endif %}<br><span class="napoveda">{{ o.pozadovany_termin | datum }}</span></td>

@@ -5,17 +5,22 @@
 <p class="podnadpis">Kontaktní osoby všech firem. Jedna osoba může být u více firem – na kartě osoby jsou všechny její vazby.</p>
 <form method="get" class="radek" style="margin:8px 0 4px">
   <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="jméno, e-mail, telefon, firma…"></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i neaktivní</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
 </form>
+{% from "_kos.html" import kos_lista %}{{ kos_lista('/osoby', kos, v_kosi, u) }}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="karta tabulka">
-<table class="seznam">
-  <tr><th>Osoba</th><th>Spojení</th><th>Firmy</th></tr>
+<table class="seznam" {{ hromadne('osoba', u, slozka) }}>
+  <tr><th>Osoba</th><th>Spojení</th><th>Firmy</th><th data-skryty>E-mail</th><th data-skryty>Telefon</th><th data-skryty>Založeno</th></tr>
   {% for o in seznam %}
-  <tr><td><a href="/osoby/{{ o.id }}"><strong>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}</strong></a></td>
+  <tr data-href="/osoby/{{ o.id }}" data-id="{{ o.id }}"{% if not o.aktivni %} class="neaktivni"{% endif %}><td data-hodnota="{{ o.jmeno }}"><a href="/osoby/{{ o.id }}"><strong>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}</strong></a>
+    {% if o.anonymizovano %}<span class="stitek sedy">anonymizováno</span>{% endif %}</td>
     <td>{{ o.email or '' }}{% if o.telefon %}<br><span class="napoveda">{{ o.telefon }}</span>{% endif %}</td>
-    <td class="napoveda">{{ (o.firmy or [])|join(' · ') }}</td></tr>
+    <td class="napoveda">{{ (o.firmy or [])|join(' · ') }}</td>
+    <td>{{ o.email or '' }}</td><td>{{ o.telefon or '' }}</td><td>{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
   {% else %}
-  <tr><td colspan="3" class="napoveda">Nic nenalezeno.</td></tr>
+  <tr><td colspan="6" class="napoveda">Nic nenalezeno.</td></tr>
   {% endfor %}
 </table>
 </div>

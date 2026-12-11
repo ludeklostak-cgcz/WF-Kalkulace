@@ -528,3 +528,14 @@ th.sestupne::after{content:"▼";opacity:1;color:var(--accent)}
 tr.mrizka-filtry th{padding:4px 6px;background:#f7f9fb}
 tr.mrizka-filtry input,tr.mrizka-filtry select{height:32px;padding:4px 8px;font-size:13px;min-width:80px;max-width:none;width:100%;
 border:1px solid var(--line);border-radius:6px;font-weight:400;background:#fff}
+.mrizka-vyber{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;padding:3px 8px;border-radius:8px;background:var(--accent-soft)}
+.mrizka-vyber[hidden]{display:none}
+.mrizka-export .mrizka-menu .odkaz{display:block;padding:5px 0;text-align:left}
+.mrizka-export .mrizka-menu p{margin:6px 0 0;font-size:12px;max-width:220px}
+.mrizka-dialog{border:1px solid var(--line);border-radius:12px;padding:20px 22px;max-width:480px;box-shadow:0 16px 40px rgba(20,40,60,.25)}
+.mrizka-dialog::backdrop{background:rgba(20,30,40,.35)}
+.mrizka-dialog h2{margin:0 0 8px;font-size:18px}
+.mrizka-dialog .tlacitka{margin:14px 0 0;display:flex;gap:8px}
+td.vyber,th.vyber{width:34px;text-align:center}
+td.vyber input,th.vyber input{width:18px;height:18px;margin:0;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}

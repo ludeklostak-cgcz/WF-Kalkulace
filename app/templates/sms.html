@@ -61,24 +61,25 @@ function wfPocet(){ const t=document.getElementById('sms-text').value, uni=/[^\x
   {% if smer == 'out' %}<div style="flex:0 1 200px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">všechny</option>
     {% for k, n in STAVY_S.items() if k != 'prijato' %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div></form>
-<table class="seznam">
-  <tr><th>Kdy</th><th>Telefon</th><th>Text</th><th>Stav</th></tr>
+<table class="seznam" {{ hromadne('sms', u, 'in' if smer == 'in' else '') }}>
+  <tr><th>Kdy</th><th>Telefon</th><th>Text</th><th>Stav</th><th data-skryty>Firma</th><th data-skryty>Účel</th><th data-skryty>Odeslal</th></tr>
   {% for z in seznam %}
-  <tr{% if z.smer == 'in' and not z.precteno %} style="font-weight:600"{% endif %}>
-    <td class="napoveda" style="white-space:nowrap">{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}
+  <tr data-id="{{ z.id }}"{% if z.smer == 'in' and not z.precteno %} style="font-weight:600"{% endif %}>
+    <td class="napoveda" style="white-space:nowrap" data-hodnota="{{ z.vytvoreno.astimezone(PRAHA).strftime('%Y-%m-%d %H:%M') }}">{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}
       {% if z.stav == 'fronta' %}<br>odejde {{ z.naplanovano.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% endif %}</td>
     <td style="white-space:nowrap">{{ z.telefon }}{% if z.firma %}<br><a class="napoveda" href="/firmy/{{ z.firma_id }}?tab=komunikace">{{ z.firma }}</a>{% endif %}</td>
     <td>{{ z.text }}{% if z.kampan %}<br><span class="stitek sedy">kampaň {{ z.kampan }}</span>{% endif %}
       {% if z.ucel != 'obchodni' and z.smer == 'out' %}<span class="stitek sedy">{{ UCELY[z.ucel] }}</span>{% endif %}
       {% if z.chyba %}<br><span class="cervene napoveda">{{ z.chyba }}</span>{% endif %}
       {% if z.smer == 'out' %}<br><span class="napoveda">{{ z.kdo_jmeno or '' }}</span>{% endif %}</td>
-    <td style="white-space:nowrap"><span class="stitek {{ {'doruceno': 'ok', 'odeslano': 'modra', 'chyba': 'bad', 'fronta': 'warn'}.get(z.stav, 'sedy') }}">{{ STAVY_S[z.stav] }}</span>
+    <td style="white-space:nowrap" data-hodnota="{{ STAVY_S[z.stav] }}"><span class="stitek {{ {'doruceno': 'ok', 'odeslano': 'modra', 'chyba': 'bad', 'fronta': 'warn'}.get(z.stav, 'sedy') }}">{{ STAVY_S[z.stav] }}</span>
       {% if z.stav in ('fronta', 'chyba') and muze_mazat %}<form method="post" action="/sms/{{ z.id }}/zrusit" style="display:inline"><button class="odkaz napoveda">zrušit</button></form>{% endif %}
       {% if z.stav == 'chyba' and muze_zapis %}<form method="post" action="/sms/{{ z.id }}/znovu" style="display:inline"><button class="odkaz napoveda">znovu</button></form>{% endif %}
       {% if z.smer == 'in' %}{% if not z.precteno %}<form method="post" action="/sms/{{ z.id }}/precteno" style="display:inline"><button class="odkaz napoveda">přečteno</button></form>{% endif %}
-        {% if muze_zapis %}<a class="napoveda" href="/sms?smer=nova&telefon={{ z.telefon|urlencode }}{% if z.firma_id %}&firma={{ z.firma_id }}{% endif %}">odpovědět</a>{% endif %}{% endif %}</td></tr>
+        {% if muze_zapis %}<a class="napoveda" href="/sms?smer=nova&telefon={{ z.telefon|urlencode }}{% if z.firma_id %}&firma={{ z.firma_id }}{% endif %}">odpovědět</a>{% endif %}{% endif %}</td>
+    <td>{{ z.firma or '' }}</td><td>{{ UCELY[z.ucel] if z.smer == 'out' else 'příchozí' }}</td><td>{{ z.kdo_jmeno or '' }}</td></tr>
   {% else %}
-  <tr><td colspan="4" class="napoveda">Žádné zprávy.</td></tr>
+  <tr><td colspan="7" class="napoveda">Žádné zprávy.</td></tr>
   {% endfor %}
 </table>
 {% endif %}

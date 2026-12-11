@@ -8,12 +8,12 @@
   <a class="btn maly sedy" href="/aktivity/nova?druh=udalost&{{ nova }}&zpet={{ zpet|urlencode }}">{{ ikona('plus', 14) }} Událost</a>
 </p>
 {% endif %}
-<table class="seznam aktivity">
+<table class="seznam aktivity" {{ hromadne('aktivita', u) }}>
   {% if seznam %}<tr><th data-razeni="ne"></th><th>Úkol / událost</th><th>Termín</th><th>Řeší</th>
     <th data-skryty>Druh</th><th data-skryty>Priorita</th><th data-skryty>Firma</th><th data-skryty>Poptávka</th><th data-skryty>Zakázka</th></tr>{% endif %}
   {% for a in seznam %}
   {% set po = a.stav == 'otevreno' and a.zacatek and a.zacatek < now_praha() and (a.druh == 'ukol' or (a.konec and a.konec < now_praha())) %}
-  <tr class="{{ 'hotovo' if a.stav == 'hotovo' }}{{ ' zruseno' if a.stav == 'zruseno' }}">
+  <tr data-id="{{ a.id }}" class="{{ 'hotovo' if a.stav == 'hotovo' }}{{ ' zruseno' if a.stav == 'zruseno' }}">
     <td style="width:32px">{% if a.stav == 'otevreno' and a.druh == 'ukol' and smi(u, "aktivity", "uprava") %}
       <form method="post" action="/aktivity/{{ a.id }}/stav"><input type="hidden" name="stav" value="hotovo"><input type="hidden" name="zpet" value="{{ zpet }}">
         <button class="zaskrtnout" title="Označit jako splněné" aria-label="Splněno"></button></form>

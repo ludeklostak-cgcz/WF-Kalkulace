@@ -49,15 +49,34 @@
     const zahlavi = radky[iz];
     const hlavy = Array.from(zahlavi.cells);
     if (hlavy.some(h => h.colSpan > 1 || h.rowSpan > 1)) return;
-    const n = hlavy.length;
+    let n = hlavy.length;
     const data = radky.slice(iz + 1);
     const prazdne = data.filter(r => r.cells.length === 1 && r.cells[0].colSpan > 1);
     const telo = data.filter(r => !prazdne.includes(r));
     if (telo.some(r => r.cells.length !== n || Array.from(r.cells).some(c => c.colSpan > 1 || c.rowSpan > 1 || c.tagName === 'TH'))) return;
     if (n < 2) return;
     tab.dataset.mrizkaHotovo = '1';
+    const druh = tab.dataset.hromadne || '';
+    let akce = [];
+    try { akce = JSON.parse(tab.dataset.akce || '[]'); } catch (e) { akce = []; }
+    if (druh) {                                   // sloupec zaškrtávátek pro hromadný výběr
+      const th = document.createElement('th');
+      th.className = 'vyber';
+      th.dataset.razeni = 'ne';
+      th.innerHTML = '<input type="checkbox" data-vybrat-vse title="Označit vše zobrazené" aria-label="Označit vše zobrazené">';
+      zahlavi.insertBefore(th, zahlavi.firstChild);
+      telo.forEach(r => {
+        const td = document.createElement('td');
+        td.className = 'vyber';
+        td.innerHTML = `<input type="checkbox" data-vyber value="${(r.dataset.id || '').replace(/"/g, '&quot;')}" aria-label="Označit řádek">`;
+        r.insertBefore(td, r.firstChild);
+      });
+      prazdne.forEach(r => { r.cells[0].colSpan += 1; });
+      hlavy.unshift(th);
+      n += 1;
+    }
 
-    const klic = 'wf-mrizka:' + location.pathname + ':' + (tab.id || poradi);
+    const klic = 'wf-mrizka:' + location.pathname + ':' + (tab.id || poradi) + (druh ? ':v' : '');
     const stav = Object.assign({skryte: null, razeni: null}, ulozene(klic));
     const vychoziSkryte = hlavy.map((h, i) => h.hasAttribute('data-skryty') ? i : -1).filter(i => i >= 0);
     let skryte = new Set(Array.isArray(stav.skryte) ? stav.skryte.filter(i => i < n) : vychoziSkryte);
@@ -68,18 +87,28 @@
     const lzeRadit = hlavy.map(h => h.dataset.razeni !== 'ne' && h.textContent.trim() !== '');
 
     // --- lišta nad tabulkou
-    const velka = telo.length >= 5 || vychoziSkryte.length > 0;
+    const velka = telo.length >= 5 || vychoziSkryte.length > 0 || !!druh || tab.hasAttribute('data-mrizka-lista');
+    const smiExport = document.body.dataset.export === '1';
     const lista = document.createElement('div');
     lista.className = 'mrizka-lista';
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     lista.innerHTML =
       '<button type="button" class="btn sedy maly" data-akce="filtry" aria-expanded="false">Filtry</button>' +
       '<span class="mrizka-sloupce"><button type="button" class="btn sedy maly" data-akce="sloupce" aria-expanded="false">Sloupce</button>' +
       '<div class="mrizka-menu" hidden></div></span>' +
+      (smiExport ? '<span class="mrizka-sloupce mrizka-export"><button type="button" class="btn sedy maly" data-akce="export" aria-expanded="false">Export</button>' +
+        '<div class="mrizka-menu" hidden><button type="button" class="odkaz" data-format="xlsx">Excel (.xlsx)</button>' +
+        '<button type="button" class="odkaz" data-format="csv">CSV (středník, UTF-8)</button>' +
+        '<p class="napoveda">Označené řádky, jinak všechny zobrazené; jen zobrazené sloupce.</p></div></span>' : '') +
       '<button type="button" class="odkaz" data-akce="vycistit" hidden>Zrušit filtry</button>' +
+      '<span class="mrizka-vyber" hidden><strong class="mrizka-oznaceno"></strong>' +
+      akce.map(a => `<button type="button" class="btn maly ${a.nebezpecne ? 'cerveny' : 'sedy'}" data-hromadna="${esc(a.kod)}">${esc(a.nazev)}</button>`).join('') +
+      '<button type="button" class="odkaz napoveda" data-akce="odznacit">zrušit výběr</button></span>' +
       '<span class="mrizka-pocet napoveda" aria-live="polite"></span>';
     const obal = tab.closest('.tabulka') || tab;
     if (velka) obal.parentNode.insertBefore(lista, obal);
-    const menu = lista.querySelector('.mrizka-menu');
+    const exportMenu = lista.querySelector('.mrizka-export .mrizka-menu');
+    const menu = lista.querySelector('.mrizka-sloupce:not(.mrizka-export) .mrizka-menu');
     menu.innerHTML = nazvy.map((t, i) => !hlavy[i].textContent.trim() ? '' :      // výběr řádků apod. – vždy vidět
       `<label class="zaskrt"><input type="checkbox" value="${i}" ${skryte.has(i) ? '' : 'checked'}> ${t.replace(/</g, '&lt;')}</label>`).join('') +
       '<button type="button" class="odkaz" data-akce="vychozi">Výchozí sloupce</button>';
@@ -166,6 +195,7 @@
         aktivni ? `Zobrazeno ${videt} z ${puvodni.length}` : (puvodni.length ? `${puvodni.length} záznamů` : '');
       const sl = lista.querySelector('[data-akce=sloupce]');
       sl.textContent = skryte.size ? `Sloupce (${n - skryte.size}/${n})` : 'Sloupce';
+      if (typeof vyber === 'function') vyber();
     }
 
     rf.addEventListener('input', e => {
@@ -191,6 +221,12 @@
         filtry.fill('');
         rf.querySelectorAll('input,select').forEach(p => { p.value = ''; });
         prekreslit();
+      } else if (a === 'export') {
+        exportMenu.hidden = !exportMenu.hidden;
+        b.setAttribute('aria-expanded', String(!exportMenu.hidden));
+      } else if (a === 'odznacit') {
+        boxy().forEach(c => { c.checked = false; });
+        vyber();
       } else if (a === 'vychozi') {
         skryte = new Set(vychoziSkryte);
         menu.querySelectorAll('input').forEach(c => { c.checked = !skryte.has(+c.value); });
@@ -208,14 +244,107 @@
       prekreslit();
     });
     document.addEventListener('click', e => {
-      if (!menu.hidden && !e.target.closest('.mrizka-sloupce')) {
+      if (exportMenu && !exportMenu.hidden && !e.target.closest('.mrizka-export')) exportMenu.hidden = true;
+      if (!menu.hidden && !e.target.closest('.mrizka-sloupce:not(.mrizka-export)')) {
         menu.hidden = true;
         lista.querySelector('[data-akce=sloupce]').setAttribute('aria-expanded', 'false');
       }
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.hidden = true; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; if (exportMenu) exportMenu.hidden = true; } });
+
+    // --- hromadný výběr (vlastní sloupec nebo existující zaškrtávátka v buňce .vyber, např. poptávky)
+    const boxy = () => puvodni.map(r => r.querySelector('td.vyber input[type=checkbox]')).filter(Boolean);
+    const oznacene = () => puvodni.filter(r => !r.hidden && r.querySelector('td.vyber input[type=checkbox]:checked'));
+    function vyber() {
+      const n = oznacene().length;
+      puvodni.forEach(r => r.classList.toggle('vybrany', !!r.querySelector('td.vyber input[type=checkbox]:checked')));
+      const pole = lista.querySelector('.mrizka-vyber');
+      pole.hidden = !druh || n === 0;
+      lista.querySelector('.mrizka-oznaceno').textContent = `Označeno ${n}`;
+      const vse = tab.querySelector('[data-vybrat-vse]');
+      if (vse) {
+        const vid = boxy().filter(c => !c.closest('tr').hidden);
+        vse.checked = vid.length > 0 && vid.every(c => c.checked);
+        vse.indeterminate = !vse.checked && vid.some(c => c.checked);
+      }
+      const ex = lista.querySelector('[data-akce=export]');
+      if (ex) ex.textContent = n ? `Export (${n})` : 'Export';
+    }
+    tab.addEventListener('change', e => {
+      if (e.target.matches('[data-vybrat-vse]')) {
+        boxy().forEach(c => { if (!c.closest('tr').hidden) c.checked = e.target.checked; });
+      }
+      if (e.target.closest('td.vyber, th.vyber')) vyber();
+    });
+
+    function odeslat(url, pole) {
+      const f = document.createElement('form');
+      f.method = 'post';
+      f.action = url;
+      f.hidden = true;
+      Object.entries(pole).forEach(([k, v]) => (Array.isArray(v) ? v : [v]).forEach(x => {
+        const i = document.createElement('input');
+        i.type = 'hidden'; i.name = k; i.value = x;
+        f.appendChild(i);
+      }));
+      document.body.appendChild(f);
+      f.submit();
+      setTimeout(() => f.remove(), 1000);
+    }
+
+    if (exportMenu) exportMenu.addEventListener('click', e => {
+      const b = e.target.closest('[data-format]');
+      if (!b) return;
+      const sl = hlavy.map((h, i) => i).filter(i => !skryte.has(i) && !hlavy[i].classList.contains('vyber') && hlavy[i].textContent.trim());
+      const vybrane = oznacene();
+      const radky = (vybrane.length ? vybrane : puvodni.filter(r => !r.hidden)).map(r => sl.map(i => {
+        const c = r.cells[i];
+        return c && c.dataset.export !== undefined ? c.dataset.export : text(c);
+      }));
+      const titulek = (document.querySelector('main h1')?.textContent || document.title).replace(/\s+/g, ' ').trim();
+      odeslat('/hromadne/export', {format: b.dataset.format, nazev: titulek,
+        hlavicky: JSON.stringify(sl.map(i => nazvy[i])), radky: JSON.stringify(radky)});
+      exportMenu.hidden = true;
+    });
+
+    lista.addEventListener('click', e => {
+      const b = e.target.closest('[data-hromadna]');
+      if (!b) return;
+      const a = akce.find(x => x.kod === b.dataset.hromadna);
+      const ids = oznacene().map(r => r.dataset.id).filter(Boolean);
+      if (!a || !ids.length) return;
+      const proved = () => odeslat(`/hromadne/${encodeURIComponent(druh)}/${encodeURIComponent(a.kod)}`,
+        {ids, zpet: location.pathname + location.search});
+      if (!a.potvrdit) { proved(); return; }
+      potvrd(`${a.nazev} – ${ids.length} ${ids.length === 1 ? 'záznam' : (ids.length < 5 ? 'záznamy' : 'záznamů')}`,
+        a.potvrdit, a.nevratne, a.nebezpecne, proved);
+    });
+    vyber();
 
     prekreslit();
+  }
+
+  // potvrzovací okno (bez systémového confirm – jednotný vzhled, u nevratných akcí zaškrtnutí „rozumím“)
+  function potvrd(nadpis, text, nevratne, nebezpecne, ok) {
+    let d = document.getElementById('mrizka-dialog');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'mrizka-dialog';
+      d.className = 'mrizka-dialog';
+      document.body.appendChild(d);
+    }
+    d.innerHTML = '<h2></h2><p class="text"></p>' +
+      (nevratne ? '<label class="zaskrt"><input type="checkbox" data-rozumim> Rozumím, akce je nevratná</label>' : '') +
+      '<p class="tlacitka"><button type="button" class="btn ' + (nebezpecne ? 'cerveny' : '') + '" data-ok>Provést</button> ' +
+      '<button type="button" class="btn sedy" data-zpet>Zpět</button></p>';
+    d.querySelector('h2').textContent = nadpis;
+    d.querySelector('.text').textContent = text;
+    const tl = d.querySelector('[data-ok]');
+    const roz = d.querySelector('[data-rozumim]');
+    if (roz) { tl.disabled = true; roz.addEventListener('change', () => { tl.disabled = !roz.checked; }); }
+    tl.addEventListener('click', () => { d.close(); ok(); });
+    d.querySelector('[data-zpet]').addEventListener('click', () => d.close());
+    d.showModal();
   }
 
   function vse() { document.querySelectorAll('table.seznam').forEach((t, i) => pripravit(t, i)); }

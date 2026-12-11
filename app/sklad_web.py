@@ -90,13 +90,19 @@ async def _obrazek_z_formulare(conn, kdo, kid, form):
 
 @router.get("/sklad")
 def sklad_prehled(request: Request, q: str = "", druh: str = "", minimum: str = "", zprava: str = "",
-                  u=Depends(auth.pravo("sklad", "cteni"))):
+                  neaktivni: str = "", kos: str = "", u=Depends(auth.pravo("sklad", "cteni"))):
+    from . import hromadne
+    kos = bool(kos) and hromadne.je_admin(u)
     with db.spojeni() as conn:
         ctx = _ctx(conn, request, u)
-        karty = sk.seznam(conn, q.strip(), druh, pod_minimem=bool(minimum), sklad_ids=ctx["sklad_ids"])
+        karty = sk.seznam(conn, q.strip(), druh, pod_minimem=bool(minimum), sklad_ids=ctx["sklad_ids"],
+                          jen_aktivni=not neaktivni, kos=kos)
+        v_kosi = conn.execute("SELECT count(*) AS n FROM skladova_karta WHERE smazano IS NOT NULL AND skladova"
+                              ).fetchone()["n"]
         return _stranka(request, "sklad.html", u, karty=karty, sklady=ctx["sklady"], druhy=sk.druhy(conn), STR=ctx,
                         q=q, druh=druh, minimum=minimum, zprava=zprava, muze_upravit=prava.smi(u, "sklad", "zapis"),
-                        ceny=vidi_ceny(u))
+                        ceny=vidi_ceny(u), neaktivni=neaktivni, kos=kos, v_kosi=v_kosi,
+                        slozka="kos" if kos else ("vse" if neaktivni else ""))
 
 
 @router.get("/sklad/karta/nova")

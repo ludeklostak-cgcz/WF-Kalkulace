@@ -4,7 +4,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 
-from . import auth, ceniky, ceniky_export, db, kategorie, nastaveni_firmy, prava, pravidla
+from . import hromadne, auth, ceniky, ceniky_export, db, kategorie, nastaveni_firmy, prava, pravidla
 from . import produkty as pr
 from . import sklad as sk
 from .sklad_web import _form, _stranka, _zpet
@@ -20,13 +20,16 @@ def _vidi_nakup(u):
 
 @router.get("/produkty")
 def produkty_seznam(request: Request, q: str = "", kategorie_id: str = "", typ: str = "", neaktivni: str = "",
-                    u=Depends(auth.pravo("produkty", "cteni"))):
+                    kos: str = "", zprava: str = "", u=Depends(auth.pravo("produkty", "cteni"))):
+    kos = bool(kos) and hromadne.je_admin(u)
     with db.spojeni() as conn:
         seznam = pr.seznam(conn, q.strip(), int(kategorie_id) if kategorie_id.isdigit() else None, typ,
-                           jen_aktivni=not neaktivni)
+                           jen_aktivni=not neaktivni, kos=kos)
         kat = kategorie.hodnoty(conn, "kategorie_sortimentu")
+        v_kosi = conn.execute("SELECT count(*) AS n FROM skladova_karta WHERE smazano IS NOT NULL").fetchone()["n"]
     return _stranka(request, "produkty.html", u, seznam=seznam, q=q, kategorie_id=kategorie_id, typ=typ,
-                    neaktivni=neaktivni, kategorie=kat, vidi_nakup=_vidi_nakup(u),
+                    neaktivni=neaktivni, kategorie=kat, vidi_nakup=_vidi_nakup(u), kos=kos, v_kosi=v_kosi,
+                    zprava=zprava, slozka="kos" if kos else ("vse" if neaktivni else ""),
                     muze_zapis=prava.smi(u, "produkty", "zapis"))
 
 

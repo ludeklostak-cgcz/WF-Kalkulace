@@ -9,10 +9,10 @@
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <p><label><input type="checkbox" {% if vse %}checked{% endif %} onchange="location.href='/nakup/dodavatele' + (this.checked ? '?vse=1' : '')"> i neaktivní</label></p>
 <div class="karta tabulka">
-<table class="seznam">
+<table class="seznam" {{ hromadne('dodavatel', u, 'vse' if vse else '') }}>
   <tr><th>Dodavatel</th><th>IČO</th><th>E-mail pro objednávky</th><th class="cislo">Lhůta (týdny)</th><th class="cislo">Karet</th><th class="cislo">Otevřených objednávek</th></tr>
   {% for d in dodavatele %}
-  <tr class="{{ 'napoveda' if not d.aktivni }}"><td><a href="/nakup/dodavatele/{{ d.id }}"><strong>{{ d.nazev }}</strong></a>{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</td>
+  <tr data-href="/nakup/dodavatele/{{ d.id }}" data-id="{{ d.id }}" class="{{ 'napoveda' if not d.aktivni }}"><td data-hodnota="{{ d.nazev }}"><a href="/nakup/dodavatele/{{ d.id }}"><strong>{{ d.nazev }}</strong></a>{% if not d.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</td>
     <td>{{ d.ico }}</td><td>{% if d.email %}{{ d.email }}{% else %}<span class="napoveda">doplnit</span>{% endif %}</td>
     <td class="cislo">{{ d.dodaci_lhuta_tydny | cislo(1) if d.dodaci_lhuta_tydny is not none else '' }}</td><td class="cislo">{{ d.karet }}</td><td class="cislo">{{ d.otevrenych or '' }}</td></tr>
   {% else %}

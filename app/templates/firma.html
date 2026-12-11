@@ -9,7 +9,8 @@
 <div class="nadpis-radek">
   <h1>{{ z.nazev }}
     {% for v in z.vztahy %}<span class="stitek {{ 'modra' if v.kod == 'zakaznik' else ('ok' if v.kod == 'dodavatel' else 'sedy') }}">{{ v.nazev }}</span>{% endfor %}
-    {% if not z.aktivni %}<span class="stitek sedy">neaktivní</span>{% endif %}
+    {% if z.smazano %}<span class="stitek bad">v koši</span>{% elif not z.aktivni %}<span class="stitek sedy">neaktivní</span>{% endif %}
+    {% if z.anonymizovano %}<span class="stitek sedy">anonymizováno (GDPR)</span>{% endif %}
     {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}
     {% if kontrola and kontrola[0] %}<span class="stitek warn" title="Pravidlo: kontrola každých {{ interval_kontroly }} dní">kontrola po termínu</span>{% endif %}
   </h1>
