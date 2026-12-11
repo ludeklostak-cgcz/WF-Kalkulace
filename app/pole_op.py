@@ -100,7 +100,8 @@ def polozky(k):
     """Řádky nabídky schválené verze → položky OP."""
     sazba = float(k["vysledek"]["vystup"].get("dph_sazba") or 21)
     return [{"name": (r.get("nazev") or "")[:250], "description": (r.get("popis") or "")[:4000],
-             "count": float(r.get("mnozstvi") or 1), "unit": r.get("mj") or "kpl", "price": float(r["cena"]),
+             "count": float(r.get("mnozstvi") or 1), "unit": r.get("mj") or "kpl",
+             "price": float(r["cena_jedn"] if r.get("cena_jedn") is not None else r["cena"]),
              "taxRate": sazba, "discountPercent": 0}
             for r in k["vysledek"]["nabidka"] if r.get("zahrnout") and float(r.get("cena") or 0) > 0]
 

@@ -42,7 +42,9 @@
   {% for x in n.polozky %}<tr><td><strong>{{ x.name }}</strong>{% if x.description %}<br><span class="napoveda">{{ x.description }}</span>{% endif %}</td>
     <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
   </table>
-  <p class="napoveda">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}; mění se novou verzí kalkulace.</p></div>
+  <p class="napoveda">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}. Vlastní položku (volný text a cena) přidáte
+    v kalkulaci v části <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}#vlastni-polozky">Vlastní položky</a> –
+    u schválené verze přes „Nová verze z této“, pak novou verzi schválit a nabídku připravit znovu.</p></div>
   </section>
   {% if n.stav == 'koncept' and muze %}
   <div class="tlacitka-formulare">

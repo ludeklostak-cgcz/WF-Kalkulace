@@ -233,6 +233,21 @@ async def kalkulace_korekce(request: Request, cislo: str, verze: int, u=Depends(
     return _zpet(cislo, verze, f"Přepočteno: {round(v['vystup']['cena_bez_dph']):,} Kč bez DPH".replace(",", " "))
 
 
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/volne")
+async def kalkulace_volne(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
+    """Vlastní položky kalkulace (mimo matici) – uloží celý seznam a přepočítá."""
+    from .volne_polozky import z_formulare
+    form = await request.form()
+    volne, chyby = z_formulare(form)
+    if chyby:
+        raise HTTPException(status_code=400, detail="Vlastní položky: " + "; ".join(chyby))
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        k = kk.kalkulace(conn, p, verze)
+        kk.prepocitej(conn, u["email"], p, k, volne=volne, duvod="vlastní položky")
+    return _zpet(cislo, verze, f"Vlastní položky uloženy ({len(volne)})")
+
+
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nabidka")
 async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     form = await request.form()
@@ -241,6 +256,8 @@ async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(
         k = kk.kalkulace(conn, p, verze)
         nab = {}
         for r in k["vysledek"]["nabidka"]:
+            if r.get("volna"):
+                continue
             c = r["cislo"]
             puvodni_nazev = r.get("nazev_auto") or next(
                 n for (cc, n, _, _) in kk.engine_pro(p["produkt"]).NABIDKA if cc == c)

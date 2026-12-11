@@ -76,6 +76,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - 1.0.1: **detail nabídky** v záložkách (`ZALOZKY` v `app/nabidky.py`; od 1.0.2 první záložka Položky a ceny): Dopis klientovi (oslovení, úvod, řešení),
   Technické parametry, Rozsah dodávky (v ceně / není v ceně), Termín a podmínky (platnost, termín, platby, DPH,
   informace), Položky a ceny; červené číslo = počet nevyplněných polí, uložení ukládá všechny záložky najednou.
+- 1.0.3: **vlastní položky kalkulace** (`app/volne_polozky.py`, sloupec `kalkulace.volne_polozky`, migrace 034):
+  u neschválené verze v kalkulaci karta „Vlastní položky“ – název, popis do nabídky, množství, MJ, cena / MJ bez DPH,
+  náklad / MJ (nepovinný). Po výpočtu enginu se přidají na konec nabídky (V1, V2…), k ceně, nákladům, zisku,
+  do PDF nabídky (blok Ostatní), Word nabídky (cena za MJ × množství), Ekonomického zhodnocení a zakázky. DPH stejná jako
+  kalkulace. Nová verze je přenáší. `POST /poptavky/{c}/kalkulace/{v}/volne` ukládá celý seznam.
 
 ## Vzhled (v0.43.0)
 

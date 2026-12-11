@@ -194,7 +194,7 @@ def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, ji
 
 # --- výpočet a verze
 
-def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
+def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne=None):
     eng = engine_pro(p["produkt"])
     param, material, prace, cv = ciselniky(conn, p["produkt"])
     pars = parametry(conn, p["id"])
@@ -222,8 +222,10 @@ def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce):
             from .mapy import najezd_ceta
             vstupy["najezd_km"] = najezd_ceta(vstupy["vzdalenost_km"], x["mont_dny"], vstupy.get("ubytovani") == 1)
     vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
-                            nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items()},
+                            nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items() if str(k).isdigit()},
                             ai_doplneno=ai_doplneno)
+    from .volne_polozky import pridej
+    pridej(vysledek, volne or [])
     return vstupy, vysledek, cv
 
 
@@ -232,20 +234,20 @@ def _stav_po_vypoctu(vysledek):
 
 
 def zaloz_verzi(conn, kdo, p, korekce=None, koeficienty=None, nabidka_korekce=None, porovnani=None,
-                poznamka="", varianta=""):
-    korekce, koeficienty, nabidka_korekce = korekce or {}, koeficienty or {}, nabidka_korekce or {}
-    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce)
+                poznamka="", varianta="", volne=None):
+    korekce, koeficienty, nabidka_korekce, volne = korekce or {}, koeficienty or {}, nabidka_korekce or {}, volne or []
+    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne)
     conn.execute("SELECT pg_advisory_xact_lock(4711_0002, %s)", (p["id"],))
     cislo = conn.execute("SELECT coalesce(max(verze), 0) + 1 AS n FROM kalkulace WHERE poptavka_id = %s",
                          (p["id"],)).fetchone()["n"]
     k = conn.execute(
         "INSERT INTO kalkulace (poptavka_id, verze, varianta, produkt, stav, cenik_verze, vstupy, korekce, koeficienty, "
-        "nabidka_korekce, vysledek, cena, naklady, kontrola, porovnani, poznamka, vytvoril) VALUES "
-        "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+        "nabidka_korekce, vysledek, cena, naklady, kontrola, porovnani, poznamka, vytvoril, volne_polozky) VALUES "
+        "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
         (p["id"], cislo, varianta, p["produkt"], _stav_po_vypoctu(v), cv, Jsonb(vstupy), Jsonb(korekce),
          Jsonb(koeficienty), Jsonb(nabidka_korekce), Jsonb(v), v["vystup"]["cena_bez_dph"],
          round(v["souhrn"]["naklady"], 2), v["vystup"]["kontrola_duvod"], Jsonb(porovnani) if porovnani else None,
-         poznamka, kdo)).fetchone()
+         poznamka, kdo, Jsonb(volne))).fetchone()
     pp.udalost(conn, p["id"], kdo, "zmena",
                f"Kalkulace V{cislo}: {round(v['vystup']['cena_bez_dph']):,} Kč bez DPH (ceník verze {cv})".replace(",", " ")
                + (f" – {poznamka}" if poznamka else ""))
@@ -268,24 +270,27 @@ def seznam(conn, pid):
                         "schvalil, schvaleno FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC", (pid,)).fetchall()
 
 
-def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod=""):
+def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod="", volne=None):
     """Přepočítá koncept s aktuálními parametry a ceníkem (a případně novými korekcemi)."""
     if k["stav"] not in UPRAVITELNE:
         raise HTTPException(status_code=409, detail="Schválenou kalkulaci nelze měnit – založte novou verzi.")
     korekce = k["korekce"] if korekce is None else korekce
     koeficienty = k["koeficienty"] if koeficienty is None else koeficienty
     nabidka_korekce = k["nabidka_korekce"] if nabidka_korekce is None else nabidka_korekce
-    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce)
+    puvodni_volne = k.get("volne_polozky") or []
+    volne = puvodni_volne if volne is None else volne
+    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne)
     conn.execute(
         "UPDATE kalkulace SET vstupy = %s, korekce = %s, koeficienty = %s, nabidka_korekce = %s, vysledek = %s, "
-        "cena = %s, naklady = %s, kontrola = %s, cenik_verze = %s, stav = %s, prepocteno = now() WHERE id = %s",
+        "cena = %s, naklady = %s, kontrola = %s, cenik_verze = %s, stav = %s, volne_polozky = %s, prepocteno = now() "
+        "WHERE id = %s",
         (Jsonb(vstupy), Jsonb(korekce), Jsonb(koeficienty), Jsonb(nabidka_korekce), Jsonb(v),
          v["vystup"]["cena_bez_dph"], round(v["souhrn"]["naklady"], 2), v["vystup"]["kontrola_duvod"], cv,
-         _stav_po_vypoctu(v), k["id"]))
-    if float(k["cena"]) != v["vystup"]["cena_bez_dph"] or k["korekce"] != korekce:
+         _stav_po_vypoctu(v), Jsonb(volne), k["id"]))
+    if float(k["cena"]) != v["vystup"]["cena_bez_dph"] or k["korekce"] != korekce or puvodni_volne != volne:
         audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena",
-                    {"cena": float(k["cena"]), "korekce": k["korekce"]},
-                    {"cena": v["vystup"]["cena_bez_dph"], "korekce": korekce, "duvod": duvod})
+                    {"cena": float(k["cena"]), "korekce": k["korekce"], "volne_polozky": puvodni_volne},
+                    {"cena": v["vystup"]["cena_bez_dph"], "korekce": korekce, "volne_polozky": volne, "duvod": duvod})
     return v
 
 
@@ -305,7 +310,8 @@ def schval(conn, kdo, p, k):
 def nova_verze(conn, kdo, p, k, poznamka="", varianta=None):
     """Nová verze z existující: stejné ruční korekce a texty, aktuální parametry a ceník."""
     nova = zaloz_verzi(conn, kdo, p, k["korekce"], k["koeficienty"], k["nabidka_korekce"],
-                       poznamka=poznamka or f"z verze V{k['verze']}", varianta=k["varianta"] if varianta is None else varianta)
+                       poznamka=poznamka or f"z verze V{k['verze']}", varianta=k["varianta"] if varianta is None else varianta,
+                       volne=k.get("volne_polozky") or [])
     if k.get("nabidka_texty"):
         conn.execute("UPDATE kalkulace SET nabidka_texty = %s WHERE id = %s", (Jsonb(k["nabidka_texty"]), nova["id"]))
     return nova

@@ -134,6 +134,15 @@
   <table class="nabidka">
     <tr><th>Č.</th><th>Položka a popis</th><th class="cislo">Cena bez DPH</th><th>Zahrnout</th></tr>
     {% for r in v.nabidka %}
+    {% if r.volna %}
+    <tr class="volna-radek">
+      <td>{{ r.cislo }}</td>
+      <td><strong>{{ r.nazev }}</strong> <span class="stitek modra">vlastní položka</span>
+        {% if r.popis %}<br><span class="napoveda predformat">{{ r.popis }}</span>{% endif %}</td>
+      <td class="cislo"><strong>{{ KC(r.cena) }}</strong><br><span class="napoveda">{{ r.mnozstvi | cislo(2) }} {{ r.mj }} × {{ r.cena_jedn | penize }}</span></td>
+      <td>ano</td>
+    </tr>
+    {% else %}
     <tr class="{{ '' if r.zahrnout else 'vypnuto' }}">
       <td>{{ r.cislo }}</td>
       <td>{% if muze_pracovat %}
@@ -152,10 +161,48 @@
           <option value="ne" {% if k.nabidka_korekce.get(r.cislo|string, {}).get('zahrnout') == false %}selected{% endif %}>ne</option>
         </select>{% else %}{{ 'ano' if r.zahrnout else 'ne' }}{% endif %}</td>
     </tr>
+    {% endif %}
     {% endfor %}
     <tr class="soucet"><td></td><td><strong>Celkem bez DPH</strong></td><td class="cislo"><strong>{{ KC(vy.cena_bez_dph) }} Kč</strong></td><td></td></tr>
   </table>
   {% if muze_pracovat %}<p><button class="btn maly ulozit">Uložit texty nabídky</button></p></form>{% endif %}
+</div>
+
+<div class="karta tabulka" id="vlastni-polozky">
+  <h2>Vlastní položky <span class="napoveda" style="font-weight:400">– cokoli mimo kalkulační matici s vlastním popisem a cenou</span></h2>
+  {% set vp = k.volne_polozky or [] %}
+  {% if muze_pracovat %}
+  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/volne">
+  <table class="volne-polozky">
+    <tr><th>Název položky *</th><th>Popis do nabídky</th><th class="cislo">Množství</th><th>MJ</th>
+      <th class="cislo">Cena / MJ bez DPH *</th><th class="cislo">Náklad / MJ</th><th></th></tr>
+    {% for x in vp %}
+    <tr><td><input type="hidden" name="vp_id" value="{{ loop.index }}"><input type="text" name="vp_nazev" value="{{ x.nazev }}" required></td>
+      <td><textarea name="vp_popis" rows="2">{{ x.popis }}</textarea></td>
+      <td><input type="text" name="vp_mnozstvi" value="{{ x.mnozstvi | vstup }}" inputmode="decimal" class="maly-vstup"></td>
+      <td><input type="text" name="vp_mj" value="{{ x.mj }}" class="mini-vstup"></td>
+      <td><input type="text" name="vp_cena" value="{{ x.cena | vstup }}" inputmode="decimal" class="maly-vstup" required></td>
+      <td><input type="text" name="vp_naklad" value="{{ (x.naklad | vstup) if x.naklad else '' }}" inputmode="decimal" class="maly-vstup"></td>
+      <td><label class="zaskrt napoveda" title="Odebrat položku"><input type="checkbox" name="vp_smazat" value="{{ loop.index }}">odebrat</label></td></tr>
+    {% endfor %}
+    <tr class="nova-volna"><td><input type="hidden" name="vp_id" value=""><input type="text" name="vp_nazev" placeholder="např. Demontáž starého krovu"></td>
+      <td><textarea name="vp_popis" rows="2" placeholder="Text, který uvidí klient v nabídce"></textarea></td>
+      <td><input type="text" name="vp_mnozstvi" value="1" inputmode="decimal" class="maly-vstup"></td>
+      <td><input type="text" name="vp_mj" value="ks" class="mini-vstup"></td>
+      <td><input type="text" name="vp_cena" inputmode="decimal" class="maly-vstup" placeholder="Kč"></td>
+      <td><input type="text" name="vp_naklad" inputmode="decimal" class="maly-vstup" placeholder="Kč"></td>
+      <td><span class="napoveda">nová</span></td></tr>
+  </table>
+  <div class="tlacitka-formulare"><button class="btn ulozit">Uložit vlastní položky</button>
+    <button type="button" class="btn sedy" onclick="const t=this.closest('form').querySelector('tr.nova-volna');const c=t.cloneNode(true);c.querySelectorAll('input[name=vp_nazev],input[name=vp_cena],input[name=vp_naklad],textarea').forEach(e=>e.value='');t.after(c);c.querySelector('input[name=vp_nazev]').focus()">+ Další řádek</button>
+    <span class="napoveda">Cena se přičte k nabídce (DPH {{ vy.dph_sazba | cislo(0) }} % jako u kalkulace), náklad k pořizovacím nákladům a zisku. Prázdný název = řádek se neuloží.</span></div>
+  </form>
+  {% elif vp %}
+  <table class="seznam"><tr><th>Položka</th><th class="cislo">Množství</th><th class="cislo">Cena / MJ</th><th class="cislo">Celkem</th></tr>
+    {% for x in vp %}<tr><td><strong>{{ x.nazev }}</strong>{% if x.popis %}<br><span class="napoveda">{{ x.popis }}</span>{% endif %}</td>
+      <td class="cislo">{{ x.mnozstvi | cislo(2) }} {{ x.mj }}</td><td class="cislo">{{ x.cena | penize }}</td>
+      <td class="cislo">{{ KC(x.mnozstvi * x.cena) }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="napoveda">Žádné vlastní položky. Přidat je jde u neschválené verze (u schválené založte novou verzi).</p>{% endif %}
 </div>
 
 <details class="karta" {% if muze_pracovat %}open{% endif %}>

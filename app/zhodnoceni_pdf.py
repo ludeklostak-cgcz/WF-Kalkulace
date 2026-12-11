@@ -31,7 +31,7 @@ SKUPINY = [
     ("prace", "Vlastní práce (výroba a montáž)", TYRKYS),
     ("sluzby", "Služby a subdodávky (projekt, jeřáb, lešení, odpad)", colors.HexColor("#7fa7cc")),
     ("doprava", "Doprava materiálu a cestovné čety", colors.HexColor("#9d9d9b")),
-    ("ostatni", "Ostatní", colors.HexColor("#c9d3dd")),
+    ("ostatni", "Ostatní a vlastní položky", colors.HexColor("#c9d3dd")),
 ]
 SEKCE_DOPRAVA = {"I", "L"}
 SLUZBY_CENIK = ("SL-", "LS-", "AK-M")   # zaměření, projekty, likvidace, lešení / jeřáb, pronájem plošiny
@@ -216,6 +216,7 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
     soucty = {kl: 0.0 for kl, _, _ in SKUPINY}
     for r in polozky:
         soucty[skupina(r)] += float(r["naklad"] or 0)
+    soucty["ostatni"] += float(souhrn.get("volne_naklad") or 0)        # vlastní položky mimo matici
     podily = [(kl, nazev, barva, soucty[kl]) for kl, nazev, barva in SKUPINY]
     radky = [[_p("Skupina nákladů", s["h"]), _p("Náklad", s["hv"]), _p("Podíl", s["hv"])]]
     for kl, nazev, barva, hodnota in podily:
@@ -239,7 +240,12 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
         radky.append([_p(f"{pismeno} · {sk['nazev']}", s["b"]), _p(kc(n_), s["bv"]),
                       _p(cislo(round(float(sk['koef']), 3), 3), s["bv"]), _p(kc(c_), s["bv"]), _p(kc(c_ - n_), s["bv"]),
                       _p(_pct((c_ - n_) / c_) if c_ else "—", s["bv"])])
-    rozdil = cena - float(souhrn.get("cena") or 0)
+    vc, vn = float(souhrn.get("volne_cena") or 0), float(souhrn.get("volne_naklad") or 0)
+    if vc or vn:
+        radky.append([_p("Vlastní položky (mimo matici)", s["b"]), _p(kc(vn), s["bv"]),
+                      _p(cislo(round(vc / vn, 3), 3) if vn else "—", s["bv"]), _p(kc(vc), s["bv"]), _p(kc(vc - vn), s["bv"]),
+                      _p(_pct((vc - vn) / vc) if vc else "—", s["bv"])])
+    rozdil = cena - float(souhrn.get("cena") or 0) - vc
     if abs(rozdil) >= 1:
         radky.append([_p("Navýšení malé zakázky, zaokrouhlení a ruční ceny v nabídce", s["b"]), _p("", s["bv"]),
                       _p("", s["bv"]), _p(kc(rozdil), s["bv"]), _p(kc(rozdil), s["bv"]), _p("", s["bv"])])

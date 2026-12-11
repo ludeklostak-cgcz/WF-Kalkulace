@@ -758,3 +758,10 @@ color:var(--quiet);padding:6px 12px;border-radius:8px;cursor:pointer;min-height:
 .podtab.aktivni .pocet{background:var(--accent-soft);color:var(--accent)}
 .karta-taby .pocet.chyba-pocet,.karta-taby .zalozka.aktivni .pocet.chyba-pocet{background:var(--bad);color:#fff}
 #nabidka-form input[type=date]{max-width:220px}
+/* vlastní položky kalkulace */
+table.volne-polozky td{vertical-align:top;padding:5px 4px}
+table.volne-polozky input[type=text],table.volne-polozky textarea{max-width:none;font-size:14px}
+table.volne-polozky input[type=text]{height:36px}
+table.volne-polozky td:first-child{min-width:200px}table.volne-polozky td:nth-child(2){min-width:240px}
+tr.nova-volna td{background:#f6fbf8}
+tr.volna-radek td{background:#f8fbff}
