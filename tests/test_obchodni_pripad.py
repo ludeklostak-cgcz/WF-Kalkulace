@@ -1,5 +1,6 @@
 """Obchodní případ bez Raynetu: kód OWF z aplikace, úkoly z poptávek, chat z webu, převod dat z Raynetu."""
 import json
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -151,7 +152,7 @@ def test_crm_api_pro_make(klient, monkeypatch):
     with db.spojeni() as conn:
         a = conn.execute("SELECT * FROM aktivita WHERE id = %s", (u["ukol_id"],)).fetchone()
         assert a["firma_id"] == r["firma_id"] and a["resitel"] == "lostak@wood-forte.eu" and "<br>" in a["popis"]
-        assert a["zacatek"].hour == 9 and conn.execute("SELECT count(*) AS n FROM kontakt").fetchone()["n"] == 1
+        assert a["zacatek"].astimezone(ZoneInfo("Europe/Prague")).hour == 9 and conn.execute("SELECT count(*) AS n FROM kontakt").fetchone()["n"] == 1
         assert {x["kod"] for x in conn.execute(
             "SELECT h.kod FROM firma_vztah v JOIN ciselnik_hodnota h ON h.id = v.vztah_id WHERE v.firma_id = %s",
             (r["firma_id"],))} >= {"b2b", "stavebni_firma"}
