@@ -20,6 +20,7 @@ PRAHA = ZoneInfo("Europe/Prague")
 
 OBLASTI = {
     "sms": "SMS a komunikace",
+    "crm": "Firmy (CRM)",
     "obchod": "Obchod a nabídky",
     "zakazky": "Zakázky a výroba",
     "sklad": "Sklad a nákup",
@@ -45,6 +46,15 @@ PRAVIDLA = [
           "vychozi": True},
          {"klic": "zeme", "nazev": "Státní svátky podle země (výchozí)", "typ": "zeme", "vychozi": "CZ"},
      ]},
+    {"kod": "cribis_kontrola", "oblast": "crm", "stav": "plati",
+     "nazev": "Pravidelná kontrola firem (CRIBIS)",
+     "popis": "Zákazníci, dodavatelé a B2B partneři (firmy s IČO) se mají znovu prověřit, když od poslední lustrace "
+              "uplynul nastavený počet dní. Karta firmy to ukáže jako „kontrola po termínu“. Po napojení API CRIBIS "
+              "proběhne lustrace automaticky ve stejném intervalu.",
+     "kde": "Karta firmy → Kredit a platby; seznam firem (příznak). Automatická lustrace – po napojení CRIBIS.",
+     "vypinatelne": True,
+     "parametry": [{"klic": "interval_dni", "nazev": "Kontrolovat každých", "typ": "cislo", "vychozi": 90,
+                    "min": 7, "max": 730, "jednotka": "dní"}]},
     {"kod": "nabidka_po_raynetu", "oblast": "obchod", "stav": "plati",
      "nazev": "Nabídka klientovi až po přenosu do Raynetu",
      "popis": "„Odesláno klientovi“ a „Klient přijal“ jdou zapsat jen u poptávky s obchodním případem "

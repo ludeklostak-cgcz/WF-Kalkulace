@@ -24,9 +24,9 @@ MODULY = {
         "zapis": "nová poptávka (ručně, z e-mailu), nahrání příloh a fotek",
         "uprava": "údaje, stav, řešitelé, archiv, poznámky, chat s Claudem, analýza a smazání přílohy",
         "mazani": "smazání do koše, koš a obnova"}},
-    "zakaznici": {"nazev": "Zákazníci", "rozsahy": V, "akce": {
-        "cteni": "seznam a karta zákazníka", "zapis": "nový zákazník (ARES)",
-        "uprava": "údaje a kontaktní osoby", "mazani": "smazání kontaktní osoby"}},
+    "zakaznici": {"nazev": "Firmy a osoby (CRM)", "rozsahy": V, "akce": {
+        "cteni": "seznam a karta firmy a osoby", "zapis": "nová firma (ARES), osoba, dokument",
+        "uprava": "údaje, vztahy, adresy, kontaktní osoby", "mazani": "odebrání osoby, adresy, dokumentu"}},
     "kalkulace": {"nazev": "Kalkulace", "rozsahy": O, "akce": {
         "cteni": "kalkulace, verze, porovnání, kontrola", "zapis": "nová kalkulace, verze, varianta, import matice",
         "uprava": "parametry, části střechy, texty nabídky, přepočet, vzdálenost"}},
@@ -73,6 +73,7 @@ ZVLASTNI = {
     "vydej_materialu": "Výdej materiálu do zakázky",
     "zarazeni_vyroby": "Schválení výroby (zařazení zakázky do fronty)",
     "schvaleni_planu": "Schválení plánu (pořadí fronty)",
+    "kredit": "Kredit, platební podmínky a ceník firmy",
 }
 
 

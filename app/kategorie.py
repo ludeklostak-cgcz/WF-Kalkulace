@@ -9,6 +9,10 @@ from . import audit
 
 CISELNIKY = {
     "kategorie_sortimentu": {"nazev": "Kategorie sortimentu (skladové karty)"},
+    "vztah_firmy": {"nazev": "Vztahy firem (zákazník, dodavatel, B2B partner…)"},
+    "druh_adresy": {"nazev": "Druhy adres firem"},
+    "pravni_forma": {"nazev": "Typ společnosti (právní forma)"},
+    "forma_uhrady": {"nazev": "Forma úhrady"},
 }
 
 

@@ -1,19 +1,21 @@
 {% extends "base.html" %}
-{% block titulek %}Nový zákazník{% endblock %}
+{% from "_ciselnik.html" import vyber_vice %}
+{% block titulek %}Nová firma{% endblock %}
 {% block obsah %}
-<p class="napoveda"><a href="/zakaznici">Zákazníci</a> ›</p>
-<h1>Nový zákazník</h1>
+<p class="napoveda"><a href="/firmy">Firmy</a> ›</p>
+<h1>{{ 'Nový zákazník' if pak == 'poptavka' else 'Nová firma' }}</h1>
 {% if duplicity %}
 <div class="hlaska warn"><strong>Se stejným e-mailem už existuje:</strong>
-  <ul>{% for d in duplicity %}<li><a href="/zakaznici/{{ d.id }}">{{ d.nazev }}</a>
+  <ul>{% for d in duplicity %}<li><a href="/firmy/{{ d.id }}">{{ d.nazev }}</a>
     {% if d.ico %}· IČO {{ d.ico }}{% endif %}{% if d.email %} · {{ d.email }}{% endif %}
     {% if pak == 'poptavka' %} – <a href="/poptavky/nova?zakaznik={{ d.id }}">použít pro poptávku</a>{% endif %}</li>{% endfor %}</ul>
   Pokud jde opravdu o jiného zákazníka, potvrďte založení níže.</div>
 {% endif %}
 <form method="post" action="/zakaznici/novy" class="karta" style="max-width:820px">
   <input type="hidden" name="pak" value="{{ pak }}">
+  {% if pak != 'poptavka' %}<label>Vztah k firmě *</label>{{ vyber_vice('vztah', 'vztah_firmy', vztahy, vybrane_vztahy, muze_ciselnik) }}{% endif %}
   {% include "_zakaznik_form.html" %}
-  {% if duplicity %}<label><input type="checkbox" name="prestoze" value="1" required>Přesto založit nového zákazníka</label>{% endif %}
-  <p><button class="btn">Založit zákazníka</button> <a class="btn sedy" href="/zakaznici">Zpět</a></p>
+  {% if duplicity %}<label><input type="checkbox" name="prestoze" value="1" required>Přesto založit novou firmu / zákazníka</label>{% endif %}
+  <p><button class="btn">Založit</button> <a class="btn sedy" href="/firmy">Zpět</a></p>
 </form>
 {% endblock %}

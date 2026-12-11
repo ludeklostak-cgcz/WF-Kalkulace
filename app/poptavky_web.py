@@ -1,5 +1,5 @@
 """Stránky zákazníků a poptávek."""
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -37,10 +37,9 @@ def _zpet(url, **param):
 # --- zákazníci
 
 @router.get("/zakaznici")
-def zakaznici(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
-    with db.spojeni() as conn:
-        seznam = pp.zakaznici_hledej(conn, q)
-    return _stranka(request, "zakaznici.html", u, seznam=seznam, q=q)
+def zakaznici(q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+    """Seznam zákazníků je od v0.31 seznam firem se vztahem Zákazník."""
+    return RedirectResponse("/firmy?vztah=zakaznik" + (f"&q={quote(q)}" if q else ""), status_code=303)
 
 
 @router.get("/zakaznici/ares")
@@ -51,9 +50,20 @@ def zakaznici_ares(ico: str, u=Depends(auth.pravo("zakaznici", "zapis"))):
         return JSONResponse({"detail": str(e)}, status_code=400)
 
 
+def _novy_kontext(conn, u, vybrane):
+    from . import kategorie
+    return {"vztahy": kategorie.hodnoty(conn, "vztah_firmy"), "vybrane_vztahy": vybrane,
+            "muze_ciselnik": kategorie.muze_pridat(u, "vztah_firmy")}
+
+
 @router.get("/zakaznici/novy")
-def zakaznik_novy(request: Request, pak: str = "", u=Depends(auth.pravo("zakaznici", "zapis"))):
-    return _stranka(request, "zakaznik_novy.html", u, z={"typ": "osoba"}, pak=pak, duplicity=[])
+def zakaznik_novy(request: Request, pak: str = "", vztah: str = "", u=Depends(auth.pravo("zakaznici", "zapis"))):
+    from . import firmy
+    with db.spojeni() as conn:
+        vid = firmy.kod_hodnoty(conn, "vztah_firmy", vztah or "zakaznik") or firmy.kod_hodnoty(conn, "vztah_firmy", "zakaznik")
+        ctx = _novy_kontext(conn, u, {vid})
+    return _stranka(request, "zakaznik_novy.html", u, z={"typ": "firma" if vztah and vztah != "zakaznik" else "osoba"},
+                    pak=pak, duplicity=[], **ctx)
 
 
 @router.post("/zakaznici/novy")
@@ -61,22 +71,21 @@ async def zakaznik_novy_ulozit(request: Request, u=Depends(auth.pravo("zakaznici
     form = await request.form()
     d = pp.zakaznik_data(form)
     pak = str(form.get("pak", ""))
+    vztahy = [int(x) for x in form.getlist("vztah") if str(x).isdigit()] or ["zakaznik"]
     with db.spojeni() as conn:
-        z, dup = pp.zakaznik_zaloz(conn, u["email"], d, prestoze_email=form.get("prestoze") == "1")
+        z, dup = pp.zakaznik_zaloz(conn, u["email"], d, prestoze_email=form.get("prestoze") == "1", vztahy=vztahy)
+        ctx = _novy_kontext(conn, u, set(v for v in vztahy if isinstance(v, int)))
     if z is None:                                       # shoda e-mailu → ukázat a nechat rozhodnout
-        return _stranka(request, "zakaznik_novy.html", u, z=d, pak=pak, duplicity=dup)
+        return _stranka(request, "zakaznik_novy.html", u, z=d, pak=pak, duplicity=dup, **ctx)
     if pak == "poptavka":
         return _zpet("/poptavky/nova", zakaznik=z["id"])
-    return _zpet(f"/zakaznici/{z['id']}", zprava="Zákazník založen")
+    return _zpet(f"/zakaznici/{z['id']}", zprava="Firma založena")
 
 
 @router.get("/zakaznici/{zid}")
-def zakaznik_karta(request: Request, zid: int, zprava: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
-    with db.spojeni() as conn:
-        z = pp.zakaznik(conn, zid)
-        kontakty = pp.kontakty(conn, zid)
-        poptavky = pp.poptavky_seznam(conn, stav="", zakaznik_id=zid, slozka="vse")
-    return _stranka(request, "zakaznik.html", u, z=z, kontakty=kontakty, poptavky=poptavky, zprava=zprava)
+def zakaznik_karta(zid: int, zprava: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+    """Karta zákazníka je od v0.31 karta firmy (/firmy/{id})."""
+    return RedirectResponse(f"/firmy/{zid}" + (f"?zprava={quote(zprava)}" if zprava else ""), status_code=303)
 
 
 @router.post("/zakaznici/{zid}")

@@ -128,7 +128,10 @@ def dodavatel_pro(conn, nazev):
     r = conn.execute("SELECT id FROM dodavatel WHERE lower(nazev) = lower(%s)", (nazev,)).fetchone()
     if r:
         return r["id"]
-    return conn.execute("INSERT INTO dodavatel (nazev) VALUES (%s) RETURNING id", (nazev[:200],)).fetchone()["id"]
+    from . import firmy
+    did = conn.execute("INSERT INTO dodavatel (nazev) VALUES (%s) RETURNING id", (nazev[:200],)).fetchone()["id"]
+    firmy.firma_pro_dodavatele(conn, "sklad", did)
+    return did
 
 
 def karta(conn, kid):

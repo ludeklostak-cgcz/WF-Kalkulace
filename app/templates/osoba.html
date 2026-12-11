@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}{{ o.jmeno }}{% endblock %}
+{% block obsah %}
+<p class="napoveda"><a href="/osoby">Osoby</a> ›</p>
+<h1>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}</h1>
+<p class="podnadpis">{% if o.email %}<a href="mailto:{{ o.email }}">{{ o.email }}</a>{% endif %}
+  {% if o.telefon %} · <a href="tel:{{ o.telefon|replace(' ', '') }}">{{ o.telefon }}</a>{% endif %}{% if o.telefon2 %} · {{ o.telefon2 }}{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="dva-sloupce">
+<div>
+  <div class="karta tabulka">
+    <h2>Firmy a funkce</h2>
+    <table class="seznam">
+      <tr><th>Firma</th><th>Funkce</th><th>Pracovní spojení</th></tr>
+      {% for v in vazby %}
+      <tr><td><a href="/firmy/{{ v.zakaznik_id }}?tab=osoby"><strong>{{ v.firma }}</strong></a>{% if v.hlavni %} <span class="stitek modra">hlavní kontakt</span>{% endif %}</td>
+        <td>{{ v.funkce or '—' }}</td>
+        <td class="napoveda">{{ v.email or '' }}{% if v.telefon %}<br>{{ v.telefon }}{% endif %}</td></tr>
+      {% else %}
+      <tr><td colspan="3" class="napoveda">Osoba zatím není u žádné firmy.</td></tr>
+      {% endfor %}
+    </table>
+    {% if muze_upravit %}
+    <form method="post" action="/osoby/{{ o.id }}/firma" class="dodavatel-info">
+      <div class="nadpis-maly">Přidat k další firmě</div>
+      {{ vyber_zaznam('firma_id', 'firma', none, '', true, 'Klikněte a vyhledejte firmu…') }}
+      <div class="mrizka" style="margin-top:8px">
+        <div><label>Funkce ve firmě</label><input type="text" name="funkce"></div>
+        <div><label>Pracovní e-mail</label><input type="email" name="pracovni_email"></div>
+        <div><label>Pracovní telefon</label><input type="tel" name="pracovni_telefon"></div>
+        <div style="align-self:end"><label class="zaskrt"><input type="checkbox" name="hlavni" value="1">Hlavní kontakt firmy</label></div>
+      </div>
+      <p><button class="btn maly">Přidat</button></p>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div>
+  <div class="karta">
+    <h2>Údaje osoby</h2>
+    <form method="post" action="/osoby/{{ o.id }}" class="mrizka">
+      <div class="cela"><label>Příjmení a jméno *</label><input type="text" name="jmeno" value="{{ o.jmeno }}" required {% if not muze_upravit %}disabled{% endif %}></div>
+      <div><label>Titul</label><input type="text" name="titul" value="{{ o.titul }}" {% if not muze_upravit %}disabled{% endif %}></div>
+      <div><label>E-mail (osobní / hlavní)</label><input type="email" name="email" value="{{ o.email or '' }}" {% if not muze_upravit %}disabled{% endif %}></div>
+      <div><label>Mobil</label><input type="tel" name="telefon" value="{{ o.telefon }}" {% if not muze_upravit %}disabled{% endif %}></div>
+      <div><label>Další telefon</label><input type="tel" name="telefon2" value="{{ o.telefon2 }}" {% if not muze_upravit %}disabled{% endif %}></div>
+      <div><label>Raynet ID</label><input type="text" name="raynet_id" value="{{ o.raynet_id or '' }}" {% if not muze_upravit %}disabled{% endif %}></div>
+      <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3" {% if not muze_upravit %}disabled{% endif %}>{{ o.poznamka }}</textarea></div>
+      {% if muze_upravit %}<div class="cela"><button class="btn">Uložit</button></div>{% endif %}
+    </form>
+    <p class="napoveda">Jméno se změní u všech firem osoby. Pracovní e-mail a telefon u konkrétní firmy se upravují na kartě firmy.</p>
+  </div>
+  {% if historie %}<div class="karta"><h2>Historie</h2>
+    {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo }} · {{ AKCE.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
+</div>
+</div>
+{% endblock %}

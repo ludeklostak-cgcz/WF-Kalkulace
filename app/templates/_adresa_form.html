@@ -1,0 +1,9 @@
+{# Pole adresy firmy; aa = upravovaná adresa nebo none. Volá se uvnitř .mrizka. #}
+{% from "_ciselnik.html" import vyber %}
+<div><label>Druh adresy *</label>{{ vyber('druh_id', 'druh_adresy', druhy_adres, aa.druh_id if aa else none, muze_ciselnik, true) }}</div>
+<div><label>Označení</label><input type="text" name="nazev" value="{{ aa.nazev if aa else '' }}" placeholder="např. Provozovna Brno"></div>
+<div class="cela"><label>Ulice a číslo</label><input type="text" name="ulice" value="{{ aa.ulice if aa else '' }}"></div>
+<div><label>PSČ</label><input type="text" name="psc" value="{{ aa.psc if aa else '' }}" inputmode="numeric" maxlength="8"></div>
+<div><label>Obec</label><input type="text" name="mesto" value="{{ aa.mesto if aa else '' }}"></div>
+<div><label>Země</label><select name="zeme">{% for k, n in ZEME.items() %}<option value="{{ k }}" {% if (aa.zeme if aa else 'CZ') == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div><label>Poznámka</label><input type="text" name="poznamka" value="{{ aa.poznamka if aa else '' }}" placeholder="např. vjezd z ulice…"></div>

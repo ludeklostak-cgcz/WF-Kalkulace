@@ -74,7 +74,9 @@ def dodavatel_zaloz(conn, kdo, d):
     r = conn.execute(f"INSERT INTO dodavatel ({', '.join(d)}) VALUES ({', '.join(['%s'] * len(d))}) RETURNING *",
                      list(d.values())).fetchone()
     audit.zapis(conn, kdo, "dodavatel", r["nazev"], "zalozeni", None, sk._json(d))
-    return r
+    from . import firmy
+    firmy.firma_pro_dodavatele(conn, kdo, r["id"])
+    return dodavatel(conn, r["id"])
 
 
 def dodavatel_uprav(conn, kdo, did, d):
@@ -88,6 +90,9 @@ def dodavatel_uprav(conn, kdo, did, d):
             conn.execute("UPDATE skladova_karta SET dodavatel = %s WHERE dodavatel_id = %s", (d["nazev"], did))
         audit.zapis(conn, kdo, "dodavatel", d["nazev"], "zmena", sk._json({k: stary[k] for k in zmeny}),
                     sk._json(zmeny))
+        if "nazev" in zmeny or "ico" in zmeny:
+            from . import firmy
+            firmy.dodavatel_do_firmy(conn, did, d["nazev"], d["ico"])
 
 
 # --- potřeba materiálu

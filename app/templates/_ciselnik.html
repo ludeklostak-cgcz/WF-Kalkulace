@@ -17,3 +17,23 @@
   </div>{% endif %}
 </div>
 {%- endmacro %}
+
+
+{# Vícenásobný výběr z číselníku (zaškrtávací políčka) s tlačítkem +. #}
+{% macro vyber_vice(jmeno, ciselnik, hodnoty, vybrane=(), muze_pridat=false, zamceno=false) -%}
+<div class="ciselnik-pole ciselnik-vice" data-ciselnik="{{ ciselnik }}" data-jmeno="{{ jmeno }}">
+  <div class="volby ciselnik-volby">
+    {% for h in hodnoty %}<label><input type="checkbox" name="{{ jmeno }}" value="{{ h.id }}" {% if h.id in vybrane %}checked{% endif %}
+      {% if zamceno %}disabled{% endif %}>{{ h.nazev }}</label>{% endfor %}
+  </div>
+  {% if muze_pridat and not zamceno %}<button type="button" class="ciselnik-plus" title="Přidat novou hodnotu do číselníku" aria-label="Přidat novou hodnotu"
+    onclick="wfCiselnikOtevri(this)">+</button>
+  <div class="ciselnik-novy" hidden>
+    <input type="text" placeholder="Nová hodnota" aria-label="Nová hodnota číselníku"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();wfCiselnikUloz(this)}if(event.key==='Escape'){wfCiselnikZavri(this)}">
+    <button type="button" class="btn maly" onclick="wfCiselnikUloz(this)">Přidat</button>
+    <button type="button" class="btn maly sedy" onclick="wfCiselnikZavri(this)">Zrušit</button>
+    <span class="ciselnik-chyba cervene"></span>
+  </div>{% endif %}
+</div>
+{%- endmacro %}

@@ -56,8 +56,22 @@ def ares(ico):
             d = json.loads(r.read().decode("utf-8"))
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"ARES neodpověděl ({e}). Údaje můžete vyplnit ručně.")
+    s = d.get("sidlo") or {}
+    cislo = "/".join(str(x) for x in (s.get("cisloDomovni"), s.get("cisloOrientacni")) if x)
+    ulice = " ".join(x for x in (s.get("nazevUlice") or s.get("nazevCastiObce") or "", cislo) if x)
+    psc = str(s.get("psc") or "")
     return {"ico": d.get("ico", ico), "nazev": d.get("obchodniJmeno", ""), "dic": d.get("dic", "") or "",
-            "adresa": (d.get("sidlo") or {}).get("textovaAdresa", ""), "zanikla": bool(d.get("datumZaniku"))}
+            "adresa": s.get("textovaAdresa", ""), "zanikla": bool(d.get("datumZaniku")),
+            "pravni_forma": PRAVNI_FORMY_ARES.get(str(d.get("pravniForma") or ""), ""),
+            "datum_vzniku": d.get("datumVzniku") or "",
+            "sidlo": {"ulice": ulice, "mesto": s.get("nazevObce", "") or "",
+                      "psc": f"{psc[:3]} {psc[3:]}" if len(psc) == 5 else psc, "zeme": "CZ"}}
+
+
+# kód právní formy ARES → kód hodnoty číselníku pravni_forma
+PRAVNI_FORMY_ARES = {"112": "sro", "121": "as", "101": "osvc", "105": "osvc", "107": "osvc", "108": "osvc",
+                     "111": "vos", "113": "ks", "205": "druzstvo", "701": "spolek", "706": "spolek", "117": "spolek",
+                     "118": "spolek", "801": "verejna", "331": "verejna", "325": "verejna"}
 
 
 # --- pomocné
@@ -125,7 +139,7 @@ def duplicity(conn, d, krome_id=None):
     return conn.execute(sql + " ORDER BY id", arg).fetchall()
 
 
-def zakaznik_zaloz(conn, kdo, d, prestoze_email=False):
+def zakaznik_zaloz(conn, kdo, d, prestoze_email=False, vztahy=("zakaznik",)):
     """Založí zákazníka. Shoda IČO / Raynet ID je chyba, shoda e-mailu jen varování (prestoze_email=True ji přejde)."""
     dup = duplicity(conn, d)
     tvrde = [z for z in dup if (d["ico"] and z["ico"] == d["ico"]) or (d["raynet_id"] and z["raynet_id"] == d["raynet_id"])]
@@ -138,6 +152,13 @@ def zakaznik_zaloz(conn, kdo, d, prestoze_email=False):
         "VALUES (%(typ)s, %(nazev)s, %(ico)s, %(dic)s, %(adresa)s, %(email)s, %(telefon)s, %(raynet_id)s, "
         "%(poznamka)s, %(kdo)s) RETURNING *", {**d, "kdo": kdo}).fetchone()
     audit.zapis(conn, kdo, "zakaznik", z["id"], "zalozeni", None, {k: v for k, v in d.items() if v})
+    from . import firmy
+    for kod in vztahy:
+        firmy.pridej_vztah(conn, z["id"], kod)
+    firmy.sidlo_z_textu(conn, z["id"], d.get("adresa"))
+    if firmy.kod_hodnoty(conn, "vztah_firmy", "dodavatel") in {
+            r["vztah_id"] for r in conn.execute("SELECT vztah_id FROM firma_vztah WHERE firma_id = %s", (z["id"],))}:
+        firmy.nakupni_profil(conn, kdo, z["id"])
     return z, []
 
 
@@ -241,11 +262,15 @@ def kontakt_data(form):
 
 
 def kontakt_uloz(conn, kdo, zid, d, kid=None):
+    from . import firmy
     zakaznik(conn, zid)
     if kid is None:
-        k = conn.execute("INSERT INTO kontakt (zakaznik_id, jmeno, funkce, email, telefon, raynet_id) "
-                         "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
-                         (zid, d["jmeno"], d["funkce"], d["email"], d["telefon"], d["raynet_id"])).fetchone()
+        oid = firmy.osoba_pro_kontakt(conn, kdo, d["jmeno"], d["email"], d["telefon"], d["raynet_id"])
+        hlavni = not conn.execute("SELECT 1 FROM kontakt WHERE zakaznik_id = %s", (zid,)).fetchone()
+        k = conn.execute("INSERT INTO kontakt (zakaznik_id, osoba_id, jmeno, funkce, email, telefon, raynet_id, hlavni) "
+                         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                         (zid, oid, d["jmeno"], d["funkce"], d["email"], d["telefon"], d["raynet_id"],
+                          hlavni)).fetchone()
         audit.zapis(conn, kdo, "kontakt", k["id"], "zalozeni", None, {**{x: y for x, y in d.items() if y},
                                                                         "zakaznik": zid})
         return k["id"]
@@ -256,6 +281,8 @@ def kontakt_uloz(conn, kdo, zid, d, kid=None):
     if zmeny:
         conn.execute("UPDATE kontakt SET " + ", ".join(f"{k} = %({k})s" for k in d) + " WHERE id = %(id)s",
                      {**d, "id": kid})
+        if "jmeno" in zmeny:                          # jméno patří osobě (platí u všech jejích firem)
+            conn.execute("UPDATE osoba SET jmeno = %s WHERE id = %s", (d["jmeno"], stary["osoba_id"]))
         audit.zapis(conn, kdo, "kontakt", kid, "zmena", {k: a for k, (a, _) in zmeny.items()},
                     {k: b for k, (_, b) in zmeny.items()})
     return kid

@@ -401,6 +401,26 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## CRM – firmy a osoby (v0.31.0)
+
+**Firmy (CRM)** v levém menu (`/firmy`) nahrazují samostatné seznamy zákazníků a dodavatelů: jedna firma (nebo
+soukromá osoba) má **vztahy** z číselníku (zákazník, dodavatel, B2B partner, projektant, subdodavatel, konkurence;
+další přes +). Migrace `022_crm_firmy.sql` sloučila zákazníky a dodavatele podle IČO.
+
+- **Karta firmy v záložkách** (`/firmy/{id}`): Základ (typ společnosti, IČO/DIČ, datum založení, datová schránka,
+  účet a IBAN, web, správce, tlačítko „Doplnit z ARES“), Osoby, Adresy (sídlo, fakturační, doručovací, provozovna,
+  kancelář, sklad, stavba…), Obchod (poptávky, kalkulace, zakázky), Nákup (dodavatelský profil, objednávky),
+  Kredit a platby (úvěrový limit, splatnost, forma úhrady, záloha, blokace, lustrace CRIBIS), Ceník (cenová hladina,
+  sleva), E-maily a SMS, Reklamace, Servis (připravuje se), Historie (audit), Dokumenty (smlouvy, výpisy).
+- **Osoby u více firem** (`/osoby`): karta osoby s vazbami na firmy; vazba nese funkci, pracovní e-mail a telefon,
+  hlavní kontakt. Tabulka `kontakt` = vazba osoba ↔ firma (starší kód dál funguje, osoba se dohledá / založí sama).
+- **Dodavatel** = nákupní profil firmy (`dodavatel.firma_id`); název a IČO drží firma. Dodavatel založený v nákupu
+  nebo na skladové kartě dostane firmu (podle IČO, jinak novou).
+- **Kredit a ceník** mění jen uživatel se zvláštním právem „Kredit, platební podmínky a ceník firmy“ (výchozí jen admin).
+- **Pravidlo** „Pravidelná kontrola firem (CRIBIS)“ – výchozí každých 90 dní; karta ukáže „kontrola po termínu“.
+  Napojení API CRIBIS přijde, až bude přístup.
+- `/zakaznici` a `/zakaznici/{id}` přesměrují na firmy.
+
 ## Pravidla (v0.30.0)
 
 **Správa → Pravidla** (`/nastaveni/pravidla`, také záložka v Nastavení): pravidla, podle kterých se aplikace řídí,

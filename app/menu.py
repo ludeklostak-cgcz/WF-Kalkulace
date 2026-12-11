@@ -28,10 +28,14 @@ MENU = [
          ("Kontrola a schválení", "/kontrola", ("kalkulace", "cteni")),
          ("Všechny verze", "/kalkulace?vse=1", ("kalkulace", "cteni")),
      ]},
-    {"klic": "zakaznici", "text": "Zákazníci", "ikona": "zakaznici", "url": "/zakaznici", "pravo": "zakaznici",
-     "prefixy": ("/zakaznici",), "deti": [
-         ("Seznam zákazníků", "/zakaznici", ("zakaznici", "cteni")),
-         ("Nový zákazník", "/zakaznici/novy", ("zakaznici", "zapis")),
+    {"klic": "zakaznici", "text": "Firmy (CRM)", "ikona": "zakaznici", "url": "/firmy", "pravo": "zakaznici",
+     "prefixy": ("/firmy", "/osoby", "/zakaznici"), "deti": [
+         ("Všechny firmy", "/firmy", ("zakaznici", "cteni")),
+         ("Zákazníci", "/firmy?vztah=zakaznik", ("zakaznici", "cteni")),
+         ("Dodavatelé", "/firmy?vztah=dodavatel", ("zakaznici", "cteni")),
+         ("Obchodní partneři", "/firmy?vztah=b2b", ("zakaznici", "cteni")),
+         ("Osoby", "/osoby", ("zakaznici", "cteni")),
+         ("Nová firma", "/zakaznici/novy", ("zakaznici", "zapis")),
      ]},
     {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "pravo": "zakazky",
      "prefixy": ("/zakazky",), "deti": [

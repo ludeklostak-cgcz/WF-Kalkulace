@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulek %}{{ nazev_vztahu or 'Firmy' }}{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ nazev_vztahu or 'Firmy' }}</h1>
+  {% if smi(u, "zakaznici", "zapis") %}<a class="btn" href="/zakaznici/novy{% if vztah %}?vztah={{ vztah }}{% endif %}">{{ ikona('plus') }} Nová firma</a>{% endif %}</div>
+<p class="podnadpis">Jeden seznam zákazníků, dodavatelů, partnerů i konkurence. Hledá se podle názvu, IČO, e-mailu, telefonu,
+  města, kontaktní osoby i čísla poptávky.</p>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="firma, IČO, osoba, město, poptávka…"></div>
+  <div style="flex:0 1 240px"><label>Vztah</label><select name="vztah" onchange="this.form.submit()">
+    <option value="">všechny</option>
+    {% for h in vztahy %}<option value="{{ h.kod or h.id }}" {% if vztah in (h.kod, h.id|string) %}selected{% endif %}>{{ h.nazev }}</option>{% endfor %}
+  </select></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i neaktivní</label></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Firma</th><th>Vztah</th><th>Město</th><th>Kontakt</th><th class="cislo">Poptávek</th></tr>
+  {% for z in seznam %}
+  <tr{% if not z.aktivni %} class="neaktivni"{% endif %}>
+    <td><a href="/firmy/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
+      <br><span class="napoveda">{% if z.ico %}IČO {{ z.ico }}{% elif z.typ == 'osoba' %}soukromá osoba{% endif %}{% if z.email %} · {{ z.email }}{% endif %}</span></td>
+    <td>{% for v in z.vztahy or [] %}<span class="stitek {{ 'modra' if z.vztahy_kody[loop.index0] == 'zakaznik' else ('ok' if z.vztahy_kody[loop.index0] == 'dodavatel' else 'sedy') }}">{{ v }}</span> {% endfor %}
+      {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}</td>
+    <td>{{ z.mesto or '' }}</td>
+    <td>{{ z.kontakt or '' }}{% if z.telefon %}<br><span class="napoveda">{{ z.telefon }}</span>{% endif %}</td>
+    <td class="cislo">{{ z.poptavek or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="5" class="napoveda">Nic nenalezeno.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

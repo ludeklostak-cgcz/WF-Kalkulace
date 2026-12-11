@@ -68,7 +68,7 @@ del{color:var(--bad);text-decoration:line-through}ins{color:var(--ok);text-decor
 .btn.cerveny{background:#fff;color:var(--bad);border:1px solid var(--bad)}
 .hlaska ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 table.seznam td:first-child{white-space:nowrap}
-input[type=tel],input[type=url]{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+input[type=tel],input[type=url],input[type=number]{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
 textarea{display:block;width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff;resize:vertical}
 textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,112,183,.15)}
 .predformat{white-space:pre-wrap}
@@ -441,3 +441,17 @@ border-radius:7px;font:inherit;background:#fff}
 .pravidlo-pole label.zaskrt{display:flex;gap:8px;align-items:center;min-height:40px}
 .pravidlo.vypnute h3,.pravidlo.vypnute p{opacity:.6}
 .sms-ted{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0 0;display:inline-block}
+/* CRM – karta firmy */
+table.udaje{border-collapse:collapse}
+table.udaje th{text-align:left;font-weight:600;color:var(--quiet);padding:6px 16px 6px 0;vertical-align:top;white-space:nowrap}
+table.udaje td{padding:6px 0;vertical-align:top}
+.prazdny-stav{text-align:center;color:var(--quiet);padding:36px 16px;max-width:560px;margin:0 auto}
+.prazdny-stav h3{color:var(--ink);margin:10px 0 6px}
+.karta-taby .zalozka{display:inline-flex;align-items:center;gap:6px}
+.karta-taby .pocet{font-size:11px;font-weight:600;background:#d8e1ea;color:var(--quiet);border-radius:9px;padding:0 6px}
+.karta-taby .zalozka.aktivni .pocet{background:var(--accent-soft);color:var(--accent)}
+.ciselnik-vice{align-items:start}
+.ciselnik-vice .volby{margin:0}
+label.zaskrt{display:flex;gap:6px;align-items:center;font-weight:normal}
+tr.neaktivni td{opacity:.55}
+.karta-taby.zalamovat{flex-wrap:wrap;overflow:visible}

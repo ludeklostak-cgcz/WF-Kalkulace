@@ -84,6 +84,33 @@ def _hledej_karty(conn, q, limit, u):
     return vysledek
 
 
+# --- firmy a osoby (CRM)
+
+def _hledej_osoby(conn, q, limit, u):
+    from . import firmy
+    return [{"id": o["id"], "nazev": o["jmeno"],
+             "popis": " · ".join(x for x in (o["email"], o["telefon"], ", ".join(o["firmy"] or [])) if x), "data": {}}
+            for o in firmy.osoby_seznam(conn, q, limit)]
+
+
+def _pridej_osobu(conn, kdo, f):
+    from . import firmy
+    d = firmy.osoba_data(f)
+    if d["email"] and conn.execute("SELECT 1 FROM osoba WHERE email = %s", (d["email"],)).fetchone():
+        raise HTTPException(status_code=409, detail=f"Osoba s e-mailem {d['email']} už existuje – vyhledejte ji.")
+    o = firmy.osoba_zaloz(conn, kdo, d)
+    return {"id": o["id"], "nazev": o["jmeno"], "popis": " · ".join(x for x in (o["email"], o["telefon"]) if x),
+            "data": {}}
+
+
+def _hledej_firmy(conn, q, limit, u):
+    from . import firmy
+    return [{"id": z["id"], "nazev": z["nazev"],
+             "popis": " · ".join(x for x in (f"IČO {z['ico']}" if z["ico"] else "", z["mesto"],
+                                             ", ".join(z["vztahy"] or [])) if x), "data": {}}
+            for z in firmy.seznam(conn, q, limit=limit)]
+
+
 VYBERY = {
     "dodavatel": {
         "titulek": "Vyberte dodavatele", "novy": "Nový dodavatel",
@@ -96,6 +123,19 @@ VYBERY = {
                  {"jmeno": "zastupce", "popis": "Obchodní zástupce"},
                  {"jmeno": "zastupce_telefon", "popis": "Telefon zástupce"},
                  {"jmeno": "web", "popis": "Web"}],
+    },
+    "osoba": {
+        "titulek": "Vyberte osobu", "novy": "Nová osoba",
+        "cteni": "zakaznici", "pridani": "zakaznici",
+        "hledej": _hledej_osoby, "pridej": _pridej_osobu,
+        "pole": [{"jmeno": "jmeno", "popis": "Příjmení a jméno", "povinne": True},
+                 {"jmeno": "email", "popis": "E-mail", "typ": "email"},
+                 {"jmeno": "telefon", "popis": "Telefon"}],
+    },
+    "firma": {
+        "titulek": "Vyberte firmu", "novy": None,
+        "cteni": "zakaznici", "pridani": None,
+        "hledej": _hledej_firmy, "pridej": None, "pole": [],
     },
     "karta": {
         "titulek": "Vyberte skladovou kartu", "novy": None,

@@ -1,0 +1,221 @@
+"""CRM: /firmy (seznam s filtrem vztahů), /firmy/{id} karta v záložkách, /osoby a karta osoby."""
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
+
+from . import auth, db, firmy, kategorie, pravidla, prava
+from . import poptavky as pp
+from .sklad_web import _form, _stranka, _zpet
+
+router = APIRouter()
+
+ZALOZKY = [("zaklad", "Základ", "zakaznik"), ("osoby", "Osoby", "zakaznici"), ("adresy", "Adresy", "mapa"),
+           ("obchod", "Obchod", "poptavky"), ("nakup", "Nákup", "nakup"), ("kredit", "Kredit a platby", "kredit"),
+           ("cenik", "Ceník", "cenik"), ("komunikace", "E-maily a SMS", "email"), ("reklamace", "Reklamace", "reklamace"),
+           ("servis", "Servis", "servis"), ("historie", "Historie", "historie"), ("dokumenty", "Dokumenty", "dokumenty")]
+
+
+def _url(fid, tab="", zprava=""):
+    u = f"/firmy/{fid}" + (f"?tab={tab}" if tab else "")
+    if zprava:
+        u += ("&" if "?" in u else "?") + "zprava=" + quote(zprava)
+    return RedirectResponse(u, status_code=303)
+
+
+def _muze_kredit(u):
+    return prava.smi(u, "zakaznici", "uprava") and prava.zvlastni(u, "kredit")
+
+
+@router.get("/firmy")
+def firmy_seznam(request: Request, q: str = "", vztah: str = "", neaktivni: str = "",
+                 u=Depends(auth.pravo("zakaznici", "cteni"))):
+    with db.spojeni() as conn:
+        seznam = firmy.seznam(conn, q, vztah, jen_aktivni=not neaktivni)
+        vztahy = kategorie.hodnoty(conn, "vztah_firmy")
+    nazev_vztahu = next((h["nazev"] for h in vztahy if h["kod"] == vztah or str(h["id"]) == vztah), "")
+    return _stranka(request, "firmy.html", u, seznam=seznam, q=q, vztah=vztah, vztahy=vztahy, neaktivni=neaktivni,
+                    nazev_vztahu=nazev_vztahu)
+
+
+@router.get("/firmy/{fid}")
+def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "",
+                u=Depends(auth.pravo("zakaznici", "cteni"))):
+    with db.spojeni() as conn:
+        z = firmy.firma(conn, fid)
+        ctx = {
+            "z": z, "kontakty": firmy.kontakty_firmy(conn, fid), "adresy": firmy.adresy(conn, fid),
+            "vztahy": kategorie.hodnoty(conn, "vztah_firmy"),
+            "druhy_adres": kategorie.hodnoty(conn, "druh_adresy"),
+            "pravni_formy": kategorie.hodnoty(conn, "pravni_forma", vcetne=z["pravni_forma_id"]),
+            "formy_uhrady": kategorie.hodnoty(conn, "forma_uhrady", vcetne=z["forma_uhrady_id"]),
+            "poptavky": pp.poptavky_seznam(conn, stav="", zakaznik_id=fid, slozka="vse")
+            if prava.smi(u, "poptavky", "cteni") else [],
+            "zakazky": firmy.zakazky_firmy(conn, fid) if prava.smi(u, "zakazky", "cteni") else [],
+            "historie": firmy.historie(conn, fid),
+            "obchodnici": pp.lide_s_rolemi(conn, "obchodnik", "admin"),
+        }
+        ctx["dodavatel"], ctx["objednavky"], ctx["karet"] = firmy.nakup_firmy(conn, fid)
+        ctx["dokumenty"], ctx["dokumenty_poptavek"] = firmy.dokumenty(conn, fid)
+        interval = pravidla.hodnota("cribis_kontrola", "interval_dni")
+        ctx["kontrola"] = firmy.kontrola_cribis(z, interval) if pravidla.plati("cribis_kontrola") else None
+        ctx["interval_kontroly"] = interval
+    if tab not in {t for t, _, _ in ZALOZKY}:
+        tab = "zaklad"
+    return _stranka(request, "firma.html", u, **ctx, tab=tab, zprava=zprava, ZALOZKY=ZALOZKY, ZEME=firmy.ZEME,
+                    RIZIKO=firmy.RIZIKO, DRUHY_DOKUMENTU=firmy.DRUHY_DOKUMENTU,
+                    muze_upravit=prava.smi(u, "zakaznici", "uprava"), muze_zapis=prava.smi(u, "zakaznici", "zapis"),
+                    muze_mazat=prava.smi(u, "zakaznici", "mazani"), muze_kredit=_muze_kredit(u),
+                    muze_ciselnik=kategorie.muze_pridat(u, "vztah_firmy"),
+                    vidi_nakup=prava.smi(u, "dodavatele", "cteni"), muze_nakup=prava.smi(u, "dodavatele", "uprava"))
+
+
+@router.post("/firmy/{fid}/zaklad")
+async def firma_zaklad(request: Request, fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    form = await request.form()
+    with db.spojeni() as conn:
+        firmy.uloz_zaklad(conn, u["email"], fid, firmy.zaklad_data(conn, form), form.getlist("vztah"))
+    return _url(fid, "zaklad", "Uloženo")
+
+
+@router.post("/firmy/{fid}/ares")
+def firma_ares(fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    with db.spojeni() as conn:
+        a = firmy.doplnit_z_ares(conn, u["email"], fid)
+    return _url(fid, "zaklad", "Doplněno z ARES" + (" – POZOR, subjekt je podle ARES zaniklý" if a["zanikla"] else ""))
+
+
+@router.post("/firmy/{fid}/adresa")
+async def firma_adresa(request: Request, fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    f = await _form(request)
+    with db.spojeni() as conn:
+        firmy.adresa_uloz(conn, u["email"], fid, firmy.adresa_data(conn, f),
+                          int(f["aid"]) if (f.get("aid") or "").isdigit() else None)
+    return _url(fid, "adresy", "Adresa uložena")
+
+
+@router.post("/firmy/{fid}/adresa/{aid}/smazat")
+def firma_adresa_smazat(fid: int, aid: int, u=Depends(auth.pravo("zakaznici", "mazani"))):
+    with db.spojeni() as conn:
+        firmy.adresa_smaz(conn, u["email"], fid, aid)
+    return _url(fid, "adresy", "Adresa odebrána")
+
+
+@router.post("/firmy/{fid}/osoba")
+async def firma_osoba_pridat(request: Request, fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    """Osoba k firmě: vybraná existující (osoba_id), nebo nová (jméno, e-mail…)."""
+    f = await _form(request)
+    with db.spojeni() as conn:
+        if (f.get("osoba_id") or "").isdigit():
+            oid = int(f["osoba_id"])
+        else:
+            if not prava.smi(u, "zakaznici", "zapis"):
+                raise HTTPException(status_code=403, detail="Novou osobu zakládat nemůžete.")
+            d = firmy.osoba_data(f)
+            if d["email"]:
+                dup = conn.execute("SELECT id, jmeno FROM osoba WHERE email = %s", (d["email"],)).fetchone()
+                if dup:
+                    raise HTTPException(status_code=409, detail=f"Osoba s e-mailem {d['email']} už existuje "
+                                                                f"({dup['jmeno']}) – vyberte ji tlačítkem „…“.")
+            oid = firmy.osoba_zaloz(conn, u["email"], d)["id"]
+        firmy.vazba_pridej(conn, u["email"], fid, oid, firmy.vazba_data(f))
+    return _url(fid, "osoby", "Osoba přidána")
+
+
+@router.post("/firmy/{fid}/osoba/{kid}")
+async def firma_osoba_uprav(request: Request, fid: int, kid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    f = await _form(request)
+    with db.spojeni() as conn:
+        firmy.vazba_uprav(conn, u["email"], fid, kid, firmy.vazba_data(f))
+    return _url(fid, "osoby", "Uloženo")
+
+
+@router.post("/firmy/{fid}/osoba/{kid}/odebrat")
+def firma_osoba_odebrat(fid: int, kid: int, u=Depends(auth.pravo("zakaznici", "mazani"))):
+    with db.spojeni() as conn:
+        pp.kontakt_smaz(conn, u["email"], fid, kid)
+    return _url(fid, "osoby", "Osoba odebrána z firmy (karta osoby zůstává)")
+
+
+@router.post("/firmy/{fid}/kredit")
+async def firma_kredit(request: Request, fid: int, u=Depends(auth.prihlaseny)):
+    if not _muze_kredit(u):
+        raise HTTPException(status_code=403, detail="Kredit a platební podmínky mění jen uživatel se zvláštním právem.")
+    f = await _form(request)
+    with db.spojeni() as conn:
+        firmy.uloz_pole(conn, u["email"], fid, firmy.kredit_data(conn, f), akce="kredit")
+    return _url(fid, "kredit", "Kredit a platební podmínky uloženy")
+
+
+@router.post("/firmy/{fid}/cenik")
+async def firma_cenik(request: Request, fid: int, u=Depends(auth.prihlaseny)):
+    if not _muze_kredit(u):
+        raise HTTPException(status_code=403, detail="Ceník firmy mění jen uživatel se zvláštním právem.")
+    f = await _form(request)
+    with db.spojeni() as conn:
+        firmy.uloz_pole(conn, u["email"], fid, firmy.cenik_data(f), akce="cenik")
+    return _url(fid, "cenik", "Ceník uložen")
+
+
+@router.post("/firmy/{fid}/dokument")
+async def firma_dokument(fid: int, soubor: UploadFile = File(...), druh: str = Form("jine"), popis: str = Form(""),
+                         u=Depends(auth.pravo("zakaznici", "zapis"))):
+    obsah = await soubor.read()
+    with db.spojeni() as conn:
+        firmy.dokument_uloz(conn, u["email"], fid, soubor.filename, soubor.content_type, obsah, druh, popis)
+    return _url(fid, "dokumenty", "Dokument nahrán")
+
+
+@router.get("/firmy/{fid}/dokument/{did}")
+def firma_dokument_stahni(fid: int, did: str, u=Depends(auth.pravo("zakaznici", "cteni"))):
+    with db.spojeni() as conn:
+        r = firmy.dokument(conn, fid, did)
+    inline = r["mime"] in ("application/pdf", "image/jpeg", "image/png", "image/webp")
+    return Response(bytes(r["obsah"]), media_type=r["mime"], headers={
+        "Content-Disposition": f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{quote(r['nazev'])}",
+        "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/firmy/{fid}/dokument/{did}/smazat")
+def firma_dokument_smazat(fid: int, did: str, u=Depends(auth.pravo("zakaznici", "mazani"))):
+    with db.spojeni() as conn:
+        firmy.dokument_smaz(conn, u["email"], fid, did)
+    return _url(fid, "dokumenty", "Dokument smazán")
+
+
+# --- osoby
+
+@router.get("/osoby")
+def osoby_seznam(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+    with db.spojeni() as conn:
+        seznam = firmy.osoby_seznam(conn, q)
+    return _stranka(request, "osoby.html", u, seznam=seznam, q=q)
+
+
+@router.get("/osoby/{oid}")
+def osoba_karta(request: Request, oid: int, zprava: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
+    with db.spojeni() as conn:
+        o = firmy.osoba(conn, oid)
+        vazby = firmy.vazby_osoby(conn, oid)
+        historie = conn.execute("SELECT * FROM audit WHERE objekt = 'osoba' AND objekt_id = %s ORDER BY kdy DESC "
+                                "LIMIT 100", (str(oid),)).fetchall()
+    return _stranka(request, "osoba.html", u, o=o, vazby=vazby, historie=historie, zprava=zprava,
+                    muze_upravit=prava.smi(u, "zakaznici", "uprava"))
+
+
+@router.post("/osoby/{oid}")
+async def osoba_uloz(request: Request, oid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    f = await _form(request)
+    with db.spojeni() as conn:
+        firmy.osoba_uprav(conn, u["email"], oid, firmy.osoba_data(f))
+    return _zpet(f"/osoby/{oid}", "Uloženo")
+
+
+@router.post("/osoby/{oid}/firma")
+async def osoba_k_firme(request: Request, oid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    f = await _form(request)
+    if not (f.get("firma_id") or "").isdigit():
+        raise HTTPException(status_code=400, detail="Vyberte firmu.")
+    with db.spojeni() as conn:
+        firmy.vazba_pridej(conn, u["email"], int(f["firma_id"]), oid, firmy.vazba_data(f))
+    return _zpet(f"/osoby/{oid}", "Osoba přidána k firmě")
