@@ -69,6 +69,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   objednávky – položek); stránky po 50 / 100 / 150 / 200 / vše (pamatuje si prohlížeč). „Označit vše“ označí
   stránku, odkaz „označit všech N“ celý vyfiltrovaný seznam; export bere všechny vyfiltrované řádky.
 
+## Verze 1.0 (11. 12. 2026)
+
+- Luděk označil aplikaci za verzi **1.0** (`VERZE = "1.0"` v `app/__init__.py`), v patičce každé stránky
+  „© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze 1.0“. Další úpravy podle provozu = 1.0.x / 1.x.
+
 ## Vzhled (v0.43.0)
 
 - **Tlačítka**: Uložit / Založit / Přidat / Schválit zeleně (`btn ulozit`), Smazat / Odebrat / Vyřadit červeně
