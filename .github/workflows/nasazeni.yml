@@ -98,8 +98,8 @@ jobs:
           if [ "$MAPY_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOOGLE_MAPS_KEY=wfk-maps-key:latest"; fi
           # Mapy.cz (místo konání událostí, volba v Pravidlech): klíč wfk-mapycz-key, zapíná MAPYCZ_ZAPNUTO=1
           if [ "$MAPYCZ_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,MAPYCZ_KEY=wfk-mapycz-key:latest"; fi
-          # Faktury z iDokladu: Client secret wfk-idoklad-secret, Client ID a ID aplikace v proměnných, zapíná IDOKLAD_ZAPNUTO=1
-          if [ "$IDOKLAD_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,IDOKLAD_CLIENT_SECRET=wfk-idoklad-secret:latest"; fi
+          # Faktury z iDokladu: Client secret wfk-idoklad-secret1, Client ID a ID aplikace v proměnných, zapíná IDOKLAD_ZAPNUTO=1
+          if [ "$IDOKLAD_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,IDOKLAD_CLIENT_SECRET=wfk-idoklad-secret1:latest"; fi
           # Přenos do Raynetu: API klíč wfk-raynet-klic, zapíná RAYNET_ZAPNUTO=1 (uživatel RAYNET_UZIVATEL)
           if [ "$RAYNET_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,RAYNET_KLIC=wfk-raynet-klic:latest"; fi
           # SMS GoSMS: wfk-gosms-client-id + wfk-gosms-secret, kanál GOSMS_KANAL, zapíná GOSMS_ZAPNUTO=1
