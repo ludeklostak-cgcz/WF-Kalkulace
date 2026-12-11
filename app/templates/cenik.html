@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_vyber.html" import vyber_zaznam %}
+{% block titulek %}{{ c.nazev if c else 'Nový ceník' }}{% endblock %}
+{% block obsah %}
+{% set mena = (c.mena if c else 'CZK') %}{% set zn = 'Kč' if mena == 'CZK' else '€' %}
+<p class="napoveda"><a href="/ceniky">Ceníky</a> ›</p>
+<div class="nadpis-radek">
+  <h1>{% if c %}{{ c.nazev }} <span class="stitek {{ {'platny': 'ok', 'konci': 'warn', 'budouci': 'modra'}.get(stav[0], 'sedy') }}">{{ STAVY_C[stav[0]] }}{% if stav[1] is not none %} ({{ stav[1] }} dní){% endif %}</span>{% else %}Nový ceník{% endif %}</h1>
+  {% if c %}<div class="radek" style="gap:8px;flex:0 0 auto">
+    {% if muze_zapis %}<form method="post" action="/ceniky/{{ c.id }}/kopie" class="radek" style="gap:6px">
+      <input type="date" name="platnost_od" title="Nová verze platí od" style="max-width:160px"><button class="btn sedy">Nová verze</button></form>{% endif %}
+  </div>{% endif %}
+</div>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+{% if c and (muze_tisk or muze_export) %}
+<div class="karta">
+  <h2>Výstupy</h2>
+  <form method="get" class="radek" style="align-items:flex-end;gap:12px" id="vystup">
+    <div style="flex:0 1 260px"><label>Hladina</label><select name="hladina">{% for h in t.hladiny %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
+    <div style="flex:0 0 auto"><div class="volby"><label><input type="checkbox" name="obrazky" value="1" checked>s obrázky</label>
+      <label><input type="checkbox" name="popis" value="1">s dlouhými popisy</label></div></div>
+    {% if muze_tisk %}<button class="btn" formaction="/ceniky/{{ c.id }}/pdf" formtarget="_blank">PDF</button>{% endif %}
+    {% if muze_export %}<button class="btn sedy" formaction="/ceniky/{{ c.id }}/xlsx">Excel</button>
+      <a class="btn sedy" href="/ceniky/{{ c.id }}/xlsx?vse=1{% if vidi_nakup %}&nakup=1{% endif %}">Excel – všechny hladiny{% if vidi_nakup %} + nákup{% endif %}</a>{% endif %}
+  </form>
+</div>
+{% endif %}
+
+<form method="post" action="{{ '/ceniky/' ~ c.id if c else '/ceniky/novy' }}" class="karta">
+  <h2>Ceník</h2>
+  <fieldset {% if c and not muze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div class="cela"><label>Název *</label><input type="text" name="nazev" required value="{{ c.nazev if c else '' }}" placeholder="např. Ceník B2B 2027 – dřevo a služby"></div>
+    <div><label>Měna</label><select name="mena">{% for m in ('CZK', 'EUR') %}<option {% if mena == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    <div><label>DPH podle země</label><select name="zeme_dph"><option value="CZ" {% if not c or c.zeme_dph == 'CZ' %}selected{% endif %}>Česko</option>
+      <option value="SK" {% if c and c.zeme_dph == 'SK' %}selected{% endif %}>Slovensko</option></select></div>
+    <div><label>Platnost od</label><input type="date" name="platnost_od" value="{{ c.platnost_od if c else '' }}"></div>
+    <div><label>Platnost do (expirace)</label><input type="date" name="platnost_do" value="{{ c.platnost_do or '' if c else '' }}"></div>
+    <div class="cela"><label>Kategorie v ceníku (nic nezaškrtnuto = všechny prodejní produkty)</label><div class="volby">
+      {% for h in kategorie %}<label><input type="checkbox" name="kategorie" value="{{ h.id }}" {% if c and h.id in c.kategorie_ids %}checked{% endif %}>{{ h.nazev }}</label>{% endfor %}</div></div>
+    <div class="cela"><label>Popis (pod hlavičkou PDF)</label><textarea name="popis" rows="2">{{ c.popis if c else '' }}</textarea></div>
+    <div class="cela"><label>Podmínky (na konci PDF)</label><textarea name="poznamka_pdf" rows="3" placeholder="např. Ceny jsou platné při odběru celých palet. Doprava dle ceníku dopravy.">{{ c.poznamka_pdf if c else '' }}</textarea></div>
+    {% if c %}<div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if c.aktivni %}checked{% endif %}>Ceník je aktivní (zrušený se nenabízí firmám)</label></div>{% endif %}
+  </div>
+  </fieldset>
+  {% if not c or muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if c else 'Založit ceník' }}</button></p>{% endif %}
+</form>
+
+{% if c %}
+<div class="karta tabulka">
+  <h2>Cenové hladiny</h2>
+  <p class="napoveda">Cena v hladině = pevná cena položky, jinak pravidlo kategorie, jinak pravidlo hladiny; zaokrouhlí se na krok hladiny.</p>
+  <table class="seznam">
+    <tr><th>Hladina</th><th>Pravidlo</th><th>Zaokrouhlení</th><th>Pravidla kategorií</th>{% if muze_upravit %}<th></th>{% endif %}</tr>
+    {% for h in t.hladiny %}
+    <tr><td><strong>{{ h.nazev }}</strong></td>
+      <td>{% if h.zaklad == 'prodej' %}základní cena {{ '−' if h.procento >= 0 else '+' }} {{ h.procento | abs | penize }} %{% else %}nákup + {{ h.procento | penize }} %{% endif %}</td>
+      <td class="napoveda">{{ ZAOKROUHLENI.get(h.zaokr_klic, h.zaokr_klic) }}</td>
+      <td>{% for kat, pr in (t.pravidla.get(h.id) or {}).items() %}<span class="stitek sedy">{{ nazvy_kat.get(kat, kat) }}: {{ 'sleva ' ~ (pr[1] | penize) ~ ' %' if pr[0] == 'prodej' else 'nákup + ' ~ (pr[1] | penize) ~ ' %' }}
+        {% if muze_upravit %}<form method="post" action="/ceniky/{{ c.id }}/pravidlo/{{ h.id }}/{{ kat }}/smazat" style="display:inline"><button class="odkaz" title="Odebrat pravidlo">×</button></form>{% endif %}</span> {% endfor %}</td>
+      {% if muze_upravit %}<td><details><summary class="napoveda">upravit</summary>
+        <form method="post" action="/ceniky/{{ c.id }}/hladina" class="mrizka" style="min-width:300px">
+          <input type="hidden" name="hid" value="{{ h.id }}">
+          <div class="cela"><label>Název</label><input type="text" name="nazev" value="{{ h.nazev }}"></div>
+          <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}" {% if h.zaklad == zk %}selected{% endif %}>{{ zn2 }}</option>{% endfor %}</select></div>
+          <div><label>Procento</label><input type="text" name="procento" value="{{ h.procento | vstup }}"></div>
+          <div class="cela"><label>Zaokrouhlení</label><select name="zaokrouhleni">{% for zk, zn2 in ZAOKROUHLENI.items() %}<option value="{{ zk }}" {% if h.zaokr_klic == zk %}selected{% endif %}>{{ zn2 }}</option>{% endfor %}</select></div>
+          <div class="cela"><button class="btn maly">Uložit</button></div></form>
+        {% if muze_mazat and t.hladiny|length > 1 %}<form method="post" action="/ceniky/{{ c.id }}/hladina/{{ h.id }}/smazat" onsubmit="return confirm('Smazat hladinu?')"><button class="btn maly cerveny">Smazat hladinu</button></form>{% endif %}
+      </details></td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  {% if muze_upravit %}
+  <div class="dva-sloupce" style="margin-top:14px">
+    <form method="post" action="/ceniky/{{ c.id }}/hladina" class="dodavatel-info">
+      <div class="nadpis-maly">Nová hladina</div>
+      <div class="mrizka">
+        <div class="cela"><label>Název</label><input type="text" name="nazev" required placeholder="např. B2B partner A, Velkoodběr"></div>
+        <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
+        <div><label>Procento</label><input type="text" name="procento" value="0" inputmode="decimal"></div>
+        <div class="cela"><label>Zaokrouhlení</label><select name="zaokrouhleni">{% for zk, zn2 in ZAOKROUHLENI.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
+      </div><p><button class="btn maly">Přidat hladinu</button></p>
+    </form>
+    <form method="post" action="/ceniky/{{ c.id }}/pravidlo" class="dodavatel-info">
+      <div class="nadpis-maly">Pravidlo pro kategorii</div>
+      <div class="mrizka">
+        <div><label>Hladina</label><select name="hladina_id">{% for h in t.hladiny %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
+        <div><label>Kategorie</label><select name="kategorie_id" required><option value="">— vyberte —</option>{% for h in kategorie %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
+        <div><label>Základ</label><select name="zaklad">{% for zk, zn2 in ZAKLADY.items() %}<option value="{{ zk }}">{{ zn2 }}</option>{% endfor %}</select></div>
+        <div><label>Procento</label><input type="text" name="procento" value="0" inputmode="decimal"></div>
+      </div><p><button class="btn maly">Uložit pravidlo</button></p>
+    </form>
+    <form method="post" action="/ceniky/{{ c.id }}/pevna" class="dodavatel-info">
+      <div class="nadpis-maly">Pevná cena položky</div>
+      <div class="mrizka">
+        <div class="cela"><label>Produkt / služba</label>{{ vyber_zaznam('karta_id', 'produkt', none, '', true, 'Klikněte a vyhledejte produkt…') }}</div>
+        <div><label>Hladina</label><select name="hladina_id">{% for h in t.hladiny %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
+        <div><label>Cena bez DPH ({{ zn }})</label><input type="text" name="cena" inputmode="decimal" placeholder="prázdné = zrušit pevnou cenu"></div>
+      </div><p><button class="btn maly">Uložit pevnou cenu</button></p>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="karta tabulka">
+  <h2>Položky a ceny <span class="napoveda">({{ t.radky|length }}{% if t.kurz %} · kurz ČNB {{ t.kurz | cislo(3) }} Kč/€{% endif %})</span></h2>
+  <table class="seznam cenik-tabulka">
+    <tr><th>Produkt</th><th>MJ</th>{% if vidi_nakup %}<th class="cislo">Nákup</th>{% endif %}<th class="cislo">Základ</th><th class="cislo">DPH</th>
+      {% for h in t.hladiny %}<th class="cislo">{{ h.nazev }}<br><span class="napoveda">bez / s DPH</span></th>{% endfor %}</tr>
+    {% set ns = namespace(kat=none) %}
+    {% for r in t.radky %}
+    {% if r.k.kategorie != ns.kat %}{% set ns.kat = r.k.kategorie %}<tr class="kategorie-radek"><td colspan="{{ 4 + t.hladiny|length + (1 if vidi_nakup else 0) }}">{{ ns.kat or 'Bez kategorie' }}</td></tr>{% endif %}
+    <tr><td><a href="/produkty/{{ r.k.id }}?tab=ceniky"><strong>{{ r.k.kod }}</strong></a> {{ r.k.nazev }}{% if not r.k.skladova %} <span class="stitek modra">služba</span>{% endif %}</td>
+      <td>{{ r.k.prodejni_mj }}</td>
+      {% if vidi_nakup %}<td class="cislo napoveda">{{ r.nakup | penize if r.nakup is not none else '—' }}</td>{% endif %}
+      <td class="cislo">{{ r.zaklad | penize if r.zaklad is not none else '—' }}</td>
+      <td class="cislo napoveda">{{ r.dph | cislo(0) }} %</td>
+      {% for h in t.hladiny %}{% set x = r.ceny[h.id] %}
+      <td class="cislo" title="{{ x.zdroj }}">{% if x.bez is not none %}<strong>{{ x.bez | penize }}</strong><br><span class="napoveda">{{ x.s | penize }}</span>{% if x.zdroj == 'pevná cena' %} <span class="stitek modra">pevná</span>{% endif %}{% else %}<span class="cervene napoveda">chybí cena</span>{% endif %}</td>
+      {% endfor %}</tr>
+    {% else %}
+    <tr><td colspan="{{ 4 + t.hladiny|length }}" class="napoveda">V ceníku zatím nejsou položky – zkontrolujte kategorie a u produktů „Prodává se“.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if firmy %}<div class="karta"><h2>Firmy s tímto ceníkem</h2>
+  <p>{% for f in firmy %}<a href="/firmy/{{ f.id }}?tab=cenik">{{ f.nazev }}</a> <span class="napoveda">({{ f.hladina }})</span>{% if not loop.last %} · {% endif %}{% endfor %}</p></div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -288,7 +288,7 @@ def stav(conn, kid, sid=None):
 
 def seznam(conn, q="", druh="", sklad_id=None, pod_minimem=False, jen_aktivni=True, sklad_ids=None):
     """Karty se stavem: jeden řádek na kartu, stavy skladů ve slovníku po id skladu."""
-    podminky, arg = [], []
+    podminky, arg = ["k.skladova"], []                 # neskladové položky (služby) sklad neeviduje
     if jen_aktivni:
         podminky.append("k.aktivni")
     if q:
@@ -380,6 +380,8 @@ def _vloz(conn, kdo, kid, sid, druh, kusy, cena_ks, mena, kurz_, den, **dalsi):
 
 def _zamek(conn, kid, sid):
     """Pohyby jedné karty v jednom skladu jdou za sebou (souběžný výdej nesmí jít pod nulu)."""
+    if not karta(conn, kid)["skladova"]:
+        raise HTTPException(status_code=409, detail="Neskladová položka (služba) nemá skladové pohyby.")
     conn.execute("SELECT pg_advisory_xact_lock(4711_0004, %s)", (kid * 100 + sid,))
 
 

@@ -56,7 +56,7 @@ def _pridej_dodavatele(conn, kdo, f):
 
 def _hledej_karty(conn, q, limit, u):
     arg = []
-    sql = "SELECT * FROM skladova_karta WHERE aktivni"
+    sql = "SELECT * FROM skladova_karta WHERE aktivni AND skladova"
     if q:
         sql += (" AND (kod ILIKE %s OR nazev ILIKE %s OR druh ILIKE %s OR dodavatel ILIKE %s "
                 "OR coalesce(material_id, '') ILIKE %s)")
@@ -111,6 +111,13 @@ def _hledej_firmy(conn, q, limit, u):
             for z in firmy.seznam(conn, q, limit=limit)]
 
 
+def _hledej_produkty(conn, q, limit, u):
+    from . import produkty
+    return [{"id": k["id"], "nazev": k["kod"],
+             "popis": " · ".join(x for x in (k["nazev"], k["kategorie"], "služba" if not k["skladova"] else "") if x),
+             "data": {"nazev": k["nazev"]}} for k in produkty.seznam(conn, q, limit=limit)]
+
+
 VYBERY = {
     "dodavatel": {
         "titulek": "Vyberte dodavatele", "novy": "Nový dodavatel",
@@ -131,6 +138,11 @@ VYBERY = {
         "pole": [{"jmeno": "jmeno", "popis": "Příjmení a jméno", "povinne": True},
                  {"jmeno": "email", "popis": "E-mail", "typ": "email"},
                  {"jmeno": "telefon", "popis": "Telefon"}],
+    },
+    "produkt": {
+        "titulek": "Vyberte produkt nebo službu", "novy": None,
+        "cteni": "produkty", "pridani": None,
+        "hledej": _hledej_produkty, "pridej": None, "pole": [],
     },
     "firma": {
         "titulek": "Vyberte firmu", "novy": None,

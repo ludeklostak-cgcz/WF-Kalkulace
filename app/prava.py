@@ -27,6 +27,10 @@ MODULY = {
     "zakaznici": {"nazev": "Firmy a osoby (CRM)", "rozsahy": V, "akce": {
         "cteni": "seznam a karta firmy a osoby", "zapis": "nová firma (ARES), osoba, dokument",
         "uprava": "údaje, vztahy, adresy, kontaktní osoby", "mazani": "odebrání osoby, adresy, dokumentu"}},
+    "produkty": {"nazev": "Produkty a prodejní ceníky", "rozsahy": V, "akce": {
+        "cteni": "produkty a služby, ceníky, ceny v hladinách", "zapis": "nový produkt / služba, nový ceník",
+        "uprava": "popisy, prodejní ceny, DPH, obrázky, hladiny a pravidla ceníku",
+        "mazani": "vyřazení produktu, zrušení ceníku, smazání obrázku"}},
     "aktivity": {"nazev": "Úkoly a události", "rozsahy": O, "akce": {
         "cteni": "úkoly a kalendář (Jen moje = kde je řešitelem, účastníkem nebo je založil)",
         "zapis": "nový úkol a událost", "uprava": "úprava, splnění, přeřazení řešiteli",
@@ -217,6 +221,11 @@ for _r in ("obchodnik", "technik", "planovac"):
 for _r in ("spravce_cen", "vyroba", "sklad"):
     VYCHOZI[_r]["aktivity"] = {"cteni": "moje", "zapis": "vse", "uprava": "moje", "mazani": "moje"}
 VYCHOZI["ctenar"]["aktivity"] = {"cteni": "vse"}
+
+# produkty a prodejní ceníky (v0.33.0, migrace 024): ceníky spravuje správce cen, ostatní čtou
+for _r in ("obchodnik", "technik", "sklad", "ctenar"):
+    VYCHOZI[_r]["produkty"] = {"cteni": "vse"}
+VYCHOZI["spravce_cen"]["produkty"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
 
 
 def vychozi_radky():

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulek %}Ceníky{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Prodejní ceníky</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/produkty">Produkty a služby</a>
+  {% if muze_zapis %}<a class="btn" href="/ceniky/novy">{{ ikona('plus') }} Nový ceník</a>{% endif %}</div></div>
+<p class="podnadpis">Ceník má měnu, platnost a cenové hladiny s pravidly. Firmě se přiřadí hladina na její kartě (záložka Ceník).</p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Ceník</th><th>Platnost</th><th>Měna / DPH</th><th>Hladiny</th><th class="cislo">Firem</th></tr>
+  {% for c in seznam %}
+  <tr{% if c.stav[0] in ('expirovany', 'neaktivni') %} class="neaktivni"{% endif %}>
+    <td><a href="/ceniky/{{ c.id }}"><strong>{{ c.nazev }}</strong></a>
+      <span class="stitek {{ {'platny': 'ok', 'konci': 'warn', 'budouci': 'modra'}.get(c.stav[0], 'sedy') }}">{{ STAVY_C[c.stav[0]] }}{% if c.stav[1] is not none %} ({{ c.stav[1] }} dní){% endif %}</span>
+      {% if c.popis %}<br><span class="napoveda">{{ c.popis | truncate(100) }}</span>{% endif %}</td>
+    <td>{{ c.platnost_od | datum }} – {{ c.platnost_do | datum if c.platnost_do else 'bez omezení' }}</td>
+    <td>{{ c.mena }} · {{ 'ČR' if c.zeme_dph == 'CZ' else 'SR' }}</td>
+    <td class="napoveda">{{ (c.hladiny or []) | join(', ') }}</td>
+    <td class="cislo">{{ c.firem or '' }}</td></tr>
+  {% else %}
+  <tr><td colspan="5" class="napoveda">Zatím žádný ceník.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -25,7 +25,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, nakup_web, aktivity_web, firmy_web, produkty_web, prava, prava_web, pravidla_web, raynet, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -47,7 +47,7 @@ app = FastAPI(title="WOOD FORTE – Kalkulace", version=VERZE, lifespan=lifespan
 app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
 sablony = Jinja2Templates(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
-sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum)
+sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum, penize=formaty.penize)
 sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
                            odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,
                            TABULKY=cenik.TABULKY, ma_roli=auth.ma_roli, smi=prava.smi, zvlastni=prava.zvlastni,
@@ -75,6 +75,7 @@ app.include_router(prava_web.router)
 app.include_router(pravidla_web.router)
 app.include_router(firmy_web.router)
 app.include_router(aktivity_web.router)
+app.include_router(produkty_web.router)
 
 
 @app.middleware("http")

@@ -268,11 +268,19 @@
 
 {# ---------- Ceník ---------- #}
 <section class="panel" id="p-cenik" {% if tab != 'cenik' %}hidden{% endif %}>
-<p class="napoveda">Ceníky pro B2B prodej teprve vzniknou: výchozí ceník produktů a pro každého klienta vlastní cenová hladina.
-  Zatím jde u firmy zapsat hladinu a slevu z výchozího ceníku.</p>
+<p class="napoveda">Firma dostane cenovou hladinu prodejního ceníku (Prodej → Ceníky). Podle ní se jí počítají ceny
+  a jde jí vytisknout ceník do PDF nebo Excelu.</p>
+{% if hladina_firmy %}<p class="radek" style="gap:8px">
+  <strong>{{ hladina_firmy.cenik_nazev }} – {{ hladina_firmy.nazev }}</strong>
+  {% if smi(u, "produkty", "cteni") %}<a class="btn maly sedy" href="/ceniky/{{ hladina_firmy.cenik_id }}">Ceník</a>{% endif %}
+  {% if zvlastni(u, "tisk") %}<a class="btn maly" href="/ceniky/{{ hladina_firmy.cenik_id }}/pdf?hladina={{ hladina_firmy.id }}&firma={{ z.id }}&obrazky=1" target="_blank">PDF pro firmu</a>{% endif %}
+  {% if zvlastni(u, "export") %}<a class="btn maly sedy" href="/ceniky/{{ hladina_firmy.cenik_id }}/xlsx?hladina={{ hladina_firmy.id }}">Excel</a>{% endif %}</p>{% endif %}
 <form method="post" action="/firmy/{{ z.id }}/cenik" class="mrizka" style="max-width:640px">
-  <div><label>Cenová hladina</label><input type="text" name="cenova_hladina" value="{{ z.cenova_hladina }}" placeholder="např. B2B partner A" {% if not muze_kredit %}disabled{% endif %}></div>
-  <div><label>Sleva z výchozího ceníku (%)</label><input type="text" name="sleva_procent" value="{{ z.sleva_procent | cislo if z.sleva_procent is not none else '' }}" inputmode="decimal" {% if not muze_kredit %}disabled{% endif %}></div>
+  <div class="cela"><label>Cenová hladina</label><select name="cenik_hladina_id" {% if not muze_kredit %}disabled{% endif %}>
+    <option value="">— bez hladiny (základní ceny) —</option>
+    {% for h in hladiny_ceniku %}<option value="{{ h.id }}" {% if h.id == z.cenik_hladina_id %}selected{% endif %}>{{ h.cenik }} ({{ h.mena }}) – {{ h.nazev }}</option>{% endfor %}</select></div>
+  <div><label>Poznámka k ceně</label><input type="text" name="cenova_hladina" value="{{ z.cenova_hladina }}" placeholder="např. dohoda 2027" {% if not muze_kredit %}disabled{% endif %}></div>
+  <div><label>Dodatečná sleva firmy (%) – uplatní se v PDF pro firmu</label><input type="text" name="sleva_procent" value="{{ z.sleva_procent | cislo if z.sleva_procent is not none else '' }}" inputmode="decimal" {% if not muze_kredit %}disabled{% endif %}></div>
   {% if muze_kredit %}<div class="cela"><button class="btn">Uložit</button></div>{% endif %}
 </form>
 </section>

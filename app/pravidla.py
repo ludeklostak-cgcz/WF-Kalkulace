@@ -61,6 +61,13 @@ PRAVIDLA = [
               "(přenesená do Raynetu nebo vyplněný kód OP).",
      "kde": "Kalkulace → Odesláno klientovi / Klient přijal.",
      "vypinatelne": True, "parametry": []},
+    {"kod": "cenik_expirace", "oblast": "obchod", "stav": "plati",
+     "nazev": "Upozornění na konec platnosti ceníku",
+     "popis": "Prodejní ceník, kterému brzy končí platnost, se v seznamu ceníků a na kartě ceníku označí „brzy končí“ "
+              "(s počtem dní), aby se včas připravila nová verze (tlačítko „Nová verze“).",
+     "kde": "Prodej → Ceníky.", "vypinatelne": True,
+     "parametry": [{"klic": "dni", "nazev": "Upozornit předem", "typ": "cislo", "vychozi": 14, "min": 1, "max": 120,
+                    "jednotka": "dní"}]},
     {"kod": "kalkulace_jen_poptavane", "oblast": "obchod", "stav": "pevne",
      "nazev": "Kalkulace jen z toho, co klient poptává",
      "popis": "Prázdné pole nákladové položky (montážníci, km, krytina, vzdálenost) = položka se nepočítá; "

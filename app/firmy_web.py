@@ -60,6 +60,9 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import aktivity
         ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),
                                           limit=200) if prava.smi(u, "aktivity", "cteni") else []
+        from . import ceniky
+        ctx["hladiny_ceniku"] = ceniky.hladiny_pro_vyber(conn) if prava.smi(u, "produkty", "cteni") else []
+        ctx["hladina_firmy"] = ceniky.hladina(conn, z["cenik_hladina_id"]) if z["cenik_hladina_id"] else None
         interval = pravidla.hodnota("cribis_kontrola", "interval_dni")
         ctx["kontrola"] = firmy.kontrola_cribis(z, interval) if pravidla.plati("cribis_kontrola") else None
         ctx["interval_kontroly"] = interval
@@ -156,7 +159,7 @@ async def firma_cenik(request: Request, fid: int, u=Depends(auth.prihlaseny)):
         raise HTTPException(status_code=403, detail="Ceník firmy mění jen uživatel se zvláštním právem.")
     f = await _form(request)
     with db.spojeni() as conn:
-        firmy.uloz_pole(conn, u["email"], fid, firmy.cenik_data(f), akce="cenik")
+        firmy.uloz_pole(conn, u["email"], fid, firmy.cenik_data(conn, f), akce="cenik")
     return _url(fid, "cenik", "Ceník uložen")
 
 

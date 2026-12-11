@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_ciselnik.html" import vyber %}
+{% block titulek %}{{ k.kod if k else ('Nová služba' if sluzba else 'Nový produkt') }}{% endblock %}
+{% block obsah %}
+{% set skladova = k.skladova if k else not sluzba %}
+<p class="napoveda"><a href="/produkty">Produkty a služby</a> ›</p>
+<div class="nadpis-radek">
+  <h1>{% if k %}{{ k.kod }} <span style="font-weight:500">{{ k.nazev }}</span>
+    {% if not k.skladova %}<span class="stitek modra">služba</span>{% endif %}{% if not k.aktivni %}<span class="stitek sedy">vyřazeno</span>{% endif %}
+    {% else %}{{ 'Nová služba' if sluzba else 'Nový produkt' }}{% endif %}</h1>
+  {% if k and k.skladova and vidi_sklad %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}">Skladová karta</a>{% endif %}
+</div>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta karta-zalozky">
+<div class="karta-taby zalamovat" role="tablist">
+  <button type="button" role="tab" class="zalozka{% if tab == 'prodej' or not k %} aktivni{% endif %}" data-panel="p-prodej">{{ ikona('cenik', 16) }} Prodej a popis</button>
+  {% if k %}<button type="button" role="tab" class="zalozka{% if tab == 'obrazky' %} aktivni{% endif %}" data-panel="p-obrazky">{{ ikona('foto', 16) }} Obrázky <span class="pocet">{{ (fotky|length) + (1 if obrazek_verze else 0) }}</span></button>
+  <button type="button" role="tab" class="zalozka{% if tab == 'ceniky' %} aktivni{% endif %}" data-panel="p-ceniky">{{ ikona('kalkulace', 16) }} Ceny v cenících <span class="pocet">{{ v_cenicich|length }}</span></button>{% endif %}
+</div>
+
+<section class="panel" id="p-prodej" {% if k and tab != 'prodej' %}hidden{% endif %}>
+<form method="post" action="{{ '/produkty/' ~ k.id if k else '/produkty/novy' }}">
+<fieldset {% if not muze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0">
+  <div class="mrizka">
+    <div><label>Kód *</label><input type="text" name="kod" required value="{{ k.kod if k else '' }}" placeholder="{{ 'např. MONT-KROV-H' if sluzba else 'např. BSH-140x200-13' }}"></div>
+    <div><label>Kategorie</label>{{ vyber('kategorie_id', 'kategorie_sortimentu', kategorie, k.kategorie_id if k else none, muze_kategorie) }}</div>
+    <div class="cela"><label>Název *</label><input type="text" name="nazev" required value="{{ k.nazev if k else '' }}"></div>
+    <div class="cela"><label>Krátký popis (do ceníku a nabídky, 1 řádek)</label><input type="text" name="popis_kratky" maxlength="300" value="{{ k.popis_kratky if k else '' }}"></div>
+    <div class="cela"><label>Dlouhý popis (podrobný rozpis pro klienta)</label><textarea name="popis_dlouhy" rows="5">{{ k.popis_dlouhy if k else '' }}</textarea></div>
+    <div class="cela"><input type="hidden" name="skladova_pole" value="1"><input type="hidden" name="prodejni_pole" value="1">
+      <div class="volby">
+        <label><input type="checkbox" name="skladova" value="1" {% if skladova %}checked{% endif %}>Skladová položka (vede se stav, příjem, výdej, nákup)</label>
+        <label><input type="checkbox" name="prodejni" value="1" {% if not k or k.prodejni %}checked{% endif %}>Prodává se (nabízí se v cenících)</label>
+        {% if k %}<label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}>Aktivní</label><input type="hidden" name="aktivni_pole" value="1">{% endif %}
+      </div></div>
+  </div>
+  <div class="nadpis-maly" style="margin-top:14px">Ceny</div>
+  <div class="mrizka">
+    <div><label>Prodejní jednotka</label><input type="text" name="prodejni_mj" list="mj-seznam" value="{{ k.prodejni_mj if k else ('h' if sluzba else 'ks') }}">
+      <datalist id="mj-seznam">{% for m in PRODEJNI_MJ %}<option value="{{ m }}">{% endfor %}</datalist></div>
+    {% if vidi_nakup %}<div><label>Nákupní cena (Kč / MJ)</label><input type="text" name="nakupni_cena" inputmode="decimal" value="{{ k.nakupni_cena | vstup if k and k.nakupni_cena is not none else '' }}">
+      <span class="napoveda">{% if prumer is not none %}Průměr skladu {{ prumer | penize }} Kč/ks – použije se, když je pole prázdné.{% else %}U skladové položky prázdné = vážený průměr skladu.{% endif %}</span></div>{% endif %}
+    <div><label>Základní prodejní cena bez DPH (Kč)</label><input type="text" name="prodejni_cena" inputmode="decimal" value="{{ k.prodejni_cena | vstup if k and k.prodejni_cena is not none else '' }}"></div>
+    <div><label>Prodejní cena bez DPH (EUR)</label><input type="text" name="prodejni_cena_eur" inputmode="decimal" value="{{ k.prodejni_cena_eur | vstup if k and k.prodejni_cena_eur is not none else '' }}">
+      <span class="napoveda">Prázdné = přepočet kurzem ČNB v eurovém ceníku.</span></div>
+    <div><label>DPH ČR</label><select name="dph_cz">{% for s in DPH.CZ %}<option value="{{ s }}" {% if (k.dph_cz if k else 21) == s %}selected{% endif %}>{{ s }} %</option>{% endfor %}</select></div>
+    <div><label>DPH SR</label><select name="dph_sk">{% for s in DPH.SK %}<option value="{{ s }}" {% if (k.dph_sk if k else 23) == s %}selected{% endif %}>{{ s }} %</option>{% endfor %}</select></div>
+    {% if vidi_nakup and k and k.prodejni_cena and (k.nakupni_cena or prumer) %}{% set n = k.nakupni_cena or prumer %}
+    <div><label>Marže základní ceny</label><p><strong>{{ ((k.prodejni_cena - n) / k.prodejni_cena * 100) | round(1) }} %</strong> <span class="napoveda">přirážka {{ ((k.prodejni_cena - n) / n * 100) | round(1) if n else '—' }} %</span></p></div>{% endif %}
+  </div>
+</fieldset>
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn">{{ 'Uložit' if k else 'Založit' }}</button></p>{% endif %}
+</form>
+</section>
+
+{% if k %}
+<section class="panel" id="p-obrazky" {% if tab != 'obrazky' %}hidden{% endif %}>
+<p class="napoveda">Obrázky pro nabídky, ceníky a podrobné rozpisy. První (hlavní) se tiskne v ceníku; další jde kdykoli udělat hlavním.</p>
+<div class="galerie">
+  {% if obrazek_verze %}<figure class="foto hlavni"><img src="/produkty/{{ k.id }}/obrazek?v={{ obrazek_verze }}" alt="">
+    <figcaption><span class="stitek modra">hlavní</span>
+      {% if muze_mazat %}<form method="post" action="/produkty/{{ k.id }}/obrazek/smazat" onsubmit="return confirm('Smazat hlavní obrázek?')"><button class="odkaz napoveda">smazat</button></form>{% endif %}</figcaption></figure>{% endif %}
+  {% for f in fotky %}<figure class="foto"><img src="/produkty/{{ k.id }}/foto/{{ f.id }}" alt="{{ f.popis }}" loading="lazy">
+    <figcaption>{% if f.popis %}<span class="napoveda">{{ f.popis }}</span>{% endif %}
+      {% if muze_upravit %}<form method="post" action="/produkty/{{ k.id }}/foto/{{ f.id }}/hlavni"><button class="odkaz napoveda">nastavit jako hlavní</button></form>{% endif %}
+      {% if muze_mazat %}<form method="post" action="/produkty/{{ k.id }}/foto/{{ f.id }}/smazat" onsubmit="return confirm('Smazat obrázek?')"><button class="odkaz napoveda">smazat</button></form>{% endif %}</figcaption></figure>{% endfor %}
+  {% if not obrazek_verze and not fotky %}<p class="napoveda">Zatím žádné obrázky.</p>{% endif %}
+</div>
+{% if muze_upravit %}
+<form method="post" action="/produkty/{{ k.id }}/foto" enctype="multipart/form-data" class="dodavatel-info" style="max-width:640px">
+  <div class="nadpis-maly">Nahrát obrázky</div>
+  <div class="mrizka"><div class="cela"><input type="file" name="soubor" accept="image/*" multiple required>
+    <span class="napoveda">JPEG, PNG nebo WebP do 10 MB, i více najednou; zmenší se na 1600 px.</span></div>
+    <div class="cela"><label>Popis (nepovinné)</label><input type="text" name="popis" placeholder="např. detail spoje, realizace Děčín"></div></div>
+  <p><button class="btn maly">Nahrát</button></p>
+</form>
+{% endif %}
+</section>
+
+<section class="panel" id="p-ceniky" {% if tab != 'ceniky' %}hidden{% endif %}>
+{% for x in v_cenicich %}
+<h3 style="margin:12px 0 6px"><a href="/ceniky/{{ x.c.id }}">{{ x.c.nazev }}</a> <span class="stitek {{ 'ok' if x.stav[0] == 'platny' else 'warn' }}">{{ STAVY_C[x.stav[0]] }}</span>
+  <span class="napoveda">{{ x.c.mena }}, DPH {{ x.r.dph | cislo(0) }} %</span></h3>
+<table class="seznam">
+  <tr><th>Hladina</th><th class="cislo">Bez DPH</th><th class="cislo">S DPH</th><th>Odkud</th></tr>
+  {% for h in x.hladiny %}{% set c = x.r.ceny[h.id] %}
+  <tr><td>{{ h.nazev }}</td><td class="cislo"><strong>{{ c.bez | penize if c.bez is not none else 'chybí cena' }}</strong></td>
+    <td class="cislo">{{ c.s | penize if c.s is not none else '' }}</td><td class="napoveda">{{ c.zdroj }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="napoveda">Produkt zatím není v žádném aktivním ceníku (zkontrolujte kategorie ceníku a „Prodává se“).</p>{% endfor %}
+</section>
+{% endif %}
+</div>
+<script>
+(function () {
+  const tl = document.querySelectorAll('.karta-taby [data-panel]');
+  tl.forEach(b => b.addEventListener('click', () => tl.forEach(x => {
+    const ano = x === b; x.classList.toggle('aktivni', ano); document.getElementById(x.dataset.panel).hidden = !ano; })));
+})();
+</script>
+{% endblock %}

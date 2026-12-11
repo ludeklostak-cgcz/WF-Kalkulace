@@ -401,6 +401,24 @@ Na tabletu a mobilu (pod 980 px) se menu otevírá tlačítkem vlevo nahoře.
 Region europe-west1 místo Frankfurtu: Cloud Run umí namapovat vlastní doménu (intranet.comfort-group.cz)
 bez load balanceru jen v některých regionech; europe-west1 mezi ně patří, europe-west3 ne. Data zůstávají v EU.
 
+## Prodej – produkty a ceníky (v0.33.0)
+
+Modul **Prodej a ceníky** (`/produkty`, `/ceniky`, migrace 024; kalkulační ceník materiálu a práce zůstává zvlášť):
+
+- **Produkt = skladová karta** (jedna karta) s prodejními údaji: krátký a dlouhý popis, prodejní jednotka,
+  nákupní cena (prázdná = vážený průměr skladu), základní prodejní cena bez DPH v Kč a volitelně v EUR, DPH ČR
+  (21 / 12 / 0 %) a SR (23 / 19 / 5 / 0 %), přepínače **skladová položka** (neskladová = služba, montáž, doprava –
+  bez stavu, pohybů, rezervací a nákupu) a **prodává se**. Galerie obrázků (první = hlavní, tiskne se v ceníku).
+- **Ceník**: měna CZK / EUR, DPH podle země, platnost od–do, kategorie (nic = všechny prodejní produkty), popis
+  a podmínky do PDF. **Hladiny**: sleva % ze základní ceny, nebo přirážka % k nákupní ceně; zaokrouhlení.
+  **Pravidla pro kategorie** v hladině a **pevné ceny** položek. Pořadí: pevná cena → kategorie → hladina.
+  EUR bez ceny na kartě = přepočet kurzem ČNB. **Nová verze** ceníku zkopíruje vše a starou ukončí.
+- **Výstupy**: PDF (logo, kategorie, volitelně obrázky a dlouhé popisy, podmínky) – zvláštní právo Tisk;
+  Excel pro jednu hladinu nebo všechny hladiny (s nákupní cenou jen s právem Nákupní ceny) – právo Export.
+- **Firma** dostane hladinu ceníku (karta firmy → Ceník) a dodatečnou slevu; PDF „pro firmu“ ji uplatní.
+- **Pravidlo** „Upozornění na konec platnosti ceníku“ (výchozí 14 dní).
+- **Práva**: modul „Produkty a prodejní ceníky“ – správce cen vše, obchodník, technik, sklad a čtenář čtou.
+
 ## Úkoly a kalendář (v0.32.0)
 
 Modul **Úkoly a kalendář** (`/ukoly`, `/kalendar`, `/aktivity/{id}`, tabulka `aktivita`, migrace 023):

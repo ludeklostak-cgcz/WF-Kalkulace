@@ -291,6 +291,8 @@ def rezervuj(conn, kdo, cislo, kid, sid, kusy, potreba_do=None):
     if z["stav"] not in OTEVRENE or z["stav"] == "pozastaveno":
         raise HTTPException(status_code=409, detail="Do této zakázky už nejde rezervovat.")
     k = sk.karta(conn, kid)
+    if not k["skladova"]:
+        raise HTTPException(status_code=409, detail="Neskladovou položku (službu) nejde rezervovat.")
     s = sk.sklad(conn, sid)
     if kusy is None or kusy <= 0:
         raise HTTPException(status_code=400, detail="Zadejte rezervované kusy.")

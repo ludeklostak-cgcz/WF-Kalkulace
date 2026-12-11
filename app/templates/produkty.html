@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulek %}Produkty a služby{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Produkty a služby</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/ceniky">Ceníky</a>
+  {% if muze_zapis %}<a class="btn sedy" href="/produkty/novy?sluzba=1">{{ ikona('plus') }} Služba</a>
+  <a class="btn" href="/produkty/novy">{{ ikona('plus') }} Produkt</a>{% endif %}</div></div>
+<p class="podnadpis">Produkt je skladová karta s prodejními údaji. Skladové položky mají stav ve skladu, neskladové (služby, montáž, doprava) se jen prodávají.</p>
+<form method="get" class="radek" style="margin:8px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="kód, název, popis…"></div>
+  <div style="flex:0 1 240px"><label>Kategorie</label><select name="kategorie_id" onchange="this.form.submit()"><option value="">všechny</option>
+    {% for h in kategorie %}<option value="{{ h.id }}" {% if kategorie_id == h.id|string %}selected{% endif %}>{{ h.nazev }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 220px"><label>Typ</label><select name="typ" onchange="this.form.submit()">
+    <option value="">vše</option><option value="skladove" {% if typ == 'skladove' %}selected{% endif %}>skladové položky</option>
+    <option value="sluzby" {% if typ == 'sluzby' %}selected{% endif %}>neskladové (služby)</option>
+    <option value="neprodejni" {% if typ == 'neprodejni' %}selected{% endif %}>neprodejní (jen sklad)</option></select></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i vyřazené</label></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam produkty">
+  <tr><th></th><th>Produkt</th><th>Kategorie</th><th>MJ</th>{% if vidi_nakup %}<th class="cislo">Nákup</th>{% endif %}<th class="cislo">Prodej bez DPH</th><th class="cislo">DPH</th></tr>
+  {% for k in seznam %}
+  <tr{% if not k.aktivni %} class="neaktivni"{% endif %}>
+    <td style="width:52px">{% if k.obrazek_verze %}<img class="nahled-produktu" src="/produkty/{{ k.id }}/obrazek?v={{ k.obrazek_verze }}" alt="" loading="lazy">{% else %}<span class="nahled-produktu prazdny">{{ ikona('cenik', 18) }}</span>{% endif %}</td>
+    <td><a href="/produkty/{{ k.id }}"><strong>{{ k.kod }}</strong></a> {{ k.nazev }}
+      {% if not k.skladova %}<span class="stitek modra">služba</span>{% endif %}{% if not k.prodejni %}<span class="stitek sedy">neprodejní</span>{% endif %}
+      {% if k.popis_kratky %}<br><span class="napoveda">{{ k.popis_kratky }}</span>{% endif %}</td>
+    <td>{{ k.kategorie or '' }}</td><td>{{ k.prodejni_mj }}</td>
+    {% if vidi_nakup %}<td class="cislo">{{ k.nakupni_cena | penize if k.nakupni_cena is not none else '' }}</td>{% endif %}
+    <td class="cislo">{% if k.prodejni_cena is not none %}<strong>{{ k.prodejni_cena | penize }} Kč</strong>{% else %}<span class="napoveda">—</span>{% endif %}
+      {% if k.prodejni_cena_eur is not none %}<br><span class="napoveda">{{ k.prodejni_cena_eur | penize }} €</span>{% endif %}</td>
+    <td class="cislo napoveda">{{ k.dph_cz | cislo(0) }} / {{ k.dph_sk | cislo(0) }} %</td></tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Nic nenalezeno.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -6,7 +6,9 @@
 <div class="nadpis-radek">
   <h1>{{ k.kod }} <span class="napoveda" style="font-weight:400">{{ k.nazev }}</span>
     {% if not k.aktivni %}<span class="stitek sedy">vyřazená</span>{% endif %}</h1>
-  {% if muze_upravit %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}?upravit=1">Upravit kartu</a>{% endif %}
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% if smi(u, "produkty", "cteni") %}<a class="btn sedy" href="/produkty/{{ k.id }}">Prodej a ceny</a>{% endif %}
+    {% if muze_upravit %}<a class="btn sedy" href="/sklad/karta/{{ k.id }}?upravit=1">Upravit kartu</a>{% endif %}</div>
 </div>
 <div class="karta karta-hlavicka">
   {% if obrazek_verze %}<a href="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}" target="_blank"><img class="obrazek-karty" src="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}" alt="{{ k.nazev }}"></a>{% endif %}

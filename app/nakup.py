@@ -117,7 +117,7 @@ def _datumy_zakazek(conn, dnes):
 def potreba(conn, dnes=None, sklad_id=None, dodavatel_id=None, sklad_ids=None):
     """Potřeba materiálu po kartě a skladu, jen řádky, kde něco chybí. Seřazeno podle „objednat do“."""
     dnes = dnes or dt.date.today()
-    karty = {k["id"]: k for k in conn.execute("SELECT * FROM skladova_karta WHERE aktivni").fetchall()}
+    karty = {k["id"]: k for k in conn.execute("SELECT * FROM skladova_karta WHERE aktivni AND skladova").fetchall()}
     if not karty:
         return []
     dods = {d["id"]: d for d in conn.execute("SELECT * FROM dodavatel").fetchall()}

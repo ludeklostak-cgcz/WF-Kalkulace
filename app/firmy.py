@@ -467,8 +467,11 @@ def kredit_data(conn, form):
             "cribis_riziko": riziko, "cribis_overeno": overeno, "cribis_poznamka": _t(form.get("cribis_poznamka"), 2000)}
 
 
-def cenik_data(form):
-    return {"cenova_hladina": _t(form.get("cenova_hladina"), 100),
+def cenik_data(conn, form):
+    hid = _t(form.get("cenik_hladina_id"), 10)
+    if hid and not (hid.isdigit() and conn.execute("SELECT 1 FROM cenik_hladina WHERE id = %s", (int(hid),)).fetchone()):
+        raise HTTPException(status_code=400, detail="Neplatná cenová hladina.")
+    return {"cenik_hladina_id": int(hid) if hid else None, "cenova_hladina": _t(form.get("cenova_hladina"), 100),
             "sleva_procent": _cislo(form.get("sleva_procent"), "Sleva", maximum=100)}
 
 

@@ -45,6 +45,14 @@ MENU = [
          ("Osoby", "/osoby", ("zakaznici", "cteni")),
          ("Nová firma", "/zakaznici/novy", ("zakaznici", "zapis")),
      ]},
+    {"klic": "prodej", "text": "Prodej a ceníky", "ikona": "cenik", "url": "/produkty", "pravo": "produkty",
+     "prefixy": ("/produkty", "/ceniky"), "deti": [
+         ("Produkty a služby", "/produkty", ("produkty", "cteni")),
+         ("Ceníky", "/ceniky", ("produkty", "cteni")),
+         ("Nový produkt", "/produkty/novy", ("produkty", "zapis")),
+         ("Nová služba", "/produkty/novy?sluzba=1", ("produkty", "zapis")),
+         ("Nový ceník", "/ceniky/novy", ("produkty", "zapis")),
+     ]},
     {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "pravo": "zakazky",
      "prefixy": ("/zakazky",), "deti": [
          ("Otevřené", "/zakazky", ("zakazky", "cteni")),

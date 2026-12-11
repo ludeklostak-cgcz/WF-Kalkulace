@@ -51,3 +51,18 @@ def hodnota(v):
     if isinstance(v, (dt.date, dt.datetime)):
         return datum(v)
     return str(v)
+
+
+def penize(v):
+    """Částka vždy na 2 desetinná místa: 653.4 → '653,40', 12500 → '12 500,00'."""
+    if v is None or v == "":
+        return "—"
+    d = Decimal(str(v)).quantize(Decimal("0.01"))
+    znamenko = "−" if d < 0 else ""
+    cela, _, des = f"{abs(d):f}".partition(".")
+    skupiny = []
+    while len(cela) > 3:
+        skupiny.insert(0, cela[-3:])
+        cela = cela[:-3]
+    skupiny.insert(0, cela)
+    return znamenko + " ".join(skupiny) + "," + des
