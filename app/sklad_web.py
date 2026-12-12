@@ -282,6 +282,13 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             vyr["fakturace"]["muze"] = prava.smi(u, "faktury", "zapis") and idoklad.zapnuto()
             vyr["STAVY_F"], vyr["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
         vyr["doprava"] = _doprava(conn, u, zakazka_id=z["id"])
+        if prava.smi(u, "smlouvy", "cteni") or prava.smi(u, "protokoly", "cteni"):
+            from . import protokoly as pk_, smlouvy as sm_, smlouvy_knihovna as kn_
+            vyr["dokumenty_z"] = {
+                "smlouvy": sm_.seznam(conn, zakazka_id=z["id"]) if prava.smi(u, "smlouvy", "cteni") else [],
+                "protokoly": pk_.seznam(conn, zakazka_id=z["id"]) if prava.smi(u, "protokoly", "cteni") else [],
+                "DRUHY": kn_.DRUHY, "STAVY": sm_.STAVY, "DRUHY_P": pk_.DRUHY, "STAVY_P": pk_.STAVY,
+                "muze_smlouvu": prava.smi(u, "smlouvy", "zapis"), "muze_protokol": prava.smi(u, "protokoly", "zapis")}
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
                         sklady=ctx["sklady_pristupne"], karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI, STR=ctx,

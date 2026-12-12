@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titulek %}{{ DRUHY_P[p.druh] }} {{ p.cislo }}{% endblock %}
+{% block drobky %}<a href="/protokoly?druh={{ p.druh }}">{{ 'Předávací protokoly' if p.druh == 'predavaci' else 'Dodací listy' }}</a>{% if p.zakazka_cislo %} › <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ DRUHY_P[p.druh] }} {{ p.cislo }}
+  <span class="stitek {{ {'podepsano': 'ok', 'zruseno': 'sedy'}.get(p.stav, 'warn') }}">{{ STAVY_P[p.stav] }}</span></h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    <a class="btn sedy" href="/protokoly/{{ p.cislo }}/pdf" target="_blank">{{ ikona('pdf') }} {{ 'PDF' if p.stav == 'podepsano' else 'Náhled PDF' }}</a>
+    {% if p.stav == 'podepsano' and muze_uprava_p and p.email_klient %}
+    <form method="post" action="/protokoly/{{ p.cislo }}/poslat"><button class="btn sedy">{{ ikona('email') }} Poslat znovu klientovi</button></form>{% endif %}
+  </div></div>
+<p class="podnadpis">{{ p.zakaznik }}{% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}
+  {% if p.uzavreno %} · podepsáno {{ p.uzavreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ p.uzavrel }}){% endif %}
+  {% if p.odeslano %} · odesláno {{ p.email_klient }} {{ p.odeslano.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% set lze = upravitelny %}
+<form method="post" action="/protokoly/{{ p.cislo }}" enctype="multipart/form-data" data-zmensit-fotky id="protokol-form" class="protokol">
+<input type="hidden" name="akce" value="ulozit">
+<div class="karta">
+  <h2>{{ ikona('protokol', 18) }} Základní údaje</h2>
+  <div class="mrizka">
+    <div><label>Datum a čas</label><input type="datetime-local" name="datum" value="{{ p.datum.astimezone(PRAHA).strftime('%Y-%m-%dT%H:%M') }}" {% if not lze %}disabled{% endif %}></div>
+    <div class="cela"><label>Místo {{ 'předání' if p.druh == 'predavaci' else 'dodání' }}</label><input type="text" name="misto" value="{{ p.misto }}" style="max-width:none" {% if not lze %}disabled{% endif %}></div>
+  </div>
+</div>
+
+<div class="karta tabulka">
+  <h2>{{ 'Předávané dílo' if p.druh == 'predavaci' else 'Dodané zboží' }}</h2>
+  <table class="protokol-polozky">
+    <tr><th>Položka</th><th class="cislo">Množství</th><th>MJ</th><th>Převzato</th><th>Poznámka</th></tr>
+    {% for x in p.polozky %}
+    <tr><td><input type="text" name="pol_nazev" value="{{ x.nazev }}" {% if not lze %}disabled{% endif %}></td>
+      <td><input type="text" name="pol_mnozstvi" value="{{ x.mnozstvi | vstup }}" inputmode="decimal" class="maly-vstup" {% if not lze %}disabled{% endif %}></td>
+      <td><input type="text" name="pol_mj" value="{{ x.mj }}" class="mini-vstup" {% if not lze %}disabled{% endif %}></td>
+      <td style="text-align:center"><input type="checkbox" name="pol_prevzato" value="{{ loop.index0 }}" {% if x.prevzato %}checked{% endif %} {% if not lze %}disabled{% endif %} class="velke-zaskrt"></td>
+      <td><input type="text" name="pol_poznamka" value="{{ x.poznamka }}" {% if not lze %}disabled{% endif %}></td></tr>
+    {% endfor %}
+    {% if lze %}<tr class="nova-volna"><td><input type="text" name="pol_nazev" placeholder="další položka"></td>
+      <td><input type="text" name="pol_mnozstvi" value="1" class="maly-vstup"></td><td><input type="text" name="pol_mj" value="ks" class="mini-vstup"></td>
+      <td style="text-align:center"><input type="checkbox" name="pol_prevzato" value="{{ p.polozky | length }}" checked class="velke-zaskrt"></td>
+      <td><input type="text" name="pol_poznamka"></td></tr>{% endif %}
+  </table>
+</div>
+
+<div class="karta">
+  <h2>Výsledek {{ 'předání' if p.druh == 'predavaci' else 'převzetí' }}</h2>
+  <div class="volby-velke">
+    {% for k, n in VYSLEDKY[p.druh].items() %}
+    <label class="volba-velka {{ k }}"><input type="radio" name="vysledek" value="{{ k }}" {% if p.vysledek == k %}checked{% endif %} {% if not lze %}disabled{% endif %}> {{ n }}</label>
+    {% endfor %}
+  </div>
+  <label>{{ 'Vady a nedodělky, lhůta k odstranění' if p.druh == 'predavaci' else 'Výhrady, poškození, chybějící kusy' }}</label>
+  <textarea name="vady" rows="3" {% if not lze %}disabled{% endif %}>{{ p.vady }}</textarea>
+  <label>Poznámka</label><textarea name="poznamka" rows="2" {% if not lze %}disabled{% endif %}>{{ p.poznamka }}</textarea>
+</div>
+
+<div class="karta">
+  <h2>{{ ikona('foto', 18) }} Fotodokumentace <span class="napoveda" style="font-weight:400">({{ fotky | length }})</span></h2>
+  <div class="foto-mrizka">
+    {% for f in fotky %}<div class="foto-dlazdice"><a href="/protokoly/{{ p.cislo }}/fotka/{{ f.id }}" target="_blank">
+      <img src="/protokoly/{{ p.cislo }}/fotka/{{ f.id }}" alt="{{ f.nazev }}" loading="lazy"></a>
+      {% if lze %}<button type="button" class="foto-smazat" data-smazat-foto="/protokoly/{{ p.cislo }}/fotka/{{ f.id }}/smazat" title="Odebrat fotku">×</button>{% endif %}</div>{% endfor %}
+  </div>
+  {% if lze %}<label class="btn sedy" style="margin-top:8px">{{ ikona('foto') }} Vyfotit / přidat fotky
+    <input type="file" name="fotky" accept="image/*" capture="environment" multiple hidden onchange="this.form.querySelector('[name=akce]').value='ulozit';this.form.requestSubmit()"></label>
+  <span class="napoveda">Fotky se před nahráním zmenší a hned uloží spolu s rozpracovaným protokolem.</span>{% endif %}
+</div>
+
+<div class="karta">
+  <h2>{{ ikona('podpis', 18) }} Podpisy</h2>
+  <div class="podpisy-mrizka">
+    {% for pole, jmeno_pole, nadpis in [('podpis_predal', 'predal_jmeno', 'Předal (za WOOD FORTE)' if p.druh == 'predavaci' else 'Vydal (za WOOD FORTE)'),
+                                        ('podpis_prevzal', 'prevzal_jmeno', 'Převzal (klient)')] %}
+    <div class="podpis-blok">
+      <label>{{ nadpis }}</label>
+      <input type="text" name="{{ jmeno_pole }}" value="{{ p[jmeno_pole] }}" placeholder="Jméno a příjmení" style="max-width:none" {% if not lze %}disabled{% endif %}>
+      {% if lze %}
+      <div class="podpis-plocha"><canvas data-podpis="{{ pole }}" data-puvodni="{{ podpisy[pole] }}"></canvas>
+        <span class="podpis-napoveda">podepište prstem nebo myší</span></div>
+      <input type="hidden" name="{{ pole }}" value="">
+      <button type="button" class="odkaz" data-smazat-podpis="{{ pole }}">smazat podpis</button>
+      {% elif podpisy[pole] %}<img src="{{ podpisy[pole] }}" alt="podpis" class="podpis-obrazek">{% else %}<p class="napoveda">bez podpisu</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if lze %}
+  <label class="zaskrt"><input type="checkbox" name="poslat" value="1" {% if p.email_klient %}checked{% endif %}> Po podpisu poslat PDF klientovi na e-mail</label>
+  <input type="email" name="email_klient" value="{{ p.email_klient }}" placeholder="e-mail klienta">
+  {% endif %}
+</div>
+
+{% if lze %}
+<div class="tlacitka-formulare protokol-tlacitka">
+  <button class="btn sedy" onclick="this.form.querySelector('[name=akce]').value='ulozit'">Uložit rozpracované</button>
+  <button class="btn ulozit" onclick="this.form.querySelector('[name=akce]').value='uzavrit';return confirm('Podepsat a uzavřít {{ p.cislo }}? Potom už nepůjde měnit.')">{{ ikona('ok') }} Podepsat a uzavřít</button>
+  <span class="napoveda">Uzavřením vznikne PDF{% if p.zakazka_cislo %} a zakázka se posune na „{{ 'Převzato klientem' if p.druh == 'dodaci' else 'Dokončeno' }}“ (pokud není převzetí odmítnuto){% endif %}.</span>
+</div>
+{% endif %}
+</form>
+{% if lze and muze_mazani_p %}
+<form method="post" action="/protokoly/{{ p.cislo }}/zrusit" onsubmit="return confirm('Zrušit rozpracovaný {{ p.cislo }}?')" style="margin-top:10px">
+  <button class="btn smazat jemne maly">Zrušit</button></form>{% endif %}
+<script src="/static/podpis.js?v={{ VERZE }}" defer></script>
+{% endblock %}

@@ -124,7 +124,7 @@ def _graph_token():
 
 
 def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_url=None, odhlaseni_mailto=None,
-                 hlavicky=None):
+                 hlavicky=None, prilohy=None):
     """MIME zpráva (multipart/alternative: text + HTML) s hlavičkami pro hromadnou poštu."""
     z = EmailMessage()
     od = schranka() or "noreply@example.invalid"
@@ -142,6 +142,9 @@ def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_u
         z[k] = v
     z.set_content(text or "")
     z.add_alternative(html, subtype="html")
+    for nazev, mime, data in prilohy or []:                 # (název, MIME, bajty) – např. PDF protokolu
+        hlavni, _, pod = (mime or "application/octet-stream").partition("/")
+        z.add_attachment(data, maintype=hlavni, subtype=pod or "octet-stream", filename=nazev)
     return z
 
 

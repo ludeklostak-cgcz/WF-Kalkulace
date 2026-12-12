@@ -206,6 +206,24 @@
   {% endfor %}
 </table>
 {% endif %}
+{% if smlouvy_f is not none %}
+<h2 style="margin-top:20px">{{ ikona('smlouva', 18) }} Smlouvy</h2>
+<table class="seznam">
+  <tr><th>Smlouva</th><th>Druh</th><th>Stav</th><th>Datum</th></tr>
+  {% for s in smlouvy_f %}
+  <tr data-href="/smlouvy/{{ s.cislo }}"><td><strong>{{ s.cislo }}</strong>{% if s.zakazka_cislo %}<br><span class="napoveda">{{ s.zakazka_cislo }}</span>{% endif %}</td>
+    <td>{{ SML_DRUHY[s.druh] }}</td><td>{{ SML_STAVY[s.stav] }}</td><td class="napoveda">{{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="napoveda">Žádné smlouvy.</td></tr>
+  {% endfor %}
+</table>
+{% if muze_smlouvu %}
+<form method="post" action="/smlouvy/nova" style="margin-top:10px">
+  <input type="hidden" name="zakaznik_id" value="{{ z.id }}"><input type="hidden" name="druh" value="ramcova">
+  <button class="btn ulozit maly">{{ ikona('plus') }} Nová rámcová smlouva (partner)</button>
+</form>
+{% endif %}
+{% endif %}
 </section>
 
 {# ---------- Nákup ---------- #}

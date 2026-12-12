@@ -99,6 +99,13 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             ctx["STAVY_F"], ctx["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
     if tab not in {t for t, _, _ in ZALOZKY}:
         tab = "zaklad"
+    if prava.smi(u, "smlouvy", "cteni"):
+        from . import smlouvy as sm_, smlouvy_knihovna as kn_
+        with db.spojeni() as conn:
+            ctx["smlouvy_f"] = sm_.seznam(conn, zakaznik_id=fid)
+        ctx.update(SML_DRUHY=kn_.DRUHY, SML_STAVY=sm_.STAVY, muze_smlouvu=prava.smi(u, "smlouvy", "zapis"))
+    else:
+        ctx["smlouvy_f"] = None
     return _stranka(request, "firma.html", u, **ctx, tab=tab, zprava=zprava, ZALOZKY=ZALOZKY, SKUPINY=SKUPINY, ZEME=firmy.ZEME,
                     RIZIKO=firmy.RIZIKO, DRUHY_DOKUMENTU=firmy.DRUHY_DOKUMENTU,
                     muze_upravit=prava.smi(u, "zakaznici", "uprava"), muze_zapis=prava.smi(u, "zakaznici", "zapis"),

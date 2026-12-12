@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block titulek %}{{ DRUHY[s.druh] }} {{ s.cislo }}{% endblock %}
+{% block drobky %}<a href="/smlouvy">Smlouvy</a>{% if s.zakazka_cislo %} › <a href="/zakazky/{{ s.zakazka_cislo }}">{{ s.zakazka_cislo }}</a>{% endif %}{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ DRUHY[s.druh] }} {{ s.cislo }}
+  <span class="stitek {{ {'podepsana': 'ok', 'odeslana': 'warn', 'zrusena': 'sedy'}.get(s.stav, '') }}">{{ STAVY[s.stav] }}</span></h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto">
+    <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.pdf" target="_blank">{{ ikona('pdf') }} PDF</a>
+    <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.docx">{{ ikona('word') }} Word</a>
+    {% if s.podepsany_soubor %}<a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.podepsana">{{ ikona('ok') }} Podepsaná</a>{% endif %}
+  </div></div>
+<p class="podnadpis"><a href="/firmy/{{ s.zakaznik_id }}">{{ s.zakaznik }}</a>
+  {% if s.nabidka_cislo %} · nabídka <a href="/nabidky/{{ s.nabidka_cislo }}">{{ s.nabidka_cislo }}</a>{% endif %}
+  {% if s.nadrazena_cislo %} · dodatek ke smlouvě <a href="/smlouvy/{{ s.nadrazena_cislo }}">{{ s.nadrazena_cislo }}</a>{% endif %}
+  · založil {{ s.vytvoril }} {{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
+  {% if s.podepsano %} · podepsáno {{ s.podepsano | datum }}{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<p class="hlaska warn" style="font-size:13px">Texty pasáží jsou návrh připravený Claudem podle občanského zákoníku – před
+  prvním ostrým použitím je nechte zkontrolovat advokátem (upravují se v <a href="/smlouvy/pasaze?druh={{ s.druh }}">Pasážích smluv</a>).</p>
+
+{% set lze = upravitelna and muze_uprava %}
+<form method="post" action="/smlouvy/{{ s.cislo }}" id="smlouva-form">
+<div class="karta karta-zalozky">
+  <div class="karta-taby" role="tablist">
+    <button type="button" role="tab" class="zalozka" data-panel="t-pasaze">{{ ikona('ciselniky', 16) }} Pasáže a náhled</button>
+    <button type="button" role="tab" class="zalozka" data-panel="t-udaje">{{ ikona('zakaznik', 16) }} Údaje smlouvy</button>
+    <button type="button" role="tab" class="zalozka" data-panel="t-stav">{{ ikona('ok', 16) }} Odeslání a podpis
+      {% if dodatky %}<span class="pocet">{{ dodatky | length }}</span>{% endif %}</button>
+  </div>
+
+  <section class="panel" id="t-pasaze" role="tabpanel" hidden>
+    <div class="radek" style="align-items:center;gap:16px;margin-bottom:10px">
+      <div style="flex:0 0 auto"><strong>Koncept smlouvy:</strong></div>
+      {% for k, n in KONCEPTY.items() %}
+      <label class="zaskrt" style="margin:0"><input type="radio" name="koncept" value="{{ k }}" {% if s.koncept == k %}checked{% endif %}
+        {% if not lze %}disabled{% endif %} onchange="this.form.querySelector('[name=akce]').value='';this.form.submit()"> {{ n }}</label>
+      {% endfor %}
+      <span class="napoveda">Přepnutím se zapnou pasáže pro firmu, nebo pro spotřebitele.</span>
+    </div>
+    <div class="smlouva-editor">
+      <div class="sml-pasaze">
+        {% for kod, nazev, pas in clanky %}
+        <div class="sml-skupina">
+          <div class="sml-skupina-nadpis">{{ nazev }}</div>
+          {% for p in pas %}
+          <div class="sml-volba{% if not p.zapnuto %} vyp{% endif %}" data-kod="{{ p.kod }}">
+            <label class="zaskrt"><input type="checkbox" name="zapnuto" value="{{ p.kod }}" {% if p.zapnuto %}checked{% endif %}
+              {% if p.povinna or not lze %}disabled{% endif %} data-prepinac="{{ p.kod }}">
+              {{ p.nazev }}
+              {% if p.pro == 'firma' %}<span class="stitek modra">firma</span>{% elif p.pro == 'osoba' %}<span class="stitek zelena">spotřebitel</span>{% endif %}
+              {% if p.povinna %}<span class="stitek sedy" title="Nejde vypnout">povinná</span>{% endif %}
+              {% if p.upraveno %}<span class="stitek warn" title="Text upraven jen v této smlouvě">upraveno</span>{% endif %}</label>
+            {% if p.povinna %}<input type="hidden" name="zapnuto" value="{{ p.kod }}">{% endif %}
+            {% if lze %}<details class="sml-upravit"><summary>upravit text</summary>
+              <textarea name="text_{{ p.kod }}" rows="5" data-text="{{ p.kod }}">{{ p.text }}</textarea>
+              <div class="napoveda">Údaje ve {složených závorkách} se doplní z karty Údaje smlouvy. Řádek začínající „- “ je odrážka.
+                {% if p.upraveno and not p.jen_zde %}<button class="odkaz" name="akce" value="obnovit" onclick="this.form.kod.value='{{ p.kod }}'">vrátit text z knihovny</button>{% endif %}</div>
+            </details>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+        {% if lze %}
+        <details class="sml-skupina"><summary class="sml-skupina-nadpis" style="cursor:pointer">+ Přidat vlastní pasáž jen do této smlouvy</summary>
+          <label>Článek</label><select name="nova_clanek">{% for k, n in CLANKY[s.druh] if k != 'strany' %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+          <label>Název</label><input type="text" name="nova_nazev" placeholder="např. Zvláštní ujednání o lešení">
+          <label>Text</label><textarea name="nova_text" rows="4"></textarea>
+          <p><button class="btn ulozit maly" name="akce" value="pridat">Přidat pasáž</button></p>
+        </details>{% endif %}
+      </div>
+      <div class="sml-nahled" id="sml-nahled">{{ nahled | safe }}</div>
+    </div>
+  </section>
+
+  <section class="panel" id="t-udaje" role="tabpanel" hidden>
+    <p class="napoveda" style="margin-top:0">Údaje se doplnily ze zakázky, nabídky a karty firmy. Co tady změníte, platí jen pro
+      tuto smlouvu. Prázdný údaj se ve smlouvě vytiskne jako tečky k ručnímu doplnění.</p>
+    <div class="mrizka">
+      {% for k, popis in udaje_pole %}
+      {% if k == 'dod_nazev' %}<div class="oddil-nadpis">{{ 'Zhotovitel' if s.druh in ('sod', 'dodatek') else ('Prodávající' if s.druh == 'kupni' else 'Dodavatel') }}</div>{% endif %}
+      {% if k == 'obj_nazev' %}<div class="oddil-nadpis">{{ 'Objednatel' if s.druh in ('sod', 'dodatek') else ('Kupující' if s.druh == 'kupni' else 'Partner') }}</div>{% endif %}
+      {% if k in ('predmet', 'cenova_hladina', 'puvodni_cislo') %}<div class="oddil-nadpis">Předmět, cena a podmínky</div>{% endif %}
+      {% set v = (s.udaje or {}).get(k, '') %}
+      <div class="{{ 'cela' if k in ('polozky', 'platebni_podminky', 'stavebni_pripravenost', 'zmena_text', 'predmet') }}">
+        <label for="d-{{ k }}">{{ popis }} <code class="napoveda">{{ '{' ~ k ~ '}' }}</code></label>
+        {% if k in ('polozky', 'platebni_podminky', 'stavebni_pripravenost', 'zmena_text') %}
+        <textarea id="d-{{ k }}" name="d_{{ k }}" rows="5" data-udaj="{{ k }}" {% if not lze %}disabled{% endif %}>{{ v }}</textarea>
+        {% else %}<input type="text" id="d-{{ k }}" name="d_{{ k }}" value="{{ v }}" data-udaj="{{ k }}" {% if not lze %}disabled{% endif %}>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel" id="t-stav" role="tabpanel" hidden>
+    <h2>Stav smlouvy</h2>
+    <ol class="sml-kroky">
+      <li class="{{ 'hotovo' if s.stav != 'koncept' else 'ted' }}"><strong>Rozpracovaná</strong> – zapněte pasáže, zkontrolujte údaje, stáhněte PDF.</li>
+      <li class="{{ 'hotovo' if s.stav == 'podepsana' else ('ted' if s.stav == 'odeslana' else '') }}"><strong>Odeslaná k podpisu</strong> – PDF jste poslali klientovi; smlouva se uzamkne.</li>
+      <li class="{{ 'hotovo' if s.stav == 'podepsana' else '' }}"><strong>Podepsaná</strong> – nahrajte sken nebo PDF s podpisy obou stran.</li>
+    </ol>
+    {% if dodatky %}<p><strong>Dodatky:</strong> {% for d in dodatky %}<a href="/smlouvy/{{ d.cislo }}">{{ d.cislo }}</a> ({{ STAVY[d.stav] }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </section>
+</div>
+<input type="hidden" name="kod" value="">
+<input type="hidden" name="akce" value="">
+{% if lze %}<div class="tlacitka-formulare"><button class="btn ulozit" name="akce" value="ulozit">Uložit smlouvu</button>
+  <span class="napoveda">Ukládají se pasáže, vlastní texty i údaje najednou. Náhled se mění hned při zaškrtávání.</span></div>{% endif %}
+</form>
+
+{% if muze_uprava %}
+<div class="karta" id="podpis">
+  <h2>Odeslání, podpis a dodatky</h2>
+  <div class="radek" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
+    {% if s.stav == 'koncept' %}
+    <form method="post" action="/smlouvy/{{ s.cislo }}/stav"><input type="hidden" name="stav" value="odeslana">
+      <button class="btn">Označit jako odeslanou k podpisu</button></form>
+    {% elif s.stav == 'odeslana' %}
+    <form method="post" action="/smlouvy/{{ s.cislo }}/stav"><input type="hidden" name="stav" value="koncept">
+      <button class="btn sedy">Vrátit k úpravám</button></form>
+    {% endif %}
+    {% if s.stav in ('koncept', 'odeslana') %}
+    <form method="post" action="/smlouvy/{{ s.cislo }}/stav" enctype="multipart/form-data" class="radek" style="gap:8px;align-items:flex-end">
+      <input type="hidden" name="stav" value="podepsana">
+      <div><label>Podepsaná smlouva (PDF / foto)</label><input type="file" name="soubor" accept="application/pdf,image/*" required></div>
+      <div style="flex:0 0 170px"><label>Datum podpisu</label><input type="date" name="podepsano" value="{{ now_praha().date() }}"></div>
+      <button class="btn ulozit">Nahrát a označit jako podepsanou</button></form>
+    {% endif %}
+    {% if s.druh in ('sod', 'kupni', 'ramcova') and s.stav == 'podepsana' and muze_zapis %}
+    <form method="post" action="/smlouvy/nova"><input type="hidden" name="druh" value="dodatek"><input type="hidden" name="nadrazena" value="{{ s.cislo }}">
+      <button class="btn ulozit">{{ ikona('plus') }} Nový dodatek (vícepráce, termín)</button></form>
+    {% endif %}
+    {% if s.stav in ('koncept', 'odeslana') and muze_mazani %}
+    <form method="post" action="/smlouvy/{{ s.cislo }}/stav" onsubmit="return confirm('Zrušit smlouvu {{ s.cislo }}?')">
+      <input type="hidden" name="stav" value="zrusena"><button class="btn smazat jemne">Zrušit smlouvu</button></form>
+    {% endif %}
+  </div>
+  {% if s.druh in ('sod', 'kupni') and s.stav != 'podepsana' %}<p class="napoveda">Dodatek jde založit až k podepsané smlouvě.</p>{% endif %}
+</div>
+{% endif %}
+<script>window.SML_UDAJE = {{ data_js | safe }};</script>
+<script src="/static/smlouva.js?v={{ VERZE }}" defer></script>
+{% endblock %}

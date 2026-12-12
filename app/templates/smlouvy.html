@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulek %}Smlouvy{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Smlouvy</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/smlouvy/pasaze">{{ ikona('ciselniky') }} Pasáže smluv</a></div></div>
+<p class="podnadpis">Smlouvy o dílo a kupní smlouvy se zakládají ze zakázky (tlačítko na detailu zakázky), rámcové smlouvy
+  s B2B partnery z karty firmy, dodatky z detailu smlouvy. Smlouva se skládá z pasáží, které zapínáte a vypínáte podle toho,
+  zda jde o firmu, nebo fyzickou osobu.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, název, firma…"></div>
+  <div style="flex:0 1 220px"><label>Druh</label><select name="druh" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in DRUHY.items() %}<option value="{{ k }}" {% if druh == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 220px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Číslo</th><th>Druh</th><th>Stav</th><th>Firma / klient</th><th>Zakázka</th><th>Koncept</th><th class="cislo">Cena s DPH</th>
+    <th>Založeno</th><th>Podepsáno</th></tr>
+  {% for s in seznam %}
+  <tr data-href="/smlouvy/{{ s.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ s.cislo }}</strong></td><td>{{ DRUHY[s.druh] }}</td>
+    <td><span class="stitek {{ {'podepsana': 'ok', 'odeslana': 'warn', 'zrusena': 'sedy'}.get(s.stav, '') }}">{{ STAVY[s.stav] }}</span></td>
+    <td><a href="/firmy/{{ s.zakaznik_id }}">{{ s.zakaznik }}</a></td>
+    <td>{% if s.zakazka_cislo %}<a href="/zakazky/{{ s.zakazka_cislo }}">{{ s.zakazka_cislo }}</a>{% endif %}</td>
+    <td>{{ 'firma' if s.koncept == 'firma' else 'fyzická osoba' }}</td>
+    <td class="cislo">{{ (s.cena ~ ' Kč') if s.cena else '' }}</td>
+    <td data-hodnota="{{ s.vytvoreno }}">{{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ s.podepsano | datum if s.podepsano else '' }}</td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="napoveda">Zatím žádná smlouva. Založte ji z detailu zakázky.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

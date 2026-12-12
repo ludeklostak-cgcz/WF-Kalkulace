@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulek %}{{ DRUHY_P[druh] + 'y' if druh == 'predavaci' else ('Dodací listy' if druh == 'dodaci' else 'Protokoly a dodací listy') }}{% endblock %}
+{% block obsah %}
+<h1>{{ 'Předávací protokoly' if druh == 'predavaci' else ('Dodací listy' if druh == 'dodaci' else 'Předávací protokoly a dodací listy') }}</h1>
+<p class="podnadpis">Zakládají se z detailu zakázky. Na tabletu se vyplní položky a výsledek převzetí, přidají fotky, klient
+  podepíše prstem na displeji – po uzavření vznikne PDF, které se uloží k zakázce a odejde klientovi e-mailem.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, klient, zakázka…"></div>
+  <div style="flex:0 1 220px"><label>Druh</label><select name="druh" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in DRUHY_P.items() %}<option value="{{ k }}" {% if druh == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 1 200px"><label>Stav</label><select name="stav" onchange="this.form.submit()"><option value="">vše</option>
+    {% for k, n in STAVY_P.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Číslo</th><th>Druh</th><th>Stav</th><th>Datum</th><th>Klient</th><th>Zakázka</th><th>Výsledek</th><th class="cislo">Fotek</th><th>Odesláno</th></tr>
+  {% for p in seznam %}
+  <tr data-href="/protokoly/{{ p.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ p.cislo }}</strong></td><td>{{ DRUHY_P[p.druh] }}</td>
+    <td><span class="stitek {{ {'podepsano': 'ok', 'zruseno': 'sedy'}.get(p.stav, 'warn') }}">{{ STAVY_P[p.stav] }}</span></td>
+    <td data-hodnota="{{ p.datum }}">{{ p.datum.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+    <td>{{ p.zakaznik }}</td>
+    <td>{% if p.zakazka_cislo %}<a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}</td>
+    <td>{% if p.stav == 'podepsano' %}<span class="stitek {{ {'bez_vad': 'ok', 'drobne_vady': 'warn', 'neprevzato': 'bad'}[p.vysledek] }}">{{ {'bez_vad': 'bez vad', 'drobne_vady': 's výhradou', 'neprevzato': 'nepřevzato'}[p.vysledek] }}</span>{% endif %}</td>
+    <td class="cislo">{{ p.fotek or '' }}</td>
+    <td>{{ p.odeslano.astimezone(PRAHA).strftime('%d. %m. %Y') if p.odeslano else '' }}</td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="napoveda">Zatím nic. Protokol nebo dodací list založíte na detailu zakázky.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

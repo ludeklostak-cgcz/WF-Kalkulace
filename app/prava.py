@@ -56,6 +56,13 @@ MODULY = {
     "zakazky": {"nazev": "Zakázky", "rozsahy": SZ, "akce": {
         "cteni": "seznam a detail zakázek", "zapis": "rezervace materiálu",
         "uprava": "stav, termíny, středisko, výrobní sklad", "mazani": "zrušení rezervace"}},
+    "smlouvy": {"nazev": "Smlouvy", "rozsahy": V, "akce": {
+        "cteni": "seznam a detail smluv, PDF a Word", "zapis": "nová smlouva ze zakázky, rámcová smlouva, dodatek",
+        "uprava": "pasáže, údaje, odeslání, nahrání podepsané smlouvy, knihovna pasáží",
+        "mazani": "zrušení smlouvy"}},
+    "protokoly": {"nazev": "Předávací protokoly a dodací listy", "rozsahy": V, "akce": {
+        "cteni": "seznam a PDF protokolů a dodacích listů", "zapis": "nový protokol / dodací list ze zakázky",
+        "uprava": "vyplnění, fotky, podpisy, uzavření a odeslání klientovi", "mazani": "zrušení rozpracovaného"}},
     "sklad": {"nazev": "Sklad", "rozsahy": S, "akce": {
         "cteni": "stavy, karty, pohyby", "zapis": "nová karta, příjem, převod, inventura",
         "uprava": "úprava karty, minima, obrázek", "mazani": "vyřazení karty"}},
@@ -386,3 +393,11 @@ for _r in ("planovac", "sklad"):
 VYCHOZI["obchodnik"]["logistika"] = {"cteni": "vse", "zapis": "vse"}
 for _r in ("technik", "vyroba", "ctenar"):
     VYCHOZI[_r]["logistika"] = {"cteni": "vse"}
+
+# smlouvy, protokoly a dodací listy (v1.0.5, migrace 036)
+VYCHOZI["obchodnik"]["smlouvy"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
+for _r in ("technik", "planovac", "ctenar"):
+    VYCHOZI[_r]["smlouvy"] = {"cteni": "vse"}
+for _r in ("obchodnik", "technik", "planovac", "vyroba", "sklad"):
+    VYCHOZI[_r]["protokoly"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
+VYCHOZI["ctenar"]["protokoly"] = {"cteni": "vse"}

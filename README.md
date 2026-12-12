@@ -88,6 +88,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   zda účet existuje. E-maily jdou přes Microsoft 365 (Graph); když neodejdou, admin dostane odkaz k ručnímu předání.
   Google přihlášení nově projde i adresám mimo POVOLENE_DOMENY, pokud účet předem založil admin.
   Trasy: `POST /auth/heslo`, `GET/POST /heslo/zapomenute`, `GET/POST /heslo/nastavit?t=…`, `POST /uzivatele/heslo`.
+- 1.0.5: **smlouvy, předávací protokoly a dodací listy** (menu „Smlouvy a protokoly“, migrace 036,
+  `app/smlouvy_knihovna.py`, `app/smlouvy.py`, `app/protokoly.py`, `app/smlouvy_web.py`). Smlouva o dílo, kupní smlouva,
+  rámcová smlouva B2B partner a dodatek se skládají z pasáží: v editoru se zaškrtávají (povinné nejdou vypnout), přepínač
+  koncept Firma / Fyzická osoba zapne pasáže pro podnikatele nebo spotřebitele, text každé pasáže jde ve smlouvě upravit,
+  přidat vlastní pasáž, údaje (cena, termíny, záloha…) se doplní ze zakázky a nabídky a dají se přepsat. Výstup Word
+  (python-docx) a PDF (LibreOffice); stav Rozpracovaná → Odeslaná k podpisu → Podepsaná (nahraje se sken). Dodatek se
+  zakládá k podepsané smlouvě (číslo SWF-RR-NNNN-D1). Knihovna pasáží: Smlouvy a protokoly → Pasáže smluv – změny platí pro
+  nové smlouvy, rozpracované drží svůj snímek. **Texty jsou návrh, před ostrým použitím je musí zkontrolovat advokát.**
+  Protokoly PP-RR-NNNN / DL-RR-NNNN: položky z nabídky, výsledek (bez vad / drobné vady / nepřevzato), fotky, podpis prstem
+  na tabletu (obě strany); „Podepsat a uzavřít“ vytvoří PDF, uloží ho k zakázce, pošle klientovi e-mailem a posune zakázku
+  (dodací list → Převzato, předávací protokol → Dokončeno; jen dopředu, ne při nepřevzetí). Na zakázce karta „Smlouvy,
+  protokoly a dodací listy“, na kartě firmy (Obchod) seznam smluv a „Nová rámcová smlouva“.
 
 ## Vzhled (v0.43.0)
 

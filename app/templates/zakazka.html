@@ -42,6 +42,37 @@
   {% endif %}
 </div>
 
+{% if dokumenty_z %}{% set dz = dokumenty_z %}
+<div class="karta tabulka" id="smlouvy">
+  <h2>{{ ikona('smlouva', 18) }} Smlouvy, protokoly a dodací listy</h2>
+  {% if dz.smlouvy or dz.protokoly %}
+  <table class="seznam">
+    <tr><th>Doklad</th><th>Druh</th><th>Stav</th><th>Datum</th><th></th></tr>
+    {% for s in dz.smlouvy %}<tr data-href="/smlouvy/{{ s.cislo }}"><td><strong>{{ s.cislo }}</strong></td><td>{{ dz.DRUHY[s.druh] }}</td>
+      <td><span class="stitek {{ {'podepsana': 'ok', 'odeslana': 'warn', 'zrusena': 'sedy'}.get(s.stav, '') }}">{{ dz.STAVY[s.stav] }}</span></td>
+      <td>{{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td><td><a href="/smlouvy/{{ s.cislo }}/soubor.pdf" target="_blank">PDF</a></td></tr>{% endfor %}
+    {% for x in dz.protokoly %}<tr data-href="/protokoly/{{ x.cislo }}"><td><strong>{{ x.cislo }}</strong></td><td>{{ dz.DRUHY_P[x.druh] }}</td>
+      <td><span class="stitek {{ {'podepsano': 'ok', 'zruseno': 'sedy'}.get(x.stav, 'warn') }}">{{ dz.STAVY_P[x.stav] }}</span></td>
+      <td>{{ x.datum.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td><td><a href="/protokoly/{{ x.cislo }}/pdf" target="_blank">PDF</a></td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="napoveda">Zatím žádná smlouva ani protokol.</p>{% endif %}
+  <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+    {% if dz.muze_smlouvu %}
+    <form method="post" action="/smlouvy/nova"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="sod">
+      <button class="btn ulozit maly">{{ ikona('plus') }} Smlouva o dílo</button></form>
+    <form method="post" action="/smlouvy/nova"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="kupni">
+      <button class="btn sedy maly">{{ ikona('plus') }} Kupní smlouva (bez montáže)</button></form>
+    {% endif %}
+    {% if dz.muze_protokol %}
+    <form method="post" action="/protokoly/novy"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="dodaci">
+      <button class="btn sedy maly">{{ ikona('doprava') }} Dodací list</button></form>
+    <form method="post" action="/protokoly/novy"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="predavaci">
+      <button class="btn sedy maly">{{ ikona('protokol') }} Předávací protokol</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
 {% if doprava %}{% from "_doprava.html" import doprava_sekce %}{{ doprava_sekce(doprava, '/logistika/nova?zakazka=' ~ z.cislo, ceny) }}{% endif %}
 
 {% if fakturace %}{% set fz = fakturace %}

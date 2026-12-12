@@ -16,11 +16,13 @@ def _aktivni_dite(m, klic):
 
 
 def test_moduly_podle_roli():
-    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "sklad", "logistika", "vyroba"]
-    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "faktury", "sklad", "nakup", "logistika", "vyroba",
+    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "smlouvy", "sklad", "logistika", "vyroba"]
+    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "smlouvy", "faktury", "sklad", "nakup", "logistika", "vyroba",
                                               "ciselniky"]
     assert "sprava" in _klice(menu(_u("admin")))
     assert menu(_u()) == []                                  # bez role nic
+    sml = next(x for x in menu(_u("vyroba")) if x["klic"] == "smlouvy")   # výroba vidí jen protokoly
+    assert [d["text"] for d in sml["deti"]] == ["Předávací protokoly", "Dodací listy"] and sml["url"].startswith("/protokoly")
 
 
 def test_podmoduly_podle_roli():

@@ -74,6 +74,15 @@ MENU = [
          ("Ve výrobě", "/zakazky?stav=ve_vyrobe", ("zakazky", "cteni")),
          ("Všechny zakázky", "/zakazky?stav=vse", ("zakazky", "cteni")),
      ]},
+    {"klic": "smlouvy", "text": "Smlouvy a protokoly", "ikona": "smlouva", "url": "/smlouvy",
+     "pravo": lambda u: prava.vidi_modul(u, "smlouvy") or prava.vidi_modul(u, "protokoly"),
+     "prefixy": ("/smlouvy", "/protokoly"), "deti": [
+         ("Smlouvy", "/smlouvy", ("smlouvy", "cteni")),
+         ("K podpisu", "/smlouvy?stav=odeslana", ("smlouvy", "cteni")),
+         ("Předávací protokoly", "/protokoly?druh=predavaci", ("protokoly", "cteni")),
+         ("Dodací listy", "/protokoly?druh=dodaci", ("protokoly", "cteni")),
+         ("Pasáže smluv", "/smlouvy/pasaze", ("smlouvy", "cteni")),
+     ]},
     {"klic": "faktury", "text": "Faktury", "ikona": "faktura", "url": "/faktury", "pravo": "faktury",
      "prefixy": ("/faktury",), "deti": [
          ("Všechny faktury", "/faktury", ("faktury", "cteni")),
@@ -181,6 +190,9 @@ def menu(u, cesta="", dotaz=""):
             nej = max(skore)
             if nej:
                 deti[skore.index(nej)]["aktivni"] = True
-        vysledek.append({"klic": m["klic"], "text": m["text"], "ikona": m["ikona"], "url": m["url"],
+        url = m["url"]
+        if deti and not any(d["url"].split("?")[0] == url for d in deti):   # hlavní stránku nevidí → první dostupná
+            url = deti[0]["url"]
+        vysledek.append({"klic": m["klic"], "text": m["text"], "ikona": m["ikona"], "url": url,
                          "aktivni": aktivni, "deti": deti})
     return vysledek
