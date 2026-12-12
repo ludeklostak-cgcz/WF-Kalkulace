@@ -38,13 +38,14 @@ MENU = [
          ("Všechny verze", "/kalkulace?vse=1", ("kalkulace", "cteni")),
      ]},
     {"klic": "zakaznici", "text": "Firmy (CRM)", "ikona": "zakaznici", "url": "/firmy", "pravo": "zakaznici",
-     "prefixy": ("/firmy", "/osoby", "/zakaznici", "/chaty"), "deti": [
+     "prefixy": ("/firmy", "/osoby", "/zakaznici", "/chaty", "/posta"), "deti": [
          ("Všechny firmy", "/firmy", ("zakaznici", "cteni")),
          ("Zákazníci", "/firmy?vztah=zakaznik", ("zakaznici", "cteni")),
          ("Dodavatelé", "/firmy?vztah=dodavatel", ("zakaznici", "cteni")),
          ("Obchodní partneři", "/firmy?vztah=b2b", ("zakaznici", "cteni")),
          ("Osoby", "/osoby", ("zakaznici", "cteni")),
          ("Chaty z webu", "/chaty", ("zakaznici", "cteni")),
+         ("E-maily", "/posta", ("zakaznici", "cteni")),
          ("Architekti a designéři", "/firmy?vztah=projektant", ("zakaznici", "cteni")),
          ("Stavební firmy", "/firmy?vztah=stavebni_firma", ("zakaznici", "cteni")),
          ("Nová firma", "/zakaznici/novy", ("zakaznici", "zapis")),
@@ -134,7 +135,7 @@ MENU = [
          ("Import", "/cenik/import", lambda u: prava.smi(u, "cenik", "zapis") or prava.smi(u, "parametry", "zapis")),
      ]},
     {"klic": "sprava", "text": "Správa", "ikona": "sprava", "url": "/uzivatele", "pravo": ("sprava", "kategorie"),
-     "prefixy": ("/uzivatele", "/role", "/nastaveni", "/audit", "/strediska", "/kategorie"), "deti": [
+     "prefixy": ("/uzivatele", "/role", "/nastaveni", "/audit", "/strediska", "/kategorie", "/schranky"), "deti": [
          ("Uživatelé", "/uzivatele", ("sprava", "cteni")),
          ("Role a práva", "/role", ("sprava", "cteni")),
          ("Střediska", "/strediska", ("sprava", "cteni")),
@@ -143,6 +144,7 @@ MENU = [
          ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
          ("Šablony sestav", "/nastaveni/sestavy", ("sprava", "cteni")),
          ("Šablony nabídek", "/nastaveni/nabidky", ("sprava", "cteni")),
+         ("Pošta a kalendář (M365)", "/schranky", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]

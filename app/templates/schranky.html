@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_schranky.html" import tabulka_schranek with context %}
+{% block titulek %}Pošta a kalendář (Microsoft 365){% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Pošta a kalendář (Microsoft 365)</h1>
+  {% if muze %}<form method="post" action="/schranky-sync"><button class="btn sedy">Synchronizovat vše teď</button></form>{% endif %}</div>
+<p class="podnadpis">Schránky, které aplikace načítá. <strong>Pošta</strong>: e-maily s klienty a dodavateli se podle adresy nebo
+  čísla v předmětu (P-, OWF-, Z-) přiřadí k firmě, poptávce a zakázce; soukromé a interní e-maily se neukládají.
+  <strong>Kalendář</strong>: události uživatele z aplikace se zapíšou do jeho Outlooku a schůzky z Outlooku se objeví v aplikaci.
+  Synchronizace běží sama každých 5 minut.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if not graph %}<p class="hlaska warn">Microsoft 365 není v aplikaci nastavený (chybí wfk-graph-secret) – schránky jde přidat, ale nesynchronizují se.</p>{% endif %}
+<div class="karta tabulka">
+  {{ tabulka_schranek(schranky, muze, '/schranky', lide) }}
+</div>
+<p class="napoveda">Synchronizovat jde schránky domén {{ domeny | join(', ') }}. Přístup aplikace v Microsoft 365 omezuje Exchange
+  (rozsah „WF ERP schranky“ – obě domény); co se opravdu načítá, určují přepínače tady. První načtení pošty bere e-maily
+  30 dní zpět.</p>
+{% endblock %}

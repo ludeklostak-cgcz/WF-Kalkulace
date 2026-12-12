@@ -42,6 +42,10 @@
   {% endif %}
 </div>
 
+{% if emaily_z %}{% from "_schranky.html" import seznam_emailu with context %}
+<div class="karta tabulka" id="emaily"><h2>{{ ikona('email', 18) }} E-maily k zakázce</h2>{{ seznam_emailu(emaily_z) }}</div>
+{% endif %}
+
 {% if dokumenty_z %}{% set dz = dokumenty_z %}
 <div class="karta tabulka" id="smlouvy">
   <h2>{{ ikona('smlouva', 18) }} Smlouvy, protokoly a dodací listy</h2>

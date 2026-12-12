@@ -132,8 +132,27 @@ def _graph_token():
                                    "grant_type": "client_credentials"}).encode()
     _, r = _http("POST", f"https://login.microsoftonline.com/{os.environ['GRAPH_TENANT']}/oauth2/v2.0/token", data,
                  {"Content-Type": "application/x-www-form-urlencoded"})
+    if not isinstance(r, dict) or not r.get("access_token"):
+        raise ChybaBrany("Microsoft 365 nevrátil přístupový token – zkontrolujte wfk-graph-secret.")
     _TOKENY["graph"] = (r["access_token"], time.time() + int(r.get("expires_in", 3600)))
     return r["access_token"]
+
+
+def graph(metoda, cesta, telo=None, prefer=None, timeout=40):
+    """Volání Microsoft Graph za aplikaci (client credentials). cesta = /users/… nebo celá URL (@odata.nextLink).
+    Chyba = ChybaBrany („HTTP 403: …“ apod.)."""
+    if not graph_zapnuto():
+        raise ChybaBrany("Microsoft 365 (Graph) není v aplikaci nastavený.")
+    url = cesta if cesta.startswith("https://") else "https://graph.microsoft.com/v1.0" + cesta
+    hl = {"Authorization": f"Bearer {_graph_token()}", "Accept": "application/json"}
+    if prefer:
+        hl["Prefer"] = prefer
+    data = None
+    if telo is not None:
+        data = json.dumps(telo).encode()
+        hl["Content-Type"] = "application/json"
+    _, r = _http(metoda, url, data, hl, timeout)
+    return r if isinstance(r, dict) else {}
 
 
 def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_url=None, odhlaseni_mailto=None,

@@ -138,6 +138,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - 1.0.10: **zákaz indexace** – každá odpověď má hlavičku `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`,
   stránky `<meta name="robots" content="noindex…">`, `/robots.txt` pouští roboty jen na `/` a `/prihlaseni` (aby viděli
   noindex), zbytek Disallow.
+- 1.1.0: **pošta a kalendář z Microsoft 365** (migrace 039, `app/m365.py`, `app/m365_web.py`). Správa → Pošta a kalendář
+  (M365) (`/schranky`) a detail uživatele: schránky (u uživatele i víc, domény wood-forte.eu a comfort-group.cz, nebo
+  společná obchod@) s přepínači Pošta a Kalendář, Ověřit přístup, Synchronizovat. Běží s frontou každých 5 minut.
+  POŠTA: nové e-maily (napoprvé 30 dní zpět) se uloží jen když jdou přiřadit – adresa protistrany patří firmě / osobě
+  v CRM, nebo je v předmětu P-/OWF-/Z- číslo; jediná otevřená poptávka firmy se doplní; stejný e-mail ve více schránkách =
+  jeden záznam. Firmy (CRM) → E-maily (`/posta`), detail s textem a odkazem do Outlooku, ruční přeřazení; e-maily na kartě
+  firmy (Komunikace) a na zakázce. KALENDÁŘ obousměrně: události (ne úkoly) řešitele do jeho Outlooku (změny PATCH, zrušené
+  smazat), z Outlooku nové schůzky do aplikace (firma podle účastníků, stejná schůzka u více lidí podle iCalUId = jedna
+  událost s účastníky), změny času/místa a smazání zpět. Graph: oprávnění aplikace Mail.Read, Mail.Send,
+  Calendars.ReadWrite omezená v Exchange rozsahem „WF ERP schranky“ (RBAC for Applications).
 
 ## Vzhled (v0.43.0)
 

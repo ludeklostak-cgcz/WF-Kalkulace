@@ -282,6 +282,9 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             vyr["fakturace"]["muze"] = prava.smi(u, "faktury", "zapis") and idoklad.zapnuto()
             vyr["STAVY_F"], vyr["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
         vyr["doprava"] = _doprava(conn, u, zakazka_id=z["id"])
+        if prava.smi(u, "zakaznici", "cteni"):
+            from . import m365 as m365_
+            vyr["emaily_z"] = m365_.emaily(conn, zakazka_id=z["id"], limit=50)
         if prava.smi(u, "smlouvy", "cteni") or prava.smi(u, "protokoly", "cteni"):
             from . import protokoly as pk_, smlouvy as sm_, smlouvy_knihovna as kn_
             vyr["dokumenty_z"] = {

@@ -1,0 +1,53 @@
+{% from "_ikony.html" import ikona %}
+{# Tabulka schránek Microsoft 365 – stránka /schranky i detail uživatele. Parametry: schranky, muze, zpet, lide (volitelně), pevny_uzivatel #}
+{% macro tabulka_schranek(schranky, muze, zpet, lide=none, pevny_uzivatel=none) %}
+<table class="seznam schranky-tab">
+  <tr><th>Schránka</th>{% if not pevny_uzivatel %}<th>Uživatel</th>{% endif %}<th>Pošta</th><th>Kalendář</th><th>Stav</th><th>Poslední synchronizace</th><th></th></tr>
+  {% for s in schranky %}
+  <tr>
+    <td><strong>{{ s.adresa }}</strong><br><span class="napoveda">e-mailů {{ s.emailu }} · událostí {{ s.udalosti }}</span></td>
+    {% if not pevny_uzivatel %}<td>{% if s.uzivatel %}<a href="/uzivatele/detail?email={{ s.uzivatel | urlencode }}">{{ s.uzivatel_jmeno }}</a>{% else %}<span class="stitek sedy">společná</span>{% endif %}</td>{% endif %}
+    <td colspan="2">
+      <form method="post" action="/schranky/{{ s.id }}" class="radek" style="gap:14px;align-items:center">
+        <input type="hidden" name="zpet" value="{{ zpet }}">
+        <label class="prepinac"><input type="checkbox" name="posta" value="1" {% if s.posta %}checked{% endif %} {% if not muze %}disabled{% endif %} onchange="this.form.submit()"> pošta</label>
+        <label class="prepinac"><input type="checkbox" name="kalendar" value="1" {% if s.kalendar %}checked{% endif %} {% if not muze or not s.uzivatel %}disabled title="Kalendář jen u schránky uživatele"{% endif %} onchange="this.form.submit()"> kalendář</label>
+      </form></td>
+    <td>{% if s.stav == 'ok' %}<span class="stitek ok">v pořádku</span>{% elif s.stav == 'chyba' %}<span class="stitek bad" title="{{ s.chyba }}">chyba</span><br><span class="napoveda">{{ s.chyba }}</span>{% else %}<span class="stitek sedy">zatím neověřeno</span>{% endif %}</td>
+    <td class="napoveda">{% if s.sync_posta %}pošta {{ s.sync_posta.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}<br>{% endif %}{% if s.sync_kalendar %}kalendář {{ s.sync_kalendar.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% endif %}{% if not s.sync_posta and not s.sync_kalendar %}–{% endif %}</td>
+    <td style="white-space:nowrap">{% if muze %}
+      <form method="post" action="/schranky/{{ s.id }}" style="display:inline"><input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn sedy maly" name="akce" value="overit">Ověřit přístup</button></form>
+      <form method="post" action="/schranky/{{ s.id }}" style="display:inline"><input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn sedy maly" name="akce" value="sync">Synchronizovat</button></form>
+      <form method="post" action="/schranky/{{ s.id }}" style="display:inline" onsubmit="return confirm('Odebrat schránku {{ s.adresa }} ze synchronizace?')"><input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn smazat jemne maly" name="akce" value="odebrat">Odebrat</button></form>
+    {% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="napoveda">Zatím žádná schránka.</td></tr>{% endfor %}
+</table>
+{% if muze %}
+<form method="post" action="/schranky/pridat" class="radek" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:12px">
+  <input type="hidden" name="zpet" value="{{ zpet }}">
+  <div style="flex:1 1 260px"><label>Přidat schránku</label><input type="email" name="adresa" required value="{{ pevny_uzivatel or '' }}" placeholder="jmeno@wood-forte.eu"></div>
+  {% if pevny_uzivatel %}<input type="hidden" name="uzivatel" value="{{ pevny_uzivatel }}">
+  {% else %}<div style="flex:0 1 240px"><label>Patří uživateli</label><select name="uzivatel"><option value="">— společná schránka (obchod@…) —</option>
+    {% for l in lide %}<option value="{{ l.email }}">{{ l.jmeno or l.email }}</option>{% endfor %}</select></div>{% endif %}
+  <label class="zaskrt" style="margin:0 0 8px"><input type="checkbox" name="posta" value="1" checked> pošta</label>
+  <label class="zaskrt" style="margin:0 0 8px"><input type="checkbox" name="kalendar" value="1" checked> kalendář</label>
+  <button class="btn ulozit">{{ ikona('plus') }} Přidat</button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro seznam_emailu(emaily, prazdne='Zatím žádné e-maily.') %}
+<table class="seznam">
+  {% for e in emaily %}
+  <tr data-href="/posta/{{ e.id }}">
+    <td class="napoveda" style="white-space:nowrap">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
+    <td style="white-space:nowrap">{% if e.smer == 'in' %}<span class="stitek modra">přijatý</span>{% else %}<span class="stitek sedy">odeslaný</span>{% endif %}</td>
+    <td><strong>{{ e.predmet or '(bez předmětu)' }}</strong>{% if e.prilohy %} 📎{% endif %}<br>
+      <span class="napoveda">{% if e.smer == 'in' %}od {{ e.od_jmeno or e.od }}{% else %}{{ e.schranka }} → {{ (e.komu or []) | join(', ') }}{% endif %}
+        {% if e.poptavka_cislo %} · {{ e.poptavka_cislo }}{% endif %}{% if e.zakazka_cislo %} · {{ e.zakazka_cislo }}{% endif %}</span><br>
+      <span class="napoveda">{{ e.nahled | truncate(160) }}</span></td>
+  </tr>
+  {% else %}<tr><td class="napoveda">{{ prazdne }}</td></tr>{% endfor %}
+</table>
+{% endmacro %}

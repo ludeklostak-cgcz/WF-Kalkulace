@@ -86,6 +86,8 @@ app.include_router(logistika_web.router)
 app.include_router(smlouvy_web.router)
 app.include_router(nabidky_web.router)
 app.include_router(sestavy_web.router)
+from . import m365_web  # noqa: E402
+app.include_router(m365_web.router)
 
 
 @app.middleware("http")
@@ -354,6 +356,8 @@ def uzivatel_detail(request: Request, email: str, zprava: str = "", odkaz: str =
         if not x:
             raise HTTPException(status_code=404, detail="Uživatel neexistuje.")
         kontext = _uzivatele_kontext(conn)
+        from . import m365
+        kontext["schranky_u"] = m365.schranky(conn, x["email"])
     return stranka(request, "uzivatel.html", u, x=x, zprava=zprava, odkaz=odkaz,
                    muze_upravit=prava.smi(u, "sprava", "uprava"), **kontext)
 

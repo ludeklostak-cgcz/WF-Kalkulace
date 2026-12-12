@@ -73,6 +73,8 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import marketing
         from . import chat_z_webu, sms as smsm
         ctx["chaty"] = chat_z_webu.k_firme(conn, fid) if prava.smi(u, "zakaznici", "cteni") else []
+        from . import m365
+        ctx["emaily_f"] = m365.emaily(conn, firma_id=fid, limit=100) if prava.smi(u, "zakaznici", "cteni") else []
         ctx["sms"] = sorted(smsm.seznam(conn, "out", firma_id=fid, limit=50) + smsm.seznam(conn, "in", firma_id=fid, limit=50),
                             key=lambda x: x["vytvoreno"], reverse=True)[:60] if prava.smi(u, "sms", "cteni") else None
         adresy_mk = []

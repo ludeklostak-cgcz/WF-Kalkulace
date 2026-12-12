@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulek %}{{ e.predmet or 'E-mail' }}{% endblock %}
+{% block drobky %}<a href="/posta">E-maily</a>{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ e.predmet or '(bez předmětu)' }}</h1>
+  {% if e.web_link %}<a class="btn sedy" href="{{ e.web_link }}" target="_blank" rel="noopener">Otevřít v Outlooku</a>{% endif %}</div>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="karta">
+  <p style="margin:0">{% if e.smer == 'in' %}<span class="stitek modra">přijatý</span>{% else %}<span class="stitek sedy">odeslaný</span>{% endif %}
+    {{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · schránka {{ e.schranka or '–' }}</p>
+  <p><strong>Od:</strong> {{ e.od_jmeno }} &lt;{{ e.od }}&gt;<br><strong>Komu:</strong> {{ (e.komu or []) | join(', ') }}
+    {% if e.kopie %}<br><strong>Kopie:</strong> {{ e.kopie | join(', ') }}{% endif %}
+    {% if e.prilohy %}<br><span class="napoveda">📎 E-mail má přílohy – otevřete ho v Outlooku.</span>{% endif %}</p>
+  <p><strong>Přiřazeno:</strong>
+    {% if e.firma_id %}<a href="/firmy/{{ e.firma_id }}?tab=komunikace">{{ e.firma }}</a>{% endif %}
+    {% if e.osoba %} · {{ e.osoba }}{% endif %}
+    {% if e.poptavka_cislo %} · poptávka <a href="/poptavky/{{ e.poptavka_cislo }}">{{ e.poptavka_cislo }}</a>{% endif %}
+    {% if e.zakazka_cislo %} · zakázka <a href="/zakazky/{{ e.zakazka_cislo }}">{{ e.zakazka_cislo }}</a>{% endif %}
+    <span class="napoveda">({{ {'adresa': 'podle adresy', 'cislo': 'podle čísla v předmětu', 'rucne': 'ručně'}.get(e.prirazeno, e.prirazeno) }})</span></p>
+  {% if muze %}<details><summary class="napoveda" style="cursor:pointer">přiřadit jinak</summary>
+    <form method="post" action="/posta/{{ e.id }}/priradit" class="radek" style="gap:8px;align-items:flex-end;margin-top:6px">
+      <div style="flex:0 1 200px"><label>Poptávka / OP</label><input type="text" name="poptavka" placeholder="P-26-0001 nebo OWF-26-0062"></div>
+      <div style="flex:0 1 200px"><label>nebo zakázka</label><input type="text" name="zakazka" placeholder="Z-26-0001"></div>
+      <div style="flex:0 0 auto"><button class="btn ulozit maly">Přiřadit</button></div></form></details>{% endif %}
+  <hr>
+  <pre class="email-telo">{{ e.telo or e.nahled }}</pre>
+</div>
+{% endblock %}

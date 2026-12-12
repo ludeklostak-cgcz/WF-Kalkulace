@@ -59,4 +59,13 @@
   </div>
   {% endif %}
 </div>
+
+{% from "_schranky.html" import tabulka_schranek with context %}
+<div class="karta tabulka">
+  <h2>Pošta a kalendář (Microsoft 365)</h2>
+  <p class="napoveda">Které schránky uživatele aplikace synchronizuje: <strong>pošta</strong> = e-maily s klienty a dodavateli se
+    přiřadí k firmám a zakázkám; <strong>kalendář</strong> = jeho události z aplikace v Outlooku a schůzky z Outlooku v aplikaci.
+    Uživatel může mít více schránek (např. @comfort-group.cz i @wood-forte.eu).</p>
+  {{ tabulka_schranek(schranky_u, muze_upravit, '/uzivatele/detail?email=' ~ (x.email | urlencode), none, x.email) }}
+</div>
 {% endblock %}

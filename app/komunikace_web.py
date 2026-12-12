@@ -26,6 +26,17 @@ def zpracuj_vse(conn):
     return vysledek
 
 
+def synchronizace_m365():
+    """Pošta a kalendář z Microsoft 365 – po frontě, každá schránka ve vlastní transakci; chyba nic neshodí."""
+    from . import m365
+    try:
+        return m365.synchronizuj()
+    except Exception as e:                               # noqa: BLE001
+        import logging
+        logging.exception("Synchronizace Microsoft 365 selhala")
+        return {"chyba": str(e)[:200]}
+
+
 def pripominky(conn):
     """Připomínky úkolů a událostí: e-mail řešiteli (Microsoft 365), SMS na telefon uživatele."""
     n = 0
@@ -60,7 +71,9 @@ def pripominky(conn):
 def api_zpracuj(request: Request):
     _over_klic(request)
     with db.spojeni() as conn:
-        return zpracuj_vse(conn)
+        v = zpracuj_vse(conn)
+    v["m365"] = synchronizace_m365()
+    return v
 
 
 @router.post("/sms/zpracovat")

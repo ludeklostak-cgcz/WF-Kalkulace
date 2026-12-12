@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_schranky.html" import seznam_emailu with context %}
+{% block titulek %}E-maily{% endblock %}
+{% block obsah %}
+<h1>E-maily s klienty a dodavateli</h1>
+<p class="podnadpis">Načtené ze schránek Microsoft 365 a přiřazené k firmám, poptávkám a zakázkám.
+  {% if smi(u, 'sprava', 'cteni') %}Které schránky se načítají: <a href="/schranky">Pošta a kalendář</a>.{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="get" class="radek" style="margin:8px 0"><div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="předmět, adresa, firma…"></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div></form>
+<div class="karta tabulka">{{ seznam_emailu(emaily, 'Zatím žádné e-maily – zapněte poštu u schránek v Pošta a kalendář.') }}</div>
+{% endblock %}

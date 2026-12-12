@@ -891,3 +891,8 @@ color:#fff;font-size:18px;line-height:28px;cursor:pointer}
 .dok-clanek textarea{font-size:14px;line-height:1.5}
 .dok-nahled h1{font-size:22px;text-align:center}.dok-nahled h2{font-size:16px;margin-top:20px}.dok-nahled .pod{text-align:center;color:#5b6773;margin-top:-6px}
 .dok-nahled p .c{font-weight:600;color:#5b6773}
+/* pošta a kalendář M365 (1.1.0) */
+.email-telo{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.55;margin:0;max-height:none}
+.prepinac{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.schranky-tab td{vertical-align:middle}
+.schranky-tab .stitek{white-space:nowrap}
