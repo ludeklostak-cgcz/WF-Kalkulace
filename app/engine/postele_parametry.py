@@ -13,7 +13,7 @@ SKUPINY = [
         Par("sirka_volba", "Šířka matrace", "volba",
             volby=("800", "900", "1000", "1200", "1400", "1600", "1800", "2000", "Jiná"), jednotka="mm"),
         Par("sirka_jina", "Jiná šířka matrace", jednotka="mm"),
-        Par("delka_volba", "Délka matrace", "volba", volby=("2000", "2100", "2200", "Jiná"), jednotka="mm"),
+        Par("delka_volba", "Délka matrace", "volba", volby=("1400", "1600", "1800", "2000", "2100", "2200", "Jiná"), jednotka="mm"),
         Par("delka_jina", "Jiná délka matrace", jednotka="mm"),
         Par("vyska_volba", "Výška ložné plochy", "volba",
             volby=("Nízká (~300 mm)", "Standardní (~450 mm)", "Zvýšená (~550 mm)", "Vlastní")),

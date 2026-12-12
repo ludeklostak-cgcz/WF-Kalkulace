@@ -83,16 +83,16 @@ class Odpoved:
     def __init__(self, data):
         self.data = data.get("data") or data
         self.pole = self.data.get("fields") or []
-        self.podle_stitku = {}
+        self.podle_stitku = {}                    # štítek → všechna pole (formulář má např. PSČ na 2 stránkách)
         for f in self.pole:
             stitek = (f.get("label") or "").strip()
-            if stitek and stitek not in self.podle_stitku:
-                self.podle_stitku[stitek] = f
+            if stitek:
+                self.podle_stitku.setdefault(stitek, []).append(f)
 
     def hodnota(self, *stitky):
+        """První vyplněná hodnota (štítky v pořadí, u stejného štítku první vyplněný výskyt)."""
         for s in stitky:
-            f = self.podle_stitku.get(s)
-            if f is not None:
+            for f in self.podle_stitku.get(s, ()):
                 t = _text_volby(f)
                 if t:
                     return t
@@ -123,8 +123,44 @@ def _cislo(t):
     return f"{x:g}" if x else ""
 
 
-def parametry_z_odpovedi(o, produkt):
-    """Odpovědi formuláře → {klíč: text} jen pro parametry, které výrobek v aplikaci má."""
+# Texty voleb ve formulářích Tally, které se liší od voleb parametru (výpočet porovnává přesně)
+ALIASY_VOLEB = {
+    "krov": {"zatepleni": {"Na strop (nevytápěná půda)": "Na strop (neobytná půda)"}},
+    "pergola": {"typ_zastreseni": {"Bez střechy": "Bez střechy – jen konstrukce"},
+                "dodavka": {"Stavebnice (přířez + spojovací mat.)": "Stavebnice (přířez + spojovací materiál)"}},
+    "carport": {"fve": {"Ano – konstrukce, FVE zajistí jiná firma": "Ano – připravit konstrukci"}},
+    "stoly": {"druh_stolu": {"Pracovní / kancelářský stůl (výška 750 mm)": "Pracovní stůl (výška 750 mm)"}},
+}
+
+
+def _norm(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(t)).encode("ascii", "ignore").decode().lower()
+    return " ".join(t.replace("–", "-").replace("—", "-").split())
+
+
+def volba_parametru(produkt, par, t):
+    """Text volby z formuláře → volba parametru (přesně, alias, stejný text bez diakritiky, nebo jednoznačný začátek
+    – „Nevím – poraďte“ → „Nevím“). Vrací (hodnota, poznal)."""
+    if not par.volby or t in par.volby:
+        return t, True
+    alias = ALIASY_VOLEB.get(produkt, {}).get(par.klic, {}).get(t)
+    if alias in par.volby:
+        return alias, True
+    n = _norm(t)
+    stejne = [v for v in par.volby if _norm(v) == n]
+    if len(stejne) == 1:
+        return stejne[0], True
+    zacatek = [v for v in par.volby if n.startswith(_norm(v)) or _norm(v).startswith(n)]
+    if len(zacatek) == 1:
+        return zacatek[0], True
+    return t, False
+
+
+def parametry_z_odpovedi(o, produkt, nezname=None):
+    """Odpovědi formuláře → {klíč: text} jen pro parametry, které výrobek v aplikaci má.
+
+    nezname (seznam) – sem se zapíšou volby, které parametr nezná (uloží se tak, jak přišly, a jdou do historie)."""
     definice = produkty.definice(produkt) if produkt in produkty.DEFINICE else None
     if definice is None:
         return {}
@@ -142,6 +178,10 @@ def parametry_z_odpovedi(o, produkt):
             if c:
                 hodnoty[klic] = c
         elif t and t != "-":
+            if par.typ == "volba":
+                t, poznal = volba_parametru(produkt, par, t)
+                if not poznal and nezname is not None:
+                    nezname.append(f"{par.popis}: „{t}“ (volby: {', '.join(par.volby)})")
             hodnoty[klic] = t
     if "kontakt" in definice.PARAMETRY and o.hodnota("Jak se máme spojit?"):
         hodnoty["kontakt"] = o.hodnota("Jak se máme spojit?")
@@ -201,7 +241,23 @@ def _zakaznik(conn, o):
     firma = "firm" in o.hodnota("Typ zákazníka").lower() or "podnikat" in o.hodnota("Typ zákazníka").lower()
     zprava = ""
     if ico and pp.ico_platne(ico.zfill(8)):
-        z, _, _, zprava = pp.zakaznik_podle_klice(conn, KDO, ico)
+        try:
+            z, _, _, zprava = pp.zakaznik_podle_klice(conn, KDO, ico)
+        except ValueError as e:                 # (ares() hlásí výpadek jako ValueError – pojistka)
+            z, zprava = None, str(e)
+        if z is None:
+            z, _ = pp.zakaznik_zaloz(conn, KDO, {
+                "typ": "firma", "nazev": o.hodnota("Název společnosti") or f"IČO {ico}", "ico": ico.zfill(8),
+                "dic": (o.hodnota("DIČ") or "").upper() or None, "adresa": adresa, "email": email,
+                "telefon": telefon, "raynet_id": None, "poznamka": "založen z webového formuláře, ARES nedostupný"},
+                prestoze_email=True)
+            zprava = f"Zákazník založen z formuláře bez ARES ({zprava})"
+        elif pp.NAZEV_DOPLNIT in (z["nazev"] or "") and o.hodnota("Název společnosti"):
+            # ARES neodpověděl → název (a DIČ) z formuláře místo „doplnit název“
+            conn.execute("UPDATE zakaznik SET nazev = %s, dic = coalesce(dic, %s) WHERE id = %s",
+                         (o.hodnota("Název společnosti"), (o.hodnota("DIČ") or "").upper() or None, z["id"]))
+            z = conn.execute("SELECT * FROM zakaznik WHERE id = %s", (z["id"],)).fetchone()
+            zprava += " – název a DIČ převzaty z formuláře, ověřte v ARES"
         if osoba or email:
             kontakt = conn.execute("SELECT id FROM kontakt WHERE zakaznik_id = %s AND email = %s",
                                    (z["id"], email)).fetchone() if email else None
@@ -299,9 +355,13 @@ def zaloz(data):
         conn.execute("UPDATE poptavka SET externi_id = %s, prijem = %s WHERE id = %s",
                      (rid, Jsonb(o.data), p["id"]))
         pp.udalost(conn, p["id"], KDO, "poznamka", f"Webový formulář {o.data.get('formName') or ''}: {zprava_z}")
-        hodnoty = parametry_z_odpovedi(o, produkt)
+        nezname = []
+        hodnoty = parametry_z_odpovedi(o, produkt, nezname)
         if hodnoty:
             kk.uloz_parametry(conn, KDO, p, hodnoty, "formular", popis_zdroje="webový formulář")
+        if nezname:
+            pp.udalost(conn, p["id"], KDO, "poznamka", "POZOR – formulář poslal volbu, kterou výpočet nezná "
+                       "(zkontrolujte parametr): " + "; ".join(nezname))
         for nazev, mime, obsah in soubory:
             if mime is None:
                 pp.udalost(conn, p["id"], KDO, "poznamka", f"Soubor {nazev} z formuláře se nepodařilo stáhnout: {obsah}")

@@ -54,8 +54,14 @@ def ares(ico):
         with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json"}),
                                     timeout=10) as r:
             d = json.loads(r.read().decode("utf-8"))
-    except Exception as e:  # noqa: BLE001
+        if not isinstance(d, dict):
+            raise ValueError("neočekávaná odpověď")
+        return _ares_udaje(d, ico)
+    except Exception as e:  # noqa: BLE001 – výpadek i nečekaný tvar odpovědi = údaje se vyplní ručně
         raise ValueError(f"ARES neodpověděl ({e}). Údaje můžete vyplnit ručně.")
+
+
+def _ares_udaje(d, ico):
     s = d.get("sidlo") or {}
     cislo = "/".join(str(x) for x in (s.get("cisloDomovni"), s.get("cisloOrientacni")) if x)
     ulice = " ".join(x for x in (s.get("nazevUlice") or s.get("nazevCastiObce") or "", cislo) if x)

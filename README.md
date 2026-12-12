@@ -168,6 +168,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   „materiál neurčen – ověřit s klientem“ (dřív nosná konstrukce bez ceny a „chybí ceny v Ceníku“); bez **povrchové
   úpravy** se nátěr (materiál ani práce) nepočítá a kontrola hlásí „povrchová úprava neurčena – nátěr není v ceně“
   (stejně jako neurčená krytina). Ceník byl v pořádku – hláška vznikala z prázdné volby klienta.
+- 1.1.5: **příjem z formulářů po hromadném testu** (8 formulářů, tisíce generovaných odpovědí). Opraveno: schodiště
+  – 9 technických polí se neukládalo (formulář je pojmenovává bez „(mm)“: Konstrukční výška, Šířka schodiště, otvor
+  ve stropě, délky ramen, Typ konstrukce schodiště, Počet kusů schodiště, Délka zábradlí v patře); PSČ je ve všech
+  formulářích dvakrát (úvod / poslední stránka) – bere se první vyplněné; texty voleb formuláře, které se liší od voleb
+  výpočtu, se převedou (`ALIASY_VOLEB` + „Nevím – poraďte“ → „Nevím“), neznámá volba = varování v historii poptávky;
+  postele – délka matrace 1400/1600/1800; ARES – nečekaná odpověď už příjem neshodí, při výpadku se firma založí
+  s názvem a DIČ z formuláře. TESTY: `tests/data/tally_formulare.json` = snímek skutečných formulářů (obnova:
+  `skripty/tally_snimek.py` z ledgerů Tally), `tests/tally_generator.py`, `tests/test_prijem_formulare.py` (každá
+  otázka napojena, každá volba platná, hromadný příjem – úplné / částečné / prázdné / krajní hodnoty, firma, neplatné
+  IČO, přílohy, duplicity, ceny rostou s rozměrem, stejný vstup = stejná cena), `tests/test_prijem_odolnost.py`
+  (výpadek ARES, map, Clauda, stažení přílohy). Více variant: `WFK_VARIANT=150 pytest tests/test_prijem_formulare.py`.
+  PO ZMĚNĚ FORMULÁŘE V TALLY obnovit snímek a pustit tyto testy.
 
 ## Vzhled (v0.43.0)
 

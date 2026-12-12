@@ -1,0 +1,6696 @@
+{
+ "4arDBY": {
+  "produkt": "krov",
+  "otazky": [
+   {
+    "q": "edaa7f65-6526-44fe-a9d6-c4fb1131add8",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "4262dddc-1c72-4fe6-9910-fdbaa001796d",
+    "label": "pudorys_strechy_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "f7814814-802a-4ebe-99ed-41a325f37b7b",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "99163bf7-9227-49c7-9f73-b5e53b3bc301",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "c1ed7985-d5ef-4284-a3d3-79e1732b8ad3",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "fec0fdd3-18db-452b-81d1-f53c6344789c",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "38d9eeb2-fd08-4062-9466-f2c084a297b0",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "9a763476-5efb-4b0b-9774-4d23c268ce18",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "c3272fce-41ac-43d2-ae62-9000bcae5160",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "8040e000-de56-4907-a1e0-4fbf3533ed77",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "f2e78ca5-c254-444f-a9e2-d23d4627c851",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "23453ad9-48f8-45e1-9a79-29dc5ad33dc3",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "64096a1e-cd94-47e1-8fcc-c57e11d266b8",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "d8742bf4-6a6e-4804-bba6-13699c672d3b",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "686520b2-0fa7-4343-93c5-f8cbe274e836",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "b58d8907-d36b-4dd5-bad5-bdbaa8a25b98",
+      "text": "Ano, znám rozměry"
+     },
+     {
+      "id": "2dd5f275-b436-4d71-b8db-41ed0bd18e53",
+      "text": "Vyplním, co vím"
+     },
+     {
+      "id": "a50bab60-9939-4d53-a868-87ac27d4b829",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "334c3013-89e1-42ec-b7f8-1a9859ea6c17",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "4aff7df3-790a-4662-842c-3b3f6654eda9",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "fe805ea0-2d36-4a37-83c9-48c96eee0ec8",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "ef8a8df3-2b1b-4f4f-8f27-5992698a0318",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "f1153521-4140-4c9e-8576-bac97a542cf1",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "a8da5b61-59b5-4c7f-9092-dedd11446c96",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "5508b852-7caa-4288-943e-18e90209d595",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "7235067a-3b8f-4146-82ce-c7e38c990d15",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "da3ba7c7-9027-445a-8531-8bbd15822c13",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "54d01e64-8ca6-449b-93ab-b0401e573e22",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "b01b687c-c73f-49a3-8648-6474e78f7eac",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "3fc29c09-1155-4543-b900-6fd3fced3738",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "b0b951bc-fb53-40f0-9936-699daa702ba1",
+    "label": "Tvar střechy",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "901fd500-2a10-4bee-806e-2afc94bfaad3",
+      "text": "Sedlová"
+     },
+     {
+      "id": "049a0caa-b0f6-4b0d-b98c-d99635622711",
+      "text": "Valbová"
+     },
+     {
+      "id": "a0e0dca2-c06a-4f72-9077-3e498ab80f93",
+      "text": "Polovalbová"
+     },
+     {
+      "id": "cf411e4a-2d11-42d1-8223-0d4875e709fe",
+      "text": "Pultová"
+     },
+     {
+      "id": "d597adcd-f0c7-4e3f-bf46-7f7fd0e4be6f",
+      "text": "Stanová"
+     },
+     {
+      "id": "bdec7b6a-417a-4537-b07c-eaf0cc525e25",
+      "text": "Mansardová"
+     },
+     {
+      "id": "5575b67d-5cef-4c13-8694-b86936060472",
+      "text": "Sedlová s vikýři"
+     },
+     {
+      "id": "0e99ebeb-a6ed-4938-982e-115c3def94e3",
+      "text": "Atypická"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "08c4656b-e1c3-4246-a7c1-57ff9c946194",
+    "label": "Typ konstrukce",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "ae928ffe-add1-4ef8-8dd9-05b461a7995d",
+      "text": "Klasický krov"
+     },
+     {
+      "id": "d062be34-c6b3-426e-ac54-3cec54f4a261",
+      "text": "Příhradové vazníky"
+     },
+     {
+      "id": "286ed60a-35c7-4540-be8c-d968ed5b9427",
+      "text": "Kombinace v krovu"
+     },
+     {
+      "id": "1957e90d-d143-4413-8227-c6779b1e414d",
+      "text": "Nevím – navrhněte"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "8ea83842-a146-4439-808f-9d0f84f9eed7",
+    "label": "Projektová dokumentace",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "b84ecd7f-3904-4780-85ba-2daaead4f426",
+      "text": "Mám PD včetně výkresu krovu"
+     },
+     {
+      "id": "4c5a47ef-cec5-40d3-994d-0c5267cbcfd7",
+      "text": "Mám jen studii / půdorysy"
+     },
+     {
+      "id": "1eeeb7fe-af9d-4fb9-a3e3-880826e19e63",
+      "text": "Nemám – potřebuji projekt a statiku"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "a13afc86-3a56-4b17-81e6-b1e3d5acfcc0",
+    "label": "Typ stavby",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "fdd4cafc-a2e6-4e04-97b0-4a05b70b0cf9",
+      "text": "Novostavba RD"
+     },
+     {
+      "id": "dd559f57-6382-44a3-b745-ebe6b0b1a695",
+      "text": "Rekonstrukce – výměna krovu"
+     },
+     {
+      "id": "cd95aec3-8609-4947-9588-f28ca8fae3c6",
+      "text": "Bytový dům"
+     },
+     {
+      "id": "a3a9e72f-14d1-4740-a543-d3abe7e173e8",
+      "text": "Hospodářská / komerční stavba"
+     },
+     {
+      "id": "1f7d8b6e-2a29-4a0b-a5dc-f1922a10008f",
+      "text": "Srub"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "08459f3a-7535-4971-8751-aedd6f355c55",
+    "label": "Využití podkroví",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "054c72ff-699b-4b99-b7fa-b8e1de4607f0",
+      "text": "Obytné podkroví"
+     },
+     {
+      "id": "f1aba731-0dfb-4f2c-8f64-16067faee5f5",
+      "text": "Neobytná půda"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "3cc3e074-d4c1-47f0-b9c6-5048e608d5e8",
+    "label": "Provedení krovu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "5d35817c-e9f7-4459-a08b-975856577701",
+      "text": "Nepohledový (zakrytý sádrokartonem / podhledem)"
+     },
+     {
+      "id": "a8ea21a7-3ace-4566-a19d-b2d44f2ac382",
+      "text": "Pohledový s podbitím (palubky na krokvích)"
+     },
+     {
+      "id": "a222b27b-a3a1-4bde-b5ed-74912e09b99a",
+      "text": "Pohledový – hoblované prvky se sraženými hranami"
+     },
+     {
+      "id": "8aa3a499-e3e3-4e0f-b2cf-6bae1eff4a0d",
+      "text": "Nevím – poraďte"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "80f13592-e49e-4525-943f-71e1740096da",
+    "label": "Způsob zateplení střechy",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "200ab4c1-017a-4834-b0d0-e671951603b4",
+      "text": "Mezi krokve (+ případně pod krokve)"
+     },
+     {
+      "id": "0f8c5926-0cb6-429c-ab47-feb699a86b66",
+      "text": "Nad krokve (nadkrokevní izolace)"
+     },
+     {
+      "id": "3810f6fd-6b53-400e-bbd1-cee946deb0b1",
+      "text": "Na strop (nevytápěná půda)"
+     },
+     {
+      "id": "e0b280da-6bad-4eee-830a-55f2149c5808",
+      "text": "Bez zateplení"
+     },
+     {
+      "id": "1507df7b-eecd-4980-bf0f-9b3e478976c1",
+      "text": "Nevím – poraďte"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "a22590f1-21da-4c60-b4e0-4df155b0d004",
+    "label": "Délka objektu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 10 000",
+    "minNumber": 3000.0,
+    "maxNumber": 60000.0
+   },
+   {
+    "q": "7d50b5a6-8d4e-457b-888c-e814f90fe98b",
+    "label": "Šířka objektu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 7 500",
+    "minNumber": 3000.0,
+    "maxNumber": 25000.0
+   },
+   {
+    "q": "97663823-f963-48d0-bd3c-307dab19bedb",
+    "label": "Sklon střechy (°)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 40",
+    "minNumber": 0.0,
+    "maxNumber": 75.0
+   },
+   {
+    "q": "13036f5e-2b4f-4276-a61b-a938c0ecfc04",
+    "label": "Přesah u okapu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 500",
+    "minNumber": 0.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "b787f0ab-552e-47de-99d6-aae8a39e4a72",
+    "label": "Přesah u štítu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 600",
+    "minNumber": 0.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "f2801fc0-49ce-418f-ae71-50c79b43b0f8",
+    "label": "Síla obvodové zdi (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 400",
+    "minNumber": 100.0,
+    "maxNumber": 1000.0
+   },
+   {
+    "q": "129e7971-7e3c-41d0-b847-d9bd1fa6849d",
+    "label": "Počet vikýřů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "0",
+    "minNumber": 0.0,
+    "maxNumber": 20.0
+   },
+   {
+    "q": "23c09342-1872-496e-ba51-284c45760d8f",
+    "label": "Počet střešních oken",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 3",
+    "minNumber": 0.0,
+    "maxNumber": 50.0
+   },
+   {
+    "q": "bc2b3ea0-4310-48e3-9513-a5a83368661e",
+    "label": "Výška nadezdívky (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1 200",
+    "minNumber": 0.0,
+    "maxNumber": 2500.0
+   },
+   {
+    "q": "11e88d88-ca36-4e22-a026-ea5be052427b",
+    "label": "Profil krokví (mm)",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "249e501e-8b87-4718-888a-347edf3ea198",
+      "text": "80 × 160"
+     },
+     {
+      "id": "73f9ecb8-3b91-49b3-865c-6e5ea4ecd004",
+      "text": "100 × 180"
+     },
+     {
+      "id": "060e9162-5cf4-4e5c-9a3c-b690dbe0e9b5",
+      "text": "100 × 200"
+     },
+     {
+      "id": "1304c0da-289f-410e-8bd2-57782662608a",
+      "text": "120 × 200"
+     },
+     {
+      "id": "8f27b0a3-b741-4e54-9f5d-7bca50fca68b",
+      "text": "120 × 240"
+     },
+     {
+      "id": "eb16bc8a-9d47-4a70-a679-94e132fa0baa",
+      "text": "Jiný / dle projektu"
+     },
+     {
+      "id": "91966a36-62b6-4cd6-89ce-8b9323f34671",
+      "text": "Nevím"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "6b46cf25-08e3-4240-9f8e-abc719d2b015",
+    "label": "Rozteč krokví (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 900",
+    "minNumber": 300.0,
+    "maxNumber": 1500.0
+   },
+   {
+    "q": "14dcf4ea-84d2-4cd1-9c16-5336b4ff256f",
+    "label": "Materiál krovu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "e0439956-e4b7-4df4-8ed7-335ac214d081",
+      "text": "KVH hranoly"
+     },
+     {
+      "id": "7f5e50d8-08ca-48c1-bc75-6e37a3c4abda",
+      "text": "BSH lepené hranoly"
+     },
+     {
+      "id": "0a3189d9-10f7-4745-8b18-7d77de69485f",
+      "text": "Sušené řezivo SM"
+     },
+     {
+      "id": "78d5f73d-080b-43ec-b592-33ece6bb9f3d",
+      "text": "Nevím – navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "42758399-e699-4d7c-a70a-cb5074626c61",
+    "label": "Typ krytiny",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "64f544e6-eae5-4a78-9005-9b0737f9774d",
+      "text": "Betonová taška"
+     },
+     {
+      "id": "22025df4-d40b-4ca1-917b-883256e5564d",
+      "text": "Pálená taška"
+     },
+     {
+      "id": "8139265b-1d82-4541-a11f-0570dbac8e81",
+      "text": "Plechová tašková"
+     },
+     {
+      "id": "0b62ad3f-02bc-487a-938c-45450f120f28",
+      "text": "Plechová falcovaná"
+     },
+     {
+      "id": "ffb8007f-cc6a-40f2-bd2c-6b642c97cff2",
+      "text": "Břidlice"
+     },
+     {
+      "id": "ac7daf11-0536-4fb1-a687-51dc6a09c2c2",
+      "text": "Asfaltový šindel"
+     },
+     {
+      "id": "c7e78ffb-fbe8-4bd4-824d-1c725fd53b61",
+      "text": "Vegetační střecha"
+     },
+     {
+      "id": "024b7410-73cb-4b7b-8f74-3c2f4f417b4b",
+      "text": "Zatím nevím"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "afbf8371-511f-4423-bf7e-929e65c8f4f3",
+    "label": "Rozsah dodávky",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "76cf0960-fc0b-4774-833c-5bf226d4a29b",
+      "text": "Krov – konstrukční prvky"
+     },
+     {
+      "id": "44265645-49d1-4e33-a8d7-16807ad55863",
+      "text": "Ochranný nátěr / impregnace"
+     },
+     {
+      "id": "5e13a426-5fac-4d82-a01b-a3021ed6e6c5",
+      "text": "Montáž krovu"
+     },
+     {
+      "id": "e11126d7-97f2-4855-8f45-baf24c07a427",
+      "text": "Bednění / palubky podhledu"
+     },
+     {
+      "id": "81014b00-64f6-4f91-a6f4-91e1023f6fb7",
+      "text": "Kontralatě a laťování"
+     },
+     {
+      "id": "6894d424-80d1-4ccb-a224-a4d8b5be57bb",
+      "text": "Pojistná hydroizolace"
+     },
+     {
+      "id": "c720d8db-7fae-453d-8e4c-5af9a98860ca",
+      "text": "Tepelná izolace"
+     },
+     {
+      "id": "3ae33dc3-daa3-463f-85d7-83946f39527b",
+      "text": "Krytina vč. pokládky"
+     },
+     {
+      "id": "e64b6a9f-fa1c-4ea0-9fa7-23edce46178d",
+      "text": "Klempířské prvky"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "703ee8a3-ce58-498b-9d66-38eee9291091",
+    "label": "Technologie na střeše",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "b5cd64b9-a04e-4b4f-8d8d-3b06e05b06d9",
+      "text": "Fotovoltaika"
+     },
+     {
+      "id": "7b6d7f20-f0f9-452d-940c-f59eb9cabb95",
+      "text": "Solární ohřev"
+     },
+     {
+      "id": "5319eda9-1ff1-4676-b0ec-e5747601ec67",
+      "text": "Tepelné čerpadlo"
+     },
+     {
+      "id": "f4c1c214-9b31-436f-8109-521c96359964",
+      "text": "Klimatizace"
+     },
+     {
+      "id": "9f580697-d104-4dfa-be9b-5f1a56d6f242",
+      "text": "Nic z uvedeného"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "ca9143fe-7901-4d5a-b294-ee99892b29d8",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "5582647c-f02a-4eba-b0d0-44e412589f32",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "cd1d9f3b-3fde-4d7e-8c66-2f5e5ed6e7a3",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "e8166cf7-c96c-4b35-b3c3-1e497df3d82f",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "5226d9f6-cc40-4d99-9d33-a70f0e8aa78a",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "448996d4-7458-4e09-8787-d224a6c437c4",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "EqWrdr": {
+  "produkt": "pergola",
+  "otazky": [
+   {
+    "q": "3d018196-e493-44cd-9db2-3b9df3509013",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "3f1a24d8-02f6-43a8-a572-be4e3b50bf42",
+    "label": "pudorys_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "70bb5cb4-5b19-49a6-8fca-612452c83587",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "ad4ff1c7-0bc9-4242-82a5-ce9f3c29958d",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "a1924145-2ed5-4306-9f82-dae58ef0ba01",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "fcb1b619-252b-4459-9987-ead5c8c118ad",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "3d303222-8fe1-48a6-88c2-05d0b597a959",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "d4c1e83a-12f4-41e3-8c06-4832570046ce",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "6713a800-6eb4-45b7-9d36-60c4ba4e1647",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "9f377fa9-8c10-4cf2-8b27-ba1a88664254",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "11806de2-3840-4df8-9a9e-93177efa8c83",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "a3a0126c-5ba9-4ad7-9b99-c57206b428cf",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "40bd48f4-ca13-48bd-9db5-eda0021d060c",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "0e889a8e-d4f6-416f-a11e-fc4ead1bbe2a",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "cd950c5a-6861-4e48-b288-961868bf572f",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "f7d2aa23-8264-4963-b20b-e7a5a3ee9250",
+      "text": "Ano, znám rozměry"
+     },
+     {
+      "id": "8d17fbb1-ba6d-4b9c-acb6-bfab6ba5feb3",
+      "text": "Vyplním, co vím"
+     },
+     {
+      "id": "9fe90ed3-367f-4073-909a-a42ff7c4f5f4",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "901777e6-61bf-4fa0-bece-46a440fba4d9",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "68da6402-de59-473f-904b-3762fac70fce",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "08879156-4b5f-4fdb-8168-87e01c01b4b4",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "7ea13afc-02e8-4b7e-a7fa-945d7205ec58",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "2535efb5-98d3-483e-bc85-d22f2b88ce71",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "c6c6e8d6-21ed-4839-9a15-9aeac608f1b6",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "c94945f3-9409-435b-97a3-5fdcdc3b8b3f",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "2ff9b061-6ed7-433f-884c-7c5c0244b28c",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "ea264d3e-c395-4686-b60b-ce838c22f594",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "cdee3205-3835-4e6e-87ea-01307df2c052",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "439ee097-475f-4913-8b13-8ee99fe92421",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "c5451f80-bee3-4678-a65d-c806665ffd1c",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "7086c44a-474e-4a5c-905a-a57b4ddba23a",
+    "label": "Typ pergoly",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "2223ce6f-141a-433e-a58d-f56170a0e5e9",
+      "text": "Samostatně stojící"
+     },
+     {
+      "id": "47c15a7d-5a32-4b47-b1e8-6ff7d55b6980",
+      "text": "Přistavěná k domu"
+     },
+     {
+      "id": "d2e7e78b-c02c-47fc-bad2-da52d5e53323",
+      "text": "Rohová (do L)"
+     },
+     {
+      "id": "9995aa1a-4371-4d10-8c73-193c9b050cfb",
+      "text": "Atypická"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c3edf011-8a96-4e35-a103-a0b4953beefa",
+    "label": "Délka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 5 000",
+    "minNumber": 1000.0,
+    "maxNumber": 20000.0
+   },
+   {
+    "q": "20edfc43-ea73-4f8a-a6bd-e357e21fc5ce",
+    "label": "Kotvení sloupů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "84816bc9-1ffa-4eae-97cf-411ddbc57932",
+      "text": "Betonové patky – zajistíte vy"
+     },
+     {
+      "id": "8dc4bc32-a91c-47e7-a3f8-ae94f9dd0c50",
+      "text": "Betonové patky – zajistíme my"
+     },
+     {
+      "id": "fbf15048-d6ce-4f55-903b-da609e85b41c",
+      "text": "Na stávající terasu (kotevní patky)"
+     },
+     {
+      "id": "dfbe68c0-f5ec-47ef-a616-a1eec552edae",
+      "text": "Zemní vruty"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f2d0647f-91d2-4786-9de2-43d1863de65f",
+    "label": "Šířka / hloubka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 4 000",
+    "minNumber": 1000.0,
+    "maxNumber": 10000.0
+   },
+   {
+    "q": "36cdf778-c567-4bf5-9b1d-540eebd084ba",
+    "label": "Počet sloupů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "nevíte? nechte prázdné",
+    "minNumber": 2.0,
+    "maxNumber": 30.0
+   },
+   {
+    "q": "20b74a79-883a-475c-8687-1abaa09c3436",
+    "label": "Průchozí výška (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 2 400",
+    "minNumber": 1800.0,
+    "maxNumber": 4000.0
+   },
+   {
+    "q": "b1df79f6-bac3-42ae-8c93-1b76d5f2304b",
+    "label": "Podklad",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f987a4a3-d9e9-46b0-a40e-f8f0e8b1aee2",
+      "text": "Tráva / zemina"
+     },
+     {
+      "id": "8cb57b2b-e260-44e9-a663-5691e4c52b71",
+      "text": "Dlažba"
+     },
+     {
+      "id": "01267b26-69ef-4a79-8dfb-93f5c96f8ed7",
+      "text": "Betonová deska"
+     },
+     {
+      "id": "573c1d29-06cb-451e-a531-0320b2c9fc82",
+      "text": "Dřevěná terasa"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "8e799547-d6c3-4b86-a12a-b310073c5cfe",
+    "label": "Typ zastřešení",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "85346d24-4e61-4d36-aeb5-4dcd91cf9529",
+      "text": "Bez střechy"
+     },
+     {
+      "id": "1f2eb6fc-3b71-450d-a003-bb6ba8ea955a",
+      "text": "Lamelový strop"
+     },
+     {
+      "id": "5765a748-87af-4e18-bf0c-fa088e0a4b84",
+      "text": "Pevná střecha"
+     },
+     {
+      "id": "c83f8590-94d4-4c3a-9b84-d3ef11d50df4",
+      "text": "Plachta / textilie"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "fa030289-8bf4-453f-b6e2-15421d7c0fa1",
+    "label": "Tvar střechy",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "b8674a79-75ce-49b1-bfef-29baff96208b",
+      "text": "Pultová"
+     },
+     {
+      "id": "6eaa7b71-134c-4bf8-a8ea-06453e39be06",
+      "text": "Sedlová"
+     },
+     {
+      "id": "97a2fb9f-1921-41bb-8281-09b42e522f7a",
+      "text": "Plochá (min. sklon)"
+     },
+     {
+      "id": "82714c5a-6f51-4640-8a30-63dab2528760",
+      "text": "Valbová"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "848663f4-d9b0-4f1c-b1fc-85f11e9f8954",
+    "label": "Okapy a svody",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "787f834e-a487-4bb3-b7d9-a5595e32c341",
+      "text": "Ne"
+     },
+     {
+      "id": "4bf2b4e5-6992-4d28-98ab-cb68c85a8a80",
+      "text": "Ano"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "2305f547-648e-49b4-bdfe-3e61de640021",
+    "label": "Sklon střechy (°)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 10",
+    "minNumber": 0.0,
+    "maxNumber": 45.0
+   },
+   {
+    "q": "90bf4872-8179-4625-a27d-458cbc1cf6bb",
+    "label": "Krytina",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "755901f5-072f-4011-a1ce-bea9e6e4f74f",
+      "text": "Polykarbonát čirý"
+     },
+     {
+      "id": "95acdeff-2d1c-43a0-8cf7-075a3cfa8410",
+      "text": "Polykarbonát opál"
+     },
+     {
+      "id": "cdf783f4-8c15-4622-b40f-d2bcd98c98ba",
+      "text": "Bezpečnostní sklo"
+     },
+     {
+      "id": "817a3f3a-63b8-444a-933a-63ca9e28ee46",
+      "text": "Trapézový plech"
+     },
+     {
+      "id": "c5e6dcfa-3c99-44d5-942f-237f62a9b87b",
+      "text": "Plech falcovaný"
+     },
+     {
+      "id": "dc6dabec-ab87-4f70-a1b5-0a43c4a9e117",
+      "text": "Taška (jako na domě)"
+     },
+     {
+      "id": "6ee93959-5100-4765-99c1-fb4662b5925b",
+      "text": "Asfaltový šindel"
+     },
+     {
+      "id": "e8d0c17f-335b-4d81-b9cc-0a7b7c60228e",
+      "text": "Bednění + fólie"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "c50269c1-c7a3-4696-8954-2c25bf5291d3",
+    "label": "Materiál",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "58a8197a-2af9-48c5-bdb9-ccbec3eba58b",
+      "text": "KVH smrk"
+     },
+     {
+      "id": "2a6eb3b0-2aaf-4fc6-b0d6-e2068e2fc380",
+      "text": "BSH lepený"
+     },
+     {
+      "id": "368df004-6591-49a1-854f-adcfb488ab8e",
+      "text": "Modřín"
+     },
+     {
+      "id": "0b254214-4d95-4828-883a-1dc42ddc6839",
+      "text": "Douglaska"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "d38b1fd9-3a68-4683-bb1a-ed1abce19e28",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "3dfd31f3-54ac-4986-ab5c-e9ca46239be0",
+      "text": "Bez úpravy"
+     },
+     {
+      "id": "dc281557-dcf3-406c-ad71-d0057da28de0",
+      "text": "Impregnace"
+     },
+     {
+      "id": "7b4479c7-25b1-4129-91d8-bedfaf16b84c",
+      "text": "Olej s UV ochranou"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "85c8369d-1a37-4e6f-a17a-59522eadb2f5",
+    "label": "Profil sloupů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "8ec782d1-5664-4a43-9cad-994a749b5482",
+      "text": "120 × 120 mm"
+     },
+     {
+      "id": "ed78aaa8-32c8-4a06-baec-d3fdb441001a",
+      "text": "140 × 140 mm"
+     },
+     {
+      "id": "44a3c611-a9ea-4380-82a9-f749f7288f20",
+      "text": "160 × 160 mm"
+     },
+     {
+      "id": "be4f7877-0659-494a-b869-b492d583fa8b",
+      "text": "200 × 200 mm"
+     },
+     {
+      "id": "0273a4cb-ef8b-40fa-819a-df91576ccb75",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "2b215274-3f06-478c-a6c8-14b75e04d412",
+    "label": "Doplňky",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "0d5ab989-26d4-4481-81c0-4d9193edb887",
+      "text": "Boční stěna z lamel"
+     },
+     {
+      "id": "e6d95bf0-36ec-406b-9b31-2b0ddcec6a88",
+      "text": "Zástěna / roleta"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "0aa9fee1-4e09-4990-a077-79a876ba22b6",
+    "label": "Spoje",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "7652f7a9-10b0-4608-8705-723d94cbf65f",
+      "text": "Tesařské (čepy, plátování)"
+     },
+     {
+      "id": "3e7c5ccc-8d9e-4ec6-b4c9-a2ee5fa27bf8",
+      "text": "Šroubované (vruty, svorníky)"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "189ac7c2-1d54-42b4-bdba-74a3a48d59b3",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "7a7b08eb-77e1-4f63-9047-d75a290dfe48",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "eef44abe-7a39-4c4b-b0e4-5bcba454dcdb",
+    "label": "Odstín",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "dcd4fd95-c615-488a-baa0-c864d4cc5a91",
+      "text": "Přírodní"
+     },
+     {
+      "id": "c61aec9e-d387-4a5f-bb21-4b5c7ebfec01",
+      "text": "Světlý"
+     },
+     {
+      "id": "624b4ca5-eef3-4215-a012-41a0e03f3279",
+      "text": "Zlatavý"
+     },
+     {
+      "id": "8d664a79-140f-406a-836c-aeab7e279b4e",
+      "text": "St. hnědý"
+     },
+     {
+      "id": "57b22bd6-7fc9-4d4d-b80b-721bd114c65d",
+      "text": "Tm. hnědý"
+     },
+     {
+      "id": "db780717-538f-4a53-9870-3daac5fcb9dd",
+      "text": "Antracit"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "7aa51ef1-6920-4dd3-8ebb-f283bbe948b9",
+    "label": "Dodávka",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "6c555117-b4b1-4a87-90b1-0c458e124d98",
+      "text": "Stavebnice (přířez + spojovací mat.)"
+     },
+     {
+      "id": "be4b7527-6aad-4ea3-88e7-104df70b7903",
+      "text": "Dodávka s montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "5290f932-564c-47f9-9a77-5564bcf624f2",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "1a08f6c3-542d-462a-bb40-0106496f17f9",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "fbd7b6fa-be03-4d8e-a31b-a6bd5d93d899",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "d6ceba07-4e1b-47da-b6a3-d23831a8433f",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "aOdP2B": {
+  "produkt": "carport",
+  "otazky": [
+   {
+    "q": "4c95e741-6dd0-40af-afc2-95748648bcc4",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "c099ab52-12ac-44c3-a839-d2ee08ff2733",
+    "label": "pudorys_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "695c5425-5465-4dcb-81c9-9cf8d2af1555",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "e1f7e9d6-8b94-4393-a043-193cd72f2e43",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "be4ed6d8-3a74-4df2-b745-0d89419fb07e",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "cdf8492c-c66c-4953-9b73-a589ed8499db",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "d75b533a-3b4f-4229-ba7a-bb12c243b83d",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "1a2419a4-b110-4356-8d46-2fe18a9ec96f",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "e3f57d31-7c39-4ff5-ab7f-e8d0ce145b7d",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e8393db9-9cf8-49fa-9a17-d9db05d37034",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "56e9974e-8252-4bfa-9815-5b0e383cd6fa",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "49a149e5-0b8d-4f6e-ba05-9036bd297081",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "1668f7f0-e3df-4e66-a50f-d9138f5e326b",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "78fd3e81-1eb9-4f2f-9f6f-abcbc2d9f5e4",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "42db8ead-e81c-4203-b6af-da4f939dcc93",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "2fa0f5dc-d218-4d33-b601-46883832ddea",
+      "text": "Ano, znám rozměry a požadavky"
+     },
+     {
+      "id": "7cfb949c-c474-4353-95ee-4359965350d1",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "f6677d63-0b7a-4c2b-8921-729c2fb36774",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b761743e-ed8e-4b4c-aa6a-4622c32831fa",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "a08d0452-e353-421f-899a-31e64fbb78c4",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "8910c4b8-e979-44a1-82ae-280961a07ed3",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "196993d8-4c6c-4f68-b694-35f7f10122e8",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "fce5752c-f3af-4593-a469-1941759b80b4",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "85f3ca5c-aee4-411e-b7ad-d8fe55d6d4e8",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e39bedee-f779-4a08-94c0-2afb1e2d3838",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "90b6dac0-d081-44ab-9eea-9dcff2c0c971",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "2fd96cec-435c-45a6-b7d4-119c7d372755",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "2a7146ce-9bc9-4a66-8d0d-476d1b5b4885",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "0e844688-9f50-4831-909e-68ea6c21271d",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "4299be8e-e3b9-4454-a594-9b0c45b798c7",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "63a15e01-bb7d-4e39-b5e9-824e62455625",
+    "label": "Typ carportu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "7711d262-6910-4b39-a546-8e82dfefaaa2",
+      "text": "Samostatně stojící"
+     },
+     {
+      "id": "dbaafb37-adfc-4912-8505-a390e0cbe640",
+      "text": "Přistavěný k domu"
+     },
+     {
+      "id": "fbf2cb75-1a88-4424-9812-3c301ba48069",
+      "text": "Se skladem / kůlnou"
+     },
+     {
+      "id": "aa7f7132-8875-439a-b8d7-6afa661b7662",
+      "text": "Atypický"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "a8765373-de3d-4fff-9025-93d31619f4a7",
+    "label": "Napojení k domu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "73532bf7-f2fb-4c08-98ee-3c2721522d15",
+      "text": "Delší stranou k domu"
+     },
+     {
+      "id": "6c60f016-b8ca-4278-9ba3-cdf1c952f18e",
+      "text": "Čelem k domu (střecha kolmo k domu)"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "ab57c091-cdd4-40d7-8c6d-320c17525dc9",
+    "label": "Počet stání",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "37f7187f-2680-4433-9242-8a55b6cccfc7",
+      "text": "1 auto"
+     },
+     {
+      "id": "aac18974-28a3-4ccc-807b-f604c5fe1b52",
+      "text": "2 auta"
+     },
+     {
+      "id": "bdc25818-e605-455b-94b6-013bb77021d3",
+      "text": "3 a více aut"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "a2108562-91a1-48c7-8a8f-85c5c7988fe6",
+    "label": "Délka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 6 000",
+    "minNumber": 2000.0,
+    "maxNumber": 20000.0
+   },
+   {
+    "q": "86425ce9-2961-4e4f-9797-2b3fb082362d",
+    "label": "Šířka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 3 500 / 6 000",
+    "minNumber": 2000.0,
+    "maxNumber": 25000.0
+   },
+   {
+    "q": "74cf7181-a658-4ad3-841e-8655fe9fa843",
+    "label": "Podjezdná výška (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "min. 2 200",
+    "minNumber": 1800.0,
+    "maxNumber": 4500.0
+   },
+   {
+    "q": "58770efc-444f-4903-8493-ea58bb1f44ca",
+    "label": "Celková výška (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 4 500",
+    "minNumber": 2000.0,
+    "maxNumber": 6000.0
+   },
+   {
+    "q": "811ba153-8f67-453e-9332-234ad99c0e8f",
+    "label": "Plocha skladu (m²)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 6",
+    "minNumber": 1.0,
+    "maxNumber": 50.0
+   },
+   {
+    "q": "f1bb103c-409c-4157-b932-e8289380674d",
+    "label": "Uzavření stěn",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "4c2dc4e9-0051-4b3b-a156-9e06a04120d9",
+      "text": "Bez stěn"
+     },
+     {
+      "id": "56aa3b29-25b7-4c74-98ee-3cb23dd14b2e",
+      "text": "Zadní stěna"
+     },
+     {
+      "id": "3fc0ca34-0b87-4641-9e45-360f627e2982",
+      "text": "Boční stěna"
+     },
+     {
+      "id": "c76df835-61cb-4644-9d08-43d031ecb567",
+      "text": "Zadní + boční"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9147038e-41db-45c1-a44b-23d59584b06b",
+    "label": "Kotvení sloupů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "1a1795e3-214d-44a7-bb70-9bc5ed410b89",
+      "text": "Betonové patky – zajistíte vy"
+     },
+     {
+      "id": "de8133df-7b1d-4d56-805b-3e076394a659",
+      "text": "Betonové patky – zajistíme my"
+     },
+     {
+      "id": "ef236f6d-6d5e-40fc-a289-7cf2d8ebb9df",
+      "text": "Na stávající zpevněnou plochu"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "4dd75be6-7a2f-4f24-9af9-d69938ca6eae",
+    "label": "Tvar střechy",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "57db8fc6-5fab-49b6-add4-448c329d49e5",
+      "text": "Plochá (min. sklon)"
+     },
+     {
+      "id": "69f8e5a6-c268-4de9-8957-fad1f6067c09",
+      "text": "Pultová"
+     },
+     {
+      "id": "bb4d5446-59e2-4b05-80eb-51944483d0a3",
+      "text": "Sedlová"
+     },
+     {
+      "id": "02edb5b3-0111-47c8-854a-b782bb0a313e",
+      "text": "Valbová"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c79feafc-37e7-45dd-9d5d-5754d4ad7466",
+    "label": "Sklon střechy (°)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 5",
+    "minNumber": 0.0,
+    "maxNumber": 45.0
+   },
+   {
+    "q": "1982ce42-eeea-4c91-9b55-df5ab9ccec95",
+    "label": "Okapy a svody",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "903469e7-8393-48e7-97b3-6eed6f30d8e1",
+      "text": "Ne"
+     },
+     {
+      "id": "0ba91419-dba5-4ef3-a10e-085824ef34b8",
+      "text": "Ano"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "188b2941-b0a1-44b1-89ec-41afb43bb48b",
+    "label": "Podhled střechy",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "490236d5-b60e-493e-a75c-59345ae60874",
+      "text": "Bez podhledu"
+     },
+     {
+      "id": "e1f83e30-ff5f-402e-aca4-e162295cb6d8",
+      "text": "Palubkový podhled"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b72fb57b-e88d-49aa-a021-6632c6405195",
+    "label": "Krytina",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "c1796fa9-ceb0-4e00-a0f3-de05151c3bc5",
+      "text": "Trapézový plech"
+     },
+     {
+      "id": "05503d93-f315-45ef-a614-19cf90e7c2ba",
+      "text": "Plech falcovaný"
+     },
+     {
+      "id": "ac412fec-c511-4320-9767-a56bed8fbf39",
+      "text": "Polykarbonát"
+     },
+     {
+      "id": "ad20b825-7745-498e-baca-badbf33a02b3",
+      "text": "Taška (jako na domě)"
+     },
+     {
+      "id": "c6515242-30a9-44ac-a97c-d1fab501865f",
+      "text": "Asfaltový šindel"
+     },
+     {
+      "id": "a8091f55-1500-4c1a-9c96-31fbd37e5bb9",
+      "text": "EPDM / plochá fólie"
+     },
+     {
+      "id": "17713b25-9075-4ee9-82e7-90a5e997b988",
+      "text": "Vegetační střecha"
+     },
+     {
+      "id": "b1589710-1a53-4eb1-896c-1ceebdb25432",
+      "text": "Zatím nevím"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "67eb9a21-2ae0-4ffe-9ccf-34148396c4e6",
+    "label": "Fotovoltaika na střeše",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "6473fc04-65d3-49db-83af-52e33017fb4d",
+      "text": "Ne"
+     },
+     {
+      "id": "18301082-b7f7-4d52-9531-a1e0d0deb74b",
+      "text": "Ano – konstrukce, FVE zajistí jiná firma"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c9171f22-2716-481e-a615-faed31407e7c",
+    "label": "Výkon FVE (kWp)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 5",
+    "minNumber": 0.5,
+    "maxNumber": 50.0
+   },
+   {
+    "q": "f722d4c8-4faf-46e5-b650-0bdda99d735c",
+    "label": "Materiál",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "eb2e4c52-ad1f-48f1-a6cd-354258da2941",
+      "text": "KVH smrk"
+     },
+     {
+      "id": "41863768-9a8b-44b2-ac72-a692f6925c1a",
+      "text": "BSH lepený"
+     },
+     {
+      "id": "6919f610-3fc9-4679-b909-b2a09b9bb974",
+      "text": "Modřín"
+     },
+     {
+      "id": "26039c5e-f22c-4c41-a744-aac658a02f02",
+      "text": "Douglaska"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c48d83c9-5efe-444f-95b1-b952120a1865",
+    "label": "Profil sloupů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "9177fd51-25bc-4462-9da4-69192c1e1b64",
+      "text": "140 × 140 mm"
+     },
+     {
+      "id": "4a5696f1-7afb-42a7-87e8-3f6576bb4eca",
+      "text": "160 × 160 mm"
+     },
+     {
+      "id": "91972724-2e89-4022-a854-adca4c621134",
+      "text": "180 × 180 mm"
+     },
+     {
+      "id": "e60ab155-10bf-425b-9dcf-64d62b3b070b",
+      "text": "200 × 200 mm"
+     },
+     {
+      "id": "9553d5ff-5c5c-407d-9d6e-be875496e1cc",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9684aa35-5fe9-4e2c-b599-0ea6181b762d",
+    "label": "Spoje",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "0b511313-e87d-4b64-bc17-a23c92655344",
+      "text": "Tesařské"
+     },
+     {
+      "id": "e84e79ad-d415-454f-b8d7-19f153adcf18",
+      "text": "Šroubované"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "bc1dd47f-fe95-488e-a95c-95e8bf96ac86",
+    "label": "Projekt a stavební povolení",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "36cf3ba3-841c-4bab-8192-6d357516f9b9",
+      "text": "Nepotřebuji"
+     },
+     {
+      "id": "ea028ddc-7fef-41d5-aeb2-1a05de604995",
+      "text": "Potřebuji vyřídit"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "32d8cbd9-61cb-41e0-8ecb-d9127d1a3031",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "1dc0705c-d805-4711-9a6b-dfe39a387fe3",
+      "text": "Bez úpravy"
+     },
+     {
+      "id": "9e7bf70a-6082-4074-9783-eb20750a704e",
+      "text": "Impregnace"
+     },
+     {
+      "id": "1116117f-4102-4cf7-8dcc-3a816e698e4e",
+      "text": "Olej s UV ochranou"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "6be27795-0e8b-4743-a177-399076d7dd66",
+    "label": "Dodávka",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "78f3b088-833f-4ceb-92f6-32f9709f96a0",
+      "text": "Stavebnice"
+     },
+     {
+      "id": "7a5f6fa8-c876-45d7-824b-db48f9f4ba8a",
+      "text": "Dodávka s montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b1e76b33-5a96-4fe2-99df-16c925c16c98",
+    "label": "Doplňky",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "65d1dabb-8e97-49f1-a576-f81ba860084a",
+      "text": "Dveře do skladu"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "603bfda2-82c3-4319-9d05-7b01b08d18c4",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "dd770366-d4f9-4c1a-9611-e785f3ed666a",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "bced840c-53b7-4682-aa6f-f4ed5a023add",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "d07a9a4d-1b8f-4d4f-88c7-fe0c4c19e3da",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "a6fba789-71f1-46da-8efb-69576c846d81",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "c1864f12-affc-4387-9f18-79ae56210bc4",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "xVY1EG": {
+  "produkt": "schodiste",
+  "otazky": [
+   {
+    "q": "7ba4c062-d158-444d-9da9-a765ccf12ff5",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "85f6c125-a5d3-41fe-97cf-058d07caaf8e",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "334fdcdd-9021-420d-a57c-8af68a5be5ee",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "92b1cf1c-5436-4ddf-9bc0-6a05943832f1",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "47375997-3cad-43b8-aff3-807214952859",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "dfb4f1b5-9dbf-4f55-bc90-53a1e3930b80",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "c6fd44dd-13ba-43f1-a5ae-19982879e2b8",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "8b841030-bfb9-4133-b427-c73b2d80debd",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "2d7757cd-1f9b-46d3-8351-5eb037502bc6",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "581ef0f1-7927-4f54-b74e-cbd3a877714d",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "fe5c12eb-c5d3-4709-bc8f-00502df5c0d6",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "d924dc50-f539-41c9-b4e8-040963e1b461",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "f04f648a-3552-4e9d-ae90-6b063246915d",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "714079a3-db8b-4cf2-a1e6-24134363fb57",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "08d62f5f-d69d-4130-955c-82ab9f9c52af",
+      "text": "Ano, znám rozměry a požadavky"
+     },
+     {
+      "id": "88ffbff7-78a8-46cb-a57b-a5c330f95471",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "e2f0f329-38b4-4414-b202-61cad34168bc",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "ae12cc6a-3447-4d04-a5e8-fba436bdfce6",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "bb2a96b9-b555-4fbd-b06d-91d57f5dfd64",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "0c4ef6c7-5e24-441a-8c73-fa6f0c2e006b",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "580787c6-0768-4199-8786-06b504d4fc2d",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "c61a9702-210d-4cb7-9c08-d538e45d043b",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "80bfa0c3-db02-4a9d-889c-e84afd20dc70",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "19890ff5-6420-4a02-8c86-6046da0c50ea",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "d1cb262f-0f3f-4c21-b659-e219749c32b7",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "0384dafc-cfe3-48a4-8a46-6248c40b2ca6",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "f7ad6432-20ff-48ad-a594-19a3c47db2ed",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "1682eb38-d355-4b4e-9013-0b7803774179",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Např. schodiště do podkroví v novostavbě…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "543b5350-5e02-486c-a90b-f74d21d5f0a9",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "8b5d2368-c30e-4757-9a50-82f9f4138a78",
+    "label": "Tvar schodiště",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "efbe3aca-da4d-4372-b9ce-127e61bf4a73",
+      "text": "Přímé"
+     },
+     {
+      "id": "749215eb-51dc-4393-8526-87bb310d6f36",
+      "text": "Do U s podestou"
+     },
+     {
+      "id": "a91f749f-97eb-4eab-ad62-3bdb568c2a10",
+      "text": "Přímé s mezipodestou"
+     },
+     {
+      "id": "6fe83fdb-0deb-4c25-8dd9-6f786e6cc223",
+      "text": "Do U zabíhavé"
+     },
+     {
+      "id": "47a36f74-49b9-4a4e-a6a4-c26fb2f8ae7a",
+      "text": "Do L zabíhavé"
+     },
+     {
+      "id": "8c11170a-ee41-4863-a870-243c090341a3",
+      "text": "Točité"
+     },
+     {
+      "id": "4605e781-9567-4d46-8ea4-d3cf0db40e24",
+      "text": "Do L s podestou"
+     },
+     {
+      "id": "795f7511-d210-43fd-a648-2e29a50830fb",
+      "text": "Atypické"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c006f9cc-37b1-45c4-91c5-3d9b4bb8ca17",
+    "label": "Konstrukční výška",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "podlaha – podlaha, např. 2 800 mm",
+    "minNumber": 1500.0,
+    "maxNumber": 5000.0
+   },
+   {
+    "q": "32bf2c6b-37d4-4b5e-8805-d11cb4f5f32e",
+    "label": "Šířka otvoru ve stropě",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 1 000 mm",
+    "minNumber": 500.0,
+    "maxNumber": 3000.0
+   },
+   {
+    "q": "6ded7c45-df0f-45b3-8ae8-f83e307658ea",
+    "label": "Typ konstrukce schodiště",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "591ecc54-6daa-420c-a291-910b8327ca1a",
+      "text": "Bočnicové (stupně mezi dvěma bočnicemi)"
+     },
+     {
+      "id": "cbf9eae0-5438-41d8-92fc-f91789213642",
+      "text": "Na středovém nosníku (ocelový hřbet pod stupni)"
+     },
+     {
+      "id": "fe986ad9-2a8e-471e-9a84-f27123a83e28",
+      "text": "Samonosné (stupně kotvené do zdi)"
+     },
+     {
+      "id": "00bde9d5-d006-40ec-964d-fd81b0addc29",
+      "text": "Obklad betonového schodiště"
+     },
+     {
+      "id": "9ff22270-6063-4e0e-9b06-f93c03b8d3a8",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "73a6058c-f77e-4b89-8ce3-8c5598f347d7",
+    "label": "Šířka schodiště",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 900 mm",
+    "minNumber": 500.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "1ea42a95-567d-419e-aa43-3b97a356a497",
+    "label": "Délka prvního ramene",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 3 200 mm",
+    "minNumber": 500.0,
+    "maxNumber": 8000.0
+   },
+   {
+    "q": "755935ac-fab6-4692-81a2-f17407e9e4de",
+    "label": "Tloušťka stupňů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "430b26a2-e175-44bf-ac8b-ca4c3823db68",
+      "text": "30 mm"
+     },
+     {
+      "id": "d77b63ab-cd0a-42b5-9ddb-f0401ca94a71",
+      "text": "40 mm"
+     },
+     {
+      "id": "06f0221a-06f5-4258-b52f-cd02cb09c74c",
+      "text": "50 mm"
+     },
+     {
+      "id": "59013281-c90c-4d2d-af8f-c106b2ed5e97",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9ff51fd3-413f-4764-ac78-04dedbfa3145",
+    "label": "Délka otvoru ve stropě",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 2 800 mm",
+    "minNumber": 500.0,
+    "maxNumber": 8000.0
+   },
+   {
+    "q": "76f850e0-af40-4cf6-9825-362b2cf8aa67",
+    "label": "Délka druhého ramene",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1 900 mm",
+    "minNumber": 300.0,
+    "maxNumber": 6000.0
+   },
+   {
+    "q": "2a015743-0efd-40d1-89c1-c375661bd57b",
+    "label": "Počet kusů schodiště",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 1",
+    "minNumber": 1.0,
+    "maxNumber": 20.0
+   },
+   {
+    "q": "e44f0016-40b6-4f57-9204-01b91f619379",
+    "label": "Druh dřeva",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "79894846-1e7c-4a06-9480-c4b5603ba200",
+      "text": "Dub"
+     },
+     {
+      "id": "a623f5ec-4005-40cf-b830-c126cf3fe526",
+      "text": "Buk"
+     },
+     {
+      "id": "8f86ee47-57f1-46f0-bdc9-69e22172c57d",
+      "text": "Borovice"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "23f6e303-9ac0-483b-9a7d-ccdb136841bb",
+    "label": "Typ zpracování materiálu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "27c25565-29be-4313-9578-aad2e103bed5",
+      "text": "Spárovka průběžná"
+     },
+     {
+      "id": "e2c5179f-e68a-471b-ad9f-e160facbb69e",
+      "text": "Spárovka mikrolamela"
+     },
+     {
+      "id": "c8d07755-b2b7-4303-84ca-1b8ddb0a1090",
+      "text": "Masiv"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "79cd689a-df1b-4513-9a78-b4b72428b052",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "19b54ad1-2248-49cc-b95d-8ce8d439973c",
+      "text": "Bez úpravy"
+     },
+     {
+      "id": "04f9f718-b5b5-4b6c-adaa-7cb2016e8080",
+      "text": "Bezbarvý lak"
+     },
+     {
+      "id": "8f6196ac-f40b-49cf-abb7-f2f6b05e32c7",
+      "text": "Olejový lak"
+     },
+     {
+      "id": "b452da6c-0812-47e4-ad94-7a4b53fbf91e",
+      "text": "Moření + lak"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "85263ac4-228f-494c-862a-297f5dd94351",
+    "label": "Odstín moření",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "c8c84fb5-ff54-43c8-9306-26d6db6c4ffe",
+      "text": "Přírodní"
+     },
+     {
+      "id": "18417e9e-0704-4c9e-8b4d-9666a6f8da47",
+      "text": "Bělený"
+     },
+     {
+      "id": "718eaf88-95d7-4d7c-a3c9-32fffd7ddfb3",
+      "text": "Medový"
+     },
+     {
+      "id": "15d5e6a0-e7a2-4eca-ad3d-c543db2d13b8",
+      "text": "Ořech"
+     },
+     {
+      "id": "2c1a225a-12d7-4165-867d-7b433d3c77ef",
+      "text": "Kávový"
+     },
+     {
+      "id": "a6037b17-f51a-4156-a4a0-356e822cb992",
+      "text": "Wenge"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "6af534e8-67c4-461c-96ca-b312f516c467",
+    "label": "Zábradlí u schodiště",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "66e6838c-d808-4c22-afd4-ee3f4951d072",
+      "text": "Bez zábradlí"
+     },
+     {
+      "id": "b99226c0-809d-4f22-a5d8-0dfa5f1460da",
+      "text": "Levé"
+     },
+     {
+      "id": "a4e672fc-944a-4032-93e0-61e21178cac7",
+      "text": "Pravé"
+     },
+     {
+      "id": "07b8c4b9-f0d4-4a69-bedd-1c815757bb6f",
+      "text": "Obě"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "61a6a482-f983-40a1-bf9d-bac4b7ccefc3",
+    "label": "Krycí bočnice podél zdi",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "fd727adf-ff36-4bef-a0d9-4c3bb47c4eab",
+      "text": "Bez bočnice"
+     },
+     {
+      "id": "23a51ee8-5b2a-41e4-91b3-ef28d53a17da",
+      "text": "Levá"
+     },
+     {
+      "id": "7fe2b933-ae88-423d-930b-186afd6f746b",
+      "text": "Pravá"
+     },
+     {
+      "id": "5232f410-9711-41fc-80b0-16e01ec46905",
+      "text": "Obě"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "a86e405c-ae62-4907-aa1e-2377bba9d6e7",
+    "label": "Podstupnice",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e6712032-643b-449f-a078-9f34df9a7be4",
+      "text": "Ano"
+     },
+     {
+      "id": "3c7e57b0-c4b3-4e11-a53f-f650f22c227f",
+      "text": "Ne"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "83e11961-27ef-4796-9e97-ad39fd20d053",
+    "label": "Typ zábradlí",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "425e17a5-4a1b-4a10-bac0-930b4e60a5b9",
+      "text": "Dřevěné"
+     },
+     {
+      "id": "a67adf01-7117-4e0d-860e-b16c03b5ed42",
+      "text": "Kovové"
+     },
+     {
+      "id": "7ca2b075-efe6-4c3c-b92f-6a04b4d3026a",
+      "text": "Skleněné"
+     },
+     {
+      "id": "6ce10ddd-bda5-4424-86a7-0a6cac7e2c41",
+      "text": "Kombinované"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "b83422fb-1357-4fed-b98f-dc367894e5fa",
+    "label": "Délka zábradlí v patře",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 2 400 mm",
+    "minNumber": 0.0,
+    "maxNumber": 30000.0
+   },
+   {
+    "q": "7ee61bb4-bda6-444d-8e52-21862df7dedc",
+    "label": "Demontáž původního schodiště",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "2151e21a-16c7-4ff4-a57a-1a7058b61663",
+      "text": "Ne"
+     },
+     {
+      "id": "2b5f9d7d-4e1d-47de-88b3-9b7a8f02be25",
+      "text": "Ano"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "8d7f7a16-aedf-4dca-a944-eaf6976bf5c0",
+    "label": "Montáž",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "b80d2419-f6f6-429c-9202-b54e0b319585",
+      "text": "Bez montáže (jen dodávka)"
+     },
+     {
+      "id": "ba1e32e6-828a-4af9-bd64-4d8066697c19",
+      "text": "S montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "50a14dc3-f408-471d-abbb-37bc5429e042",
+    "label": "Typ stavby",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e97281ec-bc72-42c3-85d2-6b58ab9cb2a7",
+      "text": "Novostavba RD"
+     },
+     {
+      "id": "541de9fb-4b03-4979-9447-5e86d0b2ce14",
+      "text": "Rekonstrukce RD"
+     },
+     {
+      "id": "179bd35c-4785-4fcb-a4f6-177853be09b7",
+      "text": "Komerční stavba"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "7d5b7a92-9c46-4d69-96ff-8818aa2ca282",
+    "label": "Madlo na zeď",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "ee101dd5-f5f7-4e0c-b0bb-c9c69a7edd92",
+      "text": "Ne"
+     },
+     {
+      "id": "2b718603-2e04-4f36-87a2-39626f174172",
+      "text": "Ano"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "64221a18-a4cd-4791-9a25-8436c6a9fa0f",
+    "label": "LED osvětlení stupňů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "002e6260-7033-4ddf-9f08-23a877cea8c0",
+      "text": "Bez osvětlení"
+     },
+     {
+      "id": "843e4d24-ef3c-4258-b8de-c860468a95bc",
+      "text": "LED pásek pod stupni"
+     },
+     {
+      "id": "66e62f58-bf81-4834-9950-b36d23a2a9a2",
+      "text": "Bodová světla ve zdi"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "4cdd8a92-42ed-480b-b492-60b1e2d0631b",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "c75aa75c-c1aa-44b4-8993-43215f8fb3ac",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "4331cf10-4b0c-45ba-8f53-e596a2c705c2",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "54b5e1a2-2e71-42dd-bddd-f582d7276db8",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "0ac49cbc-da0d-480c-b0b3-145bf25d6108",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "1719e79f-9940-49bb-bb3a-1b31c4bec463",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "yXYR8p": {
+  "produkt": "dvere",
+  "otazky": [
+   {
+    "q": "b5c12a42-9dcc-4516-84e3-c655b983ee4c",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "fb1dab36-dbd4-453e-99b0-f9d467471c17",
+    "label": "plocha_otvoru_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "9bcf7e5a-4b92-4285-bf27-52d8d92f59b9",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "39ced2dd-ccc9-4fcc-ab5c-f96a6e65d58c",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "d512381f-f6a3-462b-b061-76798245d32f",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "b09a8d7a-26f7-4495-9720-de68e6f29044",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "cbfc951f-d944-46ed-bf3b-bee28bc1e829",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "d073a057-f6b7-4857-9c5f-fddfc8ccb1d6",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "dcbd54d4-067a-4c6e-9928-a96f1cc0c638",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "d506ee32-8875-4334-ac1c-d5ac9cc26493",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "9ef5852b-fae4-4ad6-8dfa-4dd0dd2f5360",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "0b15a80b-3ab7-42e5-87dd-b48fe0a41fe8",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "8f50d634-44b3-4796-95e5-8a65949a6029",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "62fc06d2-0595-49b4-977c-24fabbbc97a1",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "f1c0548d-30e1-4e13-ab18-0efd6f92a3dd",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "662d1bad-82ff-40e0-b316-e95f53269b80",
+      "text": "Ano, znám rozměry a požadavky"
+     },
+     {
+      "id": "aec8af9e-9398-499f-b7d4-b9fdee33ac43",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "9d94857b-1a61-43be-8fbd-b7a6b6cc020f",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "6733d0e2-331e-45c2-b559-6aafeb8dc525",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "cbe74b52-7948-421c-b05b-2910a9351100",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "c4289e97-4692-4ca8-b8c6-790b4aa24a58",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "5d18aa6d-5011-41b4-94c7-43855d1601f2",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "18bbf10d-263a-4779-b819-151e635c2a57",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "551cfdd6-bdaa-44cb-99b7-01979edb41fd",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "101f758e-8e77-4b84-b9a1-c166dc4c4828",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "5f544464-5c64-451f-8b9a-a3d059bf5673",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "c5026add-0f8c-4039-9241-dc7c4f4b9bda",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "248cc2e6-ad73-4824-b47f-42546b4eedd4",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "557dcaea-cbcb-4a47-8534-55dd84ecbc41",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "9a3e843a-09cf-4490-993a-27c225cedd58",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "95e141a1-2dd9-471f-a808-50d6ba8605b8",
+    "label": "Typ dveří",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "b713e579-356a-47f7-80fd-d647d3e60acc",
+      "text": "Vchodové"
+     },
+     {
+      "id": "490507a5-d0cb-46f2-8781-e7fc7ab8e46a",
+      "text": "Interiérové"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f642e6cc-a256-49eb-ba10-9ab89bf382cd",
+    "label": "Provedení",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "a58bc076-4f3b-4f45-9021-1343511621c3",
+      "text": "Kazetové klasické"
+     },
+     {
+      "id": "186d5f78-ffe8-437d-b24b-c0b609b37c51",
+      "text": "Moderní linie"
+     },
+     {
+      "id": "48e72310-2331-41ce-aeb1-06ff4a862ca2",
+      "text": "S bočním světlíkem"
+     },
+     {
+      "id": "2f93eff1-3e4b-4e2c-95b8-0d6b18b64a94",
+      "text": "S nadsvětlíkem"
+     },
+     {
+      "id": "6b98a2dc-f3b0-433e-a297-6770fa1c97e5",
+      "text": "Dvoukřídlé"
+     },
+     {
+      "id": "147f33b6-9221-43bb-9b19-ef40748e9de8",
+      "text": "S proskleným pruhem"
+     },
+     {
+      "id": "d6196b79-9c65-4cb0-bcfd-1284409c4f60",
+      "text": "Se skrytou zárubní"
+     },
+     {
+      "id": "b1e18f1b-b098-4898-a0b4-1602c56b1487",
+      "text": "Posuvné do pouzdra"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "6575661d-37c2-434f-9765-70356f31ac32",
+    "label": "Šířka otvoru",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 900 mm",
+    "minNumber": 500.0,
+    "maxNumber": 4000.0
+   },
+   {
+    "q": "c7c449a7-4f85-40aa-a254-8590a9bcc4cc",
+    "label": "Výška otvoru",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 2100 mm",
+    "minNumber": 1500.0,
+    "maxNumber": 3500.0
+   },
+   {
+    "q": "144d785d-b4b1-49d4-8f3b-f359a3138df5",
+    "label": "Síla zdi",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 150 mm",
+    "minNumber": 50.0,
+    "maxNumber": 1000.0
+   },
+   {
+    "q": "a3186bfe-b0a0-4d01-95dc-e8ae24104ef7",
+    "label": "Šířka bočního světlíku",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 400 mm",
+    "minNumber": 100.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "8250a23a-fb71-46f2-b31c-7dceb6d15e85",
+    "label": "Výška nadsvětlíku",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 400 mm",
+    "minNumber": 100.0,
+    "maxNumber": 1500.0
+   },
+   {
+    "q": "7c0c01d6-d5ce-40a8-ad03-00a9f70794ce",
+    "label": "Počet kusů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 1",
+    "minNumber": 1.0,
+    "maxNumber": 100.0
+   },
+   {
+    "q": "ef7c8645-ffd5-45a0-9ae8-816e6570ec20",
+    "label": "Otevírání",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "15b56be5-c6df-44bd-97af-b5f7407b64ca",
+      "text": "Levé dovnitř"
+     },
+     {
+      "id": "b79b272a-70e2-43f6-89dc-ea57fe62216c",
+      "text": "Pravé dovnitř"
+     },
+     {
+      "id": "98b770c1-4893-44c8-8968-de44cc20064f",
+      "text": "Levé ven"
+     },
+     {
+      "id": "76dc502f-3182-4049-8bcc-98b158ec4722",
+      "text": "Pravé ven"
+     },
+     {
+      "id": "77a3422e-7d22-4d31-a0c6-5f248da048ac",
+      "text": "Posuvné"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "621b9912-f1fd-4c43-9e20-8ae81a88322d",
+    "label": "Počet křídel",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "1fb96539-5fa9-4f5d-b483-2cfa8aa0491a",
+      "text": "Jednokřídlé"
+     },
+     {
+      "id": "c988eae5-8b1f-423b-85e8-32de2b75af68",
+      "text": "Dvoukřídlé"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c6c1758b-557f-4836-8c3d-b421c07522a9",
+    "label": "Práh",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e63809d5-b3cd-4cb1-8f78-46fc5348ad33",
+      "text": "Bez prahu"
+     },
+     {
+      "id": "990c3842-d389-49d0-b979-6243782d0058",
+      "text": "Dřevěný práh"
+     },
+     {
+      "id": "12a7875a-bcd1-4a00-bf18-d616bbe43169",
+      "text": "Hliníkový práh s přerušeným tepelným mostem"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "fee563c7-868a-4097-9fe2-5a5acb554c5b",
+    "label": "Druh dřeva",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "0b68da93-409a-4384-95cf-2b0ae433dc9c",
+      "text": "Dub"
+     },
+     {
+      "id": "ba7deee2-059e-47dc-9969-bdb6c1387bba",
+      "text": "Buk"
+     },
+     {
+      "id": "0c41f790-54d9-4062-a33c-ee37fa38df62",
+      "text": "Modřín"
+     },
+     {
+      "id": "86a068c2-7140-41b6-9ce2-59b2a597877f",
+      "text": "Borovice"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e54d4b6b-b82f-4209-81b6-d0782830c7f7",
+    "label": "Typ zpracování materiálu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "8638b1c4-66fa-426c-8b1a-ea31c88ee425",
+      "text": "Spárovka průběžná"
+     },
+     {
+      "id": "a6dded61-3662-47c4-a130-8416db8d4a29",
+      "text": "Spárovka mikrolamela"
+     },
+     {
+      "id": "8e70138f-df90-4e77-9319-88507a0f8ce7",
+      "text": "Masiv"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f58b5811-19a2-41de-a20b-20eb9d022480",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "1ea94a15-8eda-4310-a735-ff9bc56a6d0e",
+      "text": "Bez úpravy"
+     },
+     {
+      "id": "368f2c38-8b6b-46bb-a3f1-2ae47ed77bba",
+      "text": "Bezbarvý lak"
+     },
+     {
+      "id": "0b64ce45-7f4b-48b9-a17d-440c0e97484d",
+      "text": "Olejový lak"
+     },
+     {
+      "id": "b8117d68-acef-451e-8f78-ae0e21674d20",
+      "text": "Moření + lak"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b0479eea-c367-46c8-8bc3-ad46256a3005",
+    "label": "Odstín moření",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "51331a5b-9f2d-46b8-bdca-b8a13a7dad49",
+      "text": "Přírodní"
+     },
+     {
+      "id": "4364bc0d-8e3c-4e82-8cfa-0e7072b70d6e",
+      "text": "Bělený"
+     },
+     {
+      "id": "681dec04-0d61-46c0-85f7-697f456827e9",
+      "text": "Medový"
+     },
+     {
+      "id": "e73eafde-d3b2-432e-86e8-242e871ed313",
+      "text": "Ořech"
+     },
+     {
+      "id": "41060ada-bafc-45b0-9131-c8abcebe21bc",
+      "text": "Kávový"
+     },
+     {
+      "id": "317472b1-75a2-4f81-b820-5f0c49371193",
+      "text": "Wenge"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "adab250a-8410-4ce8-b4ba-e04888253708",
+    "label": "Prosklení",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "2e3900d7-bacc-4c9c-934c-afb04f70d857",
+      "text": "Bez skla"
+     },
+     {
+      "id": "f13d7baf-abc8-49a8-be44-86fc55114197",
+      "text": "Čiré sklo"
+     },
+     {
+      "id": "1e94fdb9-0060-4778-969f-01cdae5988c7",
+      "text": "Satinované sklo"
+     },
+     {
+      "id": "b13b79ed-da0f-46dc-b3d1-dbcc4476dbc9",
+      "text": "Bezpečnostní vrstvené sklo"
+     },
+     {
+      "id": "060a10e8-24ba-479b-a814-17062f4319d7",
+      "text": "Izolační dvojsklo"
+     },
+     {
+      "id": "ae96e8ea-7711-4525-9483-644acd503ed7",
+      "text": "Izolační trojsklo"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "5507008e-d7a8-4955-a876-8cb2e01ba3e6",
+    "label": "Výplň křídla",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "b5aa2b1d-d7a8-4cf4-9e27-be817f615021",
+      "text": "Plné masivní"
+     },
+     {
+      "id": "c997aa2d-1fff-450f-9ffa-c83e39530e19",
+      "text": "Kazetové"
+     },
+     {
+      "id": "695821f4-0c63-4568-80b8-29776fde6585",
+      "text": "S izolačním jádrem"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "94e80508-cc24-4585-a359-cde4daa92902",
+    "label": "Zárubeň",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "08a47bf9-b610-446d-9875-2cda1347080b",
+      "text": "Obložková"
+     },
+     {
+      "id": "ba12169f-e0f3-4ffd-9fd7-4ccb61260a56",
+      "text": "Skrytá (bezfalcová)"
+     },
+     {
+      "id": "ab86d9b7-52ca-4003-afa6-adc9e934b9d2",
+      "text": "Bloková (vchodové)"
+     },
+     {
+      "id": "10714fab-f208-44ea-8181-bbac702883e9",
+      "text": "Stavební pouzdro pro posuvné"
+     },
+     {
+      "id": "532bf089-eeca-4b4c-8d6e-8d73c541dad4",
+      "text": "Bez zárubně – jen křídlo"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "03272661-45ec-44b2-85ba-03622b7c59d5",
+    "label": "Zámek",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "169a34a1-083d-43fb-8f01-45e14d44cfcc",
+      "text": "Standardní"
+     },
+     {
+      "id": "a10f3c06-9f35-4d15-b356-0035fd444c31",
+      "text": "Bezpečnostní vícebodový"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b2f12dbc-90d8-437d-b7ff-fcb51b9d51c7",
+    "label": "Barva kování",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f6c8a715-acf9-43d0-99dc-8929e57e6dc9",
+      "text": "Nerez"
+     },
+     {
+      "id": "8654c014-8b91-42bc-b02d-b42dc2ddaf69",
+      "text": "Černá matná"
+     },
+     {
+      "id": "4ce2f83b-4fa7-465c-b0b7-aed5b516f280",
+      "text": "Mosaz"
+     },
+     {
+      "id": "88814122-0b56-4a84-b8f1-674ab55247e9",
+      "text": "Jiná"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "cda5052d-8356-4356-b7d7-de3d212be201",
+    "label": "Demontáž starých dveří",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e63dd55b-ca6a-472b-aedb-dca02df7a1b1",
+      "text": "Ne"
+     },
+     {
+      "id": "f0a9f373-0613-4f21-b130-bc16f3a84809",
+      "text": "Ano"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "55d323b3-3ccb-43b6-a459-233978728145",
+    "label": "Montáž",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "da32eba8-dd9d-417f-97f3-6dc604ec798d",
+      "text": "Bez montáže (jen dodávka)"
+     },
+     {
+      "id": "083d29d1-3e07-4728-a522-f93ebb252097",
+      "text": "S montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "fd7eb55a-efdf-42ac-934f-17e8acb99b40",
+    "label": "Typ stavby",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "587a8dea-3cfa-4a44-bb03-05e7ce5facbd",
+      "text": "Novostavba RD"
+     },
+     {
+      "id": "041e6fd4-32b2-4fcc-9e14-88c560eefa72",
+      "text": "Rekonstrukce RD"
+     },
+     {
+      "id": "85806d2e-bb91-4aec-ac90-d6fc0f5645e9",
+      "text": "Bytový dům"
+     },
+     {
+      "id": "b4319140-07c4-4390-b4a3-a634177cd889",
+      "text": "Komerční stavba"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "147fd798-6917-4a36-8d24-d92c4add4434",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "05a35605-a0d1-482e-a99c-d290c10481f3",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "8476c6b2-67c5-48a8-8af9-cd20722c6a9c",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "c7269985-5ddc-4b75-9c83-ecbb6220d01a",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "69550d32-0635-47d6-853d-5325b5a28c96",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "c1c0be8b-3c1b-469d-9d2b-9e488cd1fa81",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "bZdEdg": {
+  "produkt": "stoly",
+  "otazky": [
+   {
+    "q": "3ecc9ab8-580e-4b29-a96c-958cf25456b8",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "ee78c725-fbd0-4a77-b36d-87ba9d7551c5",
+    "label": "plocha_desky_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "bf57551a-1b2b-4b14-a653-3557a24bd6bd",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "ac092143-7c19-4683-a84e-fc257e6ed426",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "76364f18-db30-4bb3-be16-5db760654792",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "d90e4446-7552-480a-8764-bb71880e0c70",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "1babcde0-b097-43c2-a1b6-669c666bce4e",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "a45db215-9a8d-44e7-aadf-ae3b4f10a2a9",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "8addcbe6-4eb5-44cc-b8af-46540fa91aec",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "b793d8d6-1a54-4318-b3c0-af72d0f161fc",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "56e2b543-35e1-4e56-80fc-25df5397e6ae",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "8c3b3107-5610-493f-ae97-b0508e66a309",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "04f09c0e-ed15-4dd4-bfbd-2f18d042fea6",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "c04d2c35-9b2a-41ca-be38-a05b9e82b43e",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "30133130-97ba-4e79-a1f2-3a9f93ca480f",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "4d79498e-adb0-4490-9196-fe6f58eed189",
+      "text": "Ano, znám rozměry a požadavky"
+     },
+     {
+      "id": "17912714-7bd0-4a48-899f-b8c96f2ecef9",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "38018f7e-758c-4a1f-9e6f-52eb0f628a2d",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "d5382d57-f78a-4369-bc88-a5eacdae15e4",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "4301ce4b-d887-46a1-ad21-473e164fae94",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "d33545ab-ffae-480b-956d-91fb810366ac",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "5a3b7e08-eeea-4b43-93e2-dff09a7055bb",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "d1a81c4a-d161-461e-bada-a99e2cf80154",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "be376af0-5752-4239-b197-08c44c445088",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "8bfbfacc-fb6e-47a0-80c7-bd59a398d954",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "9ed2a7cb-ca46-41fe-be3c-873b4c940095",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "29c570b7-1461-4004-8d8a-fdf3d09759a0",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "e44b7914-d145-4409-acff-aa2c188ab47d",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "a7be7fa2-f3de-4550-aaa9-1481450235de",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "146c7491-cd87-4599-8236-315bf3d5c439",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "92a2dedc-4a20-45ba-b660-32ba273f3ca2",
+    "label": "Co poptáváte?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "37bb0572-dcf7-4203-97b1-8256accb2e86",
+      "text": "Stůl"
+     },
+     {
+      "id": "f8da07b4-263e-4270-8587-5aea7a3a33c7",
+      "text": "Stůl s lavicemi (set)"
+     },
+     {
+      "id": "1b4fa446-9454-414c-b1c6-985f0927919f",
+      "text": "Lavice"
+     }
+    ],
+    "strana": 2,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "705d429a-236f-4c83-9a5c-cfe4372e310b",
+    "label": "Použití",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "c7cdbba2-727e-4c20-b22c-3bf22728ec16",
+      "text": "Interiér"
+     },
+     {
+      "id": "835af354-475e-4851-a348-fbe3e0766be0",
+      "text": "Exteriér"
+     },
+     {
+      "id": "9bb3d896-d8b0-4033-a4c9-0c9b5e3f8917",
+      "text": "Sauna / wellness"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e3241da3-3118-4bed-8275-c2a1051f8b47",
+    "label": "Pro provoz",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "2d1631fd-9f6c-40e1-9993-833b31f8d703",
+      "text": "Domácnost"
+     },
+     {
+      "id": "61784f61-e90d-47bc-9ba8-a1b8cacdc0e1",
+      "text": "Restaurace / bar"
+     },
+     {
+      "id": "f450070f-4e4a-4027-8b54-2cba8b8f9c97",
+      "text": "Hotel"
+     },
+     {
+      "id": "c49d6c7f-bc1e-4bd1-bb03-c457cd9e35a1",
+      "text": "Kancelář"
+     },
+     {
+      "id": "c3bd66b3-4d1a-482d-95d8-2f8cd9568792",
+      "text": "Wellness"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f593cf99-5379-48c2-8f2c-b92e37f36a15",
+    "label": "Typ stolu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "9e20ba0b-9bef-4040-b5a4-85846b799096",
+      "text": "Jídelní stůl (výška 750 mm)"
+     },
+     {
+      "id": "398e5c57-6eb0-4849-b650-c430eaf4c0bb",
+      "text": "Barový stůl / pult (výška 1100 mm)"
+     },
+     {
+      "id": "b1aca2e5-8e19-4c64-b916-8db50227795e",
+      "text": "Konferenční stolek (výška 450 mm)"
+     },
+     {
+      "id": "9704dd96-0202-41a5-8d93-026a353c63a2",
+      "text": "Pracovní / kancelářský stůl (výška 750 mm)"
+     }
+    ],
+    "strana": 3,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "b94344e3-0b4c-4225-9595-3f5175abb61f",
+    "label": "Tvar desky",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "cd334223-9afe-4811-a65a-85e5ccb1059a",
+      "text": "Obdélník"
+     },
+     {
+      "id": "4ed81fe3-cb13-482d-8dd6-ce10e85c57a9",
+      "text": "Čtverec"
+     },
+     {
+      "id": "d42b3020-d733-4796-a6b4-cf143dee3999",
+      "text": "Kulatý"
+     },
+     {
+      "id": "d502a806-2547-49c3-89a8-07bf1db8005a",
+      "text": "Ovál"
+     },
+     {
+      "id": "2409ffb1-559f-4385-9961-4c46a5c1e56e",
+      "text": "Organický"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "eadb9b08-7dc5-4e44-a047-9bb58b9cab67",
+    "label": "Délka / průměr (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 2000",
+    "minNumber": 400.0,
+    "maxNumber": 6000.0
+   },
+   {
+    "q": "9d18079a-e052-4938-b8f4-784d87146311",
+    "label": "Šířka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 900",
+    "minNumber": 300.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "1b6ed554-fabb-41af-8c6e-c40af963d867",
+    "label": "Tloušťka desky",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "a4899454-a3f0-462d-8c3c-cb75ffa8310c",
+      "text": "30 mm"
+     },
+     {
+      "id": "6586d709-e561-416d-9d6b-d53aea7ad0d1",
+      "text": "40 mm"
+     },
+     {
+      "id": "5310b0f9-6b5f-45f5-9a36-60233dea275a",
+      "text": "50 mm"
+     },
+     {
+      "id": "6177d346-a161-4276-abe7-d5a0e05abbd9",
+      "text": "60 mm a více"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "cc97c8a7-85f9-4830-80a1-415095e60969",
+    "label": "Konstrukce desky",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "6d9f471a-a0af-4686-aa4b-34a0918e57a1",
+      "text": "Masivní fošny"
+     },
+     {
+      "id": "2d2566eb-7590-4a03-8f29-e4fe657cd670",
+      "text": "Lepené lamely"
+     },
+     {
+      "id": "9290ea1f-a5d1-4141-a8b6-47996bd110e4",
+      "text": "Organická deska"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "092dad6a-4fc3-4464-917c-1e13af9081ad",
+    "label": "Podnož",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "ad02640a-1d5b-4511-8284-a787b2fcc2fb",
+      "text": "Dřevěná trámová"
+     },
+     {
+      "id": "e83c4554-49c4-4a67-900e-710419c33d8c",
+      "text": "Kovová – tvar U"
+     },
+     {
+      "id": "418866a5-f87a-4e12-be96-e91fc0ea411c",
+      "text": "Kovová – tvar X"
+     },
+     {
+      "id": "bc4b51e0-639c-4083-a38f-4d0501184002",
+      "text": "Kovová – centrální noha"
+     },
+     {
+      "id": "3c7d1d5a-eda6-4026-8f50-2105db5a0b4b",
+      "text": "Kombinace dřevo + kov"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "4ecbc2be-36de-4ebc-9ace-ba91b62da3bf",
+    "label": "Počet stolů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1",
+    "minNumber": 1.0,
+    "maxNumber": 200.0
+   },
+   {
+    "q": "180253c8-7a52-4f0b-864c-7fb4e56b268b",
+    "label": "Barva kovu",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "afd87a2a-d0e4-47ff-aef4-654e19702644",
+      "text": "Černá matná"
+     },
+     {
+      "id": "07b22333-33d3-43dd-87ca-3cf9bebe8174",
+      "text": "Antracit"
+     },
+     {
+      "id": "aefbd14c-e00a-48b8-81dc-b004ff7d87bc",
+      "text": "Nerez"
+     },
+     {
+      "id": "64023fa5-4aec-45ca-817e-ae1685252fc9",
+      "text": "Jiná RAL"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "1ec01e65-178b-463a-a5da-083e54d125cf",
+    "label": "Skleněná deska / vložka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "3c220a9f-75be-47cf-9742-eaaed8483503",
+      "text": "Ne"
+     },
+     {
+      "id": "c0bfdc51-fcaf-444e-98d5-b4eb85d19ebf",
+      "text": "Ano"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "40b7a30e-fe60-4028-9bab-131fda51cfc5",
+    "label": "Kabelová průchodka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "0e2b161f-8dbb-4885-93cc-e0cc5492e188",
+      "text": "Ne"
+     },
+     {
+      "id": "9b5a75ae-51cb-4d99-8456-6dbe2f3d3e78",
+      "text": "Ano"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "75885892-8c78-4736-8059-451d353a6ae1",
+    "label": "Typ lavice",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "231e892d-3509-4ee2-bf55-025c47def5c6",
+      "text": "Lavice bez opěradla"
+     },
+     {
+      "id": "ab8d6330-5b90-4234-9f59-047672f7a407",
+      "text": "Lavice s opěradlem"
+     },
+     {
+      "id": "38ea5e15-b5d3-404b-9fa5-ae400719d15a",
+      "text": "Saunová lavice"
+     }
+    ],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "5fa54c1f-044d-4a51-b5b8-836ee76b1ee8",
+    "label": "Hloubka sedáku (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 350",
+    "minNumber": 200.0,
+    "maxNumber": 800.0
+   },
+   {
+    "q": "c66ada95-57d7-4012-be46-193ff9daae77",
+    "label": "Délka lavice (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1800",
+    "minNumber": 400.0,
+    "maxNumber": 6000.0
+   },
+   {
+    "q": "9ee977ee-e0b6-4c70-8aa1-de6e3a8b8ca9",
+    "label": "Čalounění sedáku",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "5c0ad6c2-2f84-4a17-9766-b8563af4572b",
+      "text": "Ne"
+     },
+     {
+      "id": "862fc570-a6ee-4b30-abba-6798e6e9c3a6",
+      "text": "Ano"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "adedb3e2-130f-4abc-9a1d-498ccbbc348f",
+    "label": "Podnož lavice",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "edd28b70-2772-4407-9ff8-5fac654275b2",
+      "text": "Dřevěná"
+     },
+     {
+      "id": "c369ea4f-8fe3-4570-bf6c-d0f13d9cdd29",
+      "text": "Kovová"
+     },
+     {
+      "id": "e8ed6bd8-10ef-4327-89a1-91ea0423e6c1",
+      "text": "Stejná jako u stolu"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "d3dbd762-d915-4d71-adf9-2481f6e4632d",
+    "label": "Počet lavic",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 2",
+    "minNumber": 1.0,
+    "maxNumber": 400.0
+   },
+   {
+    "q": "e7b045b3-fce0-46c5-a4ac-d8c0005fe747",
+    "label": "Druh dřeva",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "887a1262-ea97-48a2-8b0a-7328ee6f8819",
+      "text": "Dub"
+     },
+     {
+      "id": "b461521b-5155-4bfa-984b-0fea5f5101f0",
+      "text": "Buk"
+     },
+     {
+      "id": "bb3f0812-c711-41f1-9cb9-82240bdcbb32",
+      "text": "Jasan"
+     },
+     {
+      "id": "10ce12df-99e3-4097-bbea-20ecc12f2c63",
+      "text": "Modřín"
+     },
+     {
+      "id": "0e9d4f3b-fecb-4ca1-b1f5-755703f107e3",
+      "text": "Smrk"
+     },
+     {
+      "id": "df88eee3-6a2f-4e80-9549-cc39be3ce03a",
+      "text": "Borovice"
+     }
+    ],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f96de545-befa-4e4c-8d0b-99909c6248b9",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "a74e0fa2-0ae5-49f1-b0ac-979bdfb8f510",
+      "text": "Olej"
+     },
+     {
+      "id": "99519cf6-8bbc-4bb6-9508-625632dfd50f",
+      "text": "Tvrdý voskový olej (gastro)"
+     },
+     {
+      "id": "c845da28-e4ae-4f36-be4b-cbc19e649d27",
+      "text": "Lak"
+     },
+     {
+      "id": "f9ead64c-f490-4f9c-aa2c-ab9802686a1a",
+      "text": "Venkovní olej s UV"
+     },
+     {
+      "id": "0572a717-8a77-4614-aca7-5fa9614c6f9a",
+      "text": "Bez úpravy (sauna)"
+     }
+    ],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b31044d1-eb47-4b9d-81d8-d337a8ddc399",
+    "label": "Odstín",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "367a17b4-b2bc-4d8f-aede-03134a1504ae",
+      "text": "Přírodní"
+     },
+     {
+      "id": "7a884c5a-8be7-4c47-b94d-eec3546aab79",
+      "text": "Bělený"
+     },
+     {
+      "id": "a9458e75-3bf7-4867-8ab0-4e3f87589460",
+      "text": "Medový"
+     },
+     {
+      "id": "b1a1ad9a-fcbb-452e-b7d8-a548fb0cc358",
+      "text": "Ořech"
+     },
+     {
+      "id": "15306fdb-1460-42ce-9582-8575f27b3340",
+      "text": "Kávový"
+     },
+     {
+      "id": "a18ab27a-a0c6-4574-a6ad-c1960937d3fb",
+      "text": "Wenge"
+     }
+    ],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e5ada3a8-3a03-4cab-9ba1-1fbd81395d47",
+    "label": "Montáž",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "3d68a73f-d9c2-4fc1-9558-ad4036b6efe7",
+      "text": "Bez montáže (jen dodávka)"
+     },
+     {
+      "id": "a5f23122-7c84-4644-bae7-31986a36000b",
+      "text": "S montáží"
+     }
+    ],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "74fa629a-b0d2-4080-a5fc-393ddb8901b5",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "86fbde4a-bf11-48bd-9985-cba173df06ca",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 5,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "37dc6765-6173-44d4-8683-dd1395f4d152",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "6b155179-0edb-46d0-9fb5-6ea92945b7a3",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 5,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "6ab5f194-f098-4253-b76f-c49fb3455a40",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "7644c0f3-1289-4f65-b931-278a540c51f6",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 6,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "VpJBzg": {
+  "produkt": "postele",
+  "otazky": [
+   {
+    "q": "43b30dba-9f08-4687-98f4-edd29d55545b",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "42dcde52-4d03-4241-bcee-65c270bfe967",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "44ff2bf1-a863-46de-8fdd-d0478c33fdd0",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "7efe5036-1d7c-49a5-bf56-cfc921c6c68d",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "77a6cefa-e86f-4387-965f-1740edfb441d",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "818d11fe-19bc-4ca2-b9be-af6aead74ef5",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "390d3825-b62d-4919-b834-34c2bedaa98c",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "426a996c-23cc-40b5-80d1-d7253434e3ce",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f3aaf8ef-6aa9-47e6-ac1b-2d852dba75d8",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "68096984-7268-4fa2-9a67-0ab17304548f",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e08fe012-93ae-4e7f-9b68-47036931aec8",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "7559e937-2271-4109-8039-91d4e4f9bae4",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "b69d8ef4-8dee-448e-8d26-f7fadf3b6382",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "8a50137a-0611-4388-b53f-9d12d36406f8",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "6f4210cf-6979-43da-a91d-4d6b410ac77d",
+      "text": "Ano, znám rozměry"
+     },
+     {
+      "id": "93dcd34a-50f9-40f1-924e-c471acabf5b7",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "bd82d7e2-735c-41d3-bca6-b1f7c4ae9079",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "3ab2c488-1cca-4307-90e0-5d41e658adc7",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "00314257-705d-47a3-8e37-a6bf1d7a16f4",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "4b82af00-f09f-4c4b-917f-f7a06d845b2a",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "52f36c6c-f4ce-4a1c-b05b-97e042f602bf",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "e4762014-5aef-463b-b4e7-40e2524f5e44",
+    "label": "Preferovaný termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "d301d359-f1cd-4a4f-8d7a-b37c8f91a9a2",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "272d1f91-2de7-4a6e-8e98-9d35b99f2c37",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "529c91b6-c468-4e1a-abbf-4394830949d1",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "fdcb6d05-c536-4fc4-b929-8ca1395ceba6",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "abd00c20-3085-4e68-a534-2a7e8da59133",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "caa9541b-5267-43cc-b007-15d81956a92a",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "753cb0f7-e782-41b9-b54d-3e8d2c7e5ef0",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "d57681fe-d739-4d85-8b64-628ec48db1ef",
+    "label": "Typ postele",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "187d958b-7a08-429c-940e-af7346771e41",
+      "text": "Manželská"
+     },
+     {
+      "id": "ee715f28-a31b-4545-9502-5a8aba2081bb",
+      "text": "Jednolůžko"
+     },
+     {
+      "id": "6f197aa7-9545-4e28-95c6-e3438eac3cc7",
+      "text": "Dětská patrová"
+     },
+     {
+      "id": "50e5c5dc-9b45-4bce-9fac-170e32a81934",
+      "text": "Patrová se schůdky"
+     },
+     {
+      "id": "68b102fa-83c2-482e-9935-47b644c26100",
+      "text": "Postele vedle sebe"
+     },
+     {
+      "id": "adc418a0-ff01-4a97-a397-ad13327c0a78",
+      "text": "Rohová patrová (do L)"
+     },
+     {
+      "id": "9a5befe0-b668-40d8-a2a7-f5d4e30d7c34",
+      "text": "Zvýšená s prac. míst."
+     },
+     {
+      "id": "287bf462-447e-4d76-85cf-3c2d8b1c4556",
+      "text": "S výsuvnou přistýlkou"
+     },
+     {
+      "id": "f82717cf-7502-496b-88ad-e96e85ff64fc",
+      "text": "Domeček"
+     },
+     {
+      "id": "2028fa05-93ca-4caa-a97f-9b9833d2bbfe",
+      "text": "Hotelová"
+     },
+     {
+      "id": "6f4bef52-208f-4322-a363-f254594f0829",
+      "text": "Atypická"
+     },
+     {
+      "id": "2aefa3ff-35e8-4bdc-b7e7-d529282d1a31",
+      "text": "Jiná"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "ddb448fa-f888-49c8-8514-e6763ea31e1e",
+    "label": "Počet kusů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "např. 1",
+    "minNumber": 1.0,
+    "maxNumber": 200.0
+   },
+   {
+    "q": "b41b2709-9367-47e5-abdf-d131945ffd43",
+    "label": "Pro koho",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "e8736712-e0f9-4056-8310-e8fca03c3ada",
+      "text": "Dospělí"
+     },
+     {
+      "id": "5e9f710c-bc0d-4df7-8453-fd5075597dc3",
+      "text": "Děti"
+     },
+     {
+      "id": "d975b018-a1b4-444e-bfac-a786754f4109",
+      "text": "Hotel / penzion"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "d438fa57-1bf1-44c4-a7d4-d08a822f1928",
+    "label": "Umístění postele",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "94554e2e-10b4-47ec-ba48-cf73fbeaf466",
+      "text": "Volně v prostoru"
+     },
+     {
+      "id": "69ae2dd1-bbbb-4644-8136-30cca316aec3",
+      "text": "Hlavou ke stěně"
+     },
+     {
+      "id": "876eda9d-06fc-41a3-a0e9-4a980ab327ce",
+      "text": "Do rohu"
+     },
+     {
+      "id": "56578168-c062-47a4-b5c8-58dc27532b4d",
+      "text": "Pod šikmou střechou"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9c3f9404-d9b2-4430-b9c5-2070f84e587e",
+    "label": "Šířka matrace (mm)",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "c6370872-25ef-4613-969c-0535d9449e52",
+      "text": "800"
+     },
+     {
+      "id": "f6612454-1f9e-4046-ba61-93db4984db9d",
+      "text": "900"
+     },
+     {
+      "id": "ac0e501e-7640-4cbf-8a74-11f818c701c8",
+      "text": "1200"
+     },
+     {
+      "id": "7422e3d6-71e3-43d7-955c-182266ecd31d",
+      "text": "1400"
+     },
+     {
+      "id": "c1f0e114-b7b8-44a3-ae1f-2a0d2b143196",
+      "text": "1600"
+     },
+     {
+      "id": "3cd6b661-9b5a-4958-86c7-5d21d3a47d9e",
+      "text": "1800"
+     },
+     {
+      "id": "8f22752c-20f8-4f35-b378-484fec5fe301",
+      "text": "2000"
+     },
+     {
+      "id": "0f57e18a-ba59-4cfb-b4e0-00ed31b12865",
+      "text": "Jiná"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e6225f55-6073-4af2-bbef-f1f2c3911222",
+    "label": "Délka matrace (mm)",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "edf6f2fc-61d8-423b-ab06-3edecc4eb265",
+      "text": "1400"
+     },
+     {
+      "id": "ed2d23ba-3755-4982-aa7a-b8eb73ad2737",
+      "text": "1600"
+     },
+     {
+      "id": "437ac73c-6767-4f2a-a7e1-f963b8baf708",
+      "text": "1800"
+     },
+     {
+      "id": "6dd03607-0723-45c3-ae90-2bedc56fcb4b",
+      "text": "2000"
+     },
+     {
+      "id": "822dd433-baa8-46e7-a4d9-93b9d76f253b",
+      "text": "2100"
+     },
+     {
+      "id": "e5fd3b3b-e982-4ed9-801b-27783b58957f",
+      "text": "2200"
+     },
+     {
+      "id": "ec22065f-bfa0-4fb6-984a-1b03a9bc9338",
+      "text": "Jiná"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "31913097-9a2c-4cf2-8daf-3b4f3d5db937",
+    "label": "Výška ložné plochy",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "62d9d810-6410-4338-a457-91c9521bd9e1",
+      "text": "Nízká (~300 mm)"
+     },
+     {
+      "id": "a93c675d-a0ed-423a-9d42-4ddfe9be9f99",
+      "text": "Standardní (~450 mm)"
+     },
+     {
+      "id": "b9382462-cbf2-4c35-a095-29a38925b9b5",
+      "text": "Zvýšená (~550 mm)"
+     },
+     {
+      "id": "931dd394-551c-47e0-8ea3-3d48ac296fd7",
+      "text": "Vlastní"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "8d251a6d-f907-4a2e-930e-371afcd1f11c",
+    "label": "Jiná šířka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1500",
+    "minNumber": 600.0,
+    "maxNumber": 2500.0
+   },
+   {
+    "q": "3b70b359-99e3-4465-ac79-90082c12f57b",
+    "label": "Jiná délka (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 2150",
+    "minNumber": 1600.0,
+    "maxNumber": 2600.0
+   },
+   {
+    "q": "780106ab-8db5-4043-b77b-2816775171bd",
+    "label": "Vlastní výška (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 500",
+    "minNumber": 100.0,
+    "maxNumber": 2000.0
+   },
+   {
+    "q": "5ce5e714-0c02-45f8-99aa-a56c4771a20b",
+    "label": "Konstrukce postele",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "67eea2d6-6a62-4874-a61a-b2c694dd0567",
+      "text": "Na nohách (klasická)"
+     },
+     {
+      "id": "639eacdc-51e2-4489-bcff-7beb73949ecf",
+      "text": "Soklová (bočnice až k podlaze)"
+     },
+     {
+      "id": "1a59d305-d7e7-4bf8-917e-2c808694aa26",
+      "text": "Levitující (skryté nohy)"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "8759ce35-f156-4879-9031-e5d630511791",
+    "label": "Hmotnost nejtěžšího uživatele",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "8d00ef1d-e0d3-4e6a-a993-362b79fdc536",
+      "text": "do 100 kg"
+     },
+     {
+      "id": "c05d1360-0089-4bd2-bfc7-5d1b5ec844f8",
+      "text": "100–130 kg"
+     },
+     {
+      "id": "6e80af11-b237-492d-b0f4-b4775ba33d3d",
+      "text": "130–160 kg"
+     },
+     {
+      "id": "74f951a0-f0d6-42ea-93b7-ca5ebd57aa9e",
+      "text": "nad 160 kg"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9af82971-39d5-4f35-b3cf-cfbf8b1d7144",
+    "label": "Počet uživatelů",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f809cfe9-b86d-4299-90d1-44371c884c2d",
+      "text": "1"
+     },
+     {
+      "id": "f56573d9-2a87-424d-bb71-cf4318b42404",
+      "text": "2"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c00a13e4-6b8d-45c5-a036-3fd9d210fbd5",
+    "label": "Výška stropu místnosti (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 2600",
+    "minNumber": 2000.0,
+    "maxNumber": 5000.0
+   },
+   {
+    "q": "d478753c-337f-4307-b152-f189139387a7",
+    "label": "Druh dřeva",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "809d1f89-0c00-489b-9117-e0e48c19bd39",
+      "text": "Dub"
+     },
+     {
+      "id": "6e63cf95-9c6b-479b-85da-7a38efbc4e3d",
+      "text": "Buk"
+     },
+     {
+      "id": "5b2712f0-2ac2-4e69-9587-0eaa8d1c5ea1",
+      "text": "Jasan"
+     },
+     {
+      "id": "0ccb64eb-694c-46d7-8170-3675d2b7b03e",
+      "text": "Modřín"
+     },
+     {
+      "id": "0afc1904-338e-49bc-93c7-d639f178464b",
+      "text": "Smrk"
+     },
+     {
+      "id": "f8d67d1a-301b-4afc-b52d-f45d171ff9fe",
+      "text": "Borovice"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b7e7e6cc-4688-49bf-a707-8782cf8f6822",
+    "label": "Typ zpracování materiálu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "6e193d3d-5ba6-4dbb-917f-f6dfa0694b2e",
+      "text": "Spárovka průběžná"
+     },
+     {
+      "id": "f0b9dcfb-f6a9-4ea0-8a30-ba04f3e0212e",
+      "text": "Spárovka mikrolamela"
+     },
+     {
+      "id": "76e81d58-0e7a-463e-b796-2a91497d19db",
+      "text": "Masiv"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "fae1748a-9b4b-46ed-81d3-e0df9dbec8e3",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "5fbd3734-5dea-4ab5-bb5f-d830c0d3f6e4",
+      "text": "Bez úpravy"
+     },
+     {
+      "id": "f92ad76e-f431-4531-9d1b-bc6d7c7a6062",
+      "text": "Bezbarvý lak"
+     },
+     {
+      "id": "17cff405-c0b2-410b-8b81-9c56572707e4",
+      "text": "Olejový lak"
+     },
+     {
+      "id": "82912a58-b3ce-4f33-86df-9f22eb72ba40",
+      "text": "Moření + lak"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "b6228ac0-21c7-4e91-9075-c18f8793f417",
+    "label": "Odstín moření",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "1d96e315-cbc8-4158-b685-08efbee1bfdd",
+      "text": "Přírodní"
+     },
+     {
+      "id": "d2b9c7aa-65ce-4d62-bba5-6c52093c743f",
+      "text": "Bělený"
+     },
+     {
+      "id": "7a8dcef3-d5dd-48c1-88ff-10b58812144d",
+      "text": "Medový"
+     },
+     {
+      "id": "9831eec6-bd7e-4485-91d3-bee166e677aa",
+      "text": "Ořech"
+     },
+     {
+      "id": "ea2a585f-c044-4c95-a7f8-ca663af0cc0a",
+      "text": "Kávový"
+     },
+     {
+      "id": "86c98953-2c0c-432d-b36c-edb3cf7f0560",
+      "text": "Wenge"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "7e52acf8-201b-4160-a71f-129566c4c638",
+    "label": "Záhlaví",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "80de28f6-46af-49d4-bd0b-6eb56692f375",
+      "text": "Bez záhlaví"
+     },
+     {
+      "id": "120b3a72-3ae4-4505-a396-92a2e3656afb",
+      "text": "Masivní deska"
+     },
+     {
+      "id": "6846ddc5-125a-4b4c-9685-d4bfb910a8f7",
+      "text": "Lamelové"
+     },
+     {
+      "id": "aa8d792e-164e-4f89-ad98-045841b94cfd",
+      "text": "Čalouněné"
+     },
+     {
+      "id": "fe4b9fa0-8845-409f-a291-daa013818c8e",
+      "text": "S poličkami"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e0801d30-1243-4543-be34-0b1d134a6c0d",
+    "label": "Potah čalouněného záhlaví",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "814c9dbe-2eb5-4043-be03-93fc9c9952f3",
+      "text": "Standardní potahová látka"
+     },
+     {
+      "id": "25e7b390-82b3-438e-a23d-f169b9ad3fb0",
+      "text": "Prémiová látka (samet, bouclé)"
+     },
+     {
+      "id": "3b4b3dbd-3615-4937-be17-349e2a622c0a",
+      "text": "Ekokůže"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "3bc5b4d3-4e3c-4721-b9b7-8c8cb142e844",
+    "label": "Úložný prostor",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f1effba3-25fe-4d1b-89e0-26376311a977",
+      "text": "Bez"
+     },
+     {
+      "id": "78aedc69-581e-4965-b3e3-efc4bc2a9eef",
+      "text": "2 šuplíky"
+     },
+     {
+      "id": "ac97bec1-3d61-4acc-99fb-6946ea46f847",
+      "text": "4 šuplíky"
+     },
+     {
+      "id": "dfa40934-b93c-4fdf-b340-f474bb954979",
+      "text": "Výklopný rošt"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "07d28ebc-3f86-4ec2-976c-a855120b9e4b",
+    "label": "Rošt",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "a0e38a10-fc22-4b38-8338-7693c1990901",
+      "text": "Bez roštu (mám vlastní)"
+     },
+     {
+      "id": "887cbe32-feb2-4342-ae75-8e6c6245278d",
+      "text": "Lamelový pevný"
+     },
+     {
+      "id": "4ac3ee8f-4aa3-42ce-a101-ebab3baa06e7",
+      "text": "Lamelový polohovací"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9f0e203d-afb5-45ea-88bb-a9a97bf8d82b",
+    "label": "Matrace",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f0520427-fe6c-4fab-8926-d50ef4df81c7",
+      "text": "Bez matrace (mám vlastní)"
+     },
+     {
+      "id": "8eb3323e-1f03-45d9-9651-ffe8caa227d5",
+      "text": "Pěnová (studená pěna)"
+     },
+     {
+      "id": "1fcd6c34-eeea-45b2-9e65-013b7dd7b026",
+      "text": "Taštičková pružinová"
+     },
+     {
+      "id": "0252b901-40b4-4b1b-a844-8c9f52d8fdeb",
+      "text": "Latexová"
+     },
+     {
+      "id": "7e1091e6-b9b7-4eee-88e5-d125574e8032",
+      "text": "Hybridní (pěna + taštičky)"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f727faf8-ea4e-4227-af69-13e732220117",
+    "label": "Tvrdost matrace",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "d467a872-0814-4475-95a8-e9c7e1f28f49",
+      "text": "Měkká (H2)"
+     },
+     {
+      "id": "a5c8655b-6dc2-4871-977d-0f9caa06ed3f",
+      "text": "Středně tvrdá (H3)"
+     },
+     {
+      "id": "25dff1a1-1e30-4143-a88a-bfc6b1a5bf7a",
+      "text": "Tvrdá (H4)"
+     },
+     {
+      "id": "e6165f5b-14d3-4474-8f22-9b9c970caf48",
+      "text": "Poraďte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "ffe848a7-23e5-40fb-a63d-0c819f548ce9",
+    "label": "Doplňky",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "e929688b-130b-42d0-98d0-6524957a3c92",
+      "text": "Noční stolky"
+     },
+     {
+      "id": "4b6c7ebe-5b4f-44b9-bcc8-0c47402cdcfd",
+      "text": "Bezpečnostní zábrany"
+     },
+     {
+      "id": "78d4ec54-2e96-41c8-8374-85688b76ff70",
+      "text": "Schůdky s úložným prostorem"
+     },
+     {
+      "id": "7f051fae-e86c-464b-bcb5-4f2a04385353",
+      "text": "Gravírování"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "aa4995dc-9b8a-4a27-b493-8d273830eaf0",
+    "label": "Montáž",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "f5667024-c65b-47f4-b1a2-a949dd2f0434",
+      "text": "Bez montáže (jen dodávka)"
+     },
+     {
+      "id": "61b2bf93-c291-4fca-ae5b-f11403f07cd6",
+      "text": "S montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "4d1d5091-3c92-41cb-a723-378c7614be4f",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "2917b07e-eb30-48eb-bdfc-844a8609a18e",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "416d1fcf-aa60-4456-bfc8-f42d35e74e6f",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "ff0ecb6a-bc87-40dc-b7a9-222dfd23b4da",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "2832b853-d409-493e-8382-1939d11dbcc1",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "2bc1cf34-97d2-4189-91eb-c153c8c7f2d4",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ },
+ "Kp1NlA": {
+  "produkt": "akustika",
+  "otazky": [
+   {
+    "q": "c327b2ac-1cf1-42a7-b4ed-2454549765f2",
+    "label": "produkt",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "TEXT"
+   },
+   {
+    "q": "2307dc1a-2d56-427d-8495-38966e53c1ff",
+    "label": "plocha_sten_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "b11ec48c-5a00-4068-8f9b-12a5ffebbb43",
+    "label": "plocha_stropu_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "55dc0554-a0ee-47e2-9b1d-86ae2c1de1ff",
+    "label": "plocha_celkem_m2",
+    "typ": "CALCULATED_FIELDS",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "calc": "NUMBER"
+   },
+   {
+    "q": "82bc0855-19c1-4b63-a019-df48d30d539c",
+    "label": "Jméno",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše jméno",
+    "minCharacters": 2.0,
+    "maxCharacters": 40.0
+   },
+   {
+    "q": "b4085c2e-12cf-4dde-9b93-8ae3bf5d0e14",
+    "label": "Telefonní číslo",
+    "typ": "INPUT_PHONE_NUMBER",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "+420 123 456 789"
+   },
+   {
+    "q": "ca47d3de-9a53-4302-858a-76c8f2d8b238",
+    "label": "Příjmení",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Vaše příjmení",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "a895ce00-6b69-49e9-acbd-a09da5917857",
+    "label": "Ulice a číslo popisné",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Ulice 123",
+    "minCharacters": 3.0,
+    "maxCharacters": 80.0
+   },
+   {
+    "q": "bc9edc4d-3b4b-4219-bdd0-8adf4d21eb2a",
+    "label": "Email",
+    "typ": "INPUT_EMAIL",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "vas@email.cz"
+   },
+   {
+    "q": "6b60c49d-926b-44a4-a847-a8a3d90f1081",
+    "label": "Město",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": "Město",
+    "minCharacters": 2.0,
+    "maxCharacters": 50.0
+   },
+   {
+    "q": "0b6c9dfd-281c-4ace-b534-f33970b327c2",
+    "label": "Typ zákazníka",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "4d9ac907-8ee5-43d5-8442-d649eeca2950",
+      "text": "Soukromá osoba"
+     },
+     {
+      "id": "f806118d-3146-4374-a5dd-218cb18e22f2",
+      "text": "Podnikatelský subjekt"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "c27d1c83-8ad7-4758-8b7b-7bcee73a958d",
+    "label": "Název společnosti",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 2.0,
+    "maxCharacters": 100.0
+   },
+   {
+    "q": "596854ee-dfb4-4251-8776-cf3711bb5d52",
+    "label": "IČO",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 8.0,
+    "maxCharacters": 8.0
+   },
+   {
+    "q": "d2df2a21-e56e-4b95-89e1-170882f9f02a",
+    "label": "DIČ",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-",
+    "minCharacters": 10.0,
+    "maxCharacters": 12.0
+   },
+   {
+    "q": "c20565fa-f8d4-43c7-86bb-ee005760e1ca",
+    "label": "Znáte technické parametry své poptávky?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "2d5cecc5-649e-44ca-9303-fa38744ea091",
+      "text": "Ano, znám rozměry"
+     },
+     {
+      "id": "2ce0cb11-52e5-463b-91d8-51550998dd73",
+      "text": "Přibližně, vyplním, co vím"
+     },
+     {
+      "id": "f8dfb12d-8476-44ba-9db4-3847020a469f",
+      "text": "Ne, potřebuji poradit"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "f61406d7-1b14-4261-a10d-ae376778ee64",
+    "label": "Jak se máme spojit?",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "27e67322-9ccc-4b7c-b17a-09dc6d8a2fbc",
+      "text": "Zavolejte mi"
+     },
+     {
+      "id": "02a7156d-032a-4c94-bedb-37f6bca111dc",
+      "text": "Přijeďte na zaměření"
+     },
+     {
+      "id": "95432ce0-5f52-493d-ae61-3320f56ee493",
+      "text": "Pošlete e-mail"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "e9a458d9-f9ba-421d-b9ec-1d295e1075a9",
+    "label": "Termín kontaktu / zaměření",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "9e7a1d1b-c9b3-49f2-a582-dcf4e4c00983",
+    "label": "Preferovaná doba",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "48860813-7571-433f-8915-b9a00f0c8a64",
+      "text": "Dopoledne (8–12 h)"
+     },
+     {
+      "id": "30c0690a-b365-4945-9326-e34f8d315901",
+      "text": "Odpoledne (12–16 h)"
+     },
+     {
+      "id": "ed41b7c5-c803-4659-af2d-6876f04a4547",
+      "text": "Kdykoli"
+     }
+    ],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": ""
+   },
+   {
+    "q": "13c71fc5-4f2f-4697-952d-be87224b59b4",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 1,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "12afcb58-e1be-4b85-a506-60d22423dd19",
+    "label": "Stručně popište, co potřebujete",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "Popište stručně svůj záměr…",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "e53d637d-a3d8-4d47-8e54-008ebbf5048f",
+    "label": "Fotky místa / podklady",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 1,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "-"
+   },
+   {
+    "q": "a8f03f66-ff42-4107-9b3b-f4dbd0c4de96",
+    "label": "Typ prostoru",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "72b3600c-6fef-4f9a-b4a9-99a78faa8a46",
+      "text": "Recepce / lobby"
+     },
+     {
+      "id": "dfc479af-7e62-49bf-99b4-3c41c2c3ae7d",
+      "text": "Kancelář"
+     },
+     {
+      "id": "a1378ee1-cbe0-4886-9706-21b1d0f85930",
+      "text": "Restaurace / kavárna"
+     },
+     {
+      "id": "9648376f-7e4a-47d6-b253-fe69c06ab16a",
+      "text": "Hala / atrium"
+     },
+     {
+      "id": "81bb2fef-bf23-4357-8d9e-fef66fadbee1",
+      "text": "SPA / wellness"
+     },
+     {
+      "id": "03eb5312-9a88-467c-9cc6-cb34856f4c83",
+      "text": "Domácnost"
+     },
+     {
+      "id": "22dc5444-6169-44b8-a474-4c78b8b721f0",
+      "text": "Konferenční sál"
+     },
+     {
+      "id": "dde385b4-6bb3-4d92-9e30-6925c67bc2af",
+      "text": "Jiné"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e572a6bd-e444-46c3-b237-976e565b4baa",
+    "label": "Co poptáváte",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "b851be02-f42f-4490-bd08-f464f5b9c5f0",
+      "text": "Akustická stěna"
+     },
+     {
+      "id": "daf3b1b0-4eda-4638-8852-6c485d4d25ba",
+      "text": "Akustický strop"
+     },
+     {
+      "id": "fe852fc9-103f-42d9-9835-7998150356a0",
+      "text": "Stěna i strop"
+     },
+     {
+      "id": "5fec2824-6e0e-4728-ab7d-b110b7a833ba",
+      "text": "Zavěšené lamely"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "4709c7fb-2bb4-4475-a44f-5532edccc9c2",
+    "label": "Co chcete vyřešit",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "1e26e00a-06cd-47c1-ac90-ddc4903d7a04",
+      "text": "Ozvěna / dlouhý dozvuk"
+     },
+     {
+      "id": "742edda0-698b-4aeb-8ef6-afeba1af9bdd",
+      "text": "Hluk z provozu"
+     },
+     {
+      "id": "50e12f36-d3bc-4641-bbd9-6765ba2bca76",
+      "text": "Srozumitelnost řeči"
+     },
+     {
+      "id": "6c02a1aa-1b7b-45b8-9f13-1e45d29d5908",
+      "text": "Hlavně design"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "3ed17ee3-b8b4-40a2-91e4-d88881e6ea1a",
+    "label": "Fáze projektu",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "322c5dfd-7c08-4e67-950b-a11eb781e82f",
+      "text": "Nápad / studie"
+     },
+     {
+      "id": "19590df7-bb68-4d51-a16e-1de15a60fb89",
+      "text": "Projekt v přípravě"
+     },
+     {
+      "id": "41ceef59-2a98-4941-9d5e-989d4d459c8b",
+      "text": "Stavba probíhá"
+     },
+     {
+      "id": "a4b9a317-f17b-47ce-a582-9c5ba8583ef8",
+      "text": "Rekonstrukce"
+     }
+    ],
+    "strana": 2,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "839f67de-8720-4c05-80c4-52f0dc81d8b5",
+    "label": "Šířka stěny (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 6 000",
+    "minNumber": 300.0,
+    "maxNumber": 40000.0
+   },
+   {
+    "q": "7c3b85cd-e255-45a5-94fb-8c965f726ca7",
+    "label": "Výška stěny (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 3 000",
+    "minNumber": 300.0,
+    "maxNumber": 10000.0
+   },
+   {
+    "q": "66204a14-f452-465e-87e0-4b2ca0d2728a",
+    "label": "Počet stěn",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 1",
+    "minNumber": 1.0,
+    "maxNumber": 50.0
+   },
+   {
+    "q": "34ebf868-19d6-4102-a20f-4418cf0d80a0",
+    "label": "Světlá výška místnosti (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 3 200",
+    "minNumber": 2000.0,
+    "maxNumber": 15000.0
+   },
+   {
+    "q": "b73620ca-568e-4c0b-b65c-0a4ae70c3663",
+    "label": "Délka stropu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 8 000",
+    "minNumber": 500.0,
+    "maxNumber": 60000.0
+   },
+   {
+    "q": "e5c14f0e-9383-4fff-8e05-ddfb1b5d6b68",
+    "label": "Šířka stropu (mm)",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": true,
+    "placeholder": "např. 5 000",
+    "minNumber": 500.0,
+    "maxNumber": 40000.0
+   },
+   {
+    "q": "6cc78f12-eac4-4cd1-a623-fba16024605d",
+    "label": "Podklad",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "5fa64683-dcba-4b0a-940f-d05d93c9b86b",
+      "text": "Zděná stěna"
+     },
+     {
+      "id": "56e40076-ddac-4927-861b-422ac243b6c8",
+      "text": "Sádrokarton"
+     },
+     {
+      "id": "1aca8e44-957f-4ba3-a3ce-d714a2e39da7",
+      "text": "Beton / strop"
+     },
+     {
+      "id": "2379d1af-bf00-4de0-b647-48309ef57c6d",
+      "text": "Dřevo"
+     },
+     {
+      "id": "f2721ad7-6480-4ba4-a299-bb50f8abbcd4",
+      "text": "Nevím"
+     }
+    ],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "0335eb0f-29a7-4197-8cc4-a76d7b66d106",
+    "label": "Počet prostupů",
+    "typ": "INPUT_NUMBER",
+    "volby": [],
+    "strana": 3,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "zásuvky, světla, dveře…",
+    "minNumber": 0.0,
+    "maxNumber": 200.0
+   },
+   {
+    "q": "a3caa646-63cf-416b-b50a-04180badf98b",
+    "label": "Typ řešení",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "6efbcb64-b04c-4a89-b3c7-3a488bd37d40",
+      "text": "Lamely rovné"
+     },
+     {
+      "id": "90783800-8ef9-4f9c-a242-97e0bb4bfabb",
+      "text": "3D vlna / reliéf"
+     },
+     {
+      "id": "7229d2d5-8c2a-4daf-8c88-55768db78510",
+      "text": "Zavěšené lamely"
+     },
+     {
+      "id": "97d0e377-27dd-4aa6-9a8b-80fcc6238b0f",
+      "text": "Kombinace"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "6d4b77f9-2d29-4208-b10d-1a2238ce9453",
+    "label": "Profil lamely",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "97154093-e313-4ab2-ac61-927057be6bef",
+      "text": "Obdélníkový"
+     },
+     {
+      "id": "e3af9fa4-2ad0-41e6-9ed4-caa6141509b5",
+      "text": "Zkosený"
+     },
+     {
+      "id": "53db1544-e875-41db-95ca-fa3abf3ca542",
+      "text": "Zaoblený"
+     },
+     {
+      "id": "11720106-9670-4b18-9996-2f0507ab978b",
+      "text": "Vlnitý"
+     },
+     {
+      "id": "62f87640-bb2d-4023-94f9-50a429a2897c",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "1cd601c6-c3b3-45f7-a696-2b86bb45b1a1",
+    "label": "Rozteč lamel",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "af80c5ed-6e55-46e1-a718-ae7784820029",
+      "text": "Hustá (~10 mm)"
+     },
+     {
+      "id": "d1d177ef-cc4e-4159-800f-8c5fe2e3ab14",
+      "text": "Střední (~20 mm)"
+     },
+     {
+      "id": "7cad5452-31af-44da-be65-ae48d1a7bcc6",
+      "text": "Řídká (~40 mm)"
+     },
+     {
+      "id": "d268b461-355d-4ab6-b26f-3a18abf341ad",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9a2382f4-c7c7-4477-9bfc-f7194a0b3a49",
+    "label": "Akustický výpočet",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "23c4ac6e-bb7d-4417-84c7-b132e0f19898",
+      "text": "Nepotřebuji"
+     },
+     {
+      "id": "726c048e-868a-4266-a6b1-6a0b23597573",
+      "text": "Chci návrh s výpočtem dozvuku"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "20d9e5eb-4de3-459a-ab72-8d59057c9fbe",
+    "label": "Druh dřeva",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "e1ba33c0-fa1c-43da-9a10-e913ef7eb8b4",
+      "text": "Dub"
+     },
+     {
+      "id": "f63bc7c8-f2da-4778-8c9a-6520286b2c77",
+      "text": "Buk"
+     },
+     {
+      "id": "beebf27e-4621-4bdc-b1a1-7cbe099eada2",
+      "text": "Jasan"
+     },
+     {
+      "id": "1f702d6c-bf9e-4a88-b5fa-7acaf510b649",
+      "text": "Modřín"
+     },
+     {
+      "id": "6029a3dd-ec81-46e3-a35c-b468f4c7d8df",
+      "text": "Smrk"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "9cf54887-b5e9-4078-ac42-0f43c0f9022a",
+    "label": "Povrchová úprava",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "1b863135-ba2d-42f5-be64-34c147d662f8",
+      "text": "Přírodní olej"
+     },
+     {
+      "id": "56304cac-18a0-4079-b0ca-52e735f8655a",
+      "text": "Bezbarvý lak"
+     },
+     {
+      "id": "7a81feb5-decd-4660-9f39-f93e011b2cbb",
+      "text": "Moření + lak"
+     },
+     {
+      "id": "cde893fc-f508-470c-8355-c2561218091e",
+      "text": "Protipožární nátěr"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "0061f2da-d7e7-4ecf-a1d9-b443ccb1a504",
+    "label": "Barva absorpční vrstvy",
+    "typ": "MULTIPLE_CHOICE",
+    "volby": [
+     {
+      "id": "f712f245-c089-4b82-a490-b8da546a06ba",
+      "text": "Černá"
+     },
+     {
+      "id": "e1afa200-a8d7-45c1-b9cd-438340e843e0",
+      "text": "Antracit"
+     },
+     {
+      "id": "0b442073-89fd-4615-90ea-414b2acd0471",
+      "text": "Šedá"
+     },
+     {
+      "id": "0daf0841-5ab9-4dc1-9e78-15f314be7cbb",
+      "text": "Navrhněte"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "cfb2ee3b-f006-4e71-81fb-a856865ef966",
+    "label": "Požadovaná třída reakce na oheň",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "5999e880-ec6c-4ee6-8f73-b8e6b91f5150",
+      "text": "Bez požadavku"
+     },
+     {
+      "id": "b1c4f7c7-fa01-49e7-a5af-f2ac9b21396e",
+      "text": "Je požadována (uveďte v poznámce)"
+     },
+     {
+      "id": "6647ec0c-eacb-4dde-ac1a-b583e4b0b2f6",
+      "text": "Nevím"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "33fdb69a-c40b-455a-bb16-c75a99dd8335",
+    "label": "Montáž",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "6caaf21f-f3a4-4bb4-9c1f-e893eb4a72d8",
+      "text": "Bez montáže (jen dodávka)"
+     },
+     {
+      "id": "41327ad4-b09b-4eca-9eac-edfcb760141a",
+      "text": "S montáží"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "e5ff3261-ea2e-4ef1-b1a6-d6c5ecc1f31b",
+    "label": "Typ stavby",
+    "typ": "DROPDOWN",
+    "volby": [
+     {
+      "id": "df2e8bac-5ea4-4411-a784-f3b3ff61468e",
+      "text": "Hotel"
+     },
+     {
+      "id": "5c924bc8-e99f-4b19-a51f-056dc550b116",
+      "text": "Restaurace / bar"
+     },
+     {
+      "id": "c1d69985-804a-4d88-b5a3-60eb697a2736",
+      "text": "Kancelář / firma"
+     },
+     {
+      "id": "3330507f-e6e9-4d62-9fb6-5cb6b4820fad",
+      "text": "Wellness"
+     },
+     {
+      "id": "59ff9f5a-29c3-4499-8fcc-c46a11ec062f",
+      "text": "Domácnost"
+     },
+     {
+      "id": "d4bd2218-699a-4630-aa38-6944d7d5a353",
+      "text": "Jiné"
+     }
+    ],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": ""
+   },
+   {
+    "q": "76f4ec8d-6b9f-4465-a130-5d66a64ce423",
+    "label": "PSČ místa realizace",
+    "typ": "INPUT_TEXT",
+    "volby": [],
+    "strana": 4,
+    "povinne": true,
+    "skryta": true,
+    "placeholder": "např. 795 01",
+    "minCharacters": 5.0,
+    "maxCharacters": 6.0
+   },
+   {
+    "q": "7c229bbc-6971-4b64-8557-ed7ba4681de9",
+    "label": "Předběžný termín dodání",
+    "typ": "INPUT_DATE",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vyberte datum"
+   },
+   {
+    "q": "d2daa135-4b94-44f1-9898-6842af072a41",
+    "label": "Další popis k poptávce",
+    "typ": "TEXTAREA",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "Vaše poznámka...",
+    "maxCharacters": 2000.0
+   },
+   {
+    "q": "4af0b253-13df-49cd-81ef-03639c486dd5",
+    "label": "Výkresy, fotky, inspirace",
+    "typ": "FILE_UPLOAD",
+    "volby": [],
+    "strana": 4,
+    "povinne": false,
+    "skryta": false,
+    "placeholder": "-"
+   },
+   {
+    "q": "08f01e90-add9-47e9-b856-fb24d5451f17",
+    "label": "Souhlas se zpracováním údajů",
+    "typ": "CHECKBOXES",
+    "volby": [
+     {
+      "id": "0fa22099-98c8-444c-b07d-23774c182603",
+      "text": "Souhlasím se zpracováním osobních údajů dle pravidel GDPR."
+     }
+    ],
+    "strana": 5,
+    "povinne": true,
+    "skryta": false,
+    "placeholder": ""
+   }
+  ]
+ }
+}
