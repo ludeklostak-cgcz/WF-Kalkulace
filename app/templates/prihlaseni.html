@@ -12,8 +12,19 @@
   <p class="hlaska warn">Přihlášení Googlem zatím není nastavené (chybí GOOGLE_CLIENT_ID).</p>
   {% endif %}
   <p id="chyba" class="hlaska warn" style="display:none"></p>
-  <p class="napoveda" style="margin-top:18px">Přihlaste se firemním účtem ({{ domeny | join(', ') }}).
-  Role přiděluje administrátor.</p>
+  <p class="napoveda" style="margin-top:10px">Firemním Google účtem ({{ domeny | join(', ') }}).</p>
+  <div class="nebo"><span>nebo e-mailem a heslem</span></div>
+  <form method="post" action="/auth/heslo" class="prihlaseni-heslo" style="text-align:left">
+    {% if chyba %}<p class="hlaska warn" role="alert">{{ chyba }}</p>{% endif %}
+    <label for="p-email">E-mail</label>
+    <input type="email" id="p-email" name="email" value="{{ email or '' }}" autocomplete="username" required>
+    <label for="p-heslo">Heslo</label>
+    <input type="password" id="p-heslo" name="heslo" autocomplete="current-password" required>
+    <button class="btn ulozit" style="width:100%;margin-top:14px;justify-content:center">Přihlásit</button>
+    <p class="napoveda" style="text-align:center;margin:12px 0 0"><a href="/heslo/zapomenute">Zapomenuté heslo</a></p>
+  </form>
+  <p class="napoveda" style="margin-top:18px">Účty a role zakládá administrátor. Kdo nemá Google účet, dostane
+  od něj e-mailem pozvánku k nastavení hesla.</p>
 </div>
 {% if client_id %}
 <script src="https://accounts.google.com/gsi/client" async></script>

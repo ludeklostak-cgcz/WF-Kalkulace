@@ -161,6 +161,92 @@ def auth_google(data: GoogleToken):
     return odpoved
 
 
+@app.post("/auth/heslo")
+def auth_heslo(request: Request, email: str = Form(""), heslo: str = Form("")):
+    """Přihlášení e-mailem a heslem (účet zakládá administrátor, heslo z pozvánky nebo obnovy)."""
+    from . import hesla
+    with db.spojeni() as conn:
+        u, chyba = hesla.prihlas(conn, email, heslo)
+    if not u:
+        return stranka(request, "prihlaseni.html", client_id=nastaveni.google_client_id(),
+                       domeny=nastaveni.povolene_domeny(), chyba=chyba, email=email.strip().lower())
+    odpoved = RedirectResponse("/", status_code=303)
+    auth.vydej_cookie(odpoved, u["email"])
+    return odpoved
+
+
+@app.get("/heslo/zapomenute")
+def heslo_zapomenute(request: Request, email: str = ""):
+    return stranka(request, "heslo.html", rezim="zapomenute", email=email)
+
+
+@app.post("/heslo/zapomenute")
+def heslo_zapomenute_odeslat(request: Request, email: str = Form("")):
+    from . import hesla
+    from .prijem_web import zaklad_url
+    email = email.strip().lower()
+    with db.spojeni() as conn:
+        x = conn.execute("SELECT aktivni FROM uzivatel WHERE email = %s", (email,)).fetchone()
+        nedavno = conn.execute("SELECT count(*) AS n FROM heslo_token WHERE email = %s AND ucel = 'obnova' "
+                               "AND vytvoreno > now() - interval '15 minutes'", (email,)).fetchone()["n"]
+        if x and x["aktivni"] and nedavno < 3:
+            hesla.posli_odkaz(conn, email, email, "obnova", zaklad_url(request))
+    # vždy stejná odpověď – neprozradí, zda účet existuje
+    return stranka(request, "heslo.html", rezim="odeslano", email=email)
+
+
+@app.get("/heslo/nastavit")
+def heslo_nastavit(request: Request, t: str = ""):
+    from . import hesla
+    with db.spojeni() as conn:
+        x = hesla.token(conn, t)
+    return stranka(request, "heslo.html", rezim="nastavit" if x and x["aktivni"] else "neplatny", t=t,
+                   x=x, min_delka=hesla.MIN_DELKA)
+
+
+@app.post("/heslo/nastavit")
+def heslo_nastavit_ulozit(request: Request, t: str = Form(""), heslo: str = Form(""), heslo2: str = Form("")):
+    from . import hesla
+    with db.spojeni() as conn:
+        x = hesla.token(conn, t)
+        if not x or not x["aktivni"]:
+            return stranka(request, "heslo.html", rezim="neplatny")
+        chyba = hesla.chyba_hesla(heslo, heslo2, x["email"])
+        if chyba:
+            return stranka(request, "heslo.html", rezim="nastavit", t=t, x=x, chyba=chyba, min_delka=hesla.MIN_DELKA)
+        hesla.nastav(conn, x["email"], x["email"], heslo)
+        conn.execute("UPDATE uzivatel SET posledni_prihlaseni = now() WHERE email = %s", (x["email"],))
+        audit.zapis(conn, x["email"], "uzivatel", x["email"], "prihlaseni", None, {"zpusob": "nastavení hesla"})
+    odpoved = RedirectResponse("/?zprava=Heslo+nastaveno", status_code=303)
+    auth.vydej_cookie(odpoved, x["email"])
+    return odpoved
+
+
+@app.post("/uzivatele/heslo")
+def uzivatele_heslo(request: Request, email: str = Form(...), akce: str = Form(...),
+                    u=Depends(auth.pravo("sprava", "uprava"))):
+    """Admin: poslat pozvánku k nastavení hesla / zrušit heslo uživatele."""
+    from . import hesla
+    from .prijem_web import zaklad_url
+    email = email.strip().lower()
+    with db.spojeni() as conn:
+        if not conn.execute("SELECT 1 FROM uzivatel WHERE email = %s", (email,)).fetchone():
+            raise HTTPException(status_code=404, detail="Uživatel neexistuje.")
+        if akce == "zrusit":
+            hesla.zrus(conn, u["email"], email)
+            dotaz = {"zprava": "Heslo zrušeno – uživatel se přihlásí jen Googlem nebo po nové pozvánce"}
+        else:
+            odeslano, url = hesla.posli_odkaz(conn, u["email"], email, "pozvanka", zaklad_url(request))
+            audit.zapis(conn, u["email"], "uzivatel", email, "zmena", None, {"heslo": "pozvánka odeslána" if odeslano
+                                                                            else "pozvánka vytvořena (e-mail neodešel)"})
+            dotaz = {"zprava": "Pozvánka k nastavení hesla odeslána e-mailem" if odeslano else
+                     "E-mail se nepodařilo odeslat – pošlete uživateli odkaz níže sami"}
+            if not odeslano:
+                dotaz["odkaz"] = url
+    from urllib.parse import urlencode
+    return RedirectResponse("/uzivatele/detail?" + urlencode({"email": email, **dotaz}), status_code=303)
+
+
 @app.post("/odhlaseni")
 def odhlaseni():
     odpoved = RedirectResponse("/prihlaseni", status_code=303)
@@ -245,13 +331,14 @@ def uzivatele_seznam(request: Request, zprava: str = "", stav: str = "aktivni", 
 
 
 @app.get("/uzivatele/detail")
-def uzivatel_detail(request: Request, email: str, zprava: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
+def uzivatel_detail(request: Request, email: str, zprava: str = "", odkaz: str = "",
+                    u=Depends(auth.pravo("sprava", "cteni"))):
     with db.spojeni() as conn:
         x = conn.execute("SELECT * FROM uzivatel WHERE email = %s", (email.strip().lower(),)).fetchone()
         if not x:
             raise HTTPException(status_code=404, detail="Uživatel neexistuje.")
         kontext = _uzivatele_kontext(conn)
-    return stranka(request, "uzivatel.html", u, x=x, zprava=zprava,
+    return stranka(request, "uzivatel.html", u, x=x, zprava=zprava, odkaz=odkaz,
                    muze_upravit=prava.smi(u, "sprava", "uprava"), **kontext)
 
 
@@ -263,13 +350,24 @@ def uzivatel_novy(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
 
 
 @app.post("/uzivatele/pozvat")
-def uzivatele_pozvat(email: str = Form(...), jmeno: str = Form(""), role: list[str] = Form(default=[]),
-                     stredisko: list[int] = Form(default=[]), u=Depends(auth.pravo("sprava", "uprava"))):
+def uzivatele_pozvat(request: Request, email: str = Form(...), jmeno: str = Form(""), role: list[str] = Form(default=[]),
+                     stredisko: list[int] = Form(default=[]), pozvanka: str = Form(""),
+                     u=Depends(auth.pravo("sprava", "uprava"))):
+    from urllib.parse import urlencode
+    email = email.strip().lower()
+    dotaz = {"email": email, "zprava": "Uživatel založen"}
     with db.spojeni() as conn:
         uzivatele.pozvi(conn, u["email"], email, jmeno, role)
-        strediska.nastav_prirazeni(conn, u["email"], email.strip().lower(), stredisko)
-    return RedirectResponse("/uzivatele/detail?email=" + quote(email.strip().lower()) + "&zprava=Uživatel+založen",
-                            status_code=303)
+        strediska.nastav_prirazeni(conn, u["email"], email, stredisko)
+        if pozvanka == "1":
+            from . import hesla
+            from .prijem_web import zaklad_url
+            odeslano, url = hesla.posli_odkaz(conn, u["email"], email, "pozvanka", zaklad_url(request))
+            dotaz["zprava"] = ("Uživatel založen, pozvánka k nastavení hesla odeslána" if odeslano else
+                               "Uživatel založen – e-mail s pozvánkou neodešel, pošlete mu odkaz níže sami")
+            if not odeslano:
+                dotaz["odkaz"] = url
+    return RedirectResponse("/uzivatele/detail?" + urlencode(dotaz), status_code=303)
 
 
 @app.post("/uzivatele/upravit")

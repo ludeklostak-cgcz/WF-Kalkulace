@@ -53,8 +53,11 @@ def prihlas(email, jmeno):
     """Najde nebo založí uživatele, zapíše přihlášení do auditu a vrátí záznam uživatele."""
     email = email.lower()
     if not domena_povolena(email):
-        raise HTTPException(status_code=403, detail="Přihlásit se lze jen firemním účtem ("
-                            + ", ".join(nastaveni.povolene_domeny()) + ").")
+        # mimo firemní domény jen účty, které předem založil administrátor
+        with db.spojeni() as conn:
+            if not conn.execute("SELECT 1 FROM uzivatel WHERE email = %s", (email,)).fetchone():
+                raise HTTPException(status_code=403, detail="Přihlásit se lze firemním účtem ("
+                                    + ", ".join(nastaveni.povolene_domeny()) + ") nebo účtem, který založil administrátor.")
     with db.spojeni() as conn:
         # zámek proti souběžnému přihlášení dvou prvních uživatelů (oba by se stali administrátory)
         conn.execute("SELECT pg_advisory_xact_lock(4711)")

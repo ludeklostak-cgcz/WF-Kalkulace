@@ -26,7 +26,7 @@ font:inherit;cursor:pointer;line-height:22px}
 .btn.maly{min-height:32px;padding:4px 10px;font-size:13px;line-height:20px}
 .odkaz{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input[type=text],input[type=email],select{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;
+input[type=text],input[type=email],input[type=password],select{display:block;width:100%;max-width:420px;height:40px;padding:8px 11px;
 border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
 input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,112,183,.15)}
 input[type=checkbox]{width:16px;height:16px;margin:0 6px 0 0;accent-color:var(--accent);vertical-align:-3px}
@@ -692,7 +692,7 @@ form .nadpis-maly{border-top:1px solid var(--line);padding-top:14px;margin-top:1
 .mrizka>.oddil-nadpis{grid-column:1/-1;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:12px;font-weight:700;
 text-transform:uppercase;letter-spacing:.05em;color:var(--quiet)}
 label{color:#2b3846}
-input[type=text]:hover,input[type=email]:hover,input[type=tel]:hover,input[type=url]:hover,input[type=number]:hover,input[type=search]:hover,
+input[type=text]:hover,input[type=email]:hover,input[type=password]:hover,input[type=tel]:hover,input[type=url]:hover,input[type=number]:hover,input[type=search]:hover,
 input[type=date]:hover,input[type=datetime-local]:hover,select:hover,textarea:hover{border-color:var(--line-tm)}
 input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],input[type=search],input[type=date],
 input[type=datetime-local],select,textarea{transition:border-color .12s,box-shadow .12s}
@@ -765,3 +765,7 @@ table.volne-polozky input[type=text]{height:36px}
 table.volne-polozky td:first-child{min-width:200px}table.volne-polozky td:nth-child(2){min-width:240px}
 tr.nova-volna td{background:#f6fbf8}
 tr.volna-radek td{background:#f8fbff}
+/* přihlášení */
+.nebo{display:flex;align-items:center;gap:10px;margin:20px 0 6px;color:var(--quiet);font-size:13px}
+.nebo::before,.nebo::after{content:"";flex:1;border-top:1px solid var(--line)}
+.prihlaseni-heslo input{max-width:none}

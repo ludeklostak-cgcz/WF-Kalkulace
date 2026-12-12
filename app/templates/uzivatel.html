@@ -40,4 +40,23 @@
 
   {% if muze_upravit %}<p><button class="btn ulozit">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
 </form>
+
+<div class="karta">
+  <h2>Přihlášení e-mailem a heslem</h2>
+  <p class="napoveda">Pro lidi bez Google účtu. Uživatel si heslo nastaví sám z pozvánky (odkaz platí 72 hodin, jen jednou);
+    zapomenuté heslo si obnoví na přihlašovací stránce. Google přihlášení funguje dál.</p>
+  <p>Heslo: {% if x.heslo_nastaveno %}<span class="stitek ok">nastaveno {{ x.heslo_nastaveno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span>
+    {% else %}<span class="stitek">nenastaveno</span>{% endif %}
+    {% if x.zamceno_do and x.zamceno_do.astimezone(PRAHA) > now_praha() %}<span class="stitek bad">dočasně zamčeno po chybných pokusech</span>{% endif %}</p>
+  {% if odkaz %}<div class="hlaska warn"><strong>Odkaz pro uživatele</strong> (pošlete mu ho sami, platí 72 hodin):<br>
+    <input type="text" readonly value="{{ odkaz }}" style="max-width:none;margin-top:6px" onclick="this.select()"></div>{% endif %}
+  {% if muze_upravit and x.aktivni %}
+  <div class="tlacitka-formulare">
+    <form method="post" action="/uzivatele/heslo"><input type="hidden" name="email" value="{{ x.email }}">
+      <button class="btn ulozit" name="akce" value="pozvat">{{ 'Poslat odkaz na nové heslo' if x.heslo_nastaveno else 'Poslat pozvánku k nastavení hesla' }}</button></form>
+    {% if x.heslo_nastaveno %}<form method="post" action="/uzivatele/heslo" onsubmit="return confirm('Zrušit heslo uživatele? Přihlásit se půjde jen Googlem nebo po nové pozvánce.')">
+      <input type="hidden" name="email" value="{{ x.email }}"><button class="btn smazat jemne" name="akce" value="zrusit">Zrušit heslo</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

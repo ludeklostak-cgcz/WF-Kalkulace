@@ -81,6 +81,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   náklad / MJ (nepovinný). Po výpočtu enginu se přidají na konec nabídky (V1, V2…), k ceně, nákladům, zisku,
   do PDF nabídky (blok Ostatní), Word nabídky (cena za MJ × množství), Ekonomického zhodnocení a zakázky. DPH stejná jako
   kalkulace. Nová verze je přenáší. `POST /poptavky/{c}/kalkulace/{v}/volne` ukládá celý seznam.
+- 1.0.4: **přihlášení e-mailem a heslem** pro lidi bez Google účtu (`app/hesla.py`, migrace 035). Účet zakládá jen
+  admin (Uživatelé → Pozvat uživatele, volba „Poslat e-mailem pozvánku k nastavení hesla“, nebo na detailu uživatele
+  „Poslat pozvánku…“ / „Zrušit heslo“). Odkaz na nastavení hesla platí 72 h (pozvánka) / 1 h (zapomenuté heslo),
+  jednorázově, v DB jen SHA-256. Heslo scrypt, min. 10 znaků; 5 chybných pokusů = zámek 15 min; odpovědi neprozradí,
+  zda účet existuje. E-maily jdou přes Microsoft 365 (Graph); když neodejdou, admin dostane odkaz k ručnímu předání.
+  Google přihlášení nově projde i adresám mimo POVOLENE_DOMENY, pokud účet předem založil admin.
+  Trasy: `POST /auth/heslo`, `GET/POST /heslo/zapomenute`, `GET/POST /heslo/nastavit?t=…`, `POST /uzivatele/heslo`.
 
 ## Vzhled (v0.43.0)
 
