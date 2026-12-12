@@ -76,12 +76,17 @@ def _tab(d, tabulka, klic, vychozi):
     return n(hodnota) if hodnota is not None else vychozi
 
 
+VYCHOZI_MATERIAL = "KVH smrk"
+
+
 def priprav_vstupy(vstupy, d):
     v = dict(vstupy)
     if not v.get("oplechovani"):
         v["oplechovani"] = "Ano" if (v.get("typ_zastreseni") or PEVNA) == PEVNA else "Ne"   # Vstupy E23
     if not v.get("typ_zastreseni"):
         v["typ_zastreseni"] = PEVNA
+    if not v.get("material"):                     # klient materiál nevybral → řezivo se ocení jako KVH smrk (kontrola)
+        v["material"], v["_material_vychozi"] = VYCHOZI_MATERIAL, True
     return v
 
 
@@ -252,9 +257,13 @@ def radky_kalkulace(v, x, d):
     r.cenik("D06", "D", "Háky žlabu", "KL-003", x["haky_ks"])
     r.cenik("D07", "D", "Kotlíky, kolena, objímky", "KL-004", x["svody_ks"])
     r.cenik("D08", "D", "Oplechování / lemování okrajů střechy", "KL-005", x["lem_bm"], p("prorez_krytina"))
-    r.volba("E01", "E", "Nátěr – materiál", "Povrch|" + (v.get("povrch") or ""), x["povrch_m2"])
-    r.prace("E02", "E", "Nátěr v dílně – práce",
-            0 if v.get("povrch") == "Bez úpravy" else x["povrch_m2"] * pr("h_natĕr"), "h", pr("sazba_vyroba"))
+    if v.get("povrch"):
+        r.volba("E01", "E", "Nátěr – materiál", "Povrch|" + v["povrch"], x["povrch_m2"])
+        r.prace("E02", "E", "Nátěr v dílně – práce",
+                0 if v.get("povrch") == "Bez úpravy" else x["povrch_m2"] * pr("h_natĕr"), "h", pr("sazba_vyroba"))
+    else:                                         # povrchová úprava neurčena → nátěr se nepočítá (jako krytina)
+        r.prace("E01", "E", "Nátěr – materiál (neurčen – nepočítá se)", 0, "m²", 0.0)
+        r.prace("E02", "E", "Nátěr v dílně – práce", 0, "h", pr("sazba_vyroba"))
     r.cenik("F01", "F", "LED osvětlení", "DO-001", x["d_led"] * x["vaz_ks"] * x["vaz_l"])
     r.cenik("F02", "F", "Boční stěna z lamel", "DO-003", x["d_stena"] * x["W"] * x["H"])
     r.cenik("F03", "F", "Zástěna / roleta", "DO-004", x["d_zast"] * x["L"] * x["H"])
@@ -381,6 +390,10 @@ def _duvody(v, x):
         duvody.append(f"nájezd čety nevyplněn – doprava čety není v kalkulaci (návrh {text0(x['najezd_navrh'])} km)")
     if x["pevna"] == 1 and not x["krytina_urcena"]:
         duvody.append("krytina neurčena – není v ceně")
+    if v.get("_material_vychozi"):
+        duvody.append(f"materiál neurčen – řezivo počítáno jako {VYCHOZI_MATERIAL}, ověřit s klientem")
+    if not v.get("povrch"):
+        duvody.append("povrchová úprava neurčena – nátěr není v ceně")
     return duvody
 
 

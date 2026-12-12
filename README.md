@@ -164,6 +164,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (smazané) s hromadným „Obnovit z koše“ (vrátí původní stav), na detailu tlačítka Smazat / Obnovit z koše. Smazaný
   úkol je zrušený i pro kalendář, připomínky a Outlook. Zvláštní právo „Mazání úkolů a událostí (koš a obnovení)“ –
   výchozí jen administrátor, jde přidat roli nebo uživateli ve Správa → Role a práva.
+- 1.1.4: carport a pergola z formuláře bez vybraného **materiálu** se počítají s řezivem KVH smrk a kontrolou
+  „materiál neurčen – ověřit s klientem“ (dřív nosná konstrukce bez ceny a „chybí ceny v Ceníku“); bez **povrchové
+  úpravy** se nátěr (materiál ani práce) nepočítá a kontrola hlásí „povrchová úprava neurčena – nátěr není v ceně“
+  (stejně jako neurčená krytina). Ceník byl v pořádku – hláška vznikala z prázdné volby klienta.
 
 ## Vzhled (v0.43.0)
 

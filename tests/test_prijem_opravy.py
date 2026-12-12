@@ -143,3 +143,20 @@ def test_neplatne_ico_jina_firma_se_stejnym_emailem(klient, admin, prijem_zapnut
     v2 = posli(klient, _schodiste("R-f4", pridat={"Typ zákazníka": "Podnikatelský subjekt",
                                                   "Název společnosti": "Akustika  S.R.O.", "IČO": "12345678"})).json()
     assert v2["zakaznik_aplikace"]["nazev"] == "Akustika s.r.o."          # stejná firma podle názvu a e-mailu
+
+
+def test_carport_a_pergola_bez_materialu_a_povrchu():
+    """Nevyplněný materiál = KVH smrk s kontrolou (dřív řezivo bez ceny), nevyplněný povrch = nátěr se nepočítá
+    (dřív „chybí ceny v Ceníku“ – klíč „Povrch|“ v ceníku nemůže být)."""
+    from pathlib import Path
+    from app.engine import carport, pergola
+    data = Path(__file__).parent / "data"
+    for mod, soubor in ((carport, "carport_owf_26_0061.json"), (pergola, "pergola_sablona_v11.json")):
+        d = json.loads((data / soubor).read_text(encoding="utf-8"))
+        zaklad = mod.spocitej(d["vstupy"], d["param"], d["cenik"], d["prace"])["vystup"]["cena_bez_dph"]
+        r = mod.spocitej({**d["vstupy"], "material": ""}, d["param"], d["cenik"], d["prace"])
+        assert r["vystup"]["cena_bez_dph"] == zaklad and "materiál neurčen" in r["vystup"]["kontrola_duvod"]
+        r = mod.spocitej({**d["vstupy"], "povrch": ""}, d["param"], d["cenik"], d["prace"])
+        assert not [p for p in r["polozky"] if p["cenik_id"] == "chybí"]
+        assert "povrchová úprava neurčena" in r["vystup"]["kontrola_duvod"]
+        assert "chybí ceny" not in r["vystup"]["kontrola_duvod"] and r["vystup"]["cena_bez_dph"] < zaklad
