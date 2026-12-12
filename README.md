@@ -158,6 +158,12 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - 1.1.2: příjem z formuláře páruje zákazníka podle e-mailu jen stejného typu – soukromá osoba se už nepřiřadí k firmě,
   u které má stejný e-mail (kontaktní osoba), a naopak; firma s neplatným IČO jen k firmě se stejným názvem, jinak se
   založí nová (bez IČO). Shoda e-mailu u jiného typu se zapíše do historie „ověřte, zda nejde o stejného klienta“.
+- 1.1.3: **úkoly a koš** (migrace 040). Poptávka přesunutá do koše zruší své otevřené úkoly a události (výsledek
+  „Zrušeno automaticky – poptávka … přesunuta do koše“, počet v historii poptávky); obnovení poptávky z koše je znovu
+  otevře. Migrace tak zrušila i úkoly poptávek, které už v koši byly. Úkoly → hromadně „Smazat (do koše)“, Stav → koš
+  (smazané) s hromadným „Obnovit z koše“ (vrátí původní stav), na detailu tlačítka Smazat / Obnovit z koše. Smazaný
+  úkol je zrušený i pro kalendář, připomínky a Outlook. Zvláštní právo „Mazání úkolů a událostí (koš a obnovení)“ –
+  výchozí jen administrátor, jde přidat roli nebo uživateli ve Správa → Role a práva.
 
 ## Vzhled (v0.43.0)
 

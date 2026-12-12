@@ -41,6 +41,8 @@ def _kontext(conn, u):
 def ukoly(request: Request, kdo: str = "moje", stav: str = "otevreno", druh: str = "ukol", po_terminu: str = "",
           vazba: str = "", u=Depends(auth.pravo("aktivity", "cteni"))):
     vlastnik = prava.jen_moje(u, "aktivity")
+    if stav == "kos" and not prava.zvlastni(u, "mazani_aktivit"):
+        raise HTTPException(status_code=403, detail="Koš úkolů vidí jen uživatel s právem mazání úkolů a událostí.")
     vz = tuple(vazba.split(":", 1)) if ":" in vazba and vazba.split(":", 1)[0] in ak.VAZBY else None
     with db.spojeni() as conn:
         seznam = ak.seznam(conn, kdo=u["email"] if kdo == "moje" else (kdo if "@" in kdo else None), stav=stav,
@@ -202,6 +204,20 @@ async def aktivita_stav(request: Request, aid: int, u=Depends(auth.prihlaseny)):
         ak.zmen_stav(conn, u["email"], aid, stav, (f.get("vysledek") or "").strip()[:4000])
     zprava = {"hotovo": "Splněno", "zruseno": "Zrušeno", "otevreno": "Znovu otevřeno"}.get(stav, "Uloženo")
     return _zpet(_zpet_url(f.get("zpet"), f"/aktivity/{aid}"), zprava)
+
+
+@router.post("/aktivity/{aid}/kos")
+async def aktivita_kos(request: Request, aid: int, u=Depends(auth.prihlaseny)):
+    """Smazání do koše a obnovení – zvláštní právo „Mazání úkolů a událostí“ (výchozí jen administrátor)."""
+    prava.over_zvlastni(u, "mazani_aktivit")
+    f = await request.form()
+    obnovit = f.get("akce") == "obnovit"
+    with db.spojeni() as conn:
+        ak.aktivita(conn, aid)
+        (ak.z_kose if obnovit else ak.do_kose)(conn, u["email"], aid)
+    if obnovit:
+        return _zpet(f"/aktivity/{aid}", "Obnoveno z koše")
+    return _zpet(_zpet_url(f.get("zpet"), "/ukoly"), "Smazáno do koše")
 
 
 @router.get("/api/misto")

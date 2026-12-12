@@ -454,7 +454,10 @@ def smaz(conn, kdo, cislo):
     if p["smazano"]:
         return False
     conn.execute("UPDATE poptavka SET smazano = now(), smazal = %s WHERE id = %s", (kdo, p["id"]))
-    udalost(conn, p["id"], kdo, "stav", "Poptávka přesunuta do koše")
+    from . import aktivity
+    n = aktivity.zrus_s_poptavkou(conn, kdo, p)
+    udalost(conn, p["id"], kdo, "stav", "Poptávka přesunuta do koše"
+            + (f" – zrušeno otevřených úkolů a událostí: {n}" if n else ""))
     audit.zapis(conn, kdo, "poptavka", cislo, "smazani", {"kos": False}, {"kos": True})
     return True
 
@@ -464,7 +467,10 @@ def obnov_z_kose(conn, kdo, cislo):
     if not p["smazano"]:
         return False
     conn.execute("UPDATE poptavka SET smazano = NULL, smazal = NULL, zmeneno = now() WHERE id = %s", (p["id"],))
-    udalost(conn, p["id"], kdo, "stav", "Poptávka obnovena z koše")
+    from . import aktivity
+    n = aktivity.obnov_s_poptavkou(conn, kdo, p)
+    udalost(conn, p["id"], kdo, "stav", "Poptávka obnovena z koše"
+            + (f" – znovu otevřeno úkolů a událostí: {n}" if n else ""))
     audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {"kos": True}, {"kos": False})
     return True
 

@@ -104,6 +104,7 @@ ZVLASTNI = {
     "zarazeni_vyroby": "Schválení výroby (zařazení zakázky do fronty)",
     "schvaleni_planu": "Schválení plánu (pořadí fronty)",
     "kredit": "Kredit, platební podmínky a ceník firmy",
+    "mazani_aktivit": "Mazání úkolů a událostí (koš a obnovení)",
 }
 
 

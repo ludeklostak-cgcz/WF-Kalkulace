@@ -20,8 +20,9 @@
     <option value="otevreno" {% if stav == 'otevreno' %}selected{% endif %}>otevřené</option>
     <option value="hotovo" {% if stav == 'hotovo' %}selected{% endif %}>splněné</option>
     <option value="zruseno" {% if stav == 'zruseno' %}selected{% endif %}>zrušené</option>
-    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option></select></div>
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option>
+    {% if zvlastni(u, 'mazani_aktivit') %}<option value="kos" {% if stav == 'kos' %}selected{% endif %}>koš (smazané)</option>{% endif %}</select></div>
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="po_terminu" value="1" {% if po_terminu %}checked{% endif %} onchange="this.form.submit()">jen po termínu</label></div>
 </form>
-<div class="karta tabulka">{{ aktivity_seznam(seznam, u, zpet=request.url.path ~ ('?' ~ request.url.query if request.url.query else ''), prazdno='Nic k vyřízení.') }}</div>
+<div class="karta tabulka">{{ aktivity_seznam(seznam, u, zpet=request.url.path ~ ('?' ~ request.url.query if request.url.query else ''), prazdno='Koš je prázdný.' if stav == 'kos' else 'Nic k vyřízení.', slozka='kos' if stav == 'kos' else '') }}</div>
 {% endblock %}

@@ -8,9 +8,13 @@
 {% macro cas(v, jen_datum=false) %}{% if v %}{{ v.astimezone(PRAHA).strftime('%Y-%m-%d' if jen_datum else '%Y-%m-%dT%H:%M') }}{% endif %}{% endmacro %}
 <div class="nadpis-radek">
   <h1>{% if nova %}{{ 'Nová událost' if ud else 'Nový úkol' }}{% else %}{{ a.nazev }}
-    <span class="stitek {{ 'ok' if a.stav == 'hotovo' else ('sedy' if a.stav == 'zruseno' else 'modra') }}">{{ STAVY_A[a.stav] }}</span>{% endif %}</h1>
+    {% if a.smazano %}<span class="stitek pozor">v koši</span>{% else %}
+    <span class="stitek {{ 'ok' if a.stav == 'hotovo' else ('sedy' if a.stav == 'zruseno' else 'modra') }}">{{ STAVY_A[a.stav] }}</span>{% endif %}{% endif %}</h1>
   {% if not nova %}<div class="radek" style="gap:8px;flex:0 0 auto">
-    {% if a.stav == 'otevreno' and muze_upravit %}
+    {% if a.smazano %}
+    {% if zvlastni(u, 'mazani_aktivit') %}<form method="post" action="/aktivity/{{ a.id }}/kos"><input type="hidden" name="akce" value="obnovit">
+      <button class="btn sedy">Obnovit z koše</button></form>{% endif %}
+    {% elif a.stav == 'otevreno' and muze_upravit %}
     <form method="post" action="/aktivity/{{ a.id }}/stav" class="radek" style="gap:6px">
       <input type="hidden" name="stav" value="hotovo"><input type="hidden" name="zpet" value="{{ zpet }}">
       <input type="text" name="vysledek" placeholder="Výsledek (nepovinné)" style="max-width:220px">
@@ -21,8 +25,13 @@
     {% if a.stav == 'otevreno' and muze_zrusit %}
     <form method="post" action="/aktivity/{{ a.id }}/stav" onsubmit="return confirm('Zrušit?')"><input type="hidden" name="stav" value="zruseno">
       <input type="hidden" name="zpet" value="{{ zpet }}"><button class="btn smazat jemne">Zrušit</button></form>{% endif %}
+    {% if not a.smazano and zvlastni(u, 'mazani_aktivit') %}
+    <form method="post" action="/aktivity/{{ a.id }}/kos" onsubmit="return confirm('Smazat do koše? Obnovit jde z Úkoly → Stav: koš.')">
+      <input type="hidden" name="akce" value="smazat"><input type="hidden" name="zpet" value="{{ zpet }}">
+      <button class="btn smazat">Smazat</button></form>{% endif %}
   </div>{% endif %}
 </div>
+{% if not nova and a.smazano %}<p class="hlaska warn">V koši od {{ a.smazano.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ a.smazal }}).</p>{% endif %}
 {% if not nova %}<p class="podnadpis">{{ DRUHY[a.druh] }}{% if a.typ %} · {{ a.typ }}{% endif %} · řeší {{ a.resitel_jmeno }}
   {% if a.hotovo_kdy %} · splněno {{ a.hotovo_kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
   {% if a.vysledek %} · výsledek: {{ a.vysledek }}{% endif %}</p>{% endif %}

@@ -64,7 +64,9 @@ DRUHY = {
     "uzivatel": {"modul": "sprava", "tabulka": "uzivatel", "objekt": "uzivatel", "klic": "email",
                  "akce": {"": ["archivovat", "aktivovat"]}, "nazvy": {"archivovat": "Vypnout", "aktivovat": "Zapnout"}},
     "aktivita": {"modul": "aktivity", "tabulka": "aktivita", "objekt": "aktivita",
-                 "akce": {"": ["splnit", "zrusit", "otevrit"]}},
+                 "prava": {"kos": "zvlastni:mazani_aktivit", "obnovit": "zvlastni:mazani_aktivit"},
+                 "akce": {"": ["splnit", "zrusit", "otevrit", "kos"], "kos": ["obnovit"]},
+                 "nazvy": {"kos": "Smazat (do koše)"}},
     "sms": {"modul": "sms", "tabulka": "sms_zprava", "objekt": "sms", "prava": {"zrusit": "mazani"},
             "akce": {"": ["zrusit", "gdpr"], "in": ["precteno", "gdpr"]}, "nazvy": {"zrusit": "Zrušit odeslání"}},
     "preprava": {"modul": "logistika", "tabulka": "preprava", "objekt": "preprava", "prava": {"zrusit": "mazani"},
@@ -88,6 +90,8 @@ def smi_akci(u, druh, akce):
     pravo = DRUHY[druh].get("prava", {}).get(akce, AKCE[akce]["pravo"])
     if pravo == "admin":
         return je_admin(u)
+    if pravo.startswith("zvlastni:"):                     # zvláštní právo (Správa → Role a práva)
+        return prava.zvlastni(u, pravo.split(":", 1)[1])
     return prava.smi(u, DRUHY[druh]["modul"], pravo)
 
 
@@ -188,6 +192,10 @@ def _uzivatele(conn, kdo, akce, emaily):
 
 def _aktivity(conn, u, akce, ids):
     from . import aktivity
+    if akce in ("kos", "obnovit"):                        # právo „Mazání úkolů a událostí“ – na všechny záznamy
+        f = aktivity.do_kose if akce == "kos" else aktivity.z_kose
+        n = sum(1 for i in ids if f(conn, u["email"], i))
+        return n, len(ids) - n
     stav = {"splnit": "hotovo", "zrusit": "zruseno", "otevrit": "otevreno"}[akce]
     moje = prava.jen_moje(u, "aktivity", "uprava")
     n = 0

@@ -296,6 +296,55 @@ def zmen_stav(conn, kdo, aid, stav, vysledek=""):
                 {"stav": st["stav"]}, {"stav": stav, **({"vysledek": vysledek} if vysledek else {})})
 
 
+def do_kose(conn, kdo, aid):
+    """Smazání do koše: zmizí ze seznamů, kalendáře, připomínek i Outlooku (jako zrušená); obnovit jde z koše."""
+    a = conn.execute("UPDATE aktivita SET smazano = now(), smazal = %s, stav_pred = stav, stav = 'zruseno', "
+                     "zmeneno = now() WHERE id = %s AND smazano IS NULL RETURNING id, stav_pred", (kdo, aid)).fetchone()
+    if a:
+        audit.zapis(conn, kdo, "aktivita", aid, "smazani", {"kos": False, "stav": a["stav_pred"]}, {"kos": True})
+    return bool(a)
+
+
+def z_kose(conn, kdo, aid):
+    a = conn.execute("UPDATE aktivita SET smazano = NULL, smazal = NULL, stav = coalesce(stav_pred, 'otevreno'), "
+                     "stav_pred = NULL, zmeneno = now() WHERE id = %s AND smazano IS NOT NULL RETURNING id, stav",
+                     (aid,)).fetchone()
+    if a:
+        audit.zapis(conn, kdo, "aktivita", aid, "zmena", {"kos": True}, {"kos": False, "stav": a["stav"]})
+    return bool(a)
+
+
+_S_POPTAVKOU = ("a.smazano IS NULL AND (a.poptavka_id = %(pid)s OR EXISTS (SELECT 1 FROM aktivita_vazba v "
+                "WHERE v.aktivita_id = a.id AND v.typ = 'poptavka' AND v.zaznam_id = %(cislo)s))")
+
+
+def zrus_s_poptavkou(conn, kdo, p):
+    """Poptávka jde do koše → její otevřené úkoly a události se zruší (s poznámkou). Vrací počet."""
+    rows = conn.execute(
+        "UPDATE aktivita a SET stav = 'zruseno', zruseno_s = %(znacka)s, zmeneno = now(), "
+        "vysledek = coalesce(nullif(a.vysledek, ''), %(text)s) WHERE a.stav = 'otevreno' AND " + _S_POPTAVKOU
+        + " RETURNING a.id", {"znacka": f"poptavka:{p['id']}", "pid": p["id"], "cislo": p["cislo"],
+                              "text": f"Zrušeno automaticky – poptávka {p['cislo']} přesunuta do koše."}).fetchall()
+    for r in rows:
+        audit.zapis(conn, kdo, "aktivita", r["id"], "zruseni", {"stav": "otevreno"},
+                    {"stav": "zruseno", "duvod": f"poptávka {p['cislo']} v koši"})
+    return len(rows)
+
+
+def obnov_s_poptavkou(conn, kdo, p):
+    """Poptávka obnovena z koše → úkoly zrušené spolu s ní se znovu otevřou. Vrací počet."""
+    rows = conn.execute(
+        "UPDATE aktivita a SET stav = 'otevreno', zruseno_s = NULL, zmeneno = now(), "
+        "vysledek = CASE WHEN a.vysledek = %(text)s THEN '' ELSE a.vysledek END "
+        "WHERE a.stav = 'zruseno' AND a.zruseno_s = %(znacka)s AND a.smazano IS NULL RETURNING a.id",
+        {"znacka": f"poptavka:{p['id']}", "text": f"Zrušeno automaticky – poptávka {p['cislo']} přesunuta do koše."}
+    ).fetchall()
+    for r in rows:
+        audit.zapis(conn, kdo, "aktivita", r["id"], "obnoveni", {"stav": "zruseno"},
+                    {"stav": "otevreno", "duvod": f"poptávka {p['cislo']} obnovena z koše"})
+    return len(rows)
+
+
 def seznam(conn, kdo=None, stav="otevreno", druh="", vlastnik=None, firma_id=None, poptavka_id=None,
            zakazka_id=None, osoba_id=None, od=None, do=None, po_terminu=False, limit=500, divak=None, vazba=None,
            delegovane=None):
@@ -313,12 +362,16 @@ def seznam(conn, kdo=None, stav="otevreno", druh="", vlastnik=None, firma_id=Non
     if delegovane:
         podm.append("a.vytvoril = %(dg)s AND a.resitel <> %(dg)s")
         arg["dg"] = delegovane
+    if stav == "kos":
+        podm.append("a.smazano IS NOT NULL")
+    else:
+        podm.append("a.smazano IS NULL")
     if stav == "otevreno":
         podm.append("a.stav = 'otevreno'")
     elif stav in STAVY:
         podm.append("a.stav = %(stav)s")
         arg["stav"] = stav
-    elif stav != "vse":
+    elif stav not in ("vse", "kos"):
         podm.append("a.stav <> 'zruseno'")
     if druh in DRUHY:
         podm.append("a.druh = %(druh)s")
