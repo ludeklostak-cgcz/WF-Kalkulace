@@ -408,6 +408,8 @@ def _prilohy_claude(cislo):
     text_klienta = popis_klienta(p["popis"])
     if p["produkt"] not in produkty.DEFINICE or not soubory and len(text_klienta) < 15:
         return None
+    if not soubory and not stav_poptavky(p["produkt"], {k: r["hodnota"] for k, r in stavajici.items()}, "", "")[1]:
+        return None                               # bez příloh a nic nechybí → popis Claude číst nemusí
     v = ai.z_priloh(p, stavajici, soubory, jen_popis=not soubory)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)

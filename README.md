@@ -180,6 +180,7 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   IČO, přílohy, duplicity, ceny rostou s rozměrem, stejný vstup = stejná cena), `tests/test_prijem_odolnost.py`
   (výpadek ARES, map, Clauda, stažení přílohy). Více variant: `WFK_VARIANT=150 pytest tests/test_prijem_formulare.py`.
   PO ZMĚNĚ FORMULÁŘE V TALLY obnovit snímek a pustit tyto testy.
+- 1.1.6: Claude čte samotný popis (formulář bez příloh) jen když poptávce chybí rozměry – úplná poptávka ho nevolá.
 
 ## Vzhled (v0.43.0)
 

@@ -106,8 +106,9 @@ def test_claude_cte_popis_a_uplnost_se_pocita_po_nem(klient, admin, prijem_zapnu
     assert len(volani) == 1 and "Příloha není" in volani[0][-1]["text"]
     assert v["claude"] == {"doplneno": 1, "rozpory": 0, "zdroj": "popis"} and "z popisu doplnil 1 parametr," in v["oznameni_html"]
     assert v["stav"] == "kompletni" and v["chybi"] == "" and not v["poslat_navod"]
-    # krátký nebo žádný popis bez příloh → Claude se nevolá
+    # krátký nebo žádný popis bez příloh → Claude se nevolá; úplná poptávka bez příloh taky ne
     posli(klient, _schodiste("R-bez-popisu", bez=("Konstrukční výška (mm)",)))
+    posli(klient, _schodiste("R-uplna", pridat={"Stručně popište, co potřebujete": "Schodiště do podkroví, dub."}))
     assert len(volani) == 1
 
 
