@@ -189,3 +189,22 @@ def test_mime_hlavicky_a_api_fronty(monkeypatch, klient):
     assert klient.post("/api/fronta/zpracuj").status_code == 401
     r = klient.post("/api/fronta/zpracuj", headers={"x-wfk-token": "tajne"}).json()
     assert r["sms_odeslano"] == 0 and r["kampane_odeslano"] == 0
+
+
+def test_spatny_kanal_gosms_neshodi_frontu(admin, monkeypatch):
+    """Ostrá chyba 12. 12. 2026: v GOSMS_KANAL bylo Client ID → int() spadl a „Zpracovat frontu“ vrátilo 500."""
+    monkeypatch.setenv("GOSMS_CLIENT_ID", "28545_abc")
+    monkeypatch.setenv("GOSMS_CLIENT_SECRET", "x")
+    monkeypatch.setenv("GOSMS_KANAL", "28545_48mbmmf1wam8og8cgo8skoso48080ksckw444cw84k0cwokoco")
+    ted = _vsedni_den_v(10)
+    with db.spojeni() as conn:
+        sid = smsm.zarad(conn, "admin@comfort-group.cz", "777 123 456", "Test", ted=ted)
+        assert smsm.zpracuj_frontu(conn, ted=ted) == (0, 1, 0)
+        z = smsm.zprava(conn, sid)
+    assert z["stav"] == "chyba" and "GOSMS_KANAL" in z["chyba"] and "Client ID" in z["chyba"]
+    monkeypatch.setenv("GOSMS_KANAL", "410076")
+    assert brany._gosms_kanal() == 410076
+    # ruční zpracování fronty nikdy neskončí 500
+    monkeypatch.setattr("app.komunikace_web.zpracuj_vse", lambda conn: 1 / 0)
+    r = admin.post("/sms/zpracovat", data={}, follow_redirects=False)
+    assert r.status_code == 303 and "selhalo" in __import__("urllib.parse").parse.unquote(r.headers["location"])

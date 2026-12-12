@@ -46,6 +46,15 @@ def gosms_zapnuto():
     return bool(os.environ.get("GOSMS_CLIENT_ID") and os.environ.get("GOSMS_CLIENT_SECRET") and os.environ.get("GOSMS_KANAL"))
 
 
+def _gosms_kanal():
+    """ID kanálu GoSMS (číslo z GoSMS → Nastavení → Kanály, např. 410076)."""
+    k = (os.environ.get("GOSMS_KANAL") or "").strip()
+    if not k.isdigit():
+        raise ChybaBrany(f"Proměnná GOSMS_KANAL musí být číslo kanálu z GoSMS (např. 410076), teď je v ní „{k[:12]}…“"
+                         + (" – to vypadá jako Client ID." if "_" in k else "."))
+    return int(k)
+
+
 def _gosms_api():
     return os.environ.get("GOSMS_API", "https://app.gosms.cz").rstrip("/")
 
@@ -59,6 +68,9 @@ def _gosms_token():
                                    "grant_type": "client_credentials"}).encode()
     _, r = _http("POST", _gosms_api() + "/oauth/v2/token", data,
                  {"Content-Type": "application/x-www-form-urlencoded"})
+    if not isinstance(r, dict) or not r.get("access_token"):
+        raise ChybaBrany("GoSMS nevrátila přístupový token – zkontrolujte Client ID a Client Secret (wfk-gosms-client-id, "
+                         "wfk-gosms-secret).")
     _TOKENY["gosms"] = (r["access_token"], time.time() + int(r.get("expires_in", 3600)))
     return r["access_token"]
 
@@ -75,8 +87,9 @@ def sms_odesli(telefon, text):
     """Odešle SMS; vrací ID zprávy v GoSMS. Chyba = ChybaBrany."""
     if not gosms_zapnuto():
         raise ChybaBrany("SMS brána GoSMS není nastavená.")
-    r = _gosms("POST", "/api/v1/messages", {"message": text, "recipients": [telefon],
-                                            "channel": int(os.environ["GOSMS_KANAL"])})
+    r = _gosms("POST", "/api/v1/messages", {"message": text, "recipients": [telefon], "channel": _gosms_kanal()})
+    if not isinstance(r, dict):
+        raise ChybaBrany(f"GoSMS vrátila nečekanou odpověď: {str(r)[:200]}")
     prijemci = r.get("recipients") or {}
     if prijemci.get("invalid") or (prijemci.get("notSent") and not prijemci.get("sent")):
         raise ChybaBrany(f"GoSMS zprávu neodeslala (neplatné číslo {telefon}).")

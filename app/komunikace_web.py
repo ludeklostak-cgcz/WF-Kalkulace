@@ -67,8 +67,13 @@ def api_zpracuj(request: Request):
 async def sms_zpracovat_rucne(request: Request, u=Depends(auth.pravo("sms", "zapis"))):
     f = await _form(request)
     zpet = f.get("zpet") if (f.get("zpet") or "").startswith("/") and not (f.get("zpet") or "").startswith("//") else "/sms"
-    with db.spojeni() as conn:
-        v = zpracuj_vse(conn)
+    try:
+        with db.spojeni() as conn:
+            v = zpracuj_vse(conn)
+    except Exception as e:                               # noqa: BLE001 – ukázat důvod místo „Internal Server Error“
+        import logging
+        logging.exception("Zpracování fronty selhalo")
+        return _zpet(zpet, f"Zpracování fronty selhalo: {type(e).__name__}: {str(e)[:300]}")
     return _zpet(zpet, f"Fronta zpracována: SMS odesláno {v['sms_odeslano']}, e-mailů z kampaní {v['kampane_odeslano']}"
                  + (f", chyb {v['sms_chyb'] + v['kampane_chyb']}" if v['sms_chyb'] + v['kampane_chyb'] else ""))
 

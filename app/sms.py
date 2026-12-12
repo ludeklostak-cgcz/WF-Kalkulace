@@ -194,8 +194,9 @@ def zpracuj_frontu(conn, limit=30, ted=None):
             conn.execute("UPDATE sms_zprava SET stav = 'odeslano', odeslano = now(), gosms_id = %s, chyba = '' WHERE id = %s",
                          (gid, z["id"]))
             odeslano += 1
-        except brany.ChybaBrany as e:
-            conn.execute("UPDATE sms_zprava SET stav = 'chyba', chyba = %s WHERE id = %s", (str(e)[:500], z["id"]))
+        except Exception as e:                           # noqa: BLE001 – chyba jedné SMS nesmí shodit celou frontu
+            conn.execute("UPDATE sms_zprava SET stav = 'chyba', chyba = %s WHERE id = %s",
+                         ((str(e) if isinstance(e, brany.ChybaBrany) else f"{type(e).__name__}: {e}")[:500], z["id"]))
             chyb += 1
     return odeslano, chyb, odlozeno
 
@@ -210,7 +211,7 @@ def aktualizuj_stavy(conn, limit=40):
                           "ORDER BY odeslano DESC LIMIT %s", (limit,)).fetchall():
         try:
             dor, odpovedi = brany.sms_detail(z["gosms_id"])
-        except brany.ChybaBrany:
+        except Exception:                                # noqa: BLE001 – doručenka se zkusí příště
             continue
         if dor and conn.execute("UPDATE sms_zprava SET stav = 'doruceno', doruceno = coalesce(doruceno, now()) "
                                 "WHERE id = %s AND stav = 'odeslano'", (z["id"],)).rowcount:

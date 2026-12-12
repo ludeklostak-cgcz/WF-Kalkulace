@@ -124,6 +124,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   stažení Word, PDF a HTML pro web. Nové smlouvy dostanou `{vop_url}`, `{vop_verze}`, `{vop_platnost}`, `{gdpr_url}`
   z poslední vydané verze. Pasáže: „Všeobecné obchodní podmínky“ (všechny SoD/kupní/rámcové) a „Odkaz na Zásady ochrany
   osobních údajů“ nahradily dřívější „Zpracování osobních údajů“ a „VOP (firma)“; formulář odstoupení je přílohou.
+- 1.0.8: oprava „Zpracovat frontu“ → Internal Server Error. Příčina: v proměnné GOSMS_KANAL bylo Client ID místo čísla
+  kanálu (int() spadl). Teď: špatný kanál / token = SMS ve stavu chyba se srozumitelným důvodem, chyba jedné SMS nezastaví
+  frontu a ruční zpracování nikdy nevrátí 500 (ukáže důvod). GOSMS_KANAL = číslo kanálu z GoSMS (Make používá 410076
+  „SMS - Comfort Group“).
 
 ## Vzhled (v0.43.0)
 
