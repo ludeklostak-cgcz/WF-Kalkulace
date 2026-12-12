@@ -133,6 +133,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   („Děkuji, {jmeno}, tel. {telefon} - Comfort Group - WOOD FORTE“, telefon z profilu uživatele; bez telefonu se část
   vynechá), volitelně předvybraný. Připomínky zaměstnancům bez podpisu, SMS kampaně mají podpis před textem o odhlášení.
   Počítadlo znaků v nové SMS počítá i s podpisem. Nový typ parametru pravidla „text“.
+- Plánovač fronty: `skripty/fronta_planovac.sh` (Cloud Shell) založí Cloud Scheduler `wfk-fronta` – každých 5 minut
+  POST /api/fronta/zpracuj s klíčem z wfk-prijem-token (SMS podle pravidla času, doručenky, kampaně, připomínky).
 
 ## Vzhled (v0.43.0)
 
