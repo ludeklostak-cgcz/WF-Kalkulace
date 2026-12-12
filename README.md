@@ -148,6 +148,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   smazat), z Outlooku nové schůzky do aplikace (firma podle účastníků, stejná schůzka u více lidí podle iCalUId = jedna
   událost s účastníky), změny času/místa a smazání zpět. Graph: oprávnění aplikace Mail.Read, Mail.Send,
   Calendars.ReadWrite omezená v Exchange rozsahem „WF ERP schranky“ (RBAC for Applications).
+- 1.1.1: **opravy příjmu z formulářů** (po zkušebních poptávkách z webu 12. 12.). Vzdálenost: s klíčem Mapy.cz se adresa
+  hledá v adresních bodech s přednostním PSČ zadaným klientem (Google podle textu skončil u stejnojmenné ulice v jiné
+  obci); když mapa najde jiné PSČ, je to v historii, v úkolu i v e-mailu červeně „ověřte místo a vzdálenost“. Neplatné
+  IČO (kontrolní číslice) se už nespolkne potichu: upozornění v historii, úkolu, oznámení a v poznámce zákazníka.
+  Oznámení: řádek Firma (název, IČO, DIČ), „V aplikaci u“ (ke kterému zákazníkovi se poptávka přiřadila), adresa
+  z mapy, termín kontaktu česky (18. 12. 2026). Claude čte i samotný popis od klienta, když formulář nemá přílohy;
+  úplnost poptávky (a e-mail s návodem) se počítá až po doplnění Claudem. Carport bez podjezdné i celkové výšky = neúplný.
 
 ## Vzhled (v0.43.0)
 

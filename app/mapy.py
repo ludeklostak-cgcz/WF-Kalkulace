@@ -5,6 +5,7 @@ technik. Výsledek je jedna cesta po silnici v km z té provozovny, ze které je
 """
 import json
 import os
+import re
 import urllib.parse
 import urllib.error
 import urllib.request
@@ -30,11 +31,54 @@ def _dotaz(puvody, cil):
         return json.loads(r.read().decode("utf-8"))
 
 
+def psc(text):
+    """PSČ z textu adresy jako 5 číslic bez mezery („779 00“ i „77900“), jinak prázdný text."""
+    m = re.search(r"(?<!\d)(\d{3})\s?(\d{2})(?!\d)", text or "")
+    return m.group(1) + m.group(2) if m else ""
+
+
+def psc_text(text):
+    """PSČ k zobrazení „779 00“ (text bez PSČ vrátí beze změny)."""
+    p = psc(text)
+    return f"{p[:3]} {p[3:]}" if p else (text or "")
+
+
+def _geokoduj_mapycz(misto):
+    """Adresní body z Mapy.cz (přesné české adresy i s PSČ) → [{lat, lon, adresa, psc}]."""
+    d = _json("https://api.mapy.cz/v1/geocode?" + urllib.parse.urlencode(
+        {"query": misto, "lang": "cs", "limit": 8, "type": "regional.address", "locality": "cz,sk",
+         "apikey": os.environ["MAPYCZ_KEY"]}))
+    return [{"lat": i["position"]["lat"], "lon": i["position"]["lon"], "psc": psc(i.get("zip") or ""),
+             "adresa": ", ".join(x for x in (i.get("name"), " ".join(x for x in (i.get("zip"), i.get("location"))
+                                                                     if x)) if x)}
+            for i in d.get("items", []) if i.get("position")]
+
+
+def najdi_cil(misto):
+    """Cíl pro výpočet trasy → (cíl, adresa z mapy | None).
+
+    S klíčem Mapy.cz se adresa nejdřív najde v adresních bodech a přednost má bod se stejným PSČ, jaké zadal klient
+    (Google podle samotného textu umí skončit u stejnojmenné ulice v jiné obci). Bez shody PSČ rozhodne Google."""
+    cislo_psc = psc(misto)
+    if os.environ.get("MAPYCZ_KEY"):
+        try:
+            kandidati = _geokoduj_mapycz(misto)
+        except (ChybaMap, KeyError, ValueError):
+            kandidati = []
+        vyber = next((k for k in kandidati if k["psc"] == cislo_psc), None) if cislo_psc else \
+            (kandidati[0] if kandidati else None)
+        if vyber:
+            return f"{vyber['lat']},{vyber['lon']}", vyber["adresa"]
+    return (misto if "česk" in misto.lower() else f"{misto}, Česko"), None
+
+
 def vzdalenost(misto, puvody):
-    """→ {"km", "provozovna", "adresa"} nebo None (bez klíče, bez místa, místo nenalezeno)."""
+    """→ {"km", "provozovna", "adresa", "varovani"} nebo None (bez klíče, bez místa, místo nenalezeno).
+
+    „varovani“ = mapa našla adresu s jiným PSČ, než zadal klient (místo a vzdálenost je potřeba ověřit)."""
     if not zapnuto() or not misto or not puvody:
         return None
-    cil = misto if "česk" in misto.lower() else f"{misto}, Česko"
+    cil, adresa_mapy = najdi_cil(misto)
     data = _dotaz(puvody, cil)
     if data.get("status") != "OK":
         raise ValueError(f"Mapy: {data.get('status')} {data.get('error_message', '')}".strip())
@@ -46,7 +90,11 @@ def vzdalenost(misto, puvody):
         km = prvek["distance"]["value"] / 1000
         if nejlepsi is None or km < nejlepsi["km"]:
             nejlepsi = {"km": round(km, 1), "provozovna": puvod,
-                        "adresa": (data.get("destination_addresses") or [cil])[0]}
+                        "adresa": adresa_mapy or (data.get("destination_addresses") or [cil])[0], "varovani": ""}
+    zadane, nalezene = psc(misto), psc(nejlepsi["adresa"]) if nejlepsi else ""
+    if nejlepsi and zadane and nalezene and zadane != nalezene:
+        nejlepsi["varovani"] = (f"Mapa našla adresu s jiným PSČ ({nejlepsi['adresa']}), než zadal klient "
+                                f"({psc_text(zadane)}) – ověřte místo a vzdálenost.")
     return nejlepsi
 
 
@@ -69,7 +117,8 @@ def doplnit(conn, kdo, p):
     conn.execute("UPDATE poptavka SET vzdalenost_km = %s, provozovna = %s WHERE id = %s",
                  (v["km"], v["provozovna"], p["id"]))
     pp.udalost(conn, p["id"], kdo, "zmena", f"Vzdálenost z mapy: {str(v['km']).replace('.', ',')} km z provozovny "
-                                            f"{v['provozovna']} ({v['adresa']})")
+                                            f"{v['provozovna']} ({v['adresa']})"
+               + (f"\nPOZOR: {v['varovani']}" if v.get("varovani") else ""))
     if "vzdalenost_km" in produkty.definice(p["produkt"]).PARAMETRY:
         stary = kk.parametry(conn, p["id"]).get("vzdalenost_km")
         if not stary or stary["zdroj"] != "technik":

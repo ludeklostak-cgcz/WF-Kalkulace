@@ -157,7 +157,8 @@ def stav_poptavky(produkt, h, znalost, kontakt_zpusob):
     elif produkt == "pergola":
         chybi = chybi_pokud(("delka_mm", "délka"), ("sirka_mm", "šířka / hloubka"))
     elif produkt == "carport":
-        chybi = chybi_pokud(("delka_mm", "délka"), ("sirka_mm", "šířka"))
+        chybi = chybi_pokud(("delka_mm", "délka"), ("sirka_mm", "šířka")) \
+            + ([] if h.get("vyska_mm") or h.get("vyska_celkova_mm") else ["podjezdná výška"])
     elif produkt == "schodiste":
         chybi = chybi_pokud(("vyska_mm", "konstrukční výška"))
     elif produkt == "dvere":
@@ -214,18 +215,35 @@ def _zakaznik(conn, o):
         dup = pp.duplicity(conn, {"email": email})
         if dup:
             return dup[-1], None, f"Zákazník nalezen podle e-mailu: {dup[-1]['nazev']}" + (
-                f" (shoda u {len(dup)} zákazníků – ověřte)" if len(dup) > 1 else "")
+                f" (shoda u {len(dup)} zákazníků – ověřte)" if len(dup) > 1 else "") + (
+                f". POZOR: IČO {ico} z formuláře je neplatné, firma {o.hodnota('Název společnosti') or '—'} "
+                "nebyla dohledána – ověřte zákazníka" if ico else "")
     nazev = (o.hodnota("Název společnosti") if firma else "") or osoba or email or "Zákazník z formuláře"
     d = {"typ": "firma" if firma and o.hodnota("Název společnosti") else "osoba", "nazev": nazev, "ico": None,
          "dic": (o.hodnota("DIČ") or "").upper() or None, "adresa": adresa, "email": email, "telefon": telefon,
-         "raynet_id": None, "poznamka": "založen z webového formuláře"}
+         "raynet_id": None, "poznamka": "založen z webového formuláře"
+                                        + (f"; NEPLATNÉ IČO z formuláře: {ico} – ověřit" if ico else "")}
     z, _ = pp.zakaznik_zaloz(conn, KDO, d, prestoze_email=True)
     return z, None, "Zákazník založen z formuláře"
 
 
+def datum_cesky(t):
+    """„2026-12-18“ → „18. 12. 2026“ (jiný text vrátí beze změny)."""
+    import datetime
+    try:
+        d = datetime.date.fromisoformat((t or "").strip()[:10])
+    except ValueError:
+        return t or ""
+    return f"{d.day}. {d.month}. {d.year}"
+
+
+def termin_kontaktu(o):
+    return datum_cesky(o.hodnota("Preferovaný termín kontaktu / zaměření", "Termín kontaktu / zaměření"))
+
+
 def _popis(o):
     casti = [o.hodnota("Stručně popište, co potřebujete"), o.hodnota("Další popis k poptávce")]
-    kontakt = ", ".join(x for x in (o.hodnota("Jak se máme spojit?"), o.hodnota("Preferovaný termín kontaktu / zaměření"),
+    kontakt = ", ".join(x for x in (o.hodnota("Jak se máme spojit?"), termin_kontaktu(o),
                                     o.hodnota("Preferovaná doba")) if x and x != "-")
     if kontakt:
         casti.append(f"Kontakt: {kontakt}")
@@ -316,9 +334,10 @@ def _prilohy_claude(cislo):
         ids = [str(r["id"]) for r in prilohy.seznam(conn, p["id"]) if r["mime"] in prilohy.PRO_CLAUDE]
         soubory = [(n, m, o) for _, n, m, o in prilohy.pro_analyzu(conn, p["id"], ids)] if ids else []
         stavajici = kk.parametry(conn, p["id"])
-    if not soubory or p["produkt"] not in produkty.DEFINICE:
+    text_klienta = popis_klienta(p["popis"])
+    if p["produkt"] not in produkty.DEFINICE or not soubory and len(text_klienta) < 15:
         return None
-    v = ai.z_priloh(p, stavajici, soubory)
+    v = ai.z_priloh(p, stavajici, soubory, jen_popis=not soubory)
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         stavajici = kk.parametry(conn, p["id"])
@@ -330,11 +349,12 @@ def _prilohy_claude(cislo):
         if nove:
             kk.uloz_parametry(conn, KDO, p, {x["klic"]: x["hodnota"] for x in nove},
                               {x["klic"]: ZDROJ_PARAMETRU.get(x["zdroj"], "ai") for x in nove},
-                              popis_zdroje="Claude z příloh formuláře",
+                              popis_zdroje="Claude z příloh formuláře" if soubory else "Claude z popisu formuláře",
                               jistota={x["klic"]: x["jistota"] for x in nove})
         rozpory = [x for x in v.get("parametry") or []
                    if x["klic"] in stavajici and x["hodnota"] != stavajici[x["klic"]]["hodnota"]]
-        text = f"Claude – přílohy z formuláře ({', '.join(s[0] for s in soubory)}): {v.get('poznamka') or ''}"
+        zdroj = f"přílohy z formuláře ({', '.join(s[0] for s in soubory)})" if soubory else "popis z formuláře"
+        text = f"Claude – {zdroj}: {v.get('poznamka') or ''}"
         if v.get("chybi"):
             text += "\nChybí: " + "; ".join(v["chybi"])
         if rozpory:
@@ -342,7 +362,15 @@ def _prilohy_claude(cislo):
                 f"{x['klic']} {stavajici[x['klic']]['hodnota']} × {x['hodnota']}" for x in rozpory)
         text += f"\nNávrh celý: /poptavky/{cislo}/ai/{nid}"
         pp.udalost(conn, p["id"], KDO, "poznamka", text)
-    return {"doplneno": len(nove), "rozpory": len(rozpory)}
+    return {"doplneno": len(nove), "rozpory": len(rozpory), "zdroj": "přílohy" if soubory else "popis"}
+
+
+AUTO_RADKY = ("Kontakt:", "Zná parametry:")
+
+
+def popis_klienta(popis):
+    """Text, který klient sám napsal (bez řádků, které k popisu přidává příjem)."""
+    return "\n".join(r for r in (popis or "").splitlines() if not r.startswith(AUTO_RADKY)).strip()
 
 
 def _kalkulace(cislo):
@@ -366,6 +394,15 @@ def zpracuj(data, zaklad_url=""):
         vysledek["claude"] = _krok("Rozbor příloh Claudem", cislo, lambda: _prilohy_claude(cislo))
         vysledek["kalkulace"] = _krok("Výpočet kalkulace", cislo, lambda: _kalkulace(cislo))
     hodnoty = parametry_z_odpovedi(o, produkt)
+    zakaznik = None
+    try:                                    # parametry po doplnění Claudem (a technikem) – úplnost podle nich
+        from . import kalkulace as kk
+        with db.spojeni() as conn:
+            p = pp.poptavka(conn, cislo)
+            hodnoty.update({k: r["hodnota"] for k, r in kk.parametry(conn, p["id"]).items() if r["hodnota"]})
+            zakaznik = conn.execute("SELECT nazev, ico FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+    except Exception as e:                  # noqa: BLE001 – úplnost se pak určí jen z formuláře
+        log.warning("Příjem %s – parametry pro úplnost: %s", cislo, e)
     znalost, kontakt_zpusob = o.hodnota("Znáte technické parametry své poptávky?"), o.hodnota("Jak se máme spojit?")
     stav, chybi = stav_poptavky(produkt, hodnoty, znalost, kontakt_zpusob)
     text_produktu, nazev_pdf, seznam = EMAIL.get(produkt, (pp.PRODUKTY[produkt].lower(), pp.PRODUKTY[produkt], ""))
@@ -375,9 +412,15 @@ def zpracuj(data, zaklad_url=""):
         "poslat_navod": nova and stav != "kompletni" and bool(EMAIL.get(produkt)),
         "chybi": ", ".join(chybi), "seznam_html": seznam, "email": o.hodnota("Email").lower(), "jmeno": jmeno,
         "kontakt_zpusob": "" if kontakt_zpusob == "-" else kontakt_zpusob,
-        "kontakt_termin": o.hodnota("Preferovaný termín kontaktu / zaměření"),
+        "kontakt_termin": termin_kontaktu(o),
         "kontakt_doba": o.hodnota("Preferovaná doba"), "popis": _popis(o),
+        "zakaznik_aplikace": dict(zakaznik) if zakaznik else None,
     })
+    ico = "".join(o.hodnota("IČO").split())
+    vysledek["varovani"] = [x for x in (
+        (vysledek.get("vzdalenost") or {}).get("varovani"),
+        f"IČO {ico} z formuláře je neplatné – firma nebyla dohledána, ověřte zákazníka."
+        if ico and not pp.ico_platne(ico.zfill(8)) else "") if x]
     vysledek["oznameni_predmet"], vysledek["oznameni_html"] = oznameni(vysledek, o, produkt)
     if nova:
         vysledek["ukol"] = _krok("Úkol pro řešitele poptávek", cislo, lambda: _ukol(cislo, vysledek))
@@ -400,6 +443,7 @@ def _ukol(cislo, v):
                      + (f"Kalkulace V{k['verze']}: {round(k['cena']):,} Kč bez DPH. ".replace(",", " ") if k.get("cena") else "")
                      + (f"Kontakt: {_e(', '.join(x for x in (v['kontakt_zpusob'], v['kontakt_termin'], v['kontakt_doba']) if x))}. "
                         if v["kontakt_zpusob"] or v["kontakt_termin"] else "")
+                     + "".join(f"</p><p><b>POZOR:</b> {_e(x)}" for x in v.get("varovani") or [])
                      + f"</p><p>{_e(v['popis']).replace(chr(10), '<br>')}</p>",
             "zacatek": chat_z_webu.termin_zitra(), "resitel": chat_z_webu.resitel(conn),
             "priorita": "normalni" if v["stav"] == "kompletni" else "vysoka",
@@ -413,6 +457,7 @@ def _e(t):
 
 def oznameni(v, o, produkt):
     """E-mail Luďkovi o nové poptávce (posílá Make)."""
+    from . import mapy
     from .formaty import cislo as fc
     k = v.get("kalkulace") or {}
     vz = v.get("vzdalenost") or {}
@@ -420,19 +465,34 @@ def oznameni(v, o, produkt):
             "klientovi jde návod", "poradit": "klient potřebuje poradit – klientovi jde návod"}[v["stav"]]
     predmet = (f"Nová poptávka {v['cislo']} – {pp.PRODUKTY[produkt]} – {v['jmeno'] or v['email']}"
                + (f" – {fc(round(k['cena']), 0)} Kč bez DPH" if k.get("cena") else ""))
+    cervene = "<br><span style='color:#b42318'>{}</span>".format
+    ico = "".join(o.hodnota("IČO").split())
+    firma = ", ".join(x for x in (_e(o.hodnota("Název společnosti")), f"IČO {_e(ico)}" if ico else "",
+                                  f"DIČ {_e(o.hodnota('DIČ'))}" if o.hodnota("DIČ") else "") if x)
+    if ico and not pp.ico_platne(ico.zfill(8)):
+        firma += cervene("IČO je neplatné (nesedí kontrolní číslice) – firma nebyla dohledána v ARES, ověřte.")
+    za = v.get("zakaznik_aplikace")
     radky = [("Poptávka", f"<a href='{_e(v['url'])}'>{_e(v['cislo'])}</a> – {_e(pp.PRODUKTY[produkt])}"),
-             ("Zákazník", f"{_e(v['jmeno'])}, {_e(v['email'])}, {_e(o.hodnota('Telefonní číslo'))}"),
-             ("Místo", _e(", ".join(x for x in (o.hodnota("Ulice a číslo popisné"), o.hodnota("PSČ místa realizace"),
-                                                 o.hodnota("Město")) if x))),
-             ("Úplnost", _e(stav) + (f" (chybí: {_e(v['chybi'])})" if v["chybi"] else "")),
-             ("Kontakt", _e(", ".join(x for x in (v["kontakt_zpusob"], v["kontakt_termin"], v["kontakt_doba"]) if x))),
-             ("Vzdálenost", f"{fc(vz['km'], 1)} km z {_e(vz['provozovna'])}" if vz else "nespočítána"),
-             ("Kalkulace", (f"V{k['verze']}: {fc(round(k['cena']), 0)} Kč bez DPH"
-                            + (f"<br><span style='color:#b42318'>Kontrola: {_e(k['kontrola'])}</span>"
-                               if k.get("kontrola") else "")) if k else "nespočítána"),
-             ("Přílohy", f"Claude doplnil {v['claude']['doplneno']} parametrů, rozporů {v['claude']['rozpory']}"
-              if v.get("claude") else "–"),
-             ("Popis", _e(v["popis"]).replace("\n", "<br>"))]
+             ("Zákazník", f"{_e(v['jmeno'])}, {_e(v['email'])}, {_e(o.hodnota('Telefonní číslo'))}")]
+    if firma:
+        radky.append(("Firma", firma))
+    if za:
+        radky.append(("V aplikaci u", _e(za["nazev"]) + (f" (IČO {_e(za['ico'])})" if za.get("ico") else "")))
+    radky += [
+        ("Místo", _e(", ".join(x for x in (o.hodnota("Ulice a číslo popisné"), " ".join(
+           x for x in (mapy.psc_text(o.hodnota("PSČ místa realizace")), o.hodnota("Město")) if x)) if x))),
+        ("Úplnost", _e(stav) + (f" (chybí: {_e(v['chybi'])})" if v["chybi"] else "")),
+        ("Kontakt", _e(", ".join(x for x in (v["kontakt_zpusob"], v["kontakt_termin"], v["kontakt_doba"]) if x))),
+        ("Vzdálenost", (f"{fc(vz['km'], 1)} km z {_e(vz['provozovna'])}<br><span style='color:#555'>"
+                        f"{_e(vz.get('adresa'))}</span>"
+                        + (cervene(_e(vz["varovani"])) if vz.get("varovani") else "")) if vz else "nespočítána"),
+        ("Kalkulace", (f"V{k['verze']}: {fc(round(k['cena']), 0)} Kč bez DPH"
+                       + (f"<br><span style='color:#b42318'>Kontrola: {_e(k['kontrola'])}</span>"
+                          if k.get("kontrola") else "")) if k else "nespočítána"),
+        ("Claude", f"z {'příloh' if v['claude'].get('zdroj', 'přílohy') == 'přílohy' else 'popisu'} doplnil "
+                   f"{v['claude']['doplneno']} parametrů, rozporů {v['claude']['rozpory']}"
+         if v.get("claude") else "–"),
+        ("Popis", _e(v["popis"]).replace("\n", "<br>"))]
     html = ("<div style='font-family:Arial,sans-serif;font-size:14px'><p>Z webového formuláře přišla nová poptávka.</p>"
             "<table cellpadding='4' style='border-collapse:collapse'>"
             + "".join(f"<tr><td style='color:#555;vertical-align:top'>{a}</td><td>{b}</td></tr>" for a, b in radky)

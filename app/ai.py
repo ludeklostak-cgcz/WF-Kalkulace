@@ -276,10 +276,11 @@ def z_emailu(text, soubory):
     return {**_ocisti(data), "_meta": meta}
 
 
-def z_priloh(poptavka, stavajici, soubory, poznamka="", casti=None):
+def z_priloh(poptavka, stavajici, soubory, poznamka="", casti=None, jen_popis=False):
+    """Parametry z příloh. jen_popis=True: bez souborů, Claude čte jen popis od klienta (formulář bez příloh)."""
     if not zapnuto():
         raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")
-    if not soubory:
+    if not soubory and not jen_popis:
         raise HTTPException(status_code=400, detail="Vyberte aspoň jeden soubor.")
     zname = "\n".join(f"- {k}: {r['hodnota']} (zdroj {r['zdroj']})" for k, r in stavajici.items()) or "(zatím nic)"
     zname_casti = "\n".join("- " + ", ".join(f"{k}: {r['hodnota']}" for k, r in radky.items())
@@ -290,6 +291,8 @@ def z_priloh(poptavka, stavajici, soubory, poznamka="", casti=None):
         f"Už známé parametry hlavní střechy:\n{zname}\n"
         f"Už známé další části střechy:\n{zname_casti}\n\n"
         + (f"Poznámka technika k přílohám: {poznamka}\n\n" if poznamka else "")
+        + ("Příloha není – parametry vytáhni jen z popisu od klienta (jen to, co klient výslovně uvedl).\n\n"
+           if not soubory else "")
         + "Z příloh výše vytáhni parametry pro kalkulaci (uveď i ty, které potvrzují známé hodnoty, s jistotou), "
         "kusovník z výpisu prvků, další části střechy (u známé části použij stejný název), chybějící údaje "
         "a rozpory se známými hodnotami.\n\n"
