@@ -1,2 +1,2 @@
 """WOOD FORTE – kalkulační aplikace."""
-VERZE = "1.0.6"
+VERZE = "1.0.7"

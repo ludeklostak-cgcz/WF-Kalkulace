@@ -82,6 +82,7 @@ MENU = [
          ("Předávací protokoly", "/protokoly?druh=predavaci", ("protokoly", "cteni")),
          ("Dodací listy", "/protokoly?druh=dodaci", ("protokoly", "cteni")),
          ("Vzory smluv", "/smlouvy/vzory", ("smlouvy", "cteni")),
+         ("VOP a ochrana údajů", "/smlouvy/dokumenty", ("smlouvy", "cteni")),
      ]},
     {"klic": "faktury", "text": "Faktury", "ikona": "faktura", "url": "/faktury", "pravo": "faktury",
      "prefixy": ("/faktury",), "deti": [

@@ -25,6 +25,8 @@
   <div class="karta-taby" role="tablist">
     <button type="button" role="tab" class="zalozka" data-panel="t-pasaze">{{ ikona('ciselniky', 16) }} Pasáže a náhled</button>
     <button type="button" role="tab" class="zalozka" data-panel="t-udaje">{{ ikona('zakaznik', 16) }} Údaje smlouvy</button>
+    <button type="button" role="tab" class="zalozka" data-panel="t-prilohy">{{ ikona('dokumenty', 16) }} Přílohy
+      <span class="pocet">{{ (s.prilohy or []) | selectattr('zapnuto') | list | length }}</span></button>
     <button type="button" role="tab" class="zalozka" data-panel="t-stav">{{ ikona('ok', 16) }} Odeslání a podpis
       {% if dodatky %}<span class="pocet">{{ dodatky | length }}</span>{% endif %}</button>
   </div>
@@ -93,6 +95,44 @@
       </div>
       {% endfor %}
     </div>
+  </section>
+
+  <section class="panel" id="t-prilohy" role="tabpanel" hidden>
+    <input type="hidden" name="prilohy_formular" value="1"><input type="hidden" name="pkod" value="">
+    <p class="napoveda" style="margin-top:0">Zapnuté přílohy se vytisknou za podpisy (každá na nové straně) a článek „Přílohy“ je
+      vyjmenuje sám. Texty jsou ze vzoru „{{ s.vzor_nazev or s.vzor }}“ – tady je upravíte jen pro tuto smlouvu, ručně nebo
+      s Claudem (zná údaje této smlouvy: předmět, položky, místo, termíny, cenu).</p>
+    {% set ns = namespace(i=0) %}
+    {% for p in s.prilohy or [] %}
+    {% if p.zapnuto %}{% set ns.i = ns.i + 1 %}{% endif %}
+    <div class="sml-priloha-edit{% if not p.zapnuto %} vyp{% endif %}">
+      <div class="radek" style="gap:10px;align-items:center">
+        <label class="zaskrt" style="margin:0;flex:0 0 auto"><input type="checkbox" name="priloha_zap" value="{{ p.kod }}" {% if p.zapnuto %}checked{% endif %} {% if not lze %}disabled{% endif %}>
+          <strong>{% if p.zapnuto %}Příloha č. {{ ns.i }}{% else %}vypnutá{% endif %}</strong></label>
+        <input type="text" name="pnazev_{{ p.kod }}" value="{{ p.nazev }}" {% if not lze %}disabled{% endif %} style="flex:1 1 260px">
+        {% if p.upraveno %}<span class="stitek warn">upraveno ve smlouvě</span>{% endif %}
+      </div>
+      {% if p.typ == 'nabidka' %}
+      <p class="napoveda" style="margin:6px 0 0">{% if s.nabidka_cislo %}Cenová nabídka <a href="/nabidky/{{ s.nabidka_cislo }}">{{ s.nabidka_cislo }}</a> – v PDF smlouvy se vloží celá za titulní list přílohy.
+        {% else %}Smlouva nemá navázanou nabídku – přílohu vypněte, nebo nabídku připojte ručně.{% endif %}</p>
+      {% else %}
+      {% if p.zadani %}<p class="napoveda" style="margin:6px 0 0">Zadání: {{ p.zadani }}</p>{% endif %}
+      <textarea name="ptext_{{ p.kod }}" rows="{{ [5, (p.text | length // 95) + p.text.count('\n') + 2] | max }}" {% if not lze %}disabled{% endif %}>{{ p.text }}</textarea>
+      {% if lze and ai_zapnuto %}<div class="vz-ai">
+        <input type="text" name="pokyn_{{ p.kod }}" placeholder="Pokyn pro Clauda, např. „doplň podle položek zakázky a místa stavby“">
+        <button class="btn sedy maly" name="akce" value="priloha_ai" onclick="this.form.pkod.value='{{ p.kod }}'">✦ {{ 'Upravit s Claudem' if p.text else 'Napsat s Claudem' }}</button>
+      </div>{% endif %}
+      {% endif %}
+    </div>
+    {% else %}<p class="napoveda">Smlouva nemá žádné přílohy.</p>{% endfor %}
+    {% if lze %}
+    <details class="sml-skupina" style="margin-top:12px"><summary class="sml-skupina-nadpis" style="cursor:pointer">+ Přidat přílohu jen do této smlouvy</summary>
+      <label>Název přílohy</label><input type="text" name="nova_p_nazev" placeholder="např. Harmonogram prací">
+      <label>Co má obsahovat</label><textarea name="nova_p_zadani" rows="3" placeholder="např. Harmonogram: zaměření, výrobní dokumentace, výroba, doprava, montáž, předání – podle termínů smlouvy."></textarea>
+      <div class="radek" style="gap:12px;align-items:center;margin-top:8px">
+        {% if ai_zapnuto %}<label class="zaskrt" style="margin:0"><input type="checkbox" name="nova_p_ai" value="1" checked> text napíše Claude</label>{% endif %}
+        <button class="btn ulozit maly" name="akce" value="priloha_nova">Přidat přílohu</button></div>
+    </details>{% endif %}
   </section>
 
   <section class="panel" id="t-stav" role="tabpanel" hidden>

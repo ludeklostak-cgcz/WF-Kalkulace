@@ -111,6 +111,19 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   formulář pro odstoupení); firemní vzory oprávnění k podpisu a volitelně VOP. Smlouva se zakládá výběrem vzoru (na zakázce
   předvybraný podle klienta osoba/firma), v editoru jde „změnit vzor“ (přestaví pasáže, údaje zůstanou). Úpravy textů ze
   staré knihovny (`smlouva_pasaz`, zůstává jako záloha) se převzaly do vzorů. `/smlouvy/pasaze` přesměruje na vzory.
+- 1.0.7: **přílohy smluv s Claudem, VOP a Zásady ochrany osobních údajů** (migrace 038, `app/pravni.py`,
+  `app/pravni_texty.py`). PŘÍLOHY: ve vzoru záložka Přílohy (název, „co má obsahovat“ = zadání pro Clauda, text, zapnutá
+  v nové smlouvě, vyřazení, vrátit výchozí); „Napsat / Upravit s Claudem“ napíše text podle zadání a pokynu (holý text:
+  řádek = odstavec, „- “ odrážka, „# “ mezititulek, údaje {…}). Výchozí přílohy: Cenová nabídka (typ nabidka – číslo a datum
+  se doplní, do PDF smlouvy se za titulní list vloží celé PDF nabídky přes pypdf), Vzorový formulář pro odstoupení
+  (spotřebitel), Stavební připravenost (SoD, nabízená), Partnerské podmínky (rámcová). Ve smlouvě záložka Přílohy: zapnout /
+  vypnout, upravit text, Claude upraví přílohu podle údajů smlouvy, nová příloha jen do smlouvy. Přílohy se tisknou za
+  podpisy (každá na nové straně), článek Přílohy je vyjmenuje sám (`{seznam_priloh}`). VOP A GDPR: Smlouvy a protokoly →
+  VOP a ochrana údajů (`/smlouvy/dokumenty`): články (pro všechny / jen spotřebitelé / jen podnikatelé), úprava ručně
+  i s Claudem, nový článek s Claudem, pořadí, náhled; „Verze a web“ = adresa na webu a vydání verze s účinností;
+  stažení Word, PDF a HTML pro web. Nové smlouvy dostanou `{vop_url}`, `{vop_verze}`, `{vop_platnost}`, `{gdpr_url}`
+  z poslední vydané verze. Pasáže: „Všeobecné obchodní podmínky“ (všechny SoD/kupní/rámcové) a „Odkaz na Zásady ochrany
+  osobních údajů“ nahradily dřívější „Zpracování osobních údajů“ a „VOP (firma)“; formulář odstoupení je přílohou.
 
 ## Vzhled (v0.43.0)
 

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, db, prava, protokoly as pk, smlouvy as sm
+from . import auth, db, prava, pravni, protokoly as pk, smlouvy as sm
 from . import smlouvy_knihovna as kn
 from .sklad_web import _stranka, _zpet
 
@@ -70,8 +70,11 @@ def vzory_stranka(request: Request, vzor: str = "", zal: str = "obsah", zprava: 
         v = sm.vzor(conn, vzor) if vzor else (vse[0] if vse else None)
         pasaze = sm.pasaze_vzoru(conn, v) if v else []
         nahled = sm.nahled_html(sm.vzor_jako_smlouva(conn, v), cisla=True) if v and zal == "nahled" else ""
+        prilohy = sm.prilohy_vzoru(conn, v["kod"]) if v else []
     vychozi = {p["kod"]: p for p in kn.pasaze_vzoru(v["druh"], v["koncept"])} if v else {}
+    vychozi_pr = {p["kod"]: p for p in sm._prilohy_vzoru_vychozi(v)} if v else {}
     return _stranka(request, "smlouvy_vzory.html", u, vzory=vse, v=v, pasaze=pasaze, zal=zal, nahled=nahled,
+                    prilohy=prilohy, vychozi_pr=vychozi_pr, ai_zapnuto=pravni.ai_zapnuto(),
                     vychozi=vychozi, zprava=zprava, UDAJE=kn.UDAJE, **_kontext(u))
 
 
@@ -110,6 +113,136 @@ async def vzor_pasaz(request: Request, kod: str, u=Depends(auth.pravo("smlouvy",
     return _na_vzor(kod, zprava, f"#p-{pk_}")
 
 
+@router.post("/smlouvy/vzory/{kod}/priloha")
+async def vzor_priloha(request: Request, kod: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    akce = f.get("akce") or "ulozit"
+    pk_ = f.get("kod") or ""
+    with db.spojeni() as conn:
+        if akce == "vychozi":
+            v = sm.vzor(conn, kod)
+            p = next((x for x in sm._prilohy_vzoru_vychozi(v) if x["kod"] == pk_), None)
+            if not p:
+                raise HTTPException(status_code=404, detail="Příloha nemá výchozí znění.")
+            sm.uloz_prilohu_vzoru(conn, u["email"], kod, pk_, {**p, "aktivni": True})
+            zprava = "Vrácen výchozí text přílohy"
+        else:
+            d = {"nazev": f.get("nazev"), "zadani": f.get("zadani"), "text": f.get("text"), "poradi": f.get("poradi"),
+                 "vychozi": f.get("vychozi") == "1",
+                 "aktivni": akce != "vyradit" and (akce == "vratit" or f.get("aktivni", "1") == "1")}
+            ai = (f.get("pokyn") or "") if akce == "ai" or (not pk_ and f.get("ai") == "1") else None
+            pk_ = sm.uloz_prilohu_vzoru(conn, u["email"], kod, pk_, d, ai_pokyn=ai)
+            zprava = {"vyradit": "Příloha vyřazena", "vratit": "Příloha vrácena do vzoru"}.get(
+                akce, "Claude napsal text přílohy – zkontrolujte ho" if ai is not None else "Příloha uložena")
+    return RedirectResponse(f"/smlouvy/vzory?vzor={quote(kod)}&zal=prilohy&zprava={quote(zprava)}#pr-{pk_}", status_code=303)
+
+
+# ---------------- VOP a Zásady ochrany osobních údajů ----------------
+
+@router.get("/smlouvy/dokumenty")
+def dokumenty_stranka(request: Request, d: str = "vop", zal: str = "obsah", zprava: str = "",
+                      u=Depends(auth.pravo("smlouvy", "cteni"))):
+    from . import pravni_texty as pt
+    with db.spojeni() as conn:
+        vse = pravni.dokumenty(conn)
+        dok = pravni.dokument(conn, d)
+        clanky = pravni.vyplnene(conn, d, dok)
+        verze = pravni.verze(conn, d)
+        nahled = pravni.html_dokumentu(dok["nazev"], clanky, _podnadpis(dok)) if zal == "nahled" else ""
+    vychozi = {c["kod"]: c for c in pt.DOKUMENTY.get(d, {}).get("clanky", [])}
+    return _stranka(request, "pravni_dokumenty.html", u, dokumenty=vse, dok=dok, clanky=clanky, verze=verze, zal=zal,
+                    nahled=nahled, vychozi=vychozi, popis=pt.DOKUMENTY.get(d, {}).get("popis", ""), PRO=pravni.PRO,
+                    RIMSKE=pravni.RIMSKE, zprava=zprava, ai_zapnuto=pravni.ai_zapnuto(),
+                    muze_uprava=prava.smi(u, "smlouvy", "uprava"))
+
+
+def _podnadpis(dok, v=None):
+    verze, od = (v["verze"], v["platnost_od"]) if v else (dok["verze"], dok["platnost_od"])
+    return f"verze {verze}, účinné od {od.day}. {od.month}. {od.year}" if verze and od else "pracovní znění"
+
+
+def _na_dok(d, zprava, zal="obsah", kotva=""):
+    return RedirectResponse(f"/smlouvy/dokumenty?d={quote(d)}&zal={zal}&zprava={quote(zprava)}{kotva}", status_code=303)
+
+
+@router.post("/smlouvy/dokumenty/{d}/clanek")
+async def dokument_clanek(request: Request, d: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    akce, ck = f.get("akce") or "ulozit", f.get("clanek") or ""
+    with db.spojeni() as conn:
+        if akce == "novy":
+            text = ""
+            if f.get("ai") == "1":
+                dok = pravni.dokument(conn, d)
+                text = pravni.claude_text(pravni.zadani_textu(
+                    f"napiš nový článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
+                    "Dokument je společný pro spotřebitele i podnikatele; články pro jednu skupinu to musí výslovně uvést.",
+                    f.get("zadani") or "", "", [("dod_nazev", "název firmy"), ("dod_sidlo", "sídlo"), ("dod_ico", "IČO"),
+                                                 ("dod_email", "e-mail"), ("vop_url", "adresa VOP"), ("gdpr_url", "adresa zásad GDPR")]))
+            ck = pravni.pridej_clanek(conn, u["email"], d, f.get("nazev"), text)
+            return _na_dok(d, "Článek přidán", kotva=f"#c-{ck}")
+        if akce in ("nahoru", "dolu"):
+            pravni.posun_clanek(conn, u["email"], d, ck, akce)
+            return _na_dok(d, "Pořadí změněno", kotva=f"#c-{ck}")
+        if akce == "smazat":
+            pravni.smaz_clanek(conn, u["email"], d, ck)
+            return _na_dok(d, "Článek odstraněn")
+        if akce == "vychozi":
+            c = pravni.vychozi_clanek(d, ck)
+            if not c:
+                raise HTTPException(status_code=404, detail="Článek nemá výchozí znění.")
+            pravni.uloz_clanek(conn, u["email"], d, ck, c["nazev"], c["text"], c["pro"])
+            return _na_dok(d, "Vrácen výchozí text", kotva=f"#c-{ck}")
+        text = f.get("text") or ""
+        if akce == "ai":
+            dok = pravni.dokument(conn, d)
+            text = pravni.claude_text(pravni.zadani_textu(
+                f"uprav článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
+                "Dokument je společný pro spotřebitele i podnikatele; články pro jednu skupinu to musí výslovně uvést. "
+                f"Článek je určen: {pravni.PRO.get(f.get('pro'), 'pro všechny')}.",
+                f.get("pokyn") or "", text, [("dod_nazev", "název firmy"), ("dod_sidlo", "sídlo"), ("dod_ico", "IČO"),
+                                             ("dod_email", "e-mail"), ("vop_url", "adresa VOP"), ("gdpr_url", "adresa zásad GDPR")]))
+        pravni.uloz_clanek(conn, u["email"], d, ck, f.get("nazev"), text, f.get("pro"))
+    return _na_dok(d, "Claude upravil článek – zkontrolujte ho" if akce == "ai" else "Článek uložen", kotva=f"#c-{ck}")
+
+
+@router.post("/smlouvy/dokumenty/{d}/nastaveni")
+async def dokument_nastaveni(request: Request, d: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    with db.spojeni() as conn:
+        if f.get("akce") == "vydat":
+            import datetime as dt
+            od = (f.get("platnost_od") or "").strip()
+            pravni.vydej(conn, u["email"], d, f.get("verze"), dt.date.fromisoformat(od) if od else None, f.get("url"))
+            return _na_dok(d, "Verze vydána – nové smlouvy na ni budou odkazovat", "verze")
+        pravni.nastav(conn, u["email"], d, f.get("url"))
+    return _na_dok(d, "Uloženo", "verze")
+
+
+@router.get("/smlouvy/dokumenty/{d}/soubor.{fmt}")
+async def dokument_soubor(d: str, fmt: str, verze: int = 0, u=Depends(auth.pravo("smlouvy", "cteni"))):
+    if fmt not in ("docx", "pdf", "html"):
+        raise HTTPException(status_code=404)
+    with db.spojeni() as conn:
+        dok = pravni.dokument(conn, d)
+        v = pravni.verze_detail(conn, verze) if verze else None
+        if v and v["dokument"] != d:
+            raise HTTPException(status_code=404)
+        zdroj = dict(dok, clanky=v["clanky"], url=v["url"] or dok["url"]) if v else dok
+        clanky = pravni.vyplnene(conn, d, zdroj)
+    pod = _podnadpis(dok, v)
+    jmeno = f"{dok['nazev']}{' ' + v['verze'].replace('/', '-') if v else ''}"
+    if fmt == "html":
+        return Response(pravni.html_dokumentu(dok["nazev"], clanky, pod, pro_web=True), media_type="text/html; charset=utf-8",
+                        headers={"Content-Disposition": _disp(f"{jmeno}.html")})
+    obsah = pravni.docx_dokumentu(dok["nazev"], clanky, pod)
+    if fmt == "pdf":
+        from .nabidky import na_pdf
+        obsah = await run_in_threadpool(na_pdf, obsah)
+    return Response(obsah, media_type="application/pdf" if fmt == "pdf" else DOCX,
+                    headers={"Content-Disposition": _disp(f"{jmeno}.{fmt}")})
+
+
 @router.post("/smlouvy/vzory/{kod}/clanek")
 async def vzor_clanek(request: Request, kod: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
     f = await request.form()
@@ -133,7 +266,8 @@ def smlouva_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
                          ensure_ascii=False).replace("<", "\\u003c")
     return _stranka(request, "smlouva.html", u, s=s, clanky=clanky, nahled=sm.nahled_html(s), udaje_pole=udaje_pole,
                     dodatky=dodatky, data_js=data_js, zprava=zprava, upravitelna=s["stav"] == "koncept",
-                    jine_vzory=jine_vzory, CLANKY_SML=[c for c in (s["clanky"] or []) if c[0] != "strany"], **_kontext(u))
+                    jine_vzory=jine_vzory, CLANKY_SML=[c for c in (s["clanky"] or []) if c[0] != "strany"],
+                    ai_zapnuto=pravni.ai_zapnuto(), udaje_nahled=sm.udaje_vykresleni(s), **_kontext(u))
 
 
 @router.post("/smlouvy/{cislo}")
@@ -146,13 +280,37 @@ async def smlouva_uloz(request: Request, cislo: str, u=Depends(auth.pravo("smlou
         if f.get("akce") == "zmenit_vzor" and f.get("novy_vzor"):
             sm.zmen_vzor(conn, u["email"], cislo, f["novy_vzor"])
             return _zpet(f"/smlouvy/{cislo}", "Smlouva přestavěna podle nového vzoru")
-        sm.uloz(conn, u["email"], cislo, zapnute, texty, udaje)
+        prilohy = None
+        if f.get("prilohy_formular"):
+            prilohy = {"zapnuto": set(f.getlist("priloha_zap")),
+                       "texty": {k[6:]: v for k, v in f.items() if k.startswith("ptext_")},
+                       "nazvy": {k[7:]: v for k, v in f.items() if k.startswith("pnazev_")}}
+        sm.uloz(conn, u["email"], cislo, zapnute, texty, udaje, prilohy)
+        if f.get("akce") == "priloha_ai" and f.get("pkod"):
+            sm.ai_priloha_smlouvy(conn, u["email"], cislo, f["pkod"], f.get(f"pokyn_{f['pkod']}") or "")
+            return _zpet(f"/smlouvy/{cislo}", "Claude upravil text přílohy – zkontrolujte ho v záložce Přílohy")
+        if f.get("akce") == "priloha_nova":
+            sm.nova_priloha_smlouvy(conn, u["email"], cislo, f.get("nova_p_nazev"), f.get("nova_p_zadani"),
+                                    s_ai=f.get("nova_p_ai") == "1")
+            return _zpet(f"/smlouvy/{cislo}", "Příloha přidána – zkontrolujte ji v záložce Přílohy")
         if f.get("akce") == "obnovit" and f.get("kod"):
             sm.obnov_pasaz(conn, u["email"], cislo, f["kod"])
         if f.get("akce") == "pridat":
             sm.pridej_pasaz(conn, u["email"], cislo, f.get("nova_clanek") or "zaver", f.get("nova_nazev") or "",
                             f.get("nova_text") or "")
     return _zpet(f"/smlouvy/{cislo}", "Smlouva uložena")
+
+
+def _s_nabidkou(pdf, nabidka_id):
+    """Do PDF smlouvy vloží PDF cenové nabídky (příloha). Když nabídku nejde vytvořit, vrátí smlouvu bez ní."""
+    from . import nabidky
+    try:
+        with db.spojeni() as conn:
+            n = conn.execute("SELECT * FROM nabidka WHERE id = %s", (nabidka_id,)).fetchone()
+            dx = nabidky.docx(conn, n)
+        return sm.vloz_nabidku_do_pdf(pdf, nabidky.na_pdf(dx))
+    except Exception:                                            # noqa: BLE001 – smlouva se vydá i bez vložené nabídky
+        return pdf
 
 
 @router.get("/smlouvy/{cislo}/soubor.{fmt}")
@@ -172,6 +330,8 @@ async def smlouva_soubor(cislo: str, fmt: str, u=Depends(auth.pravo("smlouvy", "
     if fmt == "pdf":
         from .nabidky import na_pdf
         obsah = await run_in_threadpool(na_pdf, obsah)
+        if s["nabidka_id"] and any(p["typ"] == "nabidka" for p in sm.prilohy_zapnute(s)):
+            obsah = await run_in_threadpool(_s_nabidkou, obsah, s["nabidka_id"])
     return Response(obsah, media_type="application/pdf" if fmt == "pdf" else DOCX,
                     headers={"Content-Disposition": _disp(sm.soubor(s, fmt))})
 

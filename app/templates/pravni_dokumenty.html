@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulek %}{{ dok.nazev }}{% endblock %}
+{% block drobky %}<a href="/smlouvy">Smlouvy</a>{% endblock %}
+{% block obsah %}
+<h1>VOP a ochrana osobních údajů</h1>
+<p class="podnadpis">Dokumenty, které se zveřejňují na webu a na které smlouvy jen odkazují. Upravujete je tady (ručně nebo
+  s Claudem), pak vydáte verzi s datem účinnosti a stáhnete ji jako Word, PDF nebo HTML k vložení na web.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% set lze = muze_uprava %}
+<div class="svisle">
+<nav class="zalozky" aria-label="Dokumenty">
+  <div class="svisle-nadpis">Dokumenty</div>
+  {% for x in dokumenty %}
+  <a class="svisle-odkaz {{ 'aktivni' if x.kod == dok.kod }}" href="/smlouvy/dokumenty?d={{ x.kod }}">{{ ikona('dokumenty') }}
+    <span class="vz-odkaz"><span>{{ x.nazev }}</span><small>{% if x.verze %}verze {{ x.verze }}{% else %}zatím nevydáno{% endif %}</small></span></a>
+  {% endfor %}
+</nav>
+<div class="svisle-obsah">
+<div class="karta vz-hlava">
+  <div class="nadpis-radek"><h2 style="margin:0;border:0;padding:0">{{ dok.nazev }}</h2>
+    <div class="radek" style="gap:6px;flex:0 0 auto">
+      <a class="btn sedy maly" href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.pdf" target="_blank">{{ ikona('pdf') }} PDF</a>
+      <a class="btn sedy maly" href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.docx">{{ ikona('word') }} Word</a>
+      <a class="btn sedy maly" href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.html">HTML pro web</a>
+    </div></div>
+  <p class="napoveda" style="margin:6px 0 0">{{ popis }}</p>
+  <p style="margin:8px 0 0;font-size:14px">
+    {% if dok.verze %}Vydaná verze <strong>{{ dok.verze }}</strong>, účinná od <strong>{{ dok.platnost_od | datum }}</strong>.{% else %}<span class="stitek warn">zatím nevydáno</span>{% endif %}
+    Na webu: {% if dok.url %}<a href="{{ dok.url if dok.url.startswith('http') else 'https://' ~ dok.url }}" target="_blank" rel="noopener">{{ dok.url }}</a>
+    {% else %}<span class="stitek bad">adresa na webu chybí</span> – smlouvy by místo ní měly tečky (doplňte v záložce Verze a web){% endif %}</p>
+  {% if verze and dok.upraveno and dok.upraveno > verze[0].vydano %}
+  <p class="hlaska warn" style="margin:10px 0 0;font-size:13px">Pracovní znění bylo od vydání verze {{ dok.verze }} upraveno – změny
+    se do smluv dostanou až vydáním nové verze.</p>{% endif %}
+  <p class="hlaska warn" style="margin:10px 0 0;font-size:13px">Výchozí texty navrhl Claude – před zveřejněním je musí zkontrolovat advokát.</p>
+  <nav class="vz-taby">
+    <a href="/smlouvy/dokumenty?d={{ dok.kod }}&zal=obsah" class="{{ 'aktivni' if zal == 'obsah' }}">{{ ikona('ciselniky', 16) }} Obsah</a>
+    <a href="/smlouvy/dokumenty?d={{ dok.kod }}&zal=nahled" class="{{ 'aktivni' if zal == 'nahled' }}">{{ ikona('dokumenty', 16) }} Náhled</a>
+    <a href="/smlouvy/dokumenty?d={{ dok.kod }}&zal=verze" class="{{ 'aktivni' if zal == 'verze' }}">{{ ikona('sprava', 16) }} Verze a web
+      {% if verze %}<span class="pocet">{{ verze | length }}</span>{% endif %}</a>
+  </nav>
+</div>
+
+{% if zal == 'nahled' %}
+<div class="karta"><div class="sml-nahled dok-nahled">{{ nahled | safe }}</div></div>
+
+{% elif zal == 'verze' %}
+<div class="karta">
+  <h3 style="margin-top:0">Adresa na webu</h3>
+  <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/nastaveni" class="radek" style="gap:8px;align-items:flex-end">
+    <div style="flex:1 1 360px"><label>Kde je dokument zveřejněný (smlouvy na tuto adresu odkazují)</label>
+      <input type="text" name="url" value="{{ dok.url }}" placeholder="např. www.wood-forte.eu/{{ 'obchodni-podminky' if dok.kod == 'vop' else 'ochrana-osobnich-udaju' }}" {% if not lze %}disabled{% endif %}></div>
+    {% if lze %}<div style="flex:0 0 auto"><button class="btn ulozit">Uložit adresu</button></div>{% endif %}
+  </form>
+</div>
+{% if lze %}
+<div class="karta">
+  <h3 style="margin-top:0">Vydat novou verzi</h3>
+  <p class="napoveda">Uloží současné znění jako platnou verzi. Nové smlouvy pak uvedou tuto verzi a datum účinnosti; už
+    založené smlouvy si drží verzi, se kterou vznikly. Postup: upravit → nechat zkontrolovat advokátem → vydat → stáhnout
+    HTML nebo PDF a zveřejnit na webu.</p>
+  <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/nastaveni" class="radek" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+    <input type="hidden" name="akce" value="vydat"><input type="hidden" name="url" value="{{ dok.url }}">
+    <div style="flex:0 1 180px"><label>Označení verze</label><input type="text" name="verze" required placeholder="např. 2027/1"></div>
+    <div style="flex:0 1 180px"><label>Účinné od</label><input type="date" name="platnost_od" required></div>
+    <div style="flex:0 0 auto"><button class="btn ulozit" onclick="return confirm('Vydat novou verzi dokumentu?')">Vydat verzi</button></div>
+  </form>
+</div>{% endif %}
+<div class="karta tabulka">
+  <table class="seznam"><tr><th>Verze</th><th>Účinné od</th><th>Adresa na webu</th><th>Vydal</th><th>Stáhnout</th></tr>
+    {% for v in verze %}<tr><td><strong>{{ v.verze }}</strong>{% if loop.first %} <span class="stitek ok">platná</span>{% endif %}</td>
+      <td>{{ v.platnost_od | datum }}</td><td>{{ v.url }}</td><td class="napoveda">{{ v.vydal }} {{ v.vydano.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td>
+      <td style="white-space:nowrap"><a href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.pdf?verze={{ v.id }}" target="_blank">PDF</a> ·
+        <a href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.docx?verze={{ v.id }}">Word</a> ·
+        <a href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.html?verze={{ v.id }}">HTML</a></td></tr>
+    {% else %}<tr><td colspan="5" class="napoveda">Zatím nebyla vydána žádná verze.</td></tr>{% endfor %}
+  </table>
+</div>
+
+{% else %}
+{% for c in clanky %}
+{% set vy = vychozi.get(c.kod) %}
+<div class="karta dok-clanek" id="c-{{ c.kod }}">
+  <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/clanek">
+    <input type="hidden" name="clanek" value="{{ c.kod }}">
+    <div class="vz-clanek-hlava" style="align-items:center">
+      <h3 style="flex:0 0 auto">Článek {{ RIMSKE[loop.index0] }}.</h3>
+      <input type="text" name="nazev" value="{{ c.nazev }}" {% if not lze %}disabled{% endif %} style="flex:1 1 240px;font-weight:600">
+      <select name="pro" style="flex:0 0 170px" {% if not lze %}disabled{% endif %}>{% for k, n in PRO.items() %}<option value="{{ k }}" {% if c.pro == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      {% if lze %}<span style="flex:0 0 auto;display:flex;gap:2px">
+        <button class="btn sedy maly" name="akce" value="nahoru" title="Posunout výš" {% if loop.first %}disabled{% endif %}>↑</button>
+        <button class="btn sedy maly" name="akce" value="dolu" title="Posunout níž" {% if loop.last %}disabled{% endif %}>↓</button></span>{% endif %}
+    </div>
+    {% if c.pro != 'vse' %}<p class="napoveda" style="margin:0 0 6px"><span class="stitek {{ 'zelena' if c.pro == 'osoba' else 'modra' }}">{{ PRO[c.pro] }}</span>
+      článek platí jen pro tuto skupinu – mělo by to být zřejmé i z jeho názvu.</p>{% endif %}
+    <textarea name="text" rows="{{ [4, (c.text | length // 95) + c.text.count('\n') + 2] | max }}" {% if not lze %}disabled{% endif %}>{{ c.text }}</textarea>
+    {% if lze %}
+    {% if ai_zapnuto %}<div class="vz-ai">
+      <input type="text" name="pokyn" placeholder="Pokyn pro Clauda, např. „doplň lhůtu pro uplatnění reklamace u podnikatelů 6 měsíců“">
+      <button class="btn sedy maly" name="akce" value="ai">✦ Upravit s Claudem</button></div>{% endif %}
+    <div class="radek" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn ulozit maly" name="akce" value="ulozit">Uložit článek</button>
+      {% if vy and (vy.text != c.text or vy.nazev != c.nazev) %}<button class="btn sedy maly" name="akce" value="vychozi" onclick="return confirm('Vrátit výchozí text článku?')">Vrátit výchozí text</button>{% endif %}
+      <button class="btn smazat jemne maly" name="akce" value="smazat" style="margin-left:auto" onclick="return confirm('Odstranit článek „{{ c.nazev }}“?')">Odstranit článek</button>
+    </div>{% endif %}
+  </form>
+</div>
+{% endfor %}
+{% if lze %}
+<div class="karta">
+  <h3 style="margin-top:0">+ Nový článek</h3>
+  <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/clanek">
+    <input type="hidden" name="akce" value="novy">
+    <label>Název článku</label><input type="text" name="nazev" required placeholder="např. Doprava a vykládka">
+    <label>Co má obsahovat (pro Clauda)</label><textarea name="zadani" rows="3" placeholder="např. kdo zajišťuje vykládku, jeřáb, příjezd pro kamion, co se stane při nemožnosti vyložit"></textarea>
+    <div class="radek" style="gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      {% if ai_zapnuto %}<label class="zaskrt" style="margin:0"><input type="checkbox" name="ai" value="1" checked> text rovnou napíše Claude</label>{% endif %}
+      <button class="btn ulozit">{{ ikona('plus') }} Přidat článek (před Závěrečná ustanovení)</button>
+    </div>
+  </form>
+</div>{% endif %}
+<p class="napoveda">Zástupné údaje: <code>{dod_nazev}</code>, <code>{dod_sidlo}</code>, <code>{dod_ico}</code>, <code>{dod_email}</code>,
+  <code>{dod_telefon}</code>, <code>{vop_url}</code>, <code>{gdpr_url}</code> – doplní se samy (údaje firmy z Nastavení → Firma).
+  Řádek = odstavec, „- “ = odrážka, „# “ = mezititulek.</p>
+{% endif %}
+</div>
+</div>
+{% endblock %}

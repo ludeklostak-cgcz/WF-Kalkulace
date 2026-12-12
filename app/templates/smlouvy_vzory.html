@@ -48,6 +48,8 @@
     použitím je musí zkontrolovat advokát. Po kontrole to zapište v záložce Nastavení vzoru.</p>{% endif %}
   <nav class="vz-taby">
     <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=obsah" class="{{ 'aktivni' if zal == 'obsah' }}">{{ ikona('ciselniky', 16) }} Obsah smlouvy</a>
+    <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=prilohy" class="{{ 'aktivni' if zal == 'prilohy' }}">{{ ikona('dokumenty', 16) }} Přílohy
+      <span class="pocet">{{ prilohy | selectattr('aktivni') | list | length }}</span></a>
     <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=nahled" class="{{ 'aktivni' if zal == 'nahled' }}">{{ ikona('smlouva', 16) }} Náhled celé smlouvy</a>
     <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=nastaveni" class="{{ 'aktivni' if zal == 'nastaveni' }}">{{ ikona('sprava', 16) }} Nastavení vzoru</a>
   </nav>
@@ -57,6 +59,68 @@
 <div class="karta"><p class="napoveda" style="margin-top:0">Tak bude vypadat nová smlouva podle tohoto vzoru: jen pasáže, které jsou
   ve výchozím stavu zapnuté. Údaje v [hranatých závorkách] se ve smlouvě doplní ze zakázky a karty klienta.</p>
   <div class="sml-nahled vz-nahled">{{ nahled | safe }}</div></div>
+
+{% elif zal == 'prilohy' %}
+<p class="napoveda vz-legenda">Přílohy se v nové smlouvě objeví za podpisy (každá na nové straně) a článek „Přílohy“ je
+  vyjmenuje sám. U každé přílohy napište, co má obsahovat – <strong>Claude podle toho napíše text</strong>, který pak
+  upravíte nebo necháte Clauda upravit znovu. Text jde ještě upravit v každé smlouvě zvlášť (i podle údajů zakázky).</p>
+{% if not ai_zapnuto %}<p class="hlaska warn" style="font-size:13px">Claude není v aplikaci zapnutý – texty lze psát jen ručně.</p>{% endif %}
+{% for p in prilohy %}
+{% set vy = vychozi_pr.get(p.kod) %}
+<div class="karta vz-priloha{% if not p.aktivni %} vyrazena{% endif %}" id="pr-{{ p.kod }}">
+  <div class="vz-clanek-hlava">
+    <h3>{{ loop.index }}. {{ p.nazev }}</h3>
+    {% if not p.aktivni %}<span class="stitek bad">vyřazená</span>{% elif p.vychozi %}<span class="stitek ok">ve smlouvě zapnutá</span>{% else %}<span class="stitek">nabízená</span>{% endif %}
+    {% if p.typ == 'nabidka' %}<span class="stitek modra">doplní se sama</span>{% endif %}
+  </div>
+  <form method="post" action="/smlouvy/vzory/{{ v.kod }}/priloha" class="vz-form" style="padding:0">
+    <input type="hidden" name="kod" value="{{ p.kod }}"><input type="hidden" name="aktivni" value="{{ '1' if p.aktivni else '0' }}">
+    <div class="radek" style="gap:10px;align-items:flex-end">
+      <div style="flex:3 1 260px"><label>Název přílohy</label><input type="text" name="nazev" value="{{ p.nazev }}" {% if not lze %}disabled{% endif %}></div>
+      <div style="flex:0 1 90px"><label>Pořadí</label><input type="number" name="poradi" value="{{ p.poradi }}" {% if not lze %}disabled{% endif %}></div>
+    </div>
+    {% if p.typ == 'nabidka' %}
+    <p class="napoveda">Cenová nabídka zakázky: ve smlouvě se uvede její číslo a datum a do PDF smlouvy se za titulní list přílohy
+      vloží celá nabídka. Text se zde nepíše.</p>
+    {% else %}
+    <label>Co má příloha obsahovat (zadání pro Clauda)</label>
+    <textarea name="zadani" rows="2" {% if not lze %}disabled{% endif %}>{{ p.zadani }}</textarea>
+    <label>Text přílohy</label>
+    <textarea name="text" rows="{{ [5, (p.text | length // 95) + p.text.count('\n') + 2] | max }}" {% if not lze %}disabled{% endif %}>{{ p.text }}</textarea>
+    {% endif %}
+    <label class="zaskrt" style="margin-top:6px"><input type="checkbox" name="vychozi" value="1" {% if p.vychozi %}checked{% endif %} {% if not lze %}disabled{% endif %}>
+      v nové smlouvě zapnutá (jinak ji obchodník může zapnout)</label>
+    {% if lze %}
+    {% if p.typ == 'text' and ai_zapnuto %}
+    <div class="vz-ai">
+      <input type="text" name="pokyn" placeholder="{{ 'Pokyn pro úpravu, např. „doplň lhůty a kontakt na reklamace“' if p.text else 'Volitelný pokyn navíc (jinak podle zadání)' }}">
+      <button class="btn sedy maly" name="akce" value="ai">✦ {{ 'Upravit s Claudem' if p.text else 'Napsat s Claudem' }}</button>
+    </div>{% endif %}
+    <div class="radek" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn ulozit maly" name="akce" value="ulozit">Uložit přílohu</button>
+      {% if vy and p.typ == 'text' and (vy.text != p.text or vy.nazev != p.nazev) %}<button class="btn sedy maly" name="akce" value="vychozi" onclick="return confirm('Vrátit výchozí text přílohy?')">Vrátit výchozí text</button>{% endif %}
+      {% if p.aktivni %}<button class="btn smazat jemne maly" name="akce" value="vyradit" style="margin-left:auto">Vyřadit ze vzoru</button>
+      {% else %}<button class="btn sedy maly" name="akce" value="vratit" style="margin-left:auto">Vrátit do vzoru</button>{% endif %}
+    </div>{% endif %}
+    {% if p.upravil %}<p class="napoveda" style="margin:6px 0 0">Upravil {{ p.upravil }} {{ p.upraveno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>{% endif %}
+  </form>
+</div>
+{% else %}<div class="karta"><p class="napoveda">Vzor zatím nemá žádnou přílohu.</p></div>{% endfor %}
+{% if lze %}
+<div class="karta">
+  <h3 style="margin-top:0">+ Nová příloha</h3>
+  <form method="post" action="/smlouvy/vzory/{{ v.kod }}/priloha">
+    <label>Název přílohy</label><input type="text" name="nazev" required placeholder="např. Technická specifikace krovu">
+    <label>Co má obsahovat</label>
+    <textarea name="zadani" rows="3" placeholder="např. Popis konstrukce krovu: druh dřeva, třída pevnosti, impregnace, spojovací prvky, tolerance rozměrů, co dodává objednatel."></textarea>
+    <input type="hidden" name="vychozi" value="1">
+    <div class="radek" style="gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap">
+      {% if ai_zapnuto %}<label class="zaskrt" style="margin:0"><input type="checkbox" name="ai" value="1" checked> text rovnou napíše Claude podle zadání</label>{% endif %}
+      <button class="btn ulozit">{{ ikona('plus') }} Založit přílohu</button>
+    </div>
+  </form>
+</div>
+{% endif %}
 
 {% elif zal == 'nastaveni' %}
 <div class="karta">
@@ -165,6 +229,7 @@
     <tr><td><code>{Role1}</code> / <code>{Role2}</code></td><td>{{ {'sod': 'Zhotovitel / Objednatel', 'kupni': 'Prodávající / Kupující', 'ramcova': 'Dodavatel / Partner', 'dodatek': 'Zhotovitel / Objednatel'}[v.druh] }}
       (malým písmenem <code>{Role1_1}</code>, 2. pád <code>{Role1_2}</code>, obdobně <code>{Role2_1}</code>, <code>{Role2_2}</code>)</td></tr>
     <tr><td><code>{cislo_smlouvy}</code></td><td>Číslo smlouvy</td></tr>
+    <tr><td><code>{seznam_priloh}</code></td><td>Seznam zapnutých příloh smlouvy (Příloha č. 1 – …)</td></tr>
     {% for k, popis, druhy in UDAJE if druhy == 'vse' or v.druh in druhy.split() %}<tr><td><code>{{ '{' ~ k ~ '}' }}</code></td><td>{{ popis }}</td></tr>{% endfor %}
   </table>
   <p class="napoveda">Nový řádek v textu = nový odstavec, řádek začínající „- “ = odrážka.</p>

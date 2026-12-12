@@ -55,7 +55,7 @@ def test_knihovna_pasazi_je_konzistentni():
         jine = "firma" if v["koncept"] == "osoba" else "osoba"
         assert not any(p["kod"] in {x["kod"] for x in kn.PASAZE if x["pro"] == jine} for p in pas), v["kod"]
     # spotřebitel má poučení a odstoupení, firma ne
-    assert {"spotr_informace", "spotr_odstoupeni_sod", "spotr_formular"} <= {p["kod"] for p in kn.pasaze_vzoru("sod", "osoba")}
+    assert {"spotr_informace", "spotr_odstoupeni_sod", "spotr_zahajeni"} <= {p["kod"] for p in kn.pasaze_vzoru("sod", "osoba")}
     assert "spotrebitel" not in [c for c, _ in kn.clanky_vzoru("sod", "firma")]
 
 

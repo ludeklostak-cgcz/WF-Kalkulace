@@ -877,3 +877,17 @@ color:#fff;font-size:18px;line-height:28px;cursor:pointer}
 .sml-vzor details summary{cursor:pointer;color:var(--accent);font-size:13px}
 @media(max-width:700px){.vz-ukazka{padding-left:0}}
 .stitek.zelena{color:#0f7a5a;border-color:#0f7a5a;background:#eaf7f1}.stitek.modra{background:#eaf3fb}
+/* přílohy smluv, VOP (1.0.7) */
+.vz-ai{display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px;background:#f4f1fb;border:1px solid #e2dbf3;border-radius:8px}
+.vz-ai input{flex:1 1 auto}
+.vz-ai .btn{flex:0 0 auto;color:#5b3fa6;border-color:#cdbff0}
+.vz-priloha.vyrazena{opacity:.6}
+.sml-priloha-edit{border:1px solid #dfe6ee;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.sml-priloha-edit.vyp{background:#f7f9fb;opacity:.75}
+.sml-priloha-edit textarea{margin-top:6px}
+.sml-priloha{border-top:2px dashed #c9d3de;margin-top:30px;padding-top:18px}
+.sml-priloha h2{text-align:center}
+.sml-nahled strong.r{display:block;margin:8px 0 2px}
+.dok-clanek textarea{font-size:14px;line-height:1.5}
+.dok-nahled h1{font-size:22px;text-align:center}.dok-nahled h2{font-size:16px;margin-top:20px}.dok-nahled .pod{text-align:center;color:#5b6773;margin-top:-6px}
+.dok-nahled p .c{font-weight:600;color:#5b6773}

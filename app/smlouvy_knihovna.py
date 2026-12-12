@@ -109,6 +109,10 @@ UDAJE = [
     ("zmena_text", "Co se mění (vícepráce, méněpráce, termín…)", "dodatek"),
     ("nova_cena", "Nová cena (text, např. 312 000 Kč bez DPH)", "dodatek"),
     ("novy_termin", "Nový termín", "dodatek"),
+    ("vop_url", "VOP – adresa na webu", "sod kupni ramcova"),
+    ("vop_verze", "VOP – verze", "sod kupni ramcova"),
+    ("vop_platnost", "VOP – účinné od", "sod kupni ramcova"),
+    ("gdpr_url", "Zásady ochrany osobních údajů – adresa na webu", "vse"),
     ("mesto_podpisu", "Místo podpisu", "vse"),
 ]
 
@@ -479,11 +483,10 @@ PASAZE = [
        "Termín dokončení a předání se mění na {novy_termin}."),
 
     # ---------------- osobní údaje (sod, kupní) ----------------
-    _p("gdpr", "sod kupni", "osobni", 10, "Zpracování osobních údajů",
-       "Zhotovitel zpracovává osobní údaje objednatele (identifikační a kontaktní údaje, adresu místa plnění) za účelem "
-       "plnění smlouvy, plnění právních povinností a ochrany svých oprávněných zájmů po dobu nezbytnou k těmto účelům, "
-       "nejdéle 10 let od skončení smlouvy. Podrobnosti a práva subjektu údajů jsou uvedeny na "
-       "www.wood-forte.cz/ochrana-osobnich-udaju."),
+    _p("osobni_udaje", "sod kupni", "osobni", 10, "Odkaz na Zásady ochrany osobních údajů",
+       "{Role1} zpracovává osobní údaje {Role2_2} v rozsahu nezbytném pro uzavření a plnění smlouvy, plnění právních "
+       "povinností a ochranu svých oprávněných zájmů. Podrobné informace o zpracování a o právech subjektu údajů jsou "
+       "uvedeny v Zásadách ochrany osobních údajů zveřejněných na {gdpr_url}.", povinna=True),
 
     # ---------------- závěrečná ustanovení ----------------
     _p("zaver_pravo", "sod kupni ramcova", "zaver", 10, "Rozhodné právo",
@@ -499,15 +502,15 @@ PASAZE = [
        "inspekce.", pro="osoba"),
     _p("zaver_zastoupeni_firma", "sod kupni ramcova dodatek", "zaver", 45, "Oprávnění k podpisu (firma)",
        "Osoba podepisující smlouvu za {Role2_2} prohlašuje, že je k jejímu podpisu oprávněna.", pro="firma"),
-    _p("zaver_vop_firma", "sod kupni ramcova", "zaver", 55, "Všeobecné obchodní podmínky (firma)",
-       "Ve věcech smlouvou výslovně neupravených se použijí Všeobecné obchodní podmínky {Role1_2} zveřejněné na "
-       "www.comfort-group.cz ve znění účinném ke dni uzavření smlouvy; odchylná ujednání smlouvy mají přednost.",
-       pro="firma", vychozi=False),
+    _p("zaver_vop", "sod kupni ramcova", "zaver", 55, "Všeobecné obchodní podmínky (VOP)",
+       "Práva a povinnosti smluvních stran se dále řídí Všeobecnými obchodními podmínkami {Role1_2} ve znění {vop_verze} "
+       "účinném od {vop_platnost}, zveřejněnými na {vop_url}. {Role2} prohlašuje, že se s nimi před uzavřením smlouvy "
+       "seznámil. Ujednání této smlouvy mají před obchodními podmínkami přednost."),
     _p("zaver_vylouceni_firma", "sod kupni ramcova", "zaver", 50, "Vyloučení ustanovení OZ (firma)",
        "Smluvní strany vylučují použití § 1765, § 1766, § 1799 a § 1800 občanského zákoníku a obchodních zvyklostí; "
        "§ 2050 občanského zákoníku se nepoužije.", pro="firma"),
-    _p("zaver_prilohy", "sod kupni", "zaver", 60, "Přílohy",
-       "Nedílnou součástí smlouvy je příloha č. 1 – cenová nabídka č. {cislo_nabidky}.", povinna=True),
+    _p("zaver_prilohy", "sod kupni ramcova dodatek", "zaver", 60, "Přílohy",
+       "Nedílnou součástí smlouvy jsou tyto přílohy:\n{seznam_priloh}"),
     _p("zaver_vyhotoveni", "sod kupni ramcova dodatek", "zaver", 70, "Vyhotovení a účinnost",
        "Smlouva nabývá platnosti a účinnosti dnem podpisu oběma smluvními stranami. Je vyhotovena ve dvou stejnopisech, "
        "z nichž každá strana obdrží jeden; podepíší-li ji strany elektronicky, vzniká v jednom elektronickém vyhotovení.",
@@ -526,12 +529,12 @@ PASAZE = [
        "nebo distančním způsobem (e-mailem, poštou), má objednatel právo od ní odstoupit bez udání důvodu ve lhůtě "
        "14 dnů ode dne uzavření smlouvy (§ 1829 občanského zákoníku), nejde-li o případ podle § 1837 občanského zákoníku. "
        "Lhůta je zachována, odešle-li objednatel oznámení o odstoupení v jejím průběhu na adresu sídla zhotovitele nebo "
-       "na e-mail {dod_email}; může k tomu využít vzorový formulář uvedený v této smlouvě.", pro="osoba"),
+       "na e-mail {dod_email}; může k tomu využít vzorový formulář, který je přílohou smlouvy.", pro="osoba"),
     _p("spotr_odstoupeni_kup", "kupni", "spotrebitel", 20, "Odstoupení do 14 dnů (smlouva mimo provozovnu)",
        "Je-li smlouva uzavírána mimo obchodní prostory prodávajícího nebo distančním způsobem, má kupující právo od ní "
        "odstoupit bez udání důvodu ve lhůtě 14 dnů ode dne převzetí zboží (§ 1829 občanského zákoníku), nejde-li o případ "
        "podle § 1837 občanského zákoníku. Lhůta je zachována, odešle-li kupující oznámení o odstoupení v jejím průběhu na "
-       "adresu sídla prodávajícího nebo na e-mail {dod_email}; může k tomu využít vzorový formulář uvedený v této smlouvě. "
+       "adresu sídla prodávajícího nebo na e-mail {dod_email}; může k tomu využít vzorový formulář, který je přílohou smlouvy. "
        "Zboží vrátí kupující na své náklady do 14 dnů od odstoupení.", pro="osoba"),
     _p("spotr_zahajeni", "sod", "spotrebitel", 30, "Zahájení prací před uplynutím lhůty",
        "Objednatel výslovně žádá, aby zhotovitel začal s plněním (zaměření, výrobní dokumentace, objednání materiálu) "
@@ -544,13 +547,6 @@ PASAZE = [
        "Vady lze uplatnit písemně na e-mailu {dod_email} nebo na adrese sídla; {Role1_1} vydá potvrzení o přijetí "
        "reklamace a vyřídí ji bez zbytečného odkladu, nejpozději do 30 dnů od jejího uplatnění, nedohodnou-li se strany "
        "na delší lhůtě.", pro="osoba"),
-    _p("spotr_formular", "sod kupni", "spotrebitel", 80, "Vzorový formulář pro odstoupení",
-       "Vzorový formulář pro odstoupení od smlouvy (vyplňte a odešlete jen v případě, že chcete od smlouvy odstoupit):\n"
-       "- Adresát: {dod_nazev}, {dod_sidlo}, e-mail: {dod_email}\n"
-       "- Oznamuji, že tímto odstupuji od smlouvy č. {cislo_smlouvy} ze dne ……………\n"
-       "- Jméno a příjmení: ……………………………, adresa: ……………………………\n"
-       "- Datum a podpis: ……………………………", pro="osoba"),
-
     _p("zaver_dodatek_ostatni", "dodatek", "zaver", 10, "Ostatní beze změny",
        "Ostatní ustanovení smlouvy, která nejsou tímto dodatkem dotčena, zůstávají beze změny.", povinna=True),
 ]
