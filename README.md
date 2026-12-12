@@ -135,6 +135,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Počítadlo znaků v nové SMS počítá i s podpisem. Nový typ parametru pravidla „text“.
 - Plánovač fronty: `skripty/fronta_planovac.sh` (Cloud Shell) založí Cloud Scheduler `wfk-fronta` – každých 5 minut
   POST /api/fronta/zpracuj s klíčem z wfk-prijem-token (SMS podle pravidla času, doručenky, kampaně, připomínky).
+- 1.0.10: **zákaz indexace** – každá odpověď má hlavičku `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`,
+  stránky `<meta name="robots" content="noindex…">`, `/robots.txt` pouští roboty jen na `/` a `/prihlaseni` (aby viděli
+  noindex), zbytek Disallow.
 
 ## Vzhled (v0.43.0)
 

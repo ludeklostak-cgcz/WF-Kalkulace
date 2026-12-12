@@ -94,7 +94,22 @@ async def bezpecnostni_hlavicky(request: Request, call_next):
     odpoved.headers.setdefault("X-Frame-Options", "DENY")
     odpoved.headers.setdefault("X-Content-Type-Options", "nosniff")
     odpoved.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    odpoved.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet, noimageindex"   # intranet nikdy do vyhledávačů
     return odpoved
+
+
+ROBOTS = (                                    # vyhledávač smí jen na úvod a přihlášení, aby tam viděl „noindex“
+    "User-agent: *\n"
+    "Allow: /$\n"
+    "Allow: /prihlaseni$\n"
+    "Disallow: /\n"
+)
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(ROBOTS)
 
 
 def stranka(request, sablona, u=None, status_code=200, **kontext):
