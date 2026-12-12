@@ -128,6 +128,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   kanálu (int() spadl). Teď: špatný kanál / token = SMS ve stavu chyba se srozumitelným důvodem, chyba jedné SMS nezastaví
   frontu a ruční zpracování nikdy nevrátí 500 (ukáže důvod). GOSMS_KANAL = číslo kanálu z GoSMS (Make používá 410076
   „SMS - Comfort Group“).
+- 1.0.9: **podpis SMS** – pravidlo „Podpis SMS“ (Správa → Pravidla, oblast SMS): podpis firmy na konci každé SMS
+  klientovi (výchozí „Děkujeme, Comfort Group - WOOD FORTE“) a osobní podpis odesílatele jako volba u každé nové SMS
+  („Děkuji, {jmeno}, tel. {telefon} - Comfort Group - WOOD FORTE“, telefon z profilu uživatele; bez telefonu se část
+  vynechá), volitelně předvybraný. Připomínky zaměstnancům bez podpisu, SMS kampaně mají podpis před textem o odhlášení.
+  Počítadlo znaků v nové SMS počítá i s podpisem. Nový typ parametru pravidla „text“.
 
 ## Vzhled (v0.43.0)
 

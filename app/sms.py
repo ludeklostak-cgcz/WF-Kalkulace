@@ -42,15 +42,49 @@ def odhlasen(conn, cislo):
     return bool(conn.execute("SELECT 1 FROM marketing_odhlaseni WHERE kanal = 'sms' AND adresa = %s", (cislo,)).fetchone())
 
 
+def podpis(autor=None):
+    """Podpis SMS podle pravidla „Podpis SMS“: autor = {jmeno, telefon, email} → osobní podpis, jinak podpis firmy."""
+    if not pravidla.plati("sms_podpis"):
+        return ""
+    if not autor:
+        return (pravidla.hodnota("sms_podpis", "spolecny") or "").strip()
+    t = pravidla.hodnota("sms_podpis", "osobni") or ""
+    tel = (autor.get("telefon") or "").strip()
+    c = telefon(tel)
+    if c and len(c) == 13:                                    # +420603111222 → +420 603 111 222
+        c = f"{c[:4]} {c[4:7]} {c[7:10]} {c[10:]}"
+    tel = c or tel
+    if not tel:
+        t = re.sub(r"[,;\s]*(tel\.?|telefon|mob\.?)[:\s]*\{telefon\}", "", t)
+    t = t.replace("{jmeno}", autor.get("jmeno") or "").replace("{telefon}", tel).replace("{email}", autor.get("email") or "")
+    return " ".join(t.split())
+
+
+def s_podpisem(text, autor=None):
+    p = podpis(autor)
+    if not p or p in text:
+        return text
+    return text.rstrip() + "\n" + p
+
+
+def autor_sms(conn, email):
+    """Údaje uživatele pro osobní podpis SMS."""
+    r = conn.execute("SELECT email, jmeno, telefon FROM uzivatel WHERE email = %s", (email,)).fetchone()
+    return {"email": email, "jmeno": (r or {}).get("jmeno") or email, "telefon": (r or {}).get("telefon") or ""}
+
+
 def zarad(conn, kdo, cislo, text, ucel="obchodni", firma_id=None, osoba_id=None, poptavka_id=None, kampan_id=None,
-          ted=None):
-    """Zařadí SMS do fronty; vrací id. Čas odeslání podle pravidla (zobrazí se uživateli)."""
+          ted=None, podepsat=True, autor=None):
+    """Zařadí SMS do fronty; vrací id. Čas odeslání podle pravidla (zobrazí se uživateli).
+    podepsat: doplní podpis podle pravidla „Podpis SMS“ (autor = osobní podpis); připomínky se nepodepisují."""
     c = telefon(cislo)
     if not c:
         raise HTTPException(status_code=400, detail=f"Telefon {cislo} není platné číslo.")
     text = (text or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Napište text SMS.")
+    if podepsat and ucel != "pripominka":
+        text = s_podpisem(text, autor)
     if len(text) > MAX_ZNAKU:
         raise HTTPException(status_code=400, detail=f"SMS je moc dlouhá (max. {MAX_ZNAKU} znaků).")
     if ucel not in UCELY:

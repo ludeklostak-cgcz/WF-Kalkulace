@@ -56,6 +56,21 @@ PRAVIDLA = [
           "vychozi": True},
          {"klic": "zeme", "nazev": "Státní svátky podle země (výchozí)", "typ": "zeme", "vychozi": "CZ"},
      ]},
+    {"kod": "sms_podpis", "oblast": "sms", "stav": "plati",
+     "nazev": "Podpis SMS",
+     "popis": "Na konec každé SMS klientovi se automaticky doplní podpis firmy. Při psaní SMS jde místo něj zvolit "
+              "osobní podpis odesílatele – jméno a telefon z jeho profilu (Uživatelé → telefon). Připomínky "
+              "zaměstnancům se nepodepisují; u marketingových SMS je podpis před textem o odhlášení.",
+     "kde": "Modul SMS (nová SMS, SMS kampaně). V osobním podpisu: {jmeno}, {telefon}, {email} – když uživatel "
+            "nemá telefon, část „tel. {telefon}“ se vynechá.",
+     "vypinatelne": True,
+     "parametry": [
+         {"klic": "spolecny", "nazev": "Podpis firmy (doplní se vždy)", "typ": "text",
+          "vychozi": "Děkujeme, Comfort Group - WOOD FORTE", "max": 80},
+         {"klic": "osobni", "nazev": "Osobní podpis odesílatele (volba u každé SMS)", "typ": "text",
+          "vychozi": "Děkuji, {jmeno}, tel. {telefon} - Comfort Group - WOOD FORTE", "max": 120},
+         {"klic": "osobni_vychozi", "nazev": "Osobní podpis předvybrat u nové SMS", "typ": "bool", "vychozi": False},
+     ]},
     {"kod": "cribis_kontrola", "oblast": "crm", "stav": "plati",
      "nazev": "Pravidelná kontrola firem (CRIBIS)",
      "popis": "Zákazníci, dodavatelé a B2B partneři (firmy s IČO) se mají znovu prověřit, když od poslední lustrace "
@@ -136,6 +151,9 @@ def souhrn(p, h):
             casti.append(x["volby"].get(hod, hod))
         elif x["typ"] == "cislo":
             casti.append(f"{x['nazev'].lower()} {hod}{' ' + x['jednotka'] if x.get('jednotka') else ''}")
+        elif x["typ"] == "text":
+            if hod and x["klic"] == "spolecny":
+                casti.append(f"„{hod}“")
         else:
             casti.append(f"{x['nazev'].lower()} {hod}")
     return " · ".join(casti) or "zapnuto"
@@ -224,6 +242,11 @@ def z_formulare(kod, f):
             if v not in ZEME:
                 raise HTTPException(status_code=400, detail=f"{x['nazev']}: neznámá země.")
             par[x["klic"]] = v
+        elif x["typ"] == "text":
+            t = " ".join(str(v or "").split())
+            if len(t) > x.get("max", 200):
+                raise HTTPException(status_code=400, detail=f"{x['nazev']}: nejvýš {x.get('max', 200)} znaků.")
+            par[x["klic"]] = t
         elif x["typ"] == "cislo":
             try:
                 n = int(str(v).strip())

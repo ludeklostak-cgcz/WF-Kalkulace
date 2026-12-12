@@ -49,12 +49,12 @@ def test_sms_fronta_okno_dorucenka_stop(admin, obchod, brana, monkeypatch):  # n
     with db.spojeni() as conn:
         assert smsm.zpracuj_frontu(conn, ted=vecer) == (0, 0, 0)                    # ještě není čas
         assert smsm.zpracuj_frontu(conn, ted=z["naplanovano"]) == (1, 0, 0)
-    assert brana["sms"] == [("+420777123456", "Dobrý den, zítra v 9 přijedeme.")]
+    assert brana["sms"] == [("+420777123456", "Dobrý den, zítra v 9 přijedeme.\nDěkujeme, Comfort Group - WOOD FORTE")]
     # odeslání z aplikace: firma podle telefonu, zpráva s časem
     r = obchod.post("/sms/odeslat", data={"telefon": "+420777123456", "text": "Test"}, follow_redirects=False)
     assert r.status_code == 303 and "zprava=" in r.headers["location"]
     with db.spojeni() as conn:
-        assert conn.execute("SELECT firma_id FROM sms_zprava WHERE text = 'Test'").fetchone()["firma_id"] == zid
+        assert conn.execute("SELECT firma_id FROM sms_zprava WHERE text LIKE 'Test%'").fetchone()["firma_id"] == zid
     # doručenka a odpověď STOP = odhlášení z marketingu
     brana["odpovedi"] = [("+420777123456", "STOP")]
     with db.spojeni() as conn:
@@ -208,3 +208,32 @@ def test_spatny_kanal_gosms_neshodi_frontu(admin, monkeypatch):
     monkeypatch.setattr("app.komunikace_web.zpracuj_vse", lambda conn: 1 / 0)
     r = admin.post("/sms/zpracovat", data={}, follow_redirects=False)
     assert r.status_code == 303 and "selhalo" in __import__("urllib.parse").parse.unquote(r.headers["location"])
+
+
+def test_podpis_sms(admin, obchod, brana):  # noqa: F811
+    """Podpis firmy na konci každé SMS (pravidlo), osobní podpis odesílatele jako volba, připomínky bez podpisu."""
+    t = obchod.get("/sms?smer=nova").text
+    assert "Děkujeme, Comfort Group - WOOD FORTE" in t and "můj podpis" in t and "chybí telefon" in t
+    with db.spojeni() as conn:
+        conn.execute("UPDATE uzivatel SET jmeno = 'Luděk Lošťák', telefon = '603 111 222' WHERE email = 'admin@comfort-group.cz'")
+    obchod.post("/sms/odeslat", data={"telefon": "777 123 456", "text": "Firemní"})
+    admin.post("/sms/odeslat", data={"telefon": "777 123 456", "text": "Osobní", "osobni_podpis": "1"})
+    with db.spojeni() as conn:
+        texty = {r["text"].split("\n")[0]: r["text"] for r in conn.execute("SELECT text FROM sms_zprava")}
+        smsm.zarad(conn, "pripominka", "777 123 456", "Připomínka", ucel="pripominka")
+        prip = conn.execute("SELECT text FROM sms_zprava WHERE ucel = 'pripominka'").fetchone()["text"]
+    assert texty["Firemní"] == "Firemní\nDěkujeme, Comfort Group - WOOD FORTE"
+    assert texty["Osobní"] == "Osobní\nDěkuji, Luděk Lošťák, tel. +420 603 111 222 - Comfort Group - WOOD FORTE"
+    assert prip == "Připomínka"
+    # úprava v Pravidlech, osobní podpis bez telefonu, vypnutí pravidla
+    r = admin.post("/nastaveni/pravidla/sms_podpis", data={"aktivni": "1", "spolecny": "S pozdravem WOOD FORTE",
+                   "osobni": "{jmeno}, tel. {telefon}, WOOD FORTE", "osobni_vychozi": "1"}, follow_redirects=False)
+    assert r.status_code in (200, 303)
+    pravidla.vymaz_cache()
+    assert smsm.podpis() == "S pozdravem WOOD FORTE"
+    assert smsm.podpis({"jmeno": "Petra", "telefon": ""}) == "Petra, WOOD FORTE"
+    assert 'value="1" checked' in admin.get("/sms?smer=nova").text
+    assert smsm.s_podpisem("Text\nS pozdravem WOOD FORTE") == "Text\nS pozdravem WOOD FORTE"     # bez zdvojení
+    admin.post("/nastaveni/pravidla/sms_podpis", data={"spolecny": "x", "osobni": "y"})
+    pravidla.vymaz_cache()
+    assert smsm.s_podpisem("Bez podpisu") == "Bez podpisu"

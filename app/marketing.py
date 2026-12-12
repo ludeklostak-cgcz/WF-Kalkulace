@@ -349,7 +349,8 @@ def vykresli(conn, k, base, prijemce=None, sledovat=False):
 
 
 def sms_text(k):
-    t = k["sms_text"].strip()
+    """Text SMS kampaně: text + podpis firmy (pravidlo „Podpis SMS“) + odhlášení."""
+    t = smsm.s_podpisem(k["sms_text"].strip())
     return t if "STOP" in t.upper() else t + " Odhlášení: odpovězte STOP"
 
 
@@ -357,7 +358,7 @@ def test(conn, kdo, cid, komu, base):
     """Testovací odeslání na jednu adresu (e-mail nebo telefon) – bez fronty, s předmětem [TEST]."""
     k = kampan(conn, cid)
     if k["kanal"] == "sms":
-        return smsm.zarad(conn, kdo, komu, sms_text(k), ucel="obchodni", kampan_id=cid)
+        return smsm.zarad(conn, kdo, komu, sms_text(k), ucel="obchodni", kampan_id=cid, podepsat=False)
     a = email(komu)
     if not a:
         raise HTTPException(status_code=400, detail="Zadejte platný e-mail pro test.")
@@ -387,7 +388,7 @@ def zpracuj(conn, ted=None):
                     continue
                 text = newsletter.osobni(sms_text(k), {"jmeno": p["jmeno"], "firma": ""}).replace("&amp;", "&")
                 smsm.zarad(conn, k["vytvoril"] or "kampan", p["adresa"], text, ucel="marketing", firma_id=p["firma_id"],
-                           osoba_id=p["osoba_id"], kampan_id=k["id"])
+                           osoba_id=p["osoba_id"], kampan_id=k["id"], podepsat=False)
                 conn.execute("UPDATE kampan_prijemce SET stav = 'odeslano', odeslano = now() WHERE id = %s", (p["id"],))
                 odeslano += 1
         else:

@@ -93,8 +93,12 @@ def sms_stranka(request: Request, smer: str = "out", stav: str = "", q: str = ""
             r = conn.execute("SELECT id, nazev, telefon FROM zakaznik WHERE id = %s", (int(firma),)).fetchone()
             if r:
                 predvyplneno.update(firma_nazev=r["nazev"], telefon=telefon or r["telefon"])
+        autor = smsm.autor_sms(conn, u["email"])
     smi, kdy = pravidla.sms_okno()
-    return _stranka(request, "sms.html", u, seznam=seznam, sablony=sablony, smer=smer, stav=stav, q=q, zprava=zprava,
+    podpisy = {"firma": smsm.podpis(), "osobni": smsm.podpis(autor),
+               "predvybrat": pravidla.plati("sms_podpis") and pravidla.hodnota("sms_podpis", "osobni_vychozi"),
+               "bez_telefonu": not autor["telefon"]}
+    return _stranka(request, "sms.html", u, podpisy=podpisy, seznam=seznam, sablony=sablony, smer=smer, stav=stav, q=q, zprava=zprava,
                     neprectene=neprectene, fronta=fronta, STAVY_S=smsm.STAVY, UCELY=smsm.UCELY, sms_smi=smi, sms_kdy=kdy,
                     predvyplneno=predvyplneno, brana=brany.gosms_zapnuto(), muze_zapis=prava.smi(u, "sms", "zapis"),
                     muze_uprava=prava.smi(u, "sms", "uprava"), muze_mazat=prava.smi(u, "sms", "mazani"))
@@ -110,7 +114,8 @@ async def sms_odeslat(request: Request, u=Depends(auth.pravo("sms", "zapis"))):
         if not firma_id:
             firma_id, osoba_id2 = smsm.firma_dle_telefonu(conn, f.get("telefon") or "")
             osoba_id = osoba_id or osoba_id2
-        sid = smsm.zarad(conn, u["email"], f.get("telefon"), f.get("text"), "obchodni", firma_id, osoba_id)
+        autor = smsm.autor_sms(conn, u["email"]) if f.get("osobni_podpis") == "1" else None
+        sid = smsm.zarad(conn, u["email"], f.get("telefon"), f.get("text"), "obchodni", firma_id, osoba_id, autor=autor)
         z = smsm.zprava(conn, sid)
     kdy = z["naplanovano"].astimezone(pravidla.PRAHA)
     hned = kdy <= dt.datetime.now(pravidla.PRAHA) + dt.timedelta(minutes=1)

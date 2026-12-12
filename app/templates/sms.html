@@ -27,12 +27,23 @@
     <option value="">— vlastní text —</option>{% for s in sablony if s.aktivni %}<option value="{{ s.text }}">{{ s.nazev }}</option>{% endfor %}</select></div>{% endif %}
   <div class="cela"><label>Text *</label><textarea name="text" id="sms-text" rows="4" maxlength="612" required oninput="wfPocet()"></textarea>
     <span class="napoveda" id="sms-pocet">0 znaků</span></div>
-  <div class="cela"><button class="btn">Zařadit k odeslání</button></div>
+  {% if podpisy.firma or podpisy.osobni %}
+  <div class="cela sms-podpis">
+    <div class="napoveda" style="margin-bottom:4px">Na konec SMS se doplní podpis (upravuje se ve Správa → Pravidla → Podpis SMS):</div>
+    <label class="zaskrt" style="margin:0"><input type="radio" name="osobni_podpis" value="" {% if not podpisy.predvybrat %}checked{% endif %} onchange="wfPocet()">
+      podpis firmy: <em id="podpis-firma">{{ podpisy.firma }}</em></label>
+    <label class="zaskrt" style="margin:0"><input type="radio" name="osobni_podpis" value="1" {% if podpisy.predvybrat %}checked{% endif %} onchange="wfPocet()">
+      můj podpis: <em id="podpis-osobni">{{ podpisy.osobni }}</em></label>
+    {% if podpisy.bez_telefonu %}<div class="napoveda">Ve vašem profilu chybí telefon – osobní podpis bude bez čísla (telefon doplní admin v Uživatelích).</div>{% endif %}
+  </div>{% endif %}
+  <div class="cela" style="margin-top:8px"><button class="btn ulozit">Zařadit k odeslání</button></div>
 </form>
 <script>
-function wfPocet(){ const t=document.getElementById('sms-text').value, uni=/[^\x00-\x7F€£¥èéùìòÇØøÅåÆæßÉÄÖÑÜäöñüà§¿¡]/.test(t);
+function wfPocet(){ const o=document.querySelector('input[name=osobni_podpis]:checked'), pe=document.getElementById(o && o.value ? 'podpis-osobni' : 'podpis-firma');
+  let t=document.getElementById('sms-text').value; if (pe && pe.textContent && t.trim() && !t.includes(pe.textContent)) t = t.trimEnd() + '\n' + pe.textContent;
+  const uni=/[^\x00-\x7F€£¥èéùìòÇØøÅåÆæßÉÄÖÑÜäöñüà§¿¡]/.test(t);
   const n=t.length, sms = uni ? (n<=70?1:Math.ceil(n/67)) : (n<=160?1:Math.ceil(n/153));
-  document.getElementById('sms-pocet').textContent = n + ' znaků · ' + (n ? sms : 0) + ' SMS' + (uni ? ' (s diakritikou 70 znaků na SMS)' : ''); }
+  document.getElementById('sms-pocet').textContent = n + ' znaků včetně podpisu · ' + (n ? sms : 0) + ' SMS' + (uni ? ' (s diakritikou 70 znaků na SMS)' : ''); }
 </script>
 
 {% elif smer == 'sablony' %}
