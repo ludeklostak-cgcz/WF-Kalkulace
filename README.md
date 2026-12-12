@@ -155,6 +155,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Oznámení: řádek Firma (název, IČO, DIČ), „V aplikaci u“ (ke kterému zákazníkovi se poptávka přiřadila), adresa
   z mapy, termín kontaktu česky (18. 12. 2026). Claude čte i samotný popis od klienta, když formulář nemá přílohy;
   úplnost poptávky (a e-mail s návodem) se počítá až po doplnění Claudem. Carport bez podjezdné i celkové výšky = neúplný.
+- 1.1.2: příjem z formuláře páruje zákazníka podle e-mailu jen stejného typu – soukromá osoba se už nepřiřadí k firmě,
+  u které má stejný e-mail (kontaktní osoba), a naopak; firma s neplatným IČO jen k firmě se stejným názvem, jinak se
+  založí nová (bez IČO). Shoda e-mailu u jiného typu se zapíše do historie „ověřte, zda nejde o stejného klienta“.
 
 ## Vzhled (v0.43.0)
 

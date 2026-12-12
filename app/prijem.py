@@ -211,11 +211,20 @@ def _zakaznik(conn, o):
                     "raynet_id": None})}
             return z, kontakt["id"], zprava
         return z, None, zprava
+    jiny_typ = []
     if email:
+        # e-mail páruje jen zákazníka stejného typu: soukromá osoba se nepřiřadí k firmě, u které má stejný e-mail
+        # (např. jako kontaktní osoba), a firma ne k soukromé osobě
+        hledany = "firma" if firma else "osoba"
         dup = pp.duplicity(conn, {"email": email})
-        if dup:
-            return dup[-1], None, f"Zákazník nalezen podle e-mailu: {dup[-1]['nazev']}" + (
-                f" (shoda u {len(dup)} zákazníků – ověřte)" if len(dup) > 1 else "") + (
+        stejny = [z for z in dup if (z["typ"] or "osoba") == hledany]
+        if firma and ico:                   # neplatné IČO: jen firma se stejným názvem (jinak nová firma bez IČO)
+            nazev_f = " ".join(o.hodnota("Název společnosti").lower().split())
+            stejny = [z for z in stejny if " ".join((z["nazev"] or "").lower().split()) == nazev_f]
+        jiny_typ = [z for z in dup if z not in stejny]
+        if stejny:
+            return stejny[-1], None, f"Zákazník nalezen podle e-mailu: {stejny[-1]['nazev']}" + (
+                f" (shoda u {len(stejny)} zákazníků – ověřte)" if len(stejny) > 1 else "") + (
                 f". POZOR: IČO {ico} z formuláře je neplatné, firma {o.hodnota('Název společnosti') or '—'} "
                 "nebyla dohledána – ověřte zákazníka" if ico else "")
     nazev = (o.hodnota("Název společnosti") if firma else "") or osoba or email or "Zákazník z formuláře"
@@ -224,7 +233,9 @@ def _zakaznik(conn, o):
          "raynet_id": None, "poznamka": "založen z webového formuláře"
                                         + (f"; NEPLATNÉ IČO z formuláře: {ico} – ověřit" if ico else "")}
     z, _ = pp.zakaznik_zaloz(conn, KDO, d, prestoze_email=True)
-    return z, None, "Zákazník založen z formuláře"
+    return z, None, "Zákazník založen z formuláře" + (
+        f" (stejný e-mail má i {', '.join(x['nazev'] for x in jiny_typ[:3])} – ověřte, zda nejde o stejného klienta)"
+        if jiny_typ else "")
 
 
 def datum_cesky(t):
@@ -455,6 +466,10 @@ def _e(t):
     return html.escape(str(t or ""))
 
 
+def _pocet(n, jeden, dva, pet):
+    return f"{n} {jeden if n == 1 else dva if 2 <= n <= 4 else pet}"
+
+
 def oznameni(v, o, produkt):
     """E-mail Luďkovi o nové poptávce (posílá Make)."""
     from . import mapy
@@ -490,7 +505,8 @@ def oznameni(v, o, produkt):
                        + (f"<br><span style='color:#b42318'>Kontrola: {_e(k['kontrola'])}</span>"
                           if k.get("kontrola") else "")) if k else "nespočítána"),
         ("Claude", f"z {'příloh' if v['claude'].get('zdroj', 'přílohy') == 'přílohy' else 'popisu'} doplnil "
-                   f"{v['claude']['doplneno']} parametrů, rozporů {v['claude']['rozpory']}"
+                   f"{_pocet(v['claude']['doplneno'], 'parametr', 'parametry', 'parametrů')}, "
+                   f"rozporů {v['claude']['rozpory']}"
          if v.get("claude") else "–"),
         ("Popis", _e(v["popis"]).replace("\n", "<br>"))]
     html = ("<div style='font-family:Arial,sans-serif;font-size:14px'><p>Z webového formuláře přišla nová poptávka.</p>"

@@ -80,15 +80,15 @@ def test_oznameni_firma_neplatne_ico_a_datum(klient, admin, prijem_zapnuty):  # 
         ukol = conn.execute("SELECT popis FROM aktivita WHERE poptavka_id = %s", (p["id"],)).fetchone()
     assert z["ico"] is None and "NEPLATNÉ IČO z formuláře: 12345678" in z["poznamka"]
     assert "POZOR" in ukol["popis"]
-    # druhá poptávka se stejným e-mailem a neplatným IČO: přiřadí se podle e-mailu, ale s upozorněním v historii
+    # druhá poptávka téže firmy (stejný název a e-mail) s neplatným IČO: přiřadí se k ní, s upozorněním v historii
     v2 = posli(klient, _schodiste("R-ico-spatne-2", pridat={"Typ zákazníka": "Podnikatelský subjekt",
-                                                            "Název společnosti": "Jiná s.r.o.",
+                                                            "Název společnosti": "Akustika s.r.o.",
                                                             "IČO": "12345678"})).json()
     with db.spojeni() as conn:
-        p2 = conn.execute("SELECT id FROM poptavka WHERE cislo = %s", (v2["cislo"],)).fetchone()
+        p2 = conn.execute("SELECT id, zakaznik_id FROM poptavka WHERE cislo = %s", (v2["cislo"],)).fetchone()
         texty = [r["text"] for r in conn.execute("SELECT text FROM poptavka_udalost WHERE poptavka_id = %s",
                                                  (p2["id"],))]
-    assert any("IČO 12345678 z formuláře je neplatné" in t for t in texty)
+    assert p2["zakaznik_id"] == p["zakaznik_id"] and any("IČO 12345678 z formuláře je neplatné" in t for t in texty)
 
 
 def test_claude_cte_popis_a_uplnost_se_pocita_po_nem(klient, admin, prijem_zapnuty, monkeypatch):  # noqa: F811
@@ -104,8 +104,42 @@ def test_claude_cte_popis_a_uplnost_se_pocita_po_nem(klient, admin, prijem_zapnu
                       pridat={"Stručně popište, co potřebujete": "Schodiště do podkroví, konstrukční výška 2 900 mm."})
     v = posli(klient, data).json()
     assert len(volani) == 1 and "Příloha není" in volani[0][-1]["text"]
-    assert v["claude"] == {"doplneno": 1, "rozpory": 0, "zdroj": "popis"} and "z popisu doplnil 1" in v["oznameni_html"]
+    assert v["claude"] == {"doplneno": 1, "rozpory": 0, "zdroj": "popis"} and "z popisu doplnil 1 parametr," in v["oznameni_html"]
     assert v["stav"] == "kompletni" and v["chybi"] == "" and not v["poslat_navod"]
     # krátký nebo žádný popis bez příloh → Claude se nevolá
     posli(klient, _schodiste("R-bez-popisu", bez=("Konstrukční výška (mm)",)))
     assert len(volani) == 1
+
+
+def test_soukroma_osoba_se_neprirazuje_k_firme_podle_emailu(klient, admin, prijem_zapnuty, monkeypatch):  # noqa: F811
+    from app import poptavky as pp
+    monkeypatch.setattr(pp, "ares", lambda ico: {"nazev": "Dřevo s.r.o.", "dic": "CZ27074358", "adresa": "Brno",
+                                                 "zanikla": False})
+    firma = posli(klient, _schodiste("R-f1", pridat={"Typ zákazníka": "Podnikatelský subjekt",
+                                                     "Název společnosti": "Dřevo s.r.o.", "IČO": "27074358"})).json()
+    assert firma["zakaznik_aplikace"]["nazev"] == "Dřevo s.r.o."
+    # stejný e-mail jako kontaktní osoba firmy, ale soukromá osoba → nový zákazník (osoba), ne firma
+    osoba = posli(klient, _schodiste("R-o1", pridat={"Typ zákazníka": "Soukromá osoba"})).json()
+    assert osoba["zakaznik_aplikace"]["nazev"] == "Svoboda Petr" and not osoba["zakaznik_aplikace"]["ico"]
+    with db.spojeni() as conn:
+        z = conn.execute("SELECT typ FROM zakaznik WHERE nazev = 'Svoboda Petr'").fetchone()
+        p = conn.execute("SELECT id FROM poptavka WHERE cislo = %s", (osoba["cislo"],)).fetchone()
+        texty = [r["text"] for r in conn.execute("SELECT text FROM poptavka_udalost WHERE poptavka_id = %s",
+                                                 (p["id"],))]
+    assert z["typ"] == "osoba" and any("stejný e-mail má i Dřevo s.r.o." in t for t in texty)
+    # další poptávka té osoby se přiřadí k ní, ne k firmě
+    znovu = posli(klient, _schodiste("R-o2", pridat={"Typ zákazníka": "Soukromá osoba"})).json()
+    assert znovu["zakaznik_aplikace"]["nazev"] == "Svoboda Petr"
+
+
+def test_neplatne_ico_jina_firma_se_stejnym_emailem(klient, admin, prijem_zapnuty, monkeypatch):  # noqa: F811
+    from app import poptavky as pp
+    monkeypatch.setattr(pp, "ares", lambda ico: {"nazev": "Dřevo s.r.o.", "dic": "", "adresa": "Brno", "zanikla": False})
+    posli(klient, _schodiste("R-f2", pridat={"Typ zákazníka": "Podnikatelský subjekt",
+                                             "Název společnosti": "Dřevo s.r.o.", "IČO": "27074358"}))
+    v = posli(klient, _schodiste("R-f3", pridat={"Typ zákazníka": "Podnikatelský subjekt",
+                                                 "Název společnosti": "Akustika s.r.o.", "IČO": "12345678"})).json()
+    assert v["zakaznik_aplikace"]["nazev"] == "Akustika s.r.o." and not v["zakaznik_aplikace"]["ico"]
+    v2 = posli(klient, _schodiste("R-f4", pridat={"Typ zákazníka": "Podnikatelský subjekt",
+                                                  "Název společnosti": "Akustika  S.R.O.", "IČO": "12345678"})).json()
+    assert v2["zakaznik_aplikace"]["nazev"] == "Akustika s.r.o."          # stejná firma podle názvu a e-mailu
