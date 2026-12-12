@@ -162,12 +162,13 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
         from . import nabidka_texty, nabidky as nb
         nabidka_w = nb.posledni_k_verzi(conn, k["id"])
         ma_sablonu = p["produkt"] in nabidka_texty.GENERATORY and bool(nb.sablona(conn, p["produkt"]))
+        upravitelna = k["stav"] in kk.UPRAVITELNE
+        zmenene = _popisy_parametru(p["produkt"], kk.parametry_zmeneny(conn, p, k)) if upravitelna else []
     v = k["vysledek"]
-    upravitelna = k["stav"] in kk.UPRAVITELNE
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
                    **chat_k, veliciny=produkty.veliciny(p["produkt"]),
                    poradi_sekci=produkty.poradi_sekci(p["produkt"]),
-                   texty=texty, nabidka_w=nabidka_w, ma_sablonu=ma_sablonu,
+                   texty=texty, nabidka_w=nabidka_w, ma_sablonu=ma_sablonu, zmenene_parametry=zmenene,
                    STAVY_K=kk.STAVY, upravitelna=upravitelna,
                    muze_pracovat=prava.smi(u, "kalkulace", "uprava") and upravitelna,
                    muze_korigovat=prava.zvlastni(u, "korekce_kalkulace") and upravitelna,
@@ -175,6 +176,11 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
                    muze_novou=prava.smi(u, "kalkulace", "zapis"),
                    muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_tisk=prava.zvlastni(u, "tisk"),
                    vidi_ceny=prava.zvlastni(u, "ceny"))
+
+
+def _popisy_parametru(produkt, klice):
+    par = produkty.definice(produkt).PARAMETRY
+    return [("části střechy" if x == "casti" else par[x].popis) for x in klice if x == "casti" or x in par]
 
 
 def _korekce_z_formulare(form, k):
@@ -282,7 +288,7 @@ async def kalkulace_nabidka(request: Request, cislo: str, verze: int, u=Depends(
 def kalkulace_prepocitat(cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        v = kk.prepocitej(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+        v = kk.prepocitej(conn, u["email"], p, kk.kalkulace(conn, p, verze), aktualni_parametry=True)
     return _zpet(cislo, verze, f"Přepočteno s aktuálními parametry a ceníkem: "
                                f"{round(v['vystup']['cena_bez_dph']):,} Kč".replace(",", " "))
 

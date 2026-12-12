@@ -45,7 +45,11 @@ def kalkulace(radky, d, sekce_def, bez_navyseni, plocha_mz, korekce=None, koefic
     korekce = korekce or {}
     koeficienty = koeficienty or {}
     polozky = []
+    zaporne = []
     for kod, sekce, nazev, cid, mnoz, mj, prorez, cena in radky:
+        if isinstance(mnoz, (int, float)) and mnoz < -1e-9:    # nesmyslné vstupy → nikdy záporné množství
+            zaporne.append(kod)
+            mnoz = 0.0
         k = korekce.get(kod, {})
         cid_pouzite = k.get("cenik_id") if je(k.get("cenik_id")) else cid
         cena_auto, mj_auto = cena, mj
@@ -102,6 +106,7 @@ def kalkulace(radky, d, sekce_def, bez_navyseni, plocha_mz, korekce=None, koefic
         "zisk_bez": cena_bez / naklady_bez - 1 if naklady_bez else 0.0, "cilova_cena": cilova,
         "navyseni": navyseni, "koef_navyseni": 1 + navyseni / cena_bez if cena_bez > 0 else 1.0,
         "chybi_ceny": sum(1 for r in polozky if r["cenik_id"] == "chybí"),
+        "zaporne": zaporne,
     }
     return polozky, sekce, souhrn
 

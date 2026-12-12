@@ -194,38 +194,79 @@ def uloz_parametry(conn, kdo, p, hodnoty, zdroj="technik", popis_zdroje=None, ji
 
 # --- výpočet a verze
 
-def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne=None):
+NAJEZD_AUTO = "_najezd_auto"          # značka ve vstupech verze: nájezd čety dopočten ze vzdálenosti
+
+
+def vstupy_z_parametru(conn, p):
+    """Vstupy enginu z aktuálních parametrů poptávky (bez dopočtů), pro srovnání s uloženou verzí."""
+    definice = produkty.definice(p["produkt"])
+    vstupy = definice.na_vstupy({k: r["hodnota"] for k, r in parametry(conn, p["id"]).items()})
+    for cislo, radky in (casti(conn, p["id"]) if definice.CASTI else {}).items():
+        c = definice.na_vstupy({k: r["hodnota"] for k, r in radky.items()},
+                               povolene=set(CAST_KLICE) | {"nazev_casti"})
+        c.setdefault("nazev_casti", nazev_casti(cislo, radky))
+        vstupy.setdefault("casti", []).append(c)
+    return vstupy
+
+
+def _bez_dopoctu(vstupy):
+    v = dict(vstupy or {})
+    if v.pop(NAJEZD_AUTO, None):
+        v.pop("najezd_km", None)
+    return v
+
+
+def parametry_zmeneny(conn, p, k):
+    """Liší se aktuální parametry poptávky od vstupů, se kterými byla verze spočtena? Vrací seznam klíčů."""
+    ted, verze = vstupy_z_parametru(conn, p), _bez_dopoctu(k["vstupy"])
+    klice = sorted(set(ted) | set(verze))
+    return [x for x in klice if (ted.get(x) if ted.get(x) not in ("", None) else None)
+            != (verze.get(x) if verze.get(x) not in ("", None) else None)]
+
+
+def _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne=None, vstupy_verze=None):
+    """Výpočet. vstupy_verze = vstupy uložené verze (úprava korekcí, textů, schválení); jinak aktuální parametry."""
     eng = engine_pro(p["produkt"])
     param, material, prace, cv = ciselniky(conn, p["produkt"])
     pars = parametry(conn, p["id"])
     definice = produkty.definice(p["produkt"])
-    vstupy = definice.na_vstupy({k: r["hodnota"] for k, r in pars.items()})
+    if vstupy_verze is not None:
+        vstupy = _bez_dopoctu(vstupy_verze)
+        dalsi = vstupy.pop("casti", None) or []
+    else:
+        vstupy = definice.na_vstupy({k: r["hodnota"] for k, r in pars.items()})
+        dalsi = None
     povinne = getattr(definice, "POVINNE", ("delka_mm", "sirka_mm"))
     if any(not vstupy.get(k) for k in povinne):
         raise HTTPException(status_code=400, detail="Pro výpočet vyplňte aspoň délku a šířku objektu.")
-    dalsi = []
-    for cislo, radky in (casti(conn, p["id"]) if definice.CASTI else {}).items():
-        c = definice.na_vstupy({k: r["hodnota"] for k, r in radky.items()},
-                               povolene=set(CAST_KLICE) | {"nazev_casti"})
-        if not c.get("delka_mm") or not c.get("sirka_mm"):
-            raise HTTPException(status_code=400, detail=f"Část střechy „{nazev_casti(cislo, radky)}“: vyplňte délku "
-                                                        "a šířku, nebo část smažte.")
-        c.setdefault("nazev_casti", nazev_casti(cislo, radky))
-        dalsi.append(c)
+    if dalsi is None:
+        dalsi = []
+        for cislo, radky in (casti(conn, p["id"]) if definice.CASTI else {}).items():
+            c = definice.na_vstupy({k: r["hodnota"] for k, r in radky.items()},
+                                   povolene=set(CAST_KLICE) | {"nazev_casti"})
+            if not c.get("delka_mm") or not c.get("sirka_mm"):
+                raise HTTPException(status_code=400, detail=f"Část střechy „{nazev_casti(cislo, radky)}“: vyplňte "
+                                                            "délku a šířku, nebo část smažte.")
+            c.setdefault("nazev_casti", nazev_casti(cislo, radky))
+            dalsi.append(c)
     if dalsi:
         vstupy["casti"] = dalsi
     ai_doplneno = sum(1 for r in pars.values() if r["zdroj"] == "ai")      # jako matice: hodnoty jen z příloh (AI)
+    najezd_auto = False
     if "najezd_km" in definice.PARAMETRY and not vstupy.get("najezd_km") and vstupy.get("vzdalenost_km"):
         # nájezd čety ze vzdálenosti: potřebuje dny montáže, proto dvakrát
         x = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty)["vypocet"]
         if x.get("ceta", 1) and x.get("mont_dny"):
             from .mapy import najezd_ceta
             vstupy["najezd_km"] = najezd_ceta(vstupy["vzdalenost_km"], x["mont_dny"], vstupy.get("ubytovani") == 1)
+            najezd_auto = True
     vysledek = eng.spocitej(vstupy, param, material, prace, korekce=korekce, koeficienty=koeficienty,
                             nabidka_korekce={int(k): v for k, v in (nabidka_korekce or {}).items() if str(k).isdigit()},
                             ai_doplneno=ai_doplneno)
     from .volne_polozky import pridej
     pridej(vysledek, volne or [])
+    if najezd_auto:
+        vstupy = {**vstupy, NAJEZD_AUTO: 1}
     return vstupy, vysledek, cv
 
 
@@ -270,8 +311,11 @@ def seznam(conn, pid):
                         "schvalil, schvaleno FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC", (pid,)).fetchall()
 
 
-def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod="", volne=None):
-    """Přepočítá koncept s aktuálními parametry a ceníkem (a případně novými korekcemi)."""
+def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod="", volne=None,
+               aktualni_parametry=False):
+    """Přepočítá koncept s aktuálním ceníkem (a případně novými korekcemi). Parametry: aktualni_parametry=True →
+    aktuální parametry poptávky (tlačítko Přepočítat, změna parametrů), jinak vstupy této verze – úprava korekcí,
+    textů nebo schválení jedné varianty tak nepřevezme parametry rozpracované jiné varianty."""
     if k["stav"] not in UPRAVITELNE:
         raise HTTPException(status_code=409, detail="Schválenou kalkulaci nelze měnit – založte novou verzi.")
     korekce = k["korekce"] if korekce is None else korekce
@@ -279,7 +323,8 @@ def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=
     nabidka_korekce = k["nabidka_korekce"] if nabidka_korekce is None else nabidka_korekce
     puvodni_volne = k.get("volne_polozky") or []
     volne = puvodni_volne if volne is None else volne
-    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne)
+    vstupy, v, cv = _vypocti(conn, p, korekce, koeficienty, nabidka_korekce, volne,
+                             vstupy_verze=None if aktualni_parametry or not k.get("vstupy") else k["vstupy"])
     conn.execute(
         "UPDATE kalkulace SET vstupy = %s, korekce = %s, koeficienty = %s, nabidka_korekce = %s, vysledek = %s, "
         "cena = %s, naklady = %s, kontrola = %s, cenik_verze = %s, stav = %s, volne_polozky = %s, prepocteno = now() "
@@ -297,7 +342,7 @@ def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=
 def schval(conn, kdo, p, k):
     if k["stav"] not in UPRAVITELNE:
         raise HTTPException(status_code=409, detail="Tuto verzi už nelze schválit.")
-    prepocitej(conn, kdo, p, k)          # schvaluje se vždy čerstvý výpočet
+    prepocitej(conn, kdo, p, k)          # schvaluje se čerstvý výpočet (aktuální ceník) se vstupy této verze
     k = kalkulace(conn, p, k["verze"])
     conn.execute("UPDATE kalkulace SET stav = 'schvaleno', schvalil = %s, schvaleno = now() WHERE id = %s",
                  (kdo, k["id"]))

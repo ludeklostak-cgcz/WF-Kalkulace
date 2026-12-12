@@ -181,6 +181,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (výpadek ARES, map, Clauda, stažení přílohy). Více variant: `WFK_VARIANT=150 pytest tests/test_prijem_formulare.py`.
   PO ZMĚNĚ FORMULÁŘE V TALLY obnovit snímek a pustit tyto testy.
 - 1.1.6: Claude čte samotný popis (formulář bez příloh) jen když poptávce chybí rozměry – úplná poptávka ho nevolá.
+- 1.1.7: varianty kalkulace – úprava korekcí, koeficientů, textů, vlastních položek i schválení verze počítá se vstupy
+  té verze (dříve převzala parametry, které technik mezitím změnil pro jinou variantu); aktuální parametry bere jen
+  „Přepočítat s aktuálními parametry“, nová verze a změna parametrů z chatu. Na verzi, jejíž vstupy se liší od
+  parametrů poptávky, je upozornění s tlačítkem přepočtu. Nájezd dopočtený ze vzdálenosti se značí `_najezd_auto`
+  a při přepočtu verze se počítá znovu. Nesmyslné vstupy (sklon přes 90°, výška menší než konstrukce, nadsvětlík
+  vyšší než dveře…) už nedají záporné množství: řádek = 0 a kontrola „nesmyslné vstupy“. Testy:
+  `test_kalkulace_toky.py` (náhodné sekvence úprav, invarianty), `test_engine_vlastnosti.py` (WFK_KOMBINACE,
+  WFK_SEMINKO), `WFK_POSUN` pro jiná semínka hromadného příjmu; rozdílový test engine × původní matice
+  (LibreOffice): pergola, carport, krov, schodiště, dveře, stoly, postele, akustika – shoda na všech případech mimo
+  záměrné odchylky aplikace (prázdný počet montážníků / krytina / povrch, plochý krov, chybějící rozměr).
 
 ## Vzhled (v0.43.0)
 

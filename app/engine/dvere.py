@@ -425,6 +425,9 @@ def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidk
         duvody.append("hodnoty doplněné z příloh")
     if ai_rozpory:
         duvody.append("rozpor formulář × přílohy")
+    if souhrn.get("zaporne"):
+        duvody.append("nesmyslné vstupy – záporné množství u řádků " + ", ".join(souhrn["zaporne"])
+                      + " (počítáno jako 0) – ověřit rozměry, sklon a počty")
     if souhrn["chybi_ceny"]:
         duvody.append("chybí ceny v Ceníku")
     vyroba_h = (x["h_kridla"] + x["h_zarubne"] + x["h_svetlik"] + x["h_povrch"] + x["h_kompletace"]

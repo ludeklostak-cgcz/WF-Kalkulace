@@ -22,6 +22,7 @@ SOUBORY = {"krov": "krov_owf_26_0058.json", "carport": "carport_owf_26_0061.json
            "schodiste": "schodiste_sablona_v1.json", "dvere": "dvere_sablona_v1.json", "stoly": "stoly_sablona_v1.json",
            "postele": "postele_sablona_v1.json", "akustika": "akustika_sablona_v1.json"}
 N = int(os.environ.get("WFK_VARIANT", "4"))
+POSUN = int(os.environ.get("WFK_POSUN", "0"))      # jiná semínka náhodných odpovědí (např. WFK_POSUN=5000)
 URL = "/api/prijem/tally"
 # otázky, které záměrně nejsou parametrem výpočtu (jen popis / informace v poptávce)
 NEPARAMETRY = {"pudorys_m2", "pudorys_strechy_m2", "plocha_otvoru_m2", "plocha_desky_m2", "plocha_sten_m2",
@@ -177,7 +178,7 @@ def test_hromadny_prijem(klient, prostredi, produkt):
         for i in range(N):
             typ = "firma" if i % 3 == 1 else "osoba"
             ico = None if i % 3 != 2 or typ == "osoba" else "12345678"
-            data, ocek = odpoved(produkt, i, rezim, typ=typ, ico=ico, soubory=1 if i % 4 == 3 else 0)
+            data, ocek = odpoved(produkt, i + POSUN, rezim, typ=typ, ico=ico, soubory=1 if i % 4 == 3 else 0)
             chyby, v = zkontroluj(klient, produkt, data, ocek, rezim)
             problemy += [f"{rezim}#{i}: {c}" for c in chyby]
             if v and v.get("kalkulace"):

@@ -739,7 +739,11 @@ def kalkulace(v, x, d, korekce=None, koeficienty=None):
     korekce = korekce or {}
     koeficienty = koeficienty or {}
     polozky = []
+    zaporne = []
     for kod, sekce, nazev, cid, mnoz, mj, prorez, cena in _radky(v, x, d):
+        if isinstance(mnoz, (int, float)) and mnoz < -1e-9:    # nesmyslné vstupy → nikdy záporné množství
+            zaporne.append(kod)
+            mnoz = 0.0
         k = korekce.get(kod, {})
         cid_pouzite = k.get("cenik_id") if _je(k.get("cenik_id")) else cid
         cena_auto = cena
@@ -798,6 +802,7 @@ def kalkulace(v, x, d, korekce=None, koeficienty=None):
         "zisk_bez": cena_bez / naklady_bez - 1 if naklady_bez else 0.0, "cilova_cena": cilova,
         "navyseni": navyseni, "koef_navyseni": koef_navyseni,
         "chybi_ceny": sum(1 for r in polozky if r["cenik_id"] == "chybí"),
+        "zaporne": zaporne,
     }
     return polozky, sekce, souhrn
 
@@ -1042,6 +1047,9 @@ def spocitej(vstupy, param, cenik, prace, korekce=None, koeficienty=None, nabidk
         duvody.append("hodnoty doplněné z příloh")
     if ai_rozpory:
         duvody.append("rozpor formulář × přílohy")
+    if souhrn.get("zaporne"):
+        duvody.append("nesmyslné vstupy – záporné množství u řádků " + ", ".join(souhrn["zaporne"])
+                      + " (počítáno jako 0) – ověřit rozměry, sklon a počty")
     if souhrn["chybi_ceny"]:
         duvody.append("chybí ceny v Ceníku")
     vystup = {

@@ -379,7 +379,7 @@ def _prepocti_posledni(conn, kdo, p, zprava):
     k = conn.execute("SELECT * FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC LIMIT 1", (p["id"],)).fetchone()
     if k and k["stav"] in kk.UPRAVITELNE:
         try:
-            kk.prepocitej(conn, kdo, p, k)
+            kk.prepocitej(conn, kdo, p, k, aktualni_parametry=True)
             return f"{zprava}, kalkulace V{k['verze']} přepočtena"
         except HTTPException as e:
             return f"{zprava}; kalkulaci zatím nelze přepočítat ({e.detail})"
