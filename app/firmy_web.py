@@ -103,6 +103,7 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import smlouvy as sm_, smlouvy_knihovna as kn_
         with db.spojeni() as conn:
             ctx["smlouvy_f"] = sm_.seznam(conn, zakaznik_id=fid)
+            ctx["vzory_ramcove"] = sm_.vzory(conn, "ramcova", jen_aktivni=True)
         ctx.update(SML_DRUHY=kn_.DRUHY, SML_STAVY=sm_.STAVY, muze_smlouvu=prava.smi(u, "smlouvy", "zapis"))
     else:
         ctx["smlouvy_f"] = None

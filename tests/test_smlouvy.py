@@ -44,8 +44,19 @@ def test_knihovna_pasazi_je_konzistentni():
             assert d in kn.DRUHY
             assert p["clanek"] in dict(kn.CLANKY[d]), (p["kod"], d)
         assert p["pro"] in ("vse", "firma", "osoba")
-    for d in kn.DRUHY:
-        assert any(p["povinna"] for p in kn.PASAZE if d in p["druhy"]), d
+    assert {(v["druh"], v["koncept"]) for v in kn.VZORY} == {
+        ("sod", "osoba"), ("sod", "firma"), ("kupni", "osoba"), ("kupni", "firma"), ("ramcova", "firma"),
+        ("dodatek", "osoba"), ("dodatek", "firma")}
+    for v in kn.VZORY:
+        pas = kn.pasaze_vzoru(v["druh"], v["koncept"])
+        clanky = [c for c, _ in kn.clanky_vzoru(v["druh"], v["koncept"])]
+        assert all(p["clanek"] in clanky for p in pas), v["kod"]
+        assert any(p["povinna"] and p["clanek"] == "strany" and p["kod"].startswith("strany_objednatel") for p in pas), v["kod"]
+        jine = "firma" if v["koncept"] == "osoba" else "osoba"
+        assert not any(p["kod"] in {x["kod"] for x in kn.PASAZE if x["pro"] == jine} for p in pas), v["kod"]
+    # spotřebitel má poučení a odstoupení, firma ne
+    assert {"spotr_informace", "spotr_odstoupeni_sod", "spotr_formular"} <= {p["kod"] for p in kn.pasaze_vzoru("sod", "osoba")}
+    assert "spotrebitel" not in [c for c, _ in kn.clanky_vzoru("sod", "firma")]
 
 
 def test_smlouva_o_dilo_ze_zakazky(klient, admin, technik, prijem_zapnuty):  # noqa: F811
@@ -57,18 +68,21 @@ def test_smlouva_o_dilo_ze_zakazky(klient, admin, technik, prijem_zapnuty):  # n
     with db.spojeni() as conn:
         s = sm.detail(conn, cislo)
     assert s["druh"] == "sod" and s["stav"] == "koncept" and s["zakazka_cislo"] == cislo_z
+    assert s["vzor"] == "sod_osoba" and s["koncept"] == "osoba"            # klient je fyzická osoba
     zapnute = {k for k, v in _pas(s).items() if v.get("zapnuto")}
-    assert zapnute and all(p["kod"] in zapnute for p in kn.PASAZE if "sod" in p["druhy"] and p["povinna"]
-                           and not p["produkty"])
+    assert zapnute and all(p["kod"] in zapnute for p in kn.pasaze_vzoru("sod", "osoba") if p["povinna"] and not p["produkty"])
+    assert "spotr_informace" in zapnute and "sod_cena_prenesena" not in _pas(s)
     d = admin.get(f"/smlouvy/{cislo}").text
-    assert "Smlouva o dílo" in d and "Pasáže a náhled" in d and 'data-kod="' in d
+    assert "Smlouva o dílo" in d and "Pasáže a náhled" in d and 'data-kod="' in d and "Smlouva o dílo – spotřebitel" in d
+    t = admin.get(f"/zakazky/{cislo_z}").text
+    assert 'value="sod_osoba" selected' in t and "Vytvořit smlouvu" in t
     # na zakázce je smlouva vidět
     assert cislo in admin.get(f"/zakazky/{cislo_z}").text
 
     # vypnutí nepovinné pasáže + vlastní text + údaj
-    volitelna = next(k for k in zapnute if not _pas(s)[k].get("povinna"))
-    povinna = next(k for k in zapnute if _pas(s)[k].get("povinna"))
-    data = {"zapnuto": [k for k in zapnute if k != volitelna], "koncept": s["koncept"],
+    volitelna, povinna = "sod_foto", "sod_cena"
+    assert volitelna in zapnute and not _pas(s)[volitelna]["povinna"] and _pas(s)[povinna]["povinna"]
+    data = {"zapnuto": [k for k in zapnute if k != volitelna],
             f"text_{povinna}": "Upravený text pasáže {Role1}.", "d_misto_plneni": "Brno, Kounicova 1"}
     data["zapnuto"] = [k for k in data["zapnuto"] if k != povinna] + [povinna]
     assert admin.post(f"/smlouvy/{cislo}", data=data).status_code == 200
@@ -78,7 +92,7 @@ def test_smlouva_o_dilo_ze_zakazky(klient, admin, technik, prijem_zapnuty):  # n
     assert _pas(s2)[povinna]["text"].startswith("Upravený text")
     assert s2["udaje"]["misto_plneni"] == "Brno, Kounicova 1"
     # povinnou pasáž vypnout nejde
-    data2 = {"zapnuto": [k for k in data["zapnuto"] if k != povinna], "koncept": s["koncept"]}
+    data2 = {"zapnuto": [k for k in data["zapnuto"] if k != povinna]}
     admin.post(f"/smlouvy/{cislo}", data=data2)
     with db.spojeni() as conn:
         assert _pas(sm.detail(conn, cislo))[povinna]["zapnuto"]
@@ -97,7 +111,11 @@ def test_smlouva_o_dilo_ze_zakazky(klient, admin, technik, prijem_zapnuty):  # n
     r = admin.get(f"/smlouvy/{cislo}/soubor.docx")
     assert r.status_code == 200 and r.content[:2] == b"PK"
     x = _docx_text(r.content)
-    assert "SMLOUVA O DÍLO" in x.upper() and "Brno, Kounicova 1" in x and "XYZ" in x
+    assert "SMLOUVA O DÍLO" in x.upper()
+    assert "Brno, Kounicova 1" in x
+    assert "XYZ" in x
+    assert "Informace pro spotřebitele" in x
+    assert f"od smlouvy č. {cislo}" in x
     assert "{" not in x  # žádné nevyplněné zástupné znaky
 
     # podepsáno jen se souborem
@@ -123,29 +141,86 @@ def test_smlouva_o_dilo_ze_zakazky(klient, admin, technik, prijem_zapnuty):  # n
     assert cislo in _docx_text(admin.get(f"/smlouvy/{dod}/soubor.docx").content)
 
 
-def test_prepnuti_konceptu_firma_osoba(klient, admin, technik, prijem_zapnuty):  # noqa: F811
+def test_zmena_vzoru_spotrebitel_firma(klient, admin, technik, prijem_zapnuty):  # noqa: F811
     cislo_z, _ = _zakazka(klient, technik, kod="OWF-26-0901")
-    r = admin.post("/smlouvy/nova", data={"druh": "kupni", "zakazka": cislo_z, "koncept": "osoba"}, follow_redirects=False)
+    r = admin.post("/smlouvy/nova", data={"vzor": "kupni_osoba", "zakazka": cislo_z}, follow_redirects=False)
     cislo = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
     with db.spojeni() as conn:
         s = sm.detail(conn, cislo)
-    assert s["koncept"] == "osoba"
-    jen_osoba = {p["kod"] for p in kn.PASAZE if "kupni" in p["druhy"] and p["pro"] == "osoba" and p["vychozi"]}
-    jen_firma = {p["kod"] for p in kn.PASAZE if "kupni" in p["druhy"] and p["pro"] == "firma" and p["vychozi"]}
-    assert jen_osoba and jen_firma
+    assert s["druh"] == "kupni" and s["koncept"] == "osoba" and s["vzor"] == "kupni_osoba"
     ps = _pas(s)
-    jen_osoba, jen_firma = jen_osoba & ps.keys(), jen_firma & ps.keys()
-    assert jen_osoba and jen_firma
-    assert all(ps[k]["zapnuto"] for k in jen_osoba)
-    assert not any(ps[k]["zapnuto"] for k in jen_firma)
-    zapnute = [k for k, v in ps.items() if v.get("zapnuto")]
-    admin.post(f"/smlouvy/{cislo}", data={"zapnuto": zapnute, "koncept": "firma"})
+    assert ps["spotr_odstoupeni_kup"]["zapnuto"] and "kup_pokuta_firma" not in ps
+    assert [c[0] for c in s["clanky"]][-3] == "spotrebitel"
+    # přestavění podle vzoru pro firmu
+    admin.post(f"/smlouvy/{cislo}", data={"akce": "zmenit_vzor", "novy_vzor": "kupni_firma"})
     with db.spojeni() as conn:
         s2 = sm.detail(conn, cislo)
-    assert s2["koncept"] == "firma"
     ps2 = _pas(s2)
-    assert all(ps2[k]["zapnuto"] for k in jen_firma)
-    assert not any(ps2[k]["zapnuto"] for k in jen_osoba)
+    assert s2["vzor"] == "kupni_firma" and s2["koncept"] == "firma"
+    assert ps2["kup_pokuta_firma"]["zapnuto"] and ps2["strany_objednatel_firma"]["povinna"]
+    assert not any(k.startswith("spotr_") for k in ps2) and "spotrebitel" not in [c[0] for c in s2["clanky"]]
+    # jiný druh smlouvy nejde
+    assert admin.post(f"/smlouvy/{cislo}", data={"akce": "zmenit_vzor", "novy_vzor": "sod_firma"}).status_code == 400
+
+
+def test_vzory_smluv_samostatne(klient, admin, technik, prijem_zapnuty):  # noqa: F811
+    cislo_z, _ = _zakazka(klient, technik, kod="OWF-26-0905")
+    assert admin.get("/smlouvy/pasaze", follow_redirects=False).headers["location"] == "/smlouvy/vzory"
+    t = admin.get("/smlouvy/vzory?vzor=sod_osoba").text
+    assert "Pro spotřebitele" in t and "Pro podnikatele a firmy" in t and "Informace pro spotřebitele" in t
+    assert "Přenesená daňová povinnost" not in t
+    t = admin.get("/smlouvy/vzory?vzor=sod_firma").text
+    assert "Přenesená daňová povinnost" in t and "Předsmluvní informace" not in t
+    assert "SMLOUVA O DÍLO" in admin.get("/smlouvy/vzory?vzor=sod_osoba&zal=nahled").text
+    assert admin.get("/smlouvy/vzory?vzor=sod_osoba&zal=nastaveni").status_code == 200
+
+    # úprava pasáže ve vzoru pro spotřebitele nezmění vzor pro firmu
+    admin.post("/smlouvy/vzory/sod_osoba/pasaz", data={"kod": "sod_cena_pevna", "nazev": "Cena je pevná",
+               "text": "Cena je pevná – znění pro spotřebitele.", "rezim": "zapnuta", "aktivni": "1"})
+    admin.post("/smlouvy/vzory/sod_osoba/pasaz", data={"kod": "sod_foto", "nazev": "Fotodokumentace", "text": "x",
+               "rezim": "zapnuta", "akce": "vyradit"})
+    admin.post("/smlouvy/vzory/sod_osoba/pasaz", data={"clanek": "provadeni", "nazev": "Lešení",
+               "text": "Lešení zajistí zhotovitel.", "rezim": "povinna"})
+    admin.post("/smlouvy/vzory/sod_osoba/clanek", data={"nazev": "Zvláštní ujednání"})
+    with db.spojeni() as conn:
+        v = sm.vzor(conn, "sod_osoba")
+        firma = {p["kod"]: p for p in sm.pasaze_vzoru(conn, sm.vzor(conn, "sod_firma"))}
+    assert firma["sod_cena_pevna"]["text"] != "Cena je pevná – znění pro spotřebitele."
+    assert v["clanky"][-2][1] == "Zvláštní ujednání" and v["clanky"][-1][0] == "zaver"
+    r = admin.post("/smlouvy/nova", data={"vzor": "sod_osoba", "zakazka": cislo_z}, follow_redirects=False)
+    c1 = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
+    with db.spojeni() as conn:
+        s = sm.detail(conn, c1)
+    ps = _pas(s)
+    assert ps["sod_cena_pevna"]["text"] == "Cena je pevná – znění pro spotřebitele."
+    assert "sod_foto" not in ps
+    lesi = next(p for p in s["pasaze"] if p["nazev"] == "Lešení")
+    assert lesi["povinna"] and lesi["zapnuto"]
+    # vrácení výchozího textu se do už založené smlouvy nepromítne
+    admin.post("/smlouvy/vzory/sod_osoba/pasaz", data={"kod": "sod_cena_pevna", "akce": "vychozi"})
+    with db.spojeni() as conn:
+        p = conn.execute("SELECT text FROM smlouva_vzor_pasaz WHERE vzor = 'sod_osoba' AND kod = 'sod_cena_pevna'").fetchone()
+        assert p["text"] == next(x["text"] for x in kn.PASAZE if x["kod"] == "sod_cena_pevna")
+        assert _pas(sm.detail(conn, c1))["sod_cena_pevna"]["text"] == "Cena je pevná – znění pro spotřebitele."
+
+    # kopie vzoru, výchozí pro spotřebitele, kontrola advokátem
+    r = admin.post("/smlouvy/vzory/novy", data={"z_vzoru": "sod_osoba", "nazev": "SoD – krov, spotřebitel"},
+                   follow_redirects=False)
+    novy = r.headers["location"].split("vzor=")[1].split("&")[0]
+    assert novy.startswith("sod_osoba_")
+    admin.post(f"/smlouvy/vzory/{novy}", data={"nazev": "SoD – krov, spotřebitel", "aktivni": "1", "vychozi": "1",
+                                               "zkontroloval": "JUDr. Novák", "zkontrolovano": "2026-12-14"})
+    with db.spojeni() as conn:
+        assert not sm.vzor(conn, "sod_osoba")["vychozi"] and sm.vzor(conn, novy)["vychozi"]
+    assert f'value="{novy}" selected' in admin.get(f"/zakazky/{cislo_z}").text
+    r = admin.post("/smlouvy/nova", data={"vzor": novy, "zakazka": cislo_z}, follow_redirects=False)
+    c2 = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
+    d = admin.get(f"/smlouvy/{c2}").text
+    assert "SoD – krov, spotřebitel" in d and "nezkontroloval advokát" not in d
+    assert "nezkontroloval advokát" in admin.get(f"/smlouvy/{c1}").text
+    # vyřazený vzor nejde použít
+    admin.post(f"/smlouvy/vzory/{novy}", data={"nazev": "SoD – krov, spotřebitel"})
+    assert admin.post("/smlouvy/nova", data={"vzor": novy, "zakazka": cislo_z}).status_code == 400
 
 
 def test_ramcova_smlouva_z_karty_firmy_a_knihovna(klient, admin, technik, prijem_zapnuty):  # noqa: F811
@@ -162,28 +237,15 @@ def test_ramcova_smlouva_z_karty_firmy_a_knihovna(klient, admin, technik, prijem
     assert cislo in admin.get(f"/firmy/{fid}?tab=obchod").text
     assert admin.get("/smlouvy").status_code == 200 and cislo in admin.get("/smlouvy").text
 
-    # úprava knihovny pasáží se promítne do nových smluv, ne do starých
-    kod = next(p["kod"] for p in kn.PASAZE if "ramcova" in p["druhy"] and p["vychozi"] and not p["povinna"] and not p["produkty"])
-    assert admin.get("/smlouvy/pasaze?druh=ramcova").status_code == 200
-    p = next(x for x in kn.PASAZE if x["kod"] == kod)
-    admin.post("/smlouvy/pasaze/uloz", data={"kod": kod, "druhy": p["druhy"], "clanek": p["clanek"], "poradi": str(p["poradi"]),
-                                             "nazev": p["nazev"], "text": "Nové znění z knihovny.", "pro": p["pro"],
-                                             "vychozi": "1", "aktivni": "1", "druh_zpet": "ramcova"})
-    r = admin.post("/smlouvy/nova", data={"druh": "ramcova", "zakaznik_id": str(fid)}, follow_redirects=False)
-    nova = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
-    with db.spojeni() as conn:
-        assert _pas(sm.detail(conn, nova))[kod]["text"] == "Nové znění z knihovny."
-        assert _pas(sm.detail(conn, cislo))[kod]["text"] != "Nové znění z knihovny."
-    admin.post("/smlouvy/pasaze/uloz", data={"kod": kod, "akce": "vychozi"})
-    with db.spojeni() as conn:
-        assert conn.execute("SELECT text FROM smlouva_pasaz WHERE kod = %s", (kod,)).fetchone()["text"] == p["text"]
+    assert s["vzor"] == "ramcova_firma"
 
 
 def test_prava_smluv(klient, admin, technik, prijem_zapnuty):  # noqa: F811
     cislo_z, _ = _zakazka(klient, technik, kod="OWF-26-0903")
     assert technik.post("/smlouvy/nova", data={"druh": "sod", "zakazka": cislo_z}).status_code == 403
     assert technik.get("/smlouvy").status_code == 200
-    assert technik.post("/smlouvy/pasaze/uloz", data={"kod": "x", "akce": "vychozi"}).status_code == 403
+    assert technik.post("/smlouvy/vzory/sod_osoba/pasaz", data={"kod": "x", "akce": "vychozi"}).status_code == 403
+    assert technik.get("/smlouvy/vzory").status_code == 200
 
 
 @pytest.fixture

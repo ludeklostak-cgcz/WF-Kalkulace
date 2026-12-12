@@ -218,8 +218,12 @@
   {% endfor %}
 </table>
 {% if muze_smlouvu %}
-<form method="post" action="/smlouvy/nova" style="margin-top:10px">
-  <input type="hidden" name="zakaznik_id" value="{{ z.id }}"><input type="hidden" name="druh" value="ramcova">
+<form method="post" action="/smlouvy/nova" class="radek" style="margin-top:10px;gap:6px;align-items:center">
+  <input type="hidden" name="zakaznik_id" value="{{ z.id }}">
+  {% if vzory_ramcove | length > 1 %}<select name="vzor" aria-label="Vzor smlouvy" style="max-width:320px">
+    {% for x in vzory_ramcove %}<option value="{{ x.kod }}">{{ x.nazev }}</option>{% endfor %}</select>
+  {% elif vzory_ramcove %}<input type="hidden" name="vzor" value="{{ vzory_ramcove[0].kod }}">{% endif %}
+  <input type="hidden" name="druh" value="ramcova">
   <button class="btn ulozit maly">{{ ikona('plus') }} Nová rámcová smlouva (partner)</button>
 </form>
 {% endif %}

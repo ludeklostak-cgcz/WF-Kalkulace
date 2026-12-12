@@ -1,13 +1,14 @@
 """Výchozí knihovna pasáží smluv WOOD FORTE (návrh Claude 12. 12. 2026 – před ostrým použitím zkontroluje advokát).
 
-Pasáž = jeden číslovaný odstavec článku. Texty jsou v DB (tabulka smlouva_pasaz) a upravují se v aplikaci
-(Smlouvy → Pasáže smluv); tento soubor je výchozí stav pro založení a pro tlačítko „Vrátit výchozí text“.
+Pasáž = jeden číslovaný odstavec článku. Smlouvy vznikají ze VZORŮ (VZORY níže: účel = druh × spotřebitel / podnikatel);
+každý vzor má v DB vlastní články a vlastní kopie pasáží (smlouva_vzor, smlouva_vzor_pasaz) a upravuje se zvlášť
+(Smlouvy → Vzory smluv). Tento soubor je výchozí stav pro založení vzoru a pro tlačítko „Vrátit výchozí text“.
 
 Zástupné údaje ve složených závorkách {…} se doplní z údajů smlouvy (viz UDAJE). Nový řádek = nový odstavec,
 řádek začínající „- “ = odrážka.
 
-pro: vse / firma (objednatel podnikatel) / osoba (spotřebitel) – určuje, zda je pasáž ve výchozím stavu zapnutá
-podle konceptu smlouvy. vychozi = zapnutá ve výchozím stavu, povinna = nejde vypnout.
+pro: vse / firma (objednatel podnikatel) / osoba (spotřebitel) – do kterých vzorů pasáž patří.
+vychozi = ve smlouvě zapnutá, povinna = nejde vypnout.
 """
 
 DRUHY = {
@@ -32,19 +33,28 @@ ROLE = {
     "dodatek": ("Zhotovitel", "Objednatel"),
 }
 
+# tvary rolí do textu: (1. pád malým, 2. pád) – {Role1_1}, {Role1_2}, {Role2_1}, {Role2_2}
+ROLE_TVARY = {
+    "sod": (("zhotovitel", "zhotovitele"), ("objednatel", "objednatele")),
+    "kupni": (("prodávající", "prodávajícího"), ("kupující", "kupujícího")),
+    "ramcova": (("dodavatel", "dodavatele"), ("partner", "partnera")),
+    "dodatek": (("zhotovitel", "zhotovitele"), ("objednatel", "objednatele")),
+}
+
 # články v pořadí; „strany“ se vykreslí bez čísel odstavců
 CLANKY = {
     "sod": [("strany", "Smluvní strany"), ("predmet", "Předmět smlouvy"), ("misto", "Místo a doba plnění"),
             ("cena", "Cena díla"), ("platby", "Platební podmínky"), ("soucinnost", "Součinnost objednatele a stavební připravenost"),
             ("provadeni", "Provádění díla"), ("predani", "Předání a převzetí díla"), ("vlastnictvi", "Vlastnické právo a nebezpečí škody"),
             ("zaruka", "Odpovědnost za vady a záruka"), ("sankce", "Smluvní pokuty a úroky z prodlení"),
-            ("odstoupeni", "Odstoupení od smlouvy"), ("osobni", "Ochrana osobních údajů"),
-            ("zaver", "Závěrečná ustanovení")],
+            ("odstoupeni", "Odstoupení od smlouvy"), ("spotrebitel", "Informace pro spotřebitele"),
+            ("osobni", "Ochrana osobních údajů"), ("zaver", "Závěrečná ustanovení")],
     "kupni": [("strany", "Smluvní strany"), ("predmet", "Předmět smlouvy"), ("dodani", "Dodání zboží"),
               ("cena", "Kupní cena"), ("platby", "Platební podmínky"), ("prevzeti", "Převzetí zboží"),
               ("vlastnictvi", "Vlastnické právo a nebezpečí škody"), ("zaruka", "Práva z vadného plnění a záruka"),
               ("sankce", "Smluvní pokuty a úroky z prodlení"), ("odstoupeni", "Odstoupení od smlouvy"),
-              ("osobni", "Ochrana osobních údajů"), ("zaver", "Závěrečná ustanovení")],
+              ("spotrebitel", "Informace pro spotřebitele"), ("osobni", "Ochrana osobních údajů"),
+              ("zaver", "Závěrečná ustanovení")],
     "ramcova": [("strany", "Smluvní strany"), ("predmet", "Předmět smlouvy"), ("objednavky", "Dílčí objednávky"),
                 ("ceny", "Ceny a platební podmínky"), ("dodani", "Dodání, montáž a převzetí"),
                 ("zaruka", "Vady a záruka"), ("klienti", "Ochrana klientů a obchodní spolupráce"),
@@ -101,6 +111,58 @@ UDAJE = [
     ("novy_termin", "Nový termín", "dodatek"),
     ("mesto_podpisu", "Místo podpisu", "vse"),
 ]
+
+# ---------------------------------------------------------------- VZORY SMLUV
+# Vzor = smlouva pro jeden účel (druh × pro koho). Každý vzor má vlastní články a vlastní sadu pasáží s vlastními
+# texty – spotřebitel a podnikatel se upravují zvlášť a navzájem se neovlivňují.
+KONCEPTY = {"osoba": "Spotřebitel (fyzická osoba)", "firma": "Podnikatel / firma"}
+KONCEPTY_POPIS = {
+    "osoba": "Fyzická osoba, která nejedná v rámci svého podnikání – rodinný dům, chata, zahrada. Platí ochrana "
+             "spotřebitele: předsmluvní informace, odstoupení do 14 dnů u smlouvy uzavřené mimo provozovnu, reklamace, ČOI.",
+    "firma": "Firma, OSVČ při podnikání, developer, stavební firma, obec. Bez ochrany spotřebitele: smluvní pokuty, "
+             "omezení náhrady škody, přenesená daňová povinnost, vyloučení některých ustanovení občanského zákoníku.",
+}
+
+
+def _v(kod, druh, koncept, nazev, popis, poradi):
+    return {"kod": kod, "druh": druh, "koncept": koncept, "nazev": nazev, "popis": popis, "poradi": poradi}
+
+
+VZORY = [
+    _v("sod_osoba", "sod", "osoba", "Smlouva o dílo – spotřebitel",
+       "Výroba a montáž pro soukromou osobu (krov, pergola, carport, schodiště…).", 10),
+    _v("kupni_osoba", "kupni", "osoba", "Kupní smlouva – spotřebitel",
+       "Dodávka bez montáže pro soukromou osobu (stavebnice krovu, nábytek, dveře).", 20),
+    _v("dodatek_osoba", "dodatek", "osoba", "Dodatek – spotřebitel",
+       "Změna podepsané smlouvy se spotřebitelem (vícepráce, méněpráce, termín, cena).", 30),
+    _v("sod_firma", "sod", "firma", "Smlouva o dílo – podnikatel / firma",
+       "Výroba a montáž pro firmu, developera, stavební firmu nebo OSVČ při podnikání.", 10),
+    _v("kupni_firma", "kupni", "firma", "Kupní smlouva – podnikatel / firma",
+       "Dodávka bez montáže pro firmu nebo podnikatele.", 20),
+    _v("ramcova_firma", "ramcova", "firma", "Rámcová smlouva – B2B partner",
+       "Dlouhodobá spolupráce s partnerem (stavební firma, architekt, prodejce): partnerské ceny, kredit, dílčí objednávky.", 25),
+    _v("dodatek_firma", "dodatek", "firma", "Dodatek – podnikatel / firma",
+       "Změna podepsané smlouvy s firmou (vícepráce, méněpráce, termín, cena).", 30),
+]
+
+# pasáže, které jsou ve vzoru POVINNÉ, i když v obecné knihovně nejsou (strana smlouvy podle konceptu)
+_POVINNE_VE_VZORU = {"strany_objednatel_firma", "strany_objednatel_osoba"}
+
+
+def clanky_vzoru(druh, koncept):
+    return [[k, n] for k, n in CLANKY[druh] if not (k == "spotrebitel" and koncept != "osoba")]
+
+
+def pasaze_vzoru(druh, koncept):
+    """Výchozí pasáže vzoru (druh × koncept) – z knihovny vybere ty pro daný druh a pro všechny / daný koncept."""
+    out = []
+    for p in PASAZE:
+        if druh not in p["druhy"] or p["pro"] not in ("vse", koncept):
+            continue
+        out.append({"kod": p["kod"], "clanek": p["clanek"], "poradi": p["poradi"], "nazev": p["nazev"], "text": p["text"],
+                    "vychozi": p["vychozi"] or p["kod"] in _POVINNE_VE_VZORU,
+                    "povinna": p["povinna"] or p["kod"] in _POVINNE_VE_VZORU, "produkty": p["produkty"]})
+    return out
 
 
 def _p(kod, druhy, clanek, poradi, nazev, text, pro="vse", vychozi=True, povinna=False, produkty=()):
@@ -274,7 +336,7 @@ PASAZE = [
     _p("sod_odstoupeni_naklady", "sod", "odstoupeni", 20, "Vypořádání po odstoupení",
        "Odstoupí-li od smlouvy objednatel z jiného důvodu než pro porušení povinností zhotovitelem, uhradí zhotoviteli "
        "cenu již provedené části díla a náklady na materiál a výrobu prvků zhotovených na míru, které nelze jinak využít."),
-    _p("sod_odstoupeni_osoba", "sod", "odstoupeni", 30, "Spotřebitel – výroba na míru (§ 1837 OZ)",
+    _p("sod_odstoupeni_osoba", "sod", "spotrebitel", 40, "Spotřebitel – výroba na míru (§ 1837 OZ)",
        "Byla-li smlouva uzavřena distančním způsobem nebo mimo obchodní prostory, bere objednatel na vědomí, že podle "
        "§ 1837 písm. d) občanského zákoníku nemůže odstoupit od smlouvy o dodávce věci vyrobené podle jeho požadavků; "
        "do zahájení výroby lze smlouvu zrušit dohodou s úhradou již vynaložených nákladů.", pro="osoba"),
@@ -348,7 +410,7 @@ PASAZE = [
     _p("kup_odstoupeni", "kupni", "odstoupeni", 10, "Odstoupení pro podstatné porušení",
        "Smluvní strany mohou od smlouvy odstoupit při jejím podstatném porušení, zejména při prodlení kupujícího s úhradou "
        "zálohy déle než 30 dní nebo při prodlení prodávajícího s dodáním déle než 30 dní."),
-    _p("kup_odstoupeni_osoba", "kupni", "odstoupeni", 20, "Spotřebitel – zboží vyrobené na míru (§ 1837 OZ)",
+    _p("kup_odstoupeni_osoba", "kupni", "spotrebitel", 40, "Spotřebitel – zboží vyrobené na míru (§ 1837 OZ)",
        "Byla-li smlouva uzavřena distančním způsobem nebo mimo obchodní prostory, bere kupující na vědomí, že nemůže odstoupit "
        "od smlouvy o dodávce zboží vyrobeného podle jeho požadavků (§ 1837 písm. d) občanského zákoníku).", pro="osoba"),
 
@@ -431,9 +493,16 @@ PASAZE = [
     _p("zaver_doruceni", "sod kupni ramcova", "zaver", 30, "Doručování e-mailem",
        "Písemnosti se doručují na e-mailové adresy uvedené v záhlaví smlouvy; za doručené se považují dnem odeslání, "
        "neobdrží-li odesílatel zprávu o nedoručení."),
-    _p("zaver_spory_osoba", "sod kupni", "zaver", 40, "Mimosoudní řešení sporů (spotřebitel)",
+    _p("zaver_spory_osoba", "sod kupni", "spotrebitel", 70, "Mimosoudní řešení sporů a dozor (ČOI)",
        "Spotřebitel má právo na mimosoudní řešení spotřebitelského sporu u České obchodní inspekce (www.coi.cz), "
-       "Štěpánská 15, 120 00 Praha 2.", pro="osoba"),
+       "Štěpánská 15, 120 00 Praha 2. Dozor nad dodržováním povinností z ochrany spotřebitele vykonává Česká obchodní "
+       "inspekce.", pro="osoba"),
+    _p("zaver_zastoupeni_firma", "sod kupni ramcova dodatek", "zaver", 45, "Oprávnění k podpisu (firma)",
+       "Osoba podepisující smlouvu za {Role2_2} prohlašuje, že je k jejímu podpisu oprávněna.", pro="firma"),
+    _p("zaver_vop_firma", "sod kupni ramcova", "zaver", 55, "Všeobecné obchodní podmínky (firma)",
+       "Ve věcech smlouvou výslovně neupravených se použijí Všeobecné obchodní podmínky {Role1_2} zveřejněné na "
+       "www.comfort-group.cz ve znění účinném ke dni uzavření smlouvy; odchylná ujednání smlouvy mají přednost.",
+       pro="firma", vychozi=False),
     _p("zaver_vylouceni_firma", "sod kupni ramcova", "zaver", 50, "Vyloučení ustanovení OZ (firma)",
        "Smluvní strany vylučují použití § 1765, § 1766, § 1799 a § 1800 občanského zákoníku a obchodních zvyklostí; "
        "§ 2050 občanského zákoníku se nepoužije.", pro="firma"),
@@ -446,6 +515,42 @@ PASAZE = [
     _p("zaver_vule", "sod kupni ramcova dodatek", "zaver", 80, "Prohlášení stran",
        "Smluvní strany prohlašují, že si smlouvu přečetly, souhlasí s jejím obsahem a na důkaz své svobodné a vážné vůle "
        "připojují své podpisy."),
+    # ---------------- INFORMACE PRO SPOTŘEBITELE (jen vzory pro fyzickou osobu) ----------------
+    _p("spotr_informace", "sod kupni", "spotrebitel", 10, "Předsmluvní informace",
+       "{Role2} potvrzuje, že mu {Role1_1} před uzavřením smlouvy srozumitelně poskytl informace podle § 1811 a § 1820 "
+       "občanského zákoníku, zejména o své totožnosti a kontaktních údajích, hlavních vlastnostech plnění, celkové ceně "
+       "včetně daní a nákladů na dopravu, způsobu platby a plnění, právech z vadného plnění a záruce a o podmínkách "
+       "odstoupení od smlouvy.", pro="osoba", povinna=True),
+    _p("spotr_odstoupeni_sod", "sod", "spotrebitel", 20, "Odstoupení do 14 dnů (smlouva mimo provozovnu)",
+       "Je-li smlouva uzavírána mimo obchodní prostory zhotovitele (např. v bydlišti objednatele nebo na místě stavby) "
+       "nebo distančním způsobem (e-mailem, poštou), má objednatel právo od ní odstoupit bez udání důvodu ve lhůtě "
+       "14 dnů ode dne uzavření smlouvy (§ 1829 občanského zákoníku), nejde-li o případ podle § 1837 občanského zákoníku. "
+       "Lhůta je zachována, odešle-li objednatel oznámení o odstoupení v jejím průběhu na adresu sídla zhotovitele nebo "
+       "na e-mail {dod_email}; může k tomu využít vzorový formulář uvedený v této smlouvě.", pro="osoba"),
+    _p("spotr_odstoupeni_kup", "kupni", "spotrebitel", 20, "Odstoupení do 14 dnů (smlouva mimo provozovnu)",
+       "Je-li smlouva uzavírána mimo obchodní prostory prodávajícího nebo distančním způsobem, má kupující právo od ní "
+       "odstoupit bez udání důvodu ve lhůtě 14 dnů ode dne převzetí zboží (§ 1829 občanského zákoníku), nejde-li o případ "
+       "podle § 1837 občanského zákoníku. Lhůta je zachována, odešle-li kupující oznámení o odstoupení v jejím průběhu na "
+       "adresu sídla prodávajícího nebo na e-mail {dod_email}; může k tomu využít vzorový formulář uvedený v této smlouvě. "
+       "Zboží vrátí kupující na své náklady do 14 dnů od odstoupení.", pro="osoba"),
+    _p("spotr_zahajeni", "sod", "spotrebitel", 30, "Zahájení prací před uplynutím lhůty",
+       "Objednatel výslovně žádá, aby zhotovitel začal s plněním (zaměření, výrobní dokumentace, objednání materiálu) "
+       "ještě před uplynutím lhůty pro odstoupení. Odstoupí-li poté od smlouvy, uhradí zhotoviteli poměrnou část ceny za "
+       "plnění poskytnuté do okamžiku odstoupení (§ 1834 občanského zákoníku).", pro="osoba"),
+    _p("spotr_vraceni", "sod kupni", "spotrebitel", 50, "Vrácení plateb po odstoupení",
+       "Odstoupí-li {Role2_1} od smlouvy, vrátí mu {Role1_1} přijaté peněžní prostředky do 14 dnů od doručení odstoupení "
+       "stejným způsobem, jakým je přijal, po odečtení nároků podle smlouvy a zákona.", pro="osoba"),
+    _p("spotr_reklamacni_rad", "sod kupni", "spotrebitel", 60, "Reklamační řád",
+       "Vady lze uplatnit písemně na e-mailu {dod_email} nebo na adrese sídla; {Role1_1} vydá potvrzení o přijetí "
+       "reklamace a vyřídí ji bez zbytečného odkladu, nejpozději do 30 dnů od jejího uplatnění, nedohodnou-li se strany "
+       "na delší lhůtě.", pro="osoba"),
+    _p("spotr_formular", "sod kupni", "spotrebitel", 80, "Vzorový formulář pro odstoupení",
+       "Vzorový formulář pro odstoupení od smlouvy (vyplňte a odešlete jen v případě, že chcete od smlouvy odstoupit):\n"
+       "- Adresát: {dod_nazev}, {dod_sidlo}, e-mail: {dod_email}\n"
+       "- Oznamuji, že tímto odstupuji od smlouvy č. {cislo_smlouvy} ze dne ……………\n"
+       "- Jméno a příjmení: ……………………………, adresa: ……………………………\n"
+       "- Datum a podpis: ……………………………", pro="osoba"),
+
     _p("zaver_dodatek_ostatni", "dodatek", "zaver", 10, "Ostatní beze změny",
        "Ostatní ustanovení smlouvy, která nejsou tímto dodatkem dotčena, zůstávají beze změny.", povinna=True),
 ]

@@ -100,6 +100,17 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   na tabletu (obě strany); „Podepsat a uzavřít“ vytvoří PDF, uloží ho k zakázce, pošle klientovi e-mailem a posune zakázku
   (dodací list → Převzato, předávací protokol → Dokončeno; jen dopředu, ne při nepřevzetí). Na zakázce karta „Smlouvy,
   protokoly a dodací listy“, na kartě firmy (Obchod) seznam smluv a „Nová rámcová smlouva“.
+- 1.0.6: **vzory smluv místo jedné společné knihovny pasáží** (migrace 037, tabulky `smlouva_vzor`,
+  `smlouva_vzor_pasaz`; Smlouvy a protokoly → Vzory smluv, `/smlouvy/vzory`). Vzor = smlouva pro jeden účel: Smlouva o dílo,
+  Kupní smlouva a Dodatek zvlášť pro spotřebitele a zvlášť pro podnikatele/firmu + Rámcová smlouva B2B. Každý vzor má vlastní
+  články a vlastní texty pasáží (úprava jednoho neovlivní ostatní), režim pasáže povinná / zapnutá / nabízená, vyřazení,
+  vlastní pasáže a články, náhled celé smlouvy, kopie vzoru (např. „SoD – krov, spotřebitel“), výchozí vzor pro druh × klienta
+  a záznam „zkontroloval advokát + datum“ (bez něj smlouva ukazuje upozornění). Vzory pro spotřebitele mají článek
+  Informace pro spotřebitele (předsmluvní informace § 1811/1820, odstoupení do 14 dnů u smlouvy mimo provozovnu § 1829,
+  zahájení před uplynutím lhůty § 1834, výjimka věci na míru § 1837, vrácení plateb, reklamace do 30 dnů, ČOI, vzorový
+  formulář pro odstoupení); firemní vzory oprávnění k podpisu a volitelně VOP. Smlouva se zakládá výběrem vzoru (na zakázce
+  předvybraný podle klienta osoba/firma), v editoru jde „změnit vzor“ (přestaví pasáže, údaje zůstanou). Úpravy textů ze
+  staré knihovny (`smlouva_pasaz`, zůstává jako záloha) se převzaly do vzorů. `/smlouvy/pasaze` přesměruje na vzory.
 
 ## Vzhled (v0.43.0)
 

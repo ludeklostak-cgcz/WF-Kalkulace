@@ -56,12 +56,17 @@
       <td>{{ x.datum.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td><td><a href="/protokoly/{{ x.cislo }}/pdf" target="_blank">PDF</a></td></tr>{% endfor %}
   </table>
   {% else %}<p class="napoveda">Zatím žádná smlouva ani protokol.</p>{% endif %}
-  <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-    {% if dz.muze_smlouvu %}
-    <form method="post" action="/smlouvy/nova"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="sod">
-      <button class="btn ulozit maly">{{ ikona('plus') }} Smlouva o dílo</button></form>
-    <form method="post" action="/smlouvy/nova"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="kupni">
-      <button class="btn sedy maly">{{ ikona('plus') }} Kupní smlouva (bez montáže)</button></form>
+  {% if dz.muze_smlouvu and dz.vzory %}<p class="napoveda" style="margin:12px 0 4px">Vzor je předvybraný podle klienta
+    ({{ 'firma' if dz.koncept == 'firma' else 'fyzická osoba – spotřebitel' }}); kupní smlouvu použijte u dodávky bez montáže.</p>{% endif %}
+  <div class="radek" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+    {% if dz.muze_smlouvu and dz.vzory %}
+    <form method="post" action="/smlouvy/nova" class="radek" style="gap:6px;align-items:center">
+      <input type="hidden" name="zakazka" value="{{ z.cislo }}">
+      <select name="vzor" aria-label="Vzor smlouvy" style="min-width:280px">
+        {% for k in ('osoba', 'firma') %}<optgroup label="{{ 'Pro spotřebitele' if k == 'osoba' else 'Pro podnikatele a firmy' }}">
+          {% for x in dz.vzory if x.koncept == k %}<option value="{{ x.kod }}" {% if x.kod == dz.vzor_vychozi %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}
+        </optgroup>{% endfor %}</select>
+      <button class="btn ulozit maly">{{ ikona('plus') }} Vytvořit smlouvu</button></form>
     {% endif %}
     {% if dz.muze_protokol %}
     <form method="post" action="/protokoly/novy"><input type="hidden" name="zakazka" value="{{ z.cislo }}"><input type="hidden" name="druh" value="dodaci">

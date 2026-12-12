@@ -1,4 +1,4 @@
-"""Smlouvy (/smlouvy), knihovna pasáží (/smlouvy/pasaze), předávací protokoly a dodací listy (/protokoly)."""
+"""Smlouvy (/smlouvy), vzory smluv (/smlouvy/vzory), předávací protokoly a dodací listy (/protokoly)."""
 import json
 from urllib.parse import quote
 
@@ -15,7 +15,7 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def _kontext(u):
-    return {"DRUHY": kn.DRUHY, "STAVY": sm.STAVY, "KONCEPTY": sm.KONCEPTY, "CLANKY": kn.CLANKY,
+    return {"DRUHY": kn.DRUHY, "STAVY": sm.STAVY, "KONCEPTY": sm.KONCEPTY, "RIMSKE": sm.RIMSKE, "KONCEPTY_POPIS": kn.KONCEPTY_POPIS,
             "muze_zapis": prava.smi(u, "smlouvy", "zapis"), "muze_uprava": prava.smi(u, "smlouvy", "uprava"),
             "muze_mazani": prava.smi(u, "smlouvy", "mazani")}
 
@@ -39,6 +39,8 @@ async def smlouva_nova(request: Request, u=Depends(auth.pravo("smlouvy", "zapis"
     f = await request.form()
     druh = f.get("druh") or "sod"
     with db.spojeni() as conn:
+        if f.get("vzor"):
+            druh = sm.vzor(conn, f["vzor"])["druh"]
         zakazka_id = zakaznik_id = None
         if f.get("zakazka"):
             z = conn.execute("SELECT z.id, p.zakaznik_id FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id "
@@ -51,33 +53,69 @@ async def smlouva_nova(request: Request, u=Depends(auth.pravo("smlouvy", "zapis"
         if druh != "dodatek" and not zakaznik_id:
             raise HTTPException(status_code=400, detail="Smlouva potřebuje zakázku nebo firmu.")
         s = sm.zaloz(conn, u["email"], druh, zakaznik_id, zakazka_id, nadrazena_cislo=f.get("nadrazena"),
-                     koncept=f.get("koncept") or None)
-    return _zpet(f"/smlouvy/{s['cislo']}", f"{kn.DRUHY[druh]} {s['cislo']} založena – zkontrolujte pasáže a údaje")
+                     koncept=f.get("koncept") or None, vzor_kod=f.get("vzor") or None)
+    return _zpet(f"/smlouvy/{s['cislo']}", f"{kn.DRUHY[s['druh']]} {s['cislo']} založena – zkontrolujte pasáže a údaje")
 
 
 @router.get("/smlouvy/pasaze")
-def pasaze(request: Request, druh: str = "sod", zprava: str = "", u=Depends(auth.pravo("smlouvy", "cteni"))):
+def pasaze_stare():
+    return RedirectResponse("/smlouvy/vzory", status_code=303)
+
+
+@router.get("/smlouvy/vzory")
+def vzory_stranka(request: Request, vzor: str = "", zal: str = "obsah", zprava: str = "",
+                  u=Depends(auth.pravo("smlouvy", "cteni"))):
     with db.spojeni() as conn:
-        k = sm.knihovna(conn, druh if druh in kn.DRUHY else "sod")
-    return _stranka(request, "smlouvy_pasaze.html", u, pasaze=k, druh=druh, zprava=zprava, **_kontext(u))
+        vse = sm.vzory(conn)
+        v = sm.vzor(conn, vzor) if vzor else (vse[0] if vse else None)
+        pasaze = sm.pasaze_vzoru(conn, v) if v else []
+        nahled = sm.nahled_html(sm.vzor_jako_smlouva(conn, v), cisla=True) if v and zal == "nahled" else ""
+    vychozi = {p["kod"]: p for p in kn.pasaze_vzoru(v["druh"], v["koncept"])} if v else {}
+    return _stranka(request, "smlouvy_vzory.html", u, vzory=vse, v=v, pasaze=pasaze, zal=zal, nahled=nahled,
+                    vychozi=vychozi, zprava=zprava, UDAJE=kn.UDAJE, **_kontext(u))
 
 
-@router.post("/smlouvy/pasaze/uloz")
-async def pasaz_uloz(request: Request, u=Depends(auth.pravo("smlouvy", "uprava"))):
+def _na_vzor(kod, zprava, kotva=""):
+    return RedirectResponse(f"/smlouvy/vzory?vzor={quote(kod)}&zprava={quote(zprava)}{kotva}", status_code=303)
+
+
+@router.post("/smlouvy/vzory/novy")
+async def vzor_novy(request: Request, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    with db.spojeni() as conn:
+        kod = sm.kopiruj_vzor(conn, u["email"], f.get("z_vzoru") or "", f.get("nazev") or "")
+    return RedirectResponse(f"/smlouvy/vzory?vzor={quote(kod)}&zal=nastaveni&zprava=Vzor+založen+jako+kopie", status_code=303)
+
+
+@router.post("/smlouvy/vzory/{kod}")
+async def vzor_uloz(request: Request, kod: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    with db.spojeni() as conn:
+        sm.uloz_vzor(conn, u["email"], kod, dict(f))
+    return RedirectResponse(f"/smlouvy/vzory?vzor={quote(kod)}&zal=nastaveni&zprava=Vzor+uložen", status_code=303)
+
+
+@router.post("/smlouvy/vzory/{kod}/pasaz")
+async def vzor_pasaz(request: Request, kod: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
     f = await request.form()
     with db.spojeni() as conn:
         if f.get("akce") == "vychozi":
-            p = sm.vychozi_text(f["kod"])
-            if not p:
-                raise HTTPException(status_code=404, detail="Pasáž nemá výchozí text.")
-            kod = sm.uloz_pasaz(conn, u["email"], f["kod"], {**p, "aktivni": True})
-        else:
-            kod = sm.uloz_pasaz(conn, u["email"], f.get("kod") or f.get("novy_kod") or "", {
-                "druhy": f.getlist("druhy"), "clanek": f.get("clanek"), "poradi": f.get("poradi"), "nazev": f.get("nazev"),
-                "text": f.get("text"), "pro": f.get("pro"), "vychozi": f.get("vychozi") == "1",
-                "povinna": f.get("povinna") == "1", "aktivni": f.get("aktivni") == "1"})
-    return RedirectResponse(f"/smlouvy/pasaze?druh={quote(f.get('druh_zpet') or 'sod')}&zprava=Pasáž+uložena#p-{kod}",
-                            status_code=303)
+            sm.obnov_vychozi_pasaz(conn, u["email"], kod, f["kod"])
+            return _na_vzor(kod, "Vrácen výchozí text", f"#p-{f['kod']}")
+        pk_ = sm.uloz_pasaz(conn, u["email"], kod, f.get("kod") or "", {
+            "nazev": f.get("nazev"), "text": f.get("text"), "clanek": f.get("clanek"), "poradi": f.get("poradi"),
+            "vychozi": f.get("rezim") in ("povinna", "zapnuta"), "povinna": f.get("rezim") == "povinna",
+            "aktivni": f.get("akce") != "vyradit" and (f.get("akce") == "vratit" or f.get("aktivni", "1") == "1")})
+    zprava = {"vyradit": "Pasáž vyřazena", "vratit": "Pasáž vrácena do vzoru"}.get(f.get("akce"), "Pasáž uložena")
+    return _na_vzor(kod, zprava, f"#p-{pk_}")
+
+
+@router.post("/smlouvy/vzory/{kod}/clanek")
+async def vzor_clanek(request: Request, kod: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    f = await request.form()
+    with db.spojeni() as conn:
+        c = sm.uloz_clanek(conn, u["email"], kod, f.get("clanek") or "", f.get("nazev") or "")
+    return _na_vzor(kod, "Článek uložen", f"#c-{c}")
 
 
 @router.get("/smlouvy/{cislo}")
@@ -88,12 +126,14 @@ def smlouva_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             raise HTTPException(status_code=404, detail="Smlouva nenalezena.")
         dodatky = conn.execute("SELECT cislo, stav, vytvoreno FROM smlouva WHERE nadrazena_id = %s ORDER BY id",
                                (s["id"],)).fetchall()
+        jine_vzory = [v for v in sm.vzory(conn, s["druh"], jen_aktivni=True) if v["kod"] != s["vzor"]]
     nadpis, pod, clanky, role = sm.struktura(s)
     udaje_pole = [(k, popis) for k, popis, druhy in kn.UDAJE if druhy == "vse" or s["druh"] in druhy.split()]
-    data_js = json.dumps({**(s["udaje"] or {}), "Role1": role[0], "Role2": role[1]}, ensure_ascii=False).replace("<", "\\u003c")
+    data_js = json.dumps({**(s["udaje"] or {}), **sm.udaje_roli(s["druh"]), "cislo_smlouvy": s["cislo"]},
+                         ensure_ascii=False).replace("<", "\\u003c")
     return _stranka(request, "smlouva.html", u, s=s, clanky=clanky, nahled=sm.nahled_html(s), udaje_pole=udaje_pole,
                     dodatky=dodatky, data_js=data_js, zprava=zprava, upravitelna=s["stav"] == "koncept",
-                    NAZVY_CLANKU=dict(kn.CLANKY[s["druh"]]), **_kontext(u))
+                    jine_vzory=jine_vzory, CLANKY_SML=[c for c in (s["clanky"] or []) if c[0] != "strany"], **_kontext(u))
 
 
 @router.post("/smlouvy/{cislo}")
@@ -103,7 +143,10 @@ async def smlouva_uloz(request: Request, cislo: str, u=Depends(auth.pravo("smlou
     texty = {k[5:]: v for k, v in f.items() if k.startswith("text_")}
     udaje = {k[2:]: v for k, v in f.items() if k.startswith("d_")}
     with db.spojeni() as conn:
-        sm.uloz(conn, u["email"], cislo, f.get("koncept"), zapnute, texty, udaje)
+        if f.get("akce") == "zmenit_vzor" and f.get("novy_vzor"):
+            sm.zmen_vzor(conn, u["email"], cislo, f["novy_vzor"])
+            return _zpet(f"/smlouvy/{cislo}", "Smlouva přestavěna podle nového vzoru")
+        sm.uloz(conn, u["email"], cislo, zapnute, texty, udaje)
         if f.get("akce") == "obnovit" and f.get("kod"):
             sm.obnov_pasaz(conn, u["email"], cislo, f["kod"])
         if f.get("akce") == "pridat":

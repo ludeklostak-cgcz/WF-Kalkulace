@@ -81,7 +81,7 @@ MENU = [
          ("K podpisu", "/smlouvy?stav=odeslana", ("smlouvy", "cteni")),
          ("Předávací protokoly", "/protokoly?druh=predavaci", ("protokoly", "cteni")),
          ("Dodací listy", "/protokoly?druh=dodaci", ("protokoly", "cteni")),
-         ("Pasáže smluv", "/smlouvy/pasaze", ("smlouvy", "cteni")),
+         ("Vzory smluv", "/smlouvy/vzory", ("smlouvy", "cteni")),
      ]},
     {"klic": "faktury", "text": "Faktury", "ikona": "faktura", "url": "/faktury", "pravo": "faktury",
      "prefixy": ("/faktury",), "deti": [

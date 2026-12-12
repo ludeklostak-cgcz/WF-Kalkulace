@@ -289,6 +289,10 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
                 "protokoly": pk_.seznam(conn, zakazka_id=z["id"]) if prava.smi(u, "protokoly", "cteni") else [],
                 "DRUHY": kn_.DRUHY, "STAVY": sm_.STAVY, "DRUHY_P": pk_.DRUHY, "STAVY_P": pk_.STAVY,
                 "muze_smlouvu": prava.smi(u, "smlouvy", "zapis"), "muze_protokol": prava.smi(u, "protokoly", "zapis")}
+            if vyr["dokumenty_z"]["muze_smlouvu"]:
+                zid = conn.execute("SELECT zakaznik_id FROM poptavka WHERE id = %s", (z["poptavka_id"],)).fetchone()["zakaznik_id"]
+                (vyr["dokumenty_z"]["vzory"], vyr["dokumenty_z"]["vzor_vychozi"],
+                 vyr["dokumenty_z"]["koncept"]) = sm_.vzory_pro_klienta(conn, ["sod", "kupni"], zid)
         return _stranka(request, "zakazka.html", u, **vyr, z=z, rezervace=rez, stavy_rez=stavy_rez,
                         vydano=zk.vydany_material(conn, z["id"]), udalosti=zk.udalosti(conn, z["id"]),
                         sklady=ctx["sklady_pristupne"], karty=karty, STAVY=zk.STAVY, PORADI=zk.PORADI, STR=ctx,

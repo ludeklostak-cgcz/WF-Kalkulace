@@ -1,9 +1,10 @@
 """Smlouvy skládané z pasáží: smlouva o dílo, kupní, rámcová B2B a dodatek.
 
-- Knihovna pasáží je v tabulce smlouva_pasaz (výchozí texty v smlouvy_knihovna.py, doplní se při prvním použití).
+- Výchozí vzory a texty jsou v smlouvy_knihovna.py, do DB se doplní při prvním použití.
 - Smlouva drží snímek pasáží (zapnuto / vlastní text) a údaje pro zástupné značky {…}; změna knihovny už uzavřené
   smlouvy nemění.
-- Koncept firma / fyzická osoba určuje, které pasáže jsou zapnuté (pasáž s pro = firma / osoba); jde je přepínat ručně.
+- Smlouva vzniká ze VZORU (smlouva_vzor): účel = druh × spotřebitel / podnikatel. Každý vzor má vlastní články
+  a pasáže (smlouva_vzor_pasaz); ve smlouvě se pasáže jen zapínají / vypínají a dají se upravit.
 - Výstup: náhled HTML, Word (python-docx) a PDF (LibreOffice jako u nabídek).
 - Stavy: koncept → odeslaná → podepsaná (nahraný sken) / zrušená. Odeslanou a podepsanou smlouvu už nejde upravit.
 """
@@ -20,7 +21,7 @@ from . import audit
 from . import smlouvy_knihovna as kn
 
 STAVY = {"koncept": "Rozpracovaná", "odeslana": "Odeslaná k podpisu", "podepsana": "Podepsaná", "zrusena": "Zrušená"}
-KONCEPTY = {"osoba": "Fyzická osoba (spotřebitel)", "firma": "Firma (podnikatel)"}
+KONCEPTY = kn.KONCEPTY
 RIMSKE = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII"]
 FIRMA_VYCHOZI = {   # Comfort group, s.r.o. – z patičky e-mailů WOOD FORTE; přepíše Nastavení → Firma
     "pravni_nazev": "Comfort group, s.r.o. – divize WOOD FORTE",
@@ -30,52 +31,181 @@ FIRMA_VYCHOZI = {   # Comfort group, s.r.o. – z patičky e-mailů WOOD FORTE; 
 }
 
 
-# --- knihovna pasáží
+# --- vzory smluv (každý účel má vlastní články a pasáže)
 
 def zajisti_knihovnu(conn):
-    """Doplní do DB chybějící výchozí pasáže (upravené a vlastní nechá být)."""
-    for p in kn.PASAZE:
-        conn.execute(
-            "INSERT INTO smlouva_pasaz (kod, druhy, clanek, poradi, nazev, text, pro, vychozi, povinna, produkty) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (kod) DO NOTHING",
-            (p["kod"], p["druhy"], p["clanek"], p["poradi"], p["nazev"], p["text"], p["pro"], p["vychozi"],
-             p["povinna"], p["produkty"]))
+    """Doplní výchozí vzory a jejich pasáže (upravené, vlastní a vyřazené nechá být). Převezme úpravy textů ze staré
+    společné knihovny smlouva_pasaz (verze 1.0.5)."""
+    ocekavano = sum(len(kn.pasaze_vzoru(v["druh"], v["koncept"])) for v in kn.VZORY)
+    mame = conn.execute("SELECT count(*) AS n FROM smlouva_vzor_pasaz WHERE vzor = ANY(%s)",
+                        ([v["kod"] for v in kn.VZORY],)).fetchone()["n"]
+    if mame >= ocekavano:
+        return
+    stare = {r["kod"]: r for r in conn.execute(
+        "SELECT kod, nazev, text, upravil, upraveno FROM smlouva_pasaz WHERE upraveno IS NOT NULL AND NOT vlastni")}
+    for v in kn.VZORY:
+        conn.execute("INSERT INTO smlouva_vzor (kod, druh, koncept, nazev, popis, poradi, clanky, vychozi) "
+                     "VALUES (%s, %s, %s, %s, %s, %s, %s, true) ON CONFLICT (kod) DO NOTHING",
+                     (v["kod"], v["druh"], v["koncept"], v["nazev"], v["popis"], v["poradi"],
+                      Jsonb(kn.clanky_vzoru(v["druh"], v["koncept"]))))
+        for p in kn.pasaze_vzoru(v["druh"], v["koncept"]):
+            st = stare.get(p["kod"])
+            conn.execute(
+                "INSERT INTO smlouva_vzor_pasaz (vzor, kod, clanek, poradi, nazev, text, vychozi, povinna, produkty, "
+                "upravil, upraveno) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                (v["kod"], p["kod"], p["clanek"], p["poradi"], st["nazev"] if st else p["nazev"], st["text"] if st else p["text"],
+                 p["vychozi"], p["povinna"], p["produkty"], st["upravil"] if st else None, st["upraveno"] if st else None))
 
 
-def knihovna(conn, druh=None):
+def vzory(conn, druh=None, koncept=None, jen_aktivni=False):
     zajisti_knihovnu(conn)
-    rows = conn.execute("SELECT * FROM smlouva_pasaz ORDER BY clanek, poradi, kod").fetchall()
+    podm, arg = [], []
     if druh:
-        rows = [r for r in rows if druh in r["druhy"]]
-    poradi = {c: i for i, (c, _) in enumerate(kn.CLANKY.get(druh or "sod", []))}
+        podm.append("v.druh = ANY(%s)"); arg.append([druh] if isinstance(druh, str) else list(druh))
+    if koncept:
+        podm.append("v.koncept = %s"); arg.append(koncept)
+    if jen_aktivni:
+        podm.append("v.aktivni")
+    return conn.execute(
+        "SELECT v.*, (SELECT count(*) FROM smlouva_vzor_pasaz p WHERE p.vzor = v.kod AND p.aktivni) AS pasazi, "
+        "(SELECT count(*) FROM smlouva s WHERE s.vzor = v.kod) AS smluv FROM smlouva_vzor v"
+        + (" WHERE " + " AND ".join(podm) if podm else "") +
+        " ORDER BY v.koncept = 'firma', v.poradi, v.nazev", arg).fetchall()
+
+
+def vzor(conn, kod):
+    zajisti_knihovnu(conn)
+    v = conn.execute("SELECT * FROM smlouva_vzor WHERE kod = %s", (kod,)).fetchone()
+    if not v:
+        raise HTTPException(status_code=404, detail="Vzor smlouvy nenalezen.")
+    return v
+
+
+def pasaze_vzoru(conn, v):
+    rows = conn.execute("SELECT * FROM smlouva_vzor_pasaz WHERE vzor = %s", (v["kod"],)).fetchall()
+    poradi = {c[0]: i for i, c in enumerate(v["clanky"])}
     return sorted(rows, key=lambda r: (poradi.get(r["clanek"], 99), r["poradi"], r["kod"]))
 
 
-def uloz_pasaz(conn, kdo, kod, d):
-    stara = conn.execute("SELECT * FROM smlouva_pasaz WHERE kod = %s", (kod,)).fetchone()
-    druhy = [x for x in d.get("druhy", []) if x in kn.DRUHY]
-    if not (d.get("nazev") or "").strip() or not (d.get("text") or "").strip() or not druhy:
-        raise HTTPException(status_code=400, detail="Pasáž potřebuje název, text a aspoň jeden druh smlouvy.")
-    hodnoty = (druhy, d.get("clanek") or "zaver", int(d.get("poradi") or 100), d["nazev"].strip()[:200],
-               d["text"].strip().replace("\r\n", "\n"), d.get("pro") if d.get("pro") in ("vse", "firma", "osoba") else "vse",
-               bool(d.get("vychozi")), bool(d.get("povinna")), bool(d.get("aktivni", True)), kdo)
-    if stara:
-        conn.execute("UPDATE smlouva_pasaz SET druhy = %s, clanek = %s, poradi = %s, nazev = %s, text = %s, pro = %s, "
-                     "vychozi = %s, povinna = %s, aktivni = %s, upravil = %s, upraveno = now() WHERE kod = %s",
-                     (*hodnoty, kod))
-        audit.zapis(conn, kdo, "smlouva_pasaz", kod, "zmena", {"text": stara["text"], "nazev": stara["nazev"]},
-                    {"text": hodnoty[4], "nazev": hodnoty[3]})
-    else:
-        kod = re.sub(r"[^a-z0-9_]", "_", (kod or "").lower())[:40] or f"vlastni_{int(dt.datetime.now().timestamp())}"
-        conn.execute("INSERT INTO smlouva_pasaz (druhy, clanek, poradi, nazev, text, pro, vychozi, povinna, aktivni, "
-                     "upravil, upraveno, kod, vlastni) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, true)",
-                     (*hodnoty, kod))
-        audit.zapis(conn, kdo, "smlouva_pasaz", kod, "zalozeni", None, {"nazev": hodnoty[3]})
+def vychozi_vzor(conn, druh, koncept):
+    """Vzor, který se nabídne pro druh × koncept: výchozí aktivní, jinak jakýkoli aktivní, jinak jakýkoli daného druhu."""
+    kandidati = sorted(vzory(conn, druh), key=lambda v: (not v["aktivni"], v["koncept"] != koncept, not v["vychozi"], v["poradi"]))
+    if not kandidati:
+        raise HTTPException(status_code=400, detail="Pro tento druh smlouvy není žádný vzor.")
+    return kandidati[0]
+
+
+def vzory_pro_klienta(conn, druhy, zakaznik_id):
+    """Aktivní vzory daných druhů + kód toho, který se má předvybrat podle typu klienta (osoba / firma)."""
+    typ = conn.execute("SELECT typ FROM zakaznik WHERE id = %s", (zakaznik_id,)).fetchone()
+    koncept = "firma" if typ and typ["typ"] == "firma" else "osoba"
+    seznam = vzory(conn, druhy, jen_aktivni=True)
+    pred = vychozi_vzor(conn, druhy[0], koncept)["kod"] if seznam else None
+    return seznam, pred, koncept
+
+
+def uloz_vzor(conn, kdo, kod, d):
+    v = vzor(conn, kod)
+    nazev = (d.get("nazev") or "").strip()[:200] or v["nazev"]
+    zk = (d.get("zkontrolovano") or "").strip()
+    hodnoty = {"nazev": nazev, "popis": (d.get("popis") or "").strip()[:1000], "aktivni": bool(d.get("aktivni")),
+               "vychozi": bool(d.get("vychozi")), "zkontroloval": (d.get("zkontroloval") or "").strip()[:200],
+               "zkontrolovano": dt.date.fromisoformat(zk) if zk else None}
+    if hodnoty["vychozi"]:
+        conn.execute("UPDATE smlouva_vzor SET vychozi = false WHERE druh = %s AND koncept = %s AND kod <> %s",
+                     (v["druh"], v["koncept"], kod))
+    conn.execute("UPDATE smlouva_vzor SET nazev = %(nazev)s, popis = %(popis)s, aktivni = %(aktivni)s, vychozi = %(vychozi)s, "
+                 "zkontroloval = %(zkontroloval)s, zkontrolovano = %(zkontrolovano)s, upravil = %(kdo)s, upraveno = now() "
+                 "WHERE kod = %(kod)s", {**hodnoty, "kdo": kdo, "kod": kod})
+    audit.zapis(conn, kdo, "smlouva_vzor", kod, "zmena", {k: v[k] for k in ("nazev", "aktivni", "vychozi", "zkontroloval")},
+                {k: hodnoty[k] for k in ("nazev", "aktivni", "vychozi", "zkontroloval")})
+
+
+def kopiruj_vzor(conn, kdo, z_kodu, nazev):
+    v = vzor(conn, z_kodu)
+    n = conn.execute("SELECT count(*) AS n FROM smlouva_vzor WHERE kod LIKE %s", (f"{v['druh']}_{v['koncept']}%",)).fetchone()["n"]
+    kod = f"{v['druh']}_{v['koncept']}_{n + 1}"
+    while conn.execute("SELECT 1 FROM smlouva_vzor WHERE kod = %s", (kod,)).fetchone():
+        n += 1
+        kod = f"{v['druh']}_{v['koncept']}_{n + 1}"
+    conn.execute("INSERT INTO smlouva_vzor (kod, druh, koncept, nazev, popis, poradi, clanky, vlastni, upravil, upraveno) "
+                 "VALUES (%s, %s, %s, %s, %s, %s, %s, true, %s, now())",
+                 (kod, v["druh"], v["koncept"], (nazev or "").strip()[:200] or f"{v['nazev']} (kopie)", v["popis"],
+                  v["poradi"] + 1, Jsonb(v["clanky"]), kdo))
+    conn.execute("INSERT INTO smlouva_vzor_pasaz (vzor, kod, clanek, poradi, nazev, text, vychozi, povinna, produkty, aktivni, "
+                 "vlastni) SELECT %s, kod, clanek, poradi, nazev, text, vychozi, povinna, produkty, aktivni, vlastni "
+                 "FROM smlouva_vzor_pasaz WHERE vzor = %s", (kod, z_kodu))
+    audit.zapis(conn, kdo, "smlouva_vzor", kod, "zalozeni", None, {"kopie_z": z_kodu})
     return kod
 
 
-def vychozi_text(kod):
-    return next((p for p in kn.PASAZE if p["kod"] == kod), None)
+def vychozi_pasaz(v, kod):
+    """Výchozí znění pasáže pro vzor (podle druhu a konceptu, platí i pro kopie vzorů)."""
+    return next((p for p in kn.pasaze_vzoru(v["druh"], v["koncept"]) if p["kod"] == kod), None)
+
+
+def uloz_pasaz(conn, kdo, vzor_kod, kod, d):
+    """Uloží / založí pasáž vzoru. d: nazev, text, clanek, poradi, vychozi, povinna, aktivni."""
+    v = vzor(conn, vzor_kod)
+    stara = conn.execute("SELECT * FROM smlouva_vzor_pasaz WHERE vzor = %s AND kod = %s", (vzor_kod, kod)).fetchone() if kod else None
+    if not (d.get("nazev") or "").strip() or not (d.get("text") or "").strip():
+        raise HTTPException(status_code=400, detail="Pasáž potřebuje název a text.")
+    clanky = [c[0] for c in v["clanky"]]
+    clanek = d.get("clanek") if d.get("clanek") in clanky else (stara["clanek"] if stara else clanky[-1])
+    h = {"clanek": clanek, "poradi": int(d.get("poradi") or (stara["poradi"] if stara else 100)),
+         "nazev": d["nazev"].strip()[:200], "text": d["text"].strip().replace("\r\n", "\n"),
+         "vychozi": bool(d.get("vychozi")), "povinna": bool(d.get("povinna")), "aktivni": bool(d.get("aktivni", True)),
+         "kdo": kdo, "vzor": vzor_kod}
+    if stara:
+        conn.execute("UPDATE smlouva_vzor_pasaz SET clanek = %(clanek)s, poradi = %(poradi)s, nazev = %(nazev)s, text = %(text)s, "
+                     "vychozi = %(vychozi)s, povinna = %(povinna)s, aktivni = %(aktivni)s, upravil = %(kdo)s, upraveno = now() "
+                     "WHERE vzor = %(vzor)s AND kod = %(kod)s", {**h, "kod": kod})
+        audit.zapis(conn, kdo, "smlouva_vzor", vzor_kod, "zmena", {"pasaz": kod, "text": stara["text"]},
+                    {"pasaz": kod, "text": h["text"], "aktivni": h["aktivni"]})
+    else:
+        kod = f"v{int(dt.datetime.now().timestamp() * 1000) % 10**10}"
+        conn.execute("INSERT INTO smlouva_vzor_pasaz (vzor, kod, clanek, poradi, nazev, text, vychozi, povinna, aktivni, vlastni, "
+                     "upravil, upraveno) VALUES (%(vzor)s, %(kod)s, %(clanek)s, %(poradi)s, %(nazev)s, %(text)s, %(vychozi)s, "
+                     "%(povinna)s, %(aktivni)s, true, %(kdo)s, now())", {**h, "kod": kod})
+        audit.zapis(conn, kdo, "smlouva_vzor", vzor_kod, "zmena", None, {"nova_pasaz": h["nazev"]})
+    return kod
+
+
+def obnov_vychozi_pasaz(conn, kdo, vzor_kod, kod):
+    v = vzor(conn, vzor_kod)
+    p = vychozi_pasaz(v, kod)
+    if not p:
+        raise HTTPException(status_code=404, detail="Pasáž nemá výchozí znění (je vlastní).")
+    conn.execute("UPDATE smlouva_vzor_pasaz SET nazev = %s, text = %s, upravil = NULL, upraveno = NULL, aktivni = true "
+                 "WHERE vzor = %s AND kod = %s", (p["nazev"], p["text"], vzor_kod, kod))
+    audit.zapis(conn, kdo, "smlouva_vzor", vzor_kod, "zmena", None, {"pasaz": kod, "vychozi_text": True})
+
+
+def uloz_clanek(conn, kdo, vzor_kod, kod, nazev):
+    """Přejmenuje článek vzoru, nebo (kod prázdný) přidá nový článek před Závěrečná ustanovení."""
+    v = vzor(conn, vzor_kod)
+    nazev = (nazev or "").strip()[:150]
+    if not nazev:
+        raise HTTPException(status_code=400, detail="Doplňte název článku.")
+    clanky = [list(c) for c in v["clanky"]]
+    if kod:
+        clanky = [[k, nazev if k == kod else n] for k, n in clanky]
+    else:
+        kod = f"c{len(clanky) + 1}_{int(dt.datetime.now().timestamp()) % 100000}"
+        idx = next((i for i, c in enumerate(clanky) if c[0] == "zaver"), len(clanky))
+        clanky.insert(idx, [kod, nazev])
+    conn.execute("UPDATE smlouva_vzor SET clanky = %s, upravil = %s, upraveno = now() WHERE kod = %s",
+                 (Jsonb(clanky), kdo, vzor_kod))
+    return kod
+
+
+def vzor_jako_smlouva(conn, v):
+    """Pseudo-smlouva pro náhled vzoru: zapnuté výchozí pasáže, údaje jako popisky [údaj]."""
+    udaje = {k: f"[{popis}]" for k, popis, _ in kn.UDAJE}
+    pas = [{"kod": p["kod"], "clanek": p["clanek"], "nazev": p["nazev"], "text": p["text"], "povinna": p["povinna"],
+            "vychozi": p["vychozi"], "zapnuto": p["povinna"] or p["vychozi"], "upraveno": False}
+           for p in pasaze_vzoru(conn, v) if p["aktivni"]]
+    return {"druh": v["druh"], "koncept": v["koncept"], "cislo": "[číslo]", "udaje": udaje, "pasaze": pas, "clanky": v["clanky"]}
 
 
 # --- číslování
@@ -193,56 +323,73 @@ def vychozi_udaje(conn, druh, zakaznik_id, zakazka_id=None, nadrazena=None):
 
 # --- pasáže smlouvy
 
-def _zapnuto(p, koncept):
-    if p["povinna"]:
-        return True
-    if p["pro"] != "vse":
-        return p["pro"] == koncept and p["vychozi"]
-    return p["vychozi"]
-
-
-def snimek_pasazi(conn, druh, koncept, produkt=None):
+def snimek_pasazi(conn, v, produkt=None):
     out = []
-    for p in knihovna(conn, druh):
+    for p in pasaze_vzoru(conn, v):
         if not p["aktivni"] or (p["produkty"] and produkt not in p["produkty"]):
             continue
-        out.append({"kod": p["kod"], "clanek": p["clanek"], "nazev": p["nazev"], "text": p["text"], "pro": p["pro"],
-                    "povinna": p["povinna"], "vychozi": p["vychozi"], "zapnuto": _zapnuto(p, koncept), "upraveno": False})
+        out.append({"kod": p["kod"], "clanek": p["clanek"], "nazev": p["nazev"], "text": p["text"],
+                    "povinna": p["povinna"], "vychozi": p["vychozi"], "zapnuto": p["povinna"] or p["vychozi"],
+                    "upraveno": False})
     return out
 
 
-def zaloz(conn, kdo, druh, zakaznik_id, zakazka_id=None, nadrazena_cislo=None, koncept=None):
-    if druh not in kn.DRUHY:
-        raise HTTPException(status_code=400, detail="Neznámý druh smlouvy.")
+def zaloz(conn, kdo, druh, zakaznik_id, zakazka_id=None, nadrazena_cislo=None, koncept=None, vzor_kod=None):
+    """Založí smlouvu ze vzoru. Bez vzoru se vybere výchozí vzor pro druh a typ klienta (osoba / firma)."""
     nadrazena = None
     produkt = None
+    v = vzor(conn, vzor_kod) if vzor_kod else None
+    if v:
+        druh = v["druh"]
+    if druh not in kn.DRUHY:
+        raise HTTPException(status_code=400, detail="Neznámý druh smlouvy.")
     if druh == "dodatek":
         nadrazena = smlouva(conn, nadrazena_cislo)
+        if nadrazena["stav"] != "podepsana":
+            raise HTTPException(status_code=409, detail="Dodatek jde založit jen k podepsané smlouvě.")
         zakaznik_id, zakazka_id = nadrazena["zakaznik_id"], nadrazena["zakazka_id"]
+        koncept = nadrazena["koncept"]
     if zakazka_id:
         produkt = conn.execute("SELECT p.produkt FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id WHERE z.id = %s",
                                (zakazka_id,)).fetchone()["produkt"]
     z = conn.execute("SELECT typ, nazev FROM zakaznik WHERE id = %s", (zakaznik_id,)).fetchone()
     if not z:
         raise HTTPException(status_code=404, detail="Firma nenalezena.")
-    koncept = koncept or ("firma" if (z["typ"] == "firma" or druh == "ramcova") else "osoba")
+    if not v:
+        koncept = koncept if koncept in KONCEPTY else ("firma" if (z["typ"] == "firma" or druh == "ramcova") else "osoba")
+        v = vychozi_vzor(conn, druh, koncept)
+    if not v["aktivni"]:
+        raise HTTPException(status_code=400, detail="Vzor smlouvy je vyřazený.")
+    koncept = v["koncept"]
     n, udaje = vychozi_udaje(conn, druh, zakaznik_id, zakazka_id, nadrazena)
-    if nadrazena:
-        cislo = f"{nadrazena['cislo']}-D{udaje['cislo_dodatku']}"
-        koncept = nadrazena["koncept"]
-    else:
-        cislo = _cislo(conn)
+    cislo = f"{nadrazena['cislo']}-D{udaje['cislo_dodatku']}" if nadrazena else _cislo(conn)
     nazev = f"{kn.DRUHY[druh]} – {z['nazev']}" + (f" – {udaje.get('predmet')}" if udaje.get("predmet") and druh != "dodatek" else "")
     s = conn.execute(
-        "INSERT INTO smlouva (cislo, druh, koncept, zakaznik_id, zakazka_id, nabidka_id, nadrazena_id, nazev, udaje, "
-        "pasaze, vytvoril) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
-        (cislo, druh, koncept, zakaznik_id, zakazka_id, n["id"] if n else None, nadrazena["id"] if nadrazena else None,
-         nazev[:250], Jsonb(udaje), Jsonb(snimek_pasazi(conn, druh, koncept, produkt)), kdo)).fetchone()
-    audit.zapis(conn, kdo, "smlouva", cislo, "zalozeni", None, {"druh": druh, "koncept": koncept})
+        "INSERT INTO smlouva (cislo, druh, koncept, vzor, clanky, zakaznik_id, zakazka_id, nabidka_id, nadrazena_id, nazev, "
+        "udaje, pasaze, vytvoril) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+        (cislo, druh, koncept, v["kod"], Jsonb(v["clanky"]), zakaznik_id, zakazka_id, n["id"] if n else None,
+         nadrazena["id"] if nadrazena else None, nazev[:250], Jsonb(udaje), Jsonb(snimek_pasazi(conn, v, produkt)), kdo)).fetchone()
+    audit.zapis(conn, kdo, "smlouva", cislo, "zalozeni", None, {"druh": druh, "vzor": v["kod"]})
     if zakazka_id:
         from . import zakazky as zk
-        zk.udalost(conn, zakazka_id, kdo, "smlouva", f"{kn.DRUHY[druh]} {cislo} založena")
+        zk.udalost(conn, zakazka_id, kdo, "smlouva", f"{kn.DRUHY[druh]} {cislo} založena ({v['nazev']})")
     return s
+
+
+def zmen_vzor(conn, kdo, cislo, vzor_kod):
+    """Rozpracovanou smlouvu přestaví podle jiného vzoru stejného druhu (pasáže a články znovu ze vzoru, údaje zůstanou)."""
+    s = smlouva(conn, cislo, zamknout=True)
+    _upravitelna(s)
+    v = vzor(conn, vzor_kod)
+    if v["druh"] != s["druh"]:
+        raise HTTPException(status_code=400, detail="Vzor je pro jiný druh smlouvy.")
+    produkt = None
+    if s["zakazka_id"]:
+        produkt = conn.execute("SELECT p.produkt FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id WHERE z.id = %s",
+                               (s["zakazka_id"],)).fetchone()["produkt"]
+    conn.execute("UPDATE smlouva SET vzor = %s, koncept = %s, clanky = %s, pasaze = %s, zmeneno = now() WHERE id = %s",
+                 (v["kod"], v["koncept"], Jsonb(v["clanky"]), Jsonb(snimek_pasazi(conn, v, produkt)), s["id"]))
+    audit.zapis(conn, kdo, "smlouva", cislo, "zmena", {"vzor": s["vzor"]}, {"vzor": v["kod"]})
 
 
 def smlouva(conn, cislo, zamknout=False):
@@ -255,7 +402,9 @@ def smlouva(conn, cislo, zamknout=False):
 def detail(conn, cislo):
     return conn.execute(
         "SELECT s.*, zk.nazev AS zakaznik, zk.typ AS zakaznik_typ, z.cislo AS zakazka_cislo, n.cislo AS nabidka_cislo, "
-        "nd.cislo AS nadrazena_cislo FROM smlouva s JOIN zakaznik zk ON zk.id = s.zakaznik_id "
+        "nd.cislo AS nadrazena_cislo, v.nazev AS vzor_nazev, v.zkontrolovano AS vzor_zkontrolovano, "
+        "v.zkontroloval AS vzor_zkontroloval FROM smlouva s JOIN zakaznik zk ON zk.id = s.zakaznik_id "
+        "LEFT JOIN smlouva_vzor v ON v.kod = s.vzor "
         "LEFT JOIN zakazka z ON z.id = s.zakazka_id LEFT JOIN nabidka n ON n.id = s.nabidka_id "
         "LEFT JOIN smlouva nd ON nd.id = s.nadrazena_id WHERE s.cislo = %s", (cislo,)).fetchone()
 
@@ -274,8 +423,9 @@ def seznam(conn, stav="", druh="", q="", zakazka_id=None, zakaznik_id=None, limi
         podm.append("(s.cislo ILIKE %s OR s.nazev ILIKE %s OR zk.nazev ILIKE %s)"); arg += [f"%{q}%"] * 3
     return conn.execute(
         "SELECT s.id, s.cislo, s.druh, s.koncept, s.stav, s.nazev, s.vytvoreno, s.podepsano, s.odeslano, s.udaje->>'cena_s_dph' AS cena, "
-        "zk.nazev AS zakaznik, zk.id AS zakaznik_id, z.cislo AS zakazka_cislo FROM smlouva s "
-        "JOIN zakaznik zk ON zk.id = s.zakaznik_id LEFT JOIN zakazka z ON z.id = s.zakazka_id"
+        "zk.nazev AS zakaznik, zk.id AS zakaznik_id, z.cislo AS zakazka_cislo, v.nazev AS vzor_nazev FROM smlouva s "
+        "JOIN zakaznik zk ON zk.id = s.zakaznik_id LEFT JOIN zakazka z ON z.id = s.zakazka_id "
+        "LEFT JOIN smlouva_vzor v ON v.kod = s.vzor"
         + (" WHERE " + " AND ".join(podm) if podm else "") + " ORDER BY s.vytvoreno DESC LIMIT %s", (*arg, limit)).fetchall()
 
 
@@ -285,17 +435,14 @@ def _upravitelna(s):
                                                     "(změny řešte dodatkem).")
 
 
-def uloz(conn, kdo, cislo, koncept, zapnute, texty, udaje):
+def uloz(conn, kdo, cislo, zapnute, texty, udaje):
     """zapnute = množina kódů zapnutých pasáží, texty = {kod: text}, udaje = {klic: hodnota}."""
     s = smlouva(conn, cislo, zamknout=True)
     _upravitelna(s)
-    zmena_konceptu = koncept in KONCEPTY and koncept != s["koncept"]
     pas = []
     for p in s["pasaze"]:
         p = dict(p)
-        if zmena_konceptu and p["pro"] != "vse":
-            p["zapnuto"] = p["povinna"] or (p["pro"] == koncept and p.get("vychozi", True))
-        elif not p["povinna"]:
+        if not p["povinna"]:
             p["zapnuto"] = p["kod"] in zapnute
         t = texty.get(p["kod"])
         if t is not None:
@@ -304,17 +451,16 @@ def uloz(conn, kdo, cislo, koncept, zapnute, texty, udaje):
                 p["text"], p["upraveno"] = t, True
         pas.append(p)
     nove = {**(s["udaje"] or {}), **{k: (v or "").strip() for k, v in udaje.items()}}
-    conn.execute("UPDATE smlouva SET koncept = %s, pasaze = %s, udaje = %s, zmeneno = now() WHERE id = %s",
-                 (koncept if koncept in KONCEPTY else s["koncept"], Jsonb(pas), Jsonb(nove), s["id"]))
-    audit.zapis(conn, kdo, "smlouva", cislo, "zmena", None,
-                {"koncept": koncept, "zapnuto": sorted(p["kod"] for p in pas if p["zapnuto"])})
+    conn.execute("UPDATE smlouva SET pasaze = %s, udaje = %s, zmeneno = now() WHERE id = %s",
+                 (Jsonb(pas), Jsonb(nove), s["id"]))
+    audit.zapis(conn, kdo, "smlouva", cislo, "zmena", None, {"zapnuto": sorted(p["kod"] for p in pas if p["zapnuto"])})
 
 
 def obnov_pasaz(conn, kdo, cislo, kod):
-    """Vrátí text pasáže smlouvy na aktuální text z knihovny."""
+    """Vrátí text pasáže smlouvy na aktuální znění ze vzoru."""
     s = smlouva(conn, cislo, zamknout=True)
     _upravitelna(s)
-    k = conn.execute("SELECT text FROM smlouva_pasaz WHERE kod = %s", (kod,)).fetchone()
+    k = conn.execute("SELECT text FROM smlouva_vzor_pasaz WHERE vzor = %s AND kod = %s", (s["vzor"], kod)).fetchone()
     pas = [dict(p, text=k["text"], upraveno=False) if p["kod"] == kod and k else p for p in s["pasaze"]]
     conn.execute("UPDATE smlouva SET pasaze = %s, zmeneno = now() WHERE id = %s", (Jsonb(pas), s["id"]))
 
@@ -328,7 +474,7 @@ def pridej_pasaz(conn, kdo, cislo, clanek, nazev, text):
     pas = list(s["pasaze"])
     idx = max((i for i, p in enumerate(pas) if p["clanek"] == clanek), default=len(pas) - 1) + 1
     pas.insert(idx, {"kod": kod, "clanek": clanek, "nazev": (nazev or "Vlastní pasáž").strip()[:200],
-                     "text": text.strip().replace("\r\n", "\n"), "pro": "vse", "povinna": False, "vychozi": True,
+                     "text": text.strip().replace("\r\n", "\n"), "povinna": False, "vychozi": True,
                      "zapnuto": True, "upraveno": True, "jen_zde": True})
     conn.execute("UPDATE smlouva SET pasaze = %s, zmeneno = now() WHERE id = %s", (Jsonb(pas), s["id"]))
     audit.zapis(conn, kdo, "smlouva", cislo, "zmena", None, {"pridana_pasaz": nazev})
@@ -372,14 +518,19 @@ def vypln(text, udaje):
     return re.sub(r"\{([a-zA-Z0-9_]+)\}", lambda m: str(d[m.group(1)]), text)
 
 
+def udaje_roli(druh):
+    r, t = kn.ROLE[druh], kn.ROLE_TVARY[druh]
+    return {"Role1": r[0], "Role2": r[1], "Role1_1": t[0][0], "Role1_2": t[0][1], "Role2_1": t[1][0], "Role2_2": t[1][1]}
+
+
 def struktura(s):
     """Smlouva → (nadpis, podnadpis, [(clanek_kod, nazev, [pasáž s vyplněným textem])], role)."""
     druh = s["druh"]
     role = kn.ROLE[druh]
-    udaje = {**(s["udaje"] or {}), "Role1": role[0], "Role2": role[1]}
+    udaje = {**(s["udaje"] or {}), **udaje_roli(druh), "cislo_smlouvy": s["cislo"]}
     nadpis, pod = kn.NADPISY[druh]
     clanky = []
-    for kod, nazev in kn.CLANKY[druh]:
+    for kod, nazev in (s.get("clanky") or kn.CLANKY[druh]):
         pas = [dict(p, vyplneno=vypln(p["text"], udaje)) for p in s["pasaze"] if p["clanek"] == kod]
         if pas:
             clanky.append((kod, nazev, pas))
@@ -401,17 +552,26 @@ def _odstavce_html(text):
     return "".join(out)
 
 
-def nahled_html(s):
-    """HTML náhled se všemi pasážemi (vypnuté skryté třídou) – JS je přepíná a čísluje živě."""
+def nahled_html(s, cisla=False):
+    """HTML náhled se všemi pasážemi (vypnuté skryté třídou) – JS je přepíná a čísluje živě.
+    cisla=True: jen zapnuté pasáže, očíslované už na serveru (náhled vzoru bez JS)."""
     nadpis, pod, clanky, role = struktura(s)
     h = [f"<h1 class='sml-nadpis'>{html.escape(nadpis)}</h1><p class='sml-pod'>{html.escape(pod)}</p>"]
+    c = 0
     for kod, nazev, pas in clanky:
+        if cisla:
+            pas = [p for p in pas if p["zapnuto"]]
+            if not pas:
+                continue
         h.append(f"<section class='sml-clanek' data-clanek='{kod}'>")
         if kod != "strany":
-            h.append(f"<h2><span class='c-cislo'></span>{html.escape(nazev)}</h2>")
-        for p in pas:
+            c += 1
+            cc = f"Článek {RIMSKE[c - 1] if c <= len(RIMSKE) else c}. " if cisla else ""
+            h.append(f"<h2><span class='c-cislo'>{cc}</span>{html.escape(nazev)}</h2>")
+        for i, p in enumerate(pas, 1):
+            pc = f"{c}.{i}." if cisla else ""
             h.append(f"<div class='sml-pasaz{'' if p['zapnuto'] else ' vypnuto'}{' strany' if kod == 'strany' else ''}' "
-                     f"data-kod='{p['kod']}'>{'' if kod == 'strany' else '<span class=p-cislo></span>'}"
+                     f"data-kod='{p['kod']}'>{'' if kod == 'strany' else f'<span class=p-cislo>{pc}</span>'}"
                      f"<div class='p-text'>{_odstavce_html(p['vyplneno'])}</div></div>")
         h.append("</section>")
     u = s["udaje"] or {}

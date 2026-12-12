@@ -15,11 +15,12 @@
   · založil {{ s.vytvoril }} {{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
   {% if s.podepsano %} · podepsáno {{ s.podepsano | datum }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
-<p class="hlaska warn" style="font-size:13px">Texty pasáží jsou návrh připravený Claudem podle občanského zákoníku – před
-  prvním ostrým použitím je nechte zkontrolovat advokátem (upravují se v <a href="/smlouvy/pasaze?druh={{ s.druh }}">Pasážích smluv</a>).</p>
+{% if not s.vzor_zkontrolovano %}<p class="hlaska warn" style="font-size:13px">Vzor „{{ s.vzor_nazev }}“ zatím nezkontroloval advokát –
+  texty jsou návrh připravený Claudem podle občanského zákoníku (upravují se ve <a href="/smlouvy/vzory?vzor={{ s.vzor }}">Vzorech smluv</a>).</p>{% endif %}
 
 {% set lze = upravitelna and muze_uprava %}
 <form method="post" action="/smlouvy/{{ s.cislo }}" id="smlouva-form">
+<button type="submit" name="akce" value="ulozit" style="display:none" tabindex="-1" aria-hidden="true"></button>
 <div class="karta karta-zalozky">
   <div class="karta-taby" role="tablist">
     <button type="button" role="tab" class="zalozka" data-panel="t-pasaze">{{ ikona('ciselniky', 16) }} Pasáže a náhled</button>
@@ -29,13 +30,17 @@
   </div>
 
   <section class="panel" id="t-pasaze" role="tabpanel" hidden>
-    <div class="radek" style="align-items:center;gap:16px;margin-bottom:10px">
-      <div style="flex:0 0 auto"><strong>Koncept smlouvy:</strong></div>
-      {% for k, n in KONCEPTY.items() %}
-      <label class="zaskrt" style="margin:0"><input type="radio" name="koncept" value="{{ k }}" {% if s.koncept == k %}checked{% endif %}
-        {% if not lze %}disabled{% endif %} onchange="this.form.querySelector('[name=akce]').value='';this.form.submit()"> {{ n }}</label>
-      {% endfor %}
-      <span class="napoveda">Přepnutím se zapnou pasáže pro firmu, nebo pro spotřebitele.</span>
+    <div class="sml-vzor">
+      <span class="stitek {{ 'zelena' if s.koncept == 'osoba' else 'modra' }}">{{ KONCEPTY[s.koncept] }}</span>
+      <span>Vzor: <a href="/smlouvy/vzory?vzor={{ s.vzor }}"><strong>{{ s.vzor_nazev or s.vzor }}</strong></a></span>
+      <span class="napoveda">Zaškrtnutím zapnete nebo vypnete pasáž, náhled vpravo se mění hned.</span>
+      {% if lze and jine_vzory %}
+      <details style="margin-left:auto"><summary>změnit vzor</summary>
+        <div class="radek" style="gap:6px;margin-top:6px;align-items:center">
+          <select name="novy_vzor">{% for x in jine_vzory %}<option value="{{ x.kod }}">{{ x.nazev }}</option>{% endfor %}</select>
+          <button class="btn sedy maly" name="akce" value="zmenit_vzor"
+            onclick="return confirm('Smlouva se přestaví podle vybraného vzoru – zapnutí pasáží a úpravy textů se ztratí, údaje zůstanou. Pokračovat?')">Přestavit</button>
+        </div></details>{% endif %}
     </div>
     <div class="smlouva-editor">
       <div class="sml-pasaze">
@@ -47,14 +52,13 @@
             <label class="zaskrt"><input type="checkbox" name="zapnuto" value="{{ p.kod }}" {% if p.zapnuto %}checked{% endif %}
               {% if p.povinna or not lze %}disabled{% endif %} data-prepinac="{{ p.kod }}">
               {{ p.nazev }}
-              {% if p.pro == 'firma' %}<span class="stitek modra">firma</span>{% elif p.pro == 'osoba' %}<span class="stitek zelena">spotřebitel</span>{% endif %}
               {% if p.povinna %}<span class="stitek sedy" title="Nejde vypnout">povinná</span>{% endif %}
               {% if p.upraveno %}<span class="stitek warn" title="Text upraven jen v této smlouvě">upraveno</span>{% endif %}</label>
             {% if p.povinna %}<input type="hidden" name="zapnuto" value="{{ p.kod }}">{% endif %}
             {% if lze %}<details class="sml-upravit"><summary>upravit text</summary>
               <textarea name="text_{{ p.kod }}" rows="5" data-text="{{ p.kod }}">{{ p.text }}</textarea>
               <div class="napoveda">Údaje ve {složených závorkách} se doplní z karty Údaje smlouvy. Řádek začínající „- “ je odrážka.
-                {% if p.upraveno and not p.jen_zde %}<button class="odkaz" name="akce" value="obnovit" onclick="this.form.kod.value='{{ p.kod }}'">vrátit text z knihovny</button>{% endif %}</div>
+                {% if p.upraveno and not p.jen_zde %}<button class="odkaz" name="akce" value="obnovit" onclick="this.form.kod.value='{{ p.kod }}'">vrátit text ze vzoru</button>{% endif %}</div>
             </details>{% endif %}
           </div>
           {% endfor %}
@@ -62,7 +66,7 @@
         {% endfor %}
         {% if lze %}
         <details class="sml-skupina"><summary class="sml-skupina-nadpis" style="cursor:pointer">+ Přidat vlastní pasáž jen do této smlouvy</summary>
-          <label>Článek</label><select name="nova_clanek">{% for k, n in CLANKY[s.druh] if k != 'strany' %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+          <label>Článek</label><select name="nova_clanek">{% for k, n in CLANKY_SML %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
           <label>Název</label><input type="text" name="nova_nazev" placeholder="např. Zvláštní ujednání o lešení">
           <label>Text</label><textarea name="nova_text" rows="4"></textarea>
           <p><button class="btn ulozit maly" name="akce" value="pridat">Přidat pasáž</button></p>
@@ -102,7 +106,6 @@
   </section>
 </div>
 <input type="hidden" name="kod" value="">
-<input type="hidden" name="akce" value="">
 {% if lze %}<div class="tlacitka-formulare"><button class="btn ulozit" name="akce" value="ulozit">Uložit smlouvu</button>
   <span class="napoveda">Ukládají se pasáže, vlastní texty i údaje najednou. Náhled se mění hned při zaškrtávání.</span></div>{% endif %}
 </form>

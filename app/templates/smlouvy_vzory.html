@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block titulek %}Vzory smluv{% endblock %}
+{% block drobky %}<a href="/smlouvy">Smlouvy</a>{% endblock %}
+{% block obsah %}
+<h1>Vzory smluv</h1>
+<p class="podnadpis">Každý vzor je samostatná smlouva pro jeden účel – zvlášť pro spotřebitele a zvlášť pro podnikatele.
+  Úprava jednoho vzoru ostatní nemění. Změny platí pro nově založené smlouvy, už založené smlouvy mají svůj snímek textu.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% set lze = muze_uprava %}
+<div class="svisle vzory">
+<nav class="zalozky" aria-label="Vzory smluv">
+  {% for k in ('osoba', 'firma') %}
+  <div class="svisle-nadpis">{{ 'Pro spotřebitele' if k == 'osoba' else 'Pro podnikatele a firmy' }}</div>
+  {% for x in vzory if x.koncept == k %}
+  <a class="svisle-odkaz {{ 'aktivni' if v and x.kod == v.kod }} {{ 'vypnuto-radek' if not x.aktivni }}" href="/smlouvy/vzory?vzor={{ x.kod }}">
+    {{ ikona('smlouva') }}<span class="vz-odkaz"><span>{{ x.nazev }}</span>
+    <small>{% if x.zkontrolovano %}✓ zkontrolováno advokátem{% else %}čeká na advokáta{% endif %}{% if not x.aktivni %} · vyřazený{% endif %}</small></span></a>
+  {% endfor %}
+  {% endfor %}
+  {% if lze and v %}
+  <details class="vz-novy"><summary>+ Nový vzor (kopie)</summary>
+    <form method="post" action="/smlouvy/vzory/novy">
+      <label>Zkopírovat ze vzoru</label>
+      <select name="z_vzoru">{% for x in vzory %}<option value="{{ x.kod }}" {% if x.kod == v.kod %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}</select>
+      <label>Název nového vzoru</label><input type="text" name="nazev" placeholder="např. Smlouva o dílo – krov, spotřebitel" required>
+      <p class="napoveda">Kopie převezme články i všechny texty; pak ji upravíte bez vlivu na původní vzor.</p>
+      <button class="btn ulozit maly">Založit vzor</button>
+    </form>
+  </details>
+  {% endif %}
+</nav>
+
+<div class="svisle-obsah">
+{% if v %}
+<div class="karta vz-hlava">
+  <div class="nadpis-radek"><h2 style="margin:0;border:0;padding:0">{{ v.nazev }}</h2>
+    <div class="radek" style="gap:6px;flex:0 0 auto">
+      <span class="stitek {{ 'zelena' if v.koncept == 'osoba' else 'modra' }}">{{ KONCEPTY[v.koncept] }}</span>
+      <span class="stitek sedy">{{ DRUHY[v.druh] }}</span>
+      {% if v.vychozi %}<span class="stitek ok" title="Nabízí se jako první">výchozí</span>{% endif %}
+      {% if not v.aktivni %}<span class="stitek bad">vyřazený</span>{% endif %}
+    </div></div>
+  {% if v.popis %}<p style="margin:6px 0 0">{{ v.popis }}</p>{% endif %}
+  <p class="napoveda" style="margin:6px 0 0">{{ KONCEPTY_POPIS[v.koncept] }}</p>
+  {% if v.zkontrolovano %}<p class="hlaska" style="margin:10px 0 0;font-size:13px">✓ Zkontroloval {{ v.zkontroloval or 'advokát' }} dne {{ v.zkontrolovano | datum }}.
+    {% if v.upraveno and v.upraveno.date() > v.zkontrolovano %}Od té doby byl vzor upraven ({{ v.upraveno.astimezone(PRAHA).strftime('%d. %m. %Y') }}).{% endif %}</p>
+  {% else %}<p class="hlaska warn" style="margin:10px 0 0;font-size:13px">Texty navrhl Claude podle občanského zákoníku – před ostrým
+    použitím je musí zkontrolovat advokát. Po kontrole to zapište v záložce Nastavení vzoru.</p>{% endif %}
+  <nav class="vz-taby">
+    <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=obsah" class="{{ 'aktivni' if zal == 'obsah' }}">{{ ikona('ciselniky', 16) }} Obsah smlouvy</a>
+    <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=nahled" class="{{ 'aktivni' if zal == 'nahled' }}">{{ ikona('smlouva', 16) }} Náhled celé smlouvy</a>
+    <a href="/smlouvy/vzory?vzor={{ v.kod }}&zal=nastaveni" class="{{ 'aktivni' if zal == 'nastaveni' }}">{{ ikona('sprava', 16) }} Nastavení vzoru</a>
+  </nav>
+</div>
+
+{% if zal == 'nahled' %}
+<div class="karta"><p class="napoveda" style="margin-top:0">Tak bude vypadat nová smlouva podle tohoto vzoru: jen pasáže, které jsou
+  ve výchozím stavu zapnuté. Údaje v [hranatých závorkách] se ve smlouvě doplní ze zakázky a karty klienta.</p>
+  <div class="sml-nahled vz-nahled">{{ nahled | safe }}</div></div>
+
+{% elif zal == 'nastaveni' %}
+<div class="karta">
+  <form method="post" action="/smlouvy/vzory/{{ v.kod }}">
+    <div class="mrizka">
+      <div class="cela"><label>Název vzoru</label><input type="text" name="nazev" value="{{ v.nazev }}" {% if not lze %}disabled{% endif %}></div>
+      <div class="cela"><label>Kdy se vzor použije (popis pro obchodníka)</label><textarea name="popis" rows="2" {% if not lze %}disabled{% endif %}>{{ v.popis }}</textarea></div>
+      <div><label>Druh smlouvy</label><input type="text" value="{{ DRUHY[v.druh] }}" disabled></div>
+      <div><label>Pro koho</label><input type="text" value="{{ KONCEPTY[v.koncept] }}" disabled></div>
+      <div class="oddil-nadpis">Kontrola advokátem</div>
+      <div><label>Zkontroloval (jméno, kancelář)</label><input type="text" name="zkontroloval" value="{{ v.zkontroloval }}" {% if not lze %}disabled{% endif %}></div>
+      <div><label>Datum kontroly</label><input type="date" name="zkontrolovano" value="{{ v.zkontrolovano or '' }}" {% if not lze %}disabled{% endif %}></div>
+      <div class="oddil-nadpis">Použití</div>
+      <div class="cela">
+        <label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if v.aktivni %}checked{% endif %} {% if not lze %}disabled{% endif %}>
+          Vzor se používá (vyřazený vzor nejde vybrat pro novou smlouvu)</label>
+        <label class="zaskrt"><input type="checkbox" name="vychozi" value="1" {% if v.vychozi %}checked{% endif %} {% if not lze %}disabled{% endif %}>
+          Výchozí vzor pro „{{ DRUHY[v.druh] }}“ – {{ KONCEPTY[v.koncept] | lower }} (předvybere se při zakládání smlouvy)</label>
+      </div>
+    </div>
+    <p class="napoveda">Podle vzoru vzniklo smluv: {{ (vzory | selectattr('kod', 'equalto', v.kod) | first).smluv }}.
+      {% if v.upravil %}Naposledy upravil {{ v.upravil }} {{ v.upraveno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}.{% endif %}</p>
+    {% if lze %}<div class="tlacitka-formulare"><button class="btn ulozit">Uložit nastavení vzoru</button></div>{% endif %}
+  </form>
+</div>
+
+{% else %}
+<p class="napoveda vz-legenda"><span class="stitek sedy">povinná</span> ve smlouvě nejde vypnout ·
+  <span class="stitek ok">zapnutá</span> ve smlouvě zapnutá, jde vypnout ·
+  <span class="stitek">nabízená</span> ve smlouvě vypnutá, obchodník ji může zapnout. Kliknutím na pasáž ji otevřete k úpravě.</p>
+{% set ns = namespace(c=0) %}
+{% for ck, cn in v.clanky %}
+{% set pas = pasaze | selectattr('clanek', 'equalto', ck) | list %}
+{% if ck != 'strany' %}{% set ns.c = ns.c + 1 %}{% endif %}
+<div class="karta vz-clanek" id="c-{{ ck }}">
+  <div class="vz-clanek-hlava">
+    <h3>{% if ck == 'strany' %}Záhlaví – smluvní strany{% else %}Článek {{ RIMSKE[ns.c - 1] }}. {{ cn }}{% endif %}</h3>
+    {% if lze and ck != 'strany' %}<details class="vz-prejmenovat"><summary>přejmenovat</summary>
+      <form method="post" action="/smlouvy/vzory/{{ v.kod }}/clanek" class="radek" style="gap:6px">
+        <input type="hidden" name="clanek" value="{{ ck }}"><input type="text" name="nazev" value="{{ cn }}">
+        <button class="btn ulozit maly">Uložit</button></form></details>{% endif %}
+  </div>
+  {% for p in pas %}
+  {% set vy = vychozi.get(p.kod) %}
+  <details class="vz-pasaz{% if not p.aktivni %} vyrazena{% endif %}" id="p-{{ p.kod }}">
+    <summary>
+      {% if not p.aktivni %}<span class="stitek bad">vyřazená</span>
+      {% elif p.povinna %}<span class="stitek sedy">povinná</span>
+      {% elif p.vychozi %}<span class="stitek ok">zapnutá</span>
+      {% else %}<span class="stitek">nabízená</span>{% endif %}
+      <span class="vz-nazev">{{ p.nazev }}</span>
+      {% if p.vlastni %}<span class="stitek modra">vlastní</span>{% elif vy and vy.text != p.text %}<span class="stitek warn">upravený text</span>{% endif %}
+      <span class="vz-ukazka">{{ p.text | replace('\n', ' ') | truncate(150) }}</span>
+    </summary>
+    <form method="post" action="/smlouvy/vzory/{{ v.kod }}/pasaz" class="vz-form">
+      <input type="hidden" name="kod" value="{{ p.kod }}"><input type="hidden" name="clanek" value="{{ p.clanek }}">
+      <input type="hidden" name="aktivni" value="{{ '1' if p.aktivni else '0' }}">
+      <div class="radek" style="gap:10px;align-items:flex-end">
+        <div style="flex:3 1 260px"><label>Název (obchodník ho vidí v seznamu pasáží)</label><input type="text" name="nazev" value="{{ p.nazev }}" {% if not lze %}disabled{% endif %}></div>
+        <div style="flex:0 1 90px"><label>Pořadí</label><input type="number" name="poradi" value="{{ p.poradi }}" {% if not lze %}disabled{% endif %}></div>
+      </div>
+      <label>Text</label>
+      <textarea name="text" rows="{{ [4, (p.text | length // 90) + 2] | max }}" {% if not lze %}disabled{% endif %}>{{ p.text }}</textarea>
+      <div class="vz-rezim">
+        <span>Ve smlouvě:</span>
+        {% set r = 'povinna' if p.povinna else ('zapnuta' if p.vychozi else 'nabizena') %}
+        {% for k, n in [('povinna', 'povinná – nejde vypnout'), ('zapnuta', 'zapnutá – jde vypnout'), ('nabizena', 'nabízená – vypnutá, jde zapnout')] %}
+        <label class="zaskrt"><input type="radio" name="rezim" value="{{ k }}" {% if r == k %}checked{% endif %} {% if not lze %}disabled{% endif %}> {{ n }}</label>
+        {% endfor %}
+      </div>
+      {% if lze %}<div class="radek" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn ulozit maly" name="akce" value="ulozit">Uložit pasáž</button>
+        {% if vy and (vy.text != p.text or vy.nazev != p.nazev) %}<button class="btn sedy maly" name="akce" value="vychozi" onclick="return confirm('Vrátit výchozí text pasáže?')">Vrátit výchozí text</button>{% endif %}
+        {% if p.aktivni %}<button class="btn smazat jemne maly" name="akce" value="vyradit" style="margin-left:auto">Vyřadit ze vzoru</button>
+        {% else %}<button class="btn sedy maly" name="akce" value="vratit" style="margin-left:auto">Vrátit do vzoru</button>{% endif %}
+      </div>{% endif %}
+      {% if p.upravil %}<p class="napoveda" style="margin:6px 0 0">Upravil {{ p.upravil }} {{ p.upraveno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>{% endif %}
+    </form>
+  </details>
+  {% else %}<p class="napoveda">V článku zatím není žádná pasáž – bez pasáží se článek do smlouvy netiskne.</p>{% endfor %}
+  {% if lze %}
+  <details class="vz-pridat"><summary>+ Přidat pasáž do článku</summary>
+    <form method="post" action="/smlouvy/vzory/{{ v.kod }}/pasaz" class="vz-form">
+      <input type="hidden" name="clanek" value="{{ ck }}"><input type="hidden" name="poradi" value="{{ (pas | map(attribute='poradi') | max | default(0)) + 10 }}">
+      <label>Název</label><input type="text" name="nazev" required placeholder="např. Lešení zajišťuje objednatel">
+      <label>Text</label><textarea name="text" rows="4" required></textarea>
+      <div class="vz-rezim"><span>Ve smlouvě:</span>
+        <label class="zaskrt"><input type="radio" name="rezim" value="povinna"> povinná</label>
+        <label class="zaskrt"><input type="radio" name="rezim" value="zapnuta" checked> zapnutá</label>
+        <label class="zaskrt"><input type="radio" name="rezim" value="nabizena"> nabízená</label></div>
+      <p style="margin:8px 0 0"><button class="btn ulozit maly">Přidat pasáž</button></p>
+    </form>
+  </details>{% endif %}
+</div>
+{% endfor %}
+{% if lze %}
+<div class="karta">
+  <form method="post" action="/smlouvy/vzory/{{ v.kod }}/clanek" class="radek" style="gap:8px;align-items:flex-end">
+    <div style="flex:1 1 300px"><label>Nový článek (vloží se před Závěrečná ustanovení)</label><input type="text" name="nazev" required placeholder="např. Lešení a zábory"></div>
+    <div style="flex:0 0 auto"><button class="btn ulozit">{{ ikona('plus') }} Přidat článek</button></div>
+  </form>
+</div>
+{% endif %}
+<details class="karta vz-udaje"><summary><strong>Zástupné údaje do textu</strong> – co napíšete do {složených závorek}, doplní se ve smlouvě samo</summary>
+  <table class="seznam"><tr><th>Napište</th><th>Doplní se</th></tr>
+    <tr><td><code>{Role1}</code> / <code>{Role2}</code></td><td>{{ {'sod': 'Zhotovitel / Objednatel', 'kupni': 'Prodávající / Kupující', 'ramcova': 'Dodavatel / Partner', 'dodatek': 'Zhotovitel / Objednatel'}[v.druh] }}
+      (malým písmenem <code>{Role1_1}</code>, 2. pád <code>{Role1_2}</code>, obdobně <code>{Role2_1}</code>, <code>{Role2_2}</code>)</td></tr>
+    <tr><td><code>{cislo_smlouvy}</code></td><td>Číslo smlouvy</td></tr>
+    {% for k, popis, druhy in UDAJE if druhy == 'vse' or v.druh in druhy.split() %}<tr><td><code>{{ '{' ~ k ~ '}' }}</code></td><td>{{ popis }}</td></tr>{% endfor %}
+  </table>
+  <p class="napoveda">Nový řádek v textu = nový odstavec, řádek začínající „- “ = odrážka.</p>
+</details>
+{% endif %}
+{% else %}<div class="karta"><p>Zatím žádný vzor.</p></div>{% endif %}
+</div>
+</div>
+{% endblock %}
