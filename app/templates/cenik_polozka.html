@@ -83,7 +83,7 @@
     {% if h.rozdil is none %}<div class="napoveda">založeno</div>
     {% else %}
     <ul class="rozdil">
-      {% for pole_, a, b in h.rozdil if pole_ not in skryt %}
+      {% for pole_, a, b in h.rozdil if pole_ not in skryt and pole_ != 'dodavatel_firma_id' %}
       <li>{{ popisek_pole(tab, pole_) }}: <del>{{ a | hodnota }}</del> → <ins>{{ b | hodnota }}</ins></li>
       {% endfor %}
     </ul>

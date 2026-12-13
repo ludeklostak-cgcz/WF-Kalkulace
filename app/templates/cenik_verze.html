@@ -19,7 +19,7 @@
         <span class="napoveda">{{ radek.nazev }}</span></td>
       <td>{% if akce == 'zalozeni' %}<span class="stitek ok">nová</span>{% elif akce == 'zmena' %}<span class="stitek warn">změna</span>{% else %}<span class="stitek bad">vyřazena</span>{% endif %}</td>
       <td>{% if akce == 'zmena' %}
-        <ul class="rozdil">{% for pole_, a, b in rozdil if pole_ not in skryt %}
+        <ul class="rozdil">{% for pole_, a, b in rozdil if pole_ not in skryt and pole_ != 'dodavatel_firma_id' %}
           <li>{{ popisek_pole(tab, pole_) }}: <del>{{ a | hodnota }}</del> → <ins>{{ b | hodnota }}</ins></li>{% endfor %}</ul>
         {% elif akce == 'zalozeni' %}
           {% if jmeno == 'material' %}{{ novy.cena_mj | cislo(2) }} Kč / {{ novy.mj }}
