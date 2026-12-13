@@ -88,6 +88,8 @@ app.include_router(nabidky_web.router)
 app.include_router(sestavy_web.router)
 from . import m365_web  # noqa: E402
 app.include_router(m365_web.router)
+from . import navod_web  # noqa: E402
+app.include_router(navod_web.router)
 
 
 @app.middleware("http")

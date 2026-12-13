@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulek %}Návod k aplikaci{% endblock %}
+{% macro radky(uzly, uroven=0) -%}
+  {% for x in uzly %}
+  <tr data-href="/nastaveni/navod/{{ x.klic }}?jazyk={{ jazyk }}" {% if x.skryta %}class="zamitnuta"{% endif %}>
+    <td style="padding-left:{{ 10 + uroven * 22 }}px"><a href="/nastaveni/navod/{{ x.klic }}?jazyk={{ jazyk }}">{{ x.nazev }}</a></td>
+    <td class="napoveda">{{ x.klic }}</td>
+    <td class="napoveda">{{ (x.stranky or []) | join(', ') | truncate(60) }}</td>
+    <td>{% if x.skryta %}<span class="stitek sedy">skrytá</span>
+        {% elif x.zdroj == 'rucne' %}<span class="stitek modra">vlastní</span>
+        {% elif x.upraveno %}<span class="stitek warn">upravená</span>
+        {% else %}<span class="stitek ok">z balíku</span>{% endif %}
+        {% if stav_kapitol.get(x.klic) in ('zmenena', 'konflikt') %}<span class="stitek pozor">nová verze</span>{% endif %}</td>
+  </tr>
+  {% if x.deti %}{{ radky(x.deti, uroven + 1) }}{% endif %}
+  {% endfor %}
+{%- endmacro %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Návod k aplikaci</h1>
+  <a class="btn sedy" href="/navod">Otevřít návod</a></div>
+<p class="podnadpis pomoc">Kapitoly, které uživatel otevře klávesou F1. Každá kapitola má seznam stránek, na kterých se otevře.
+  S novou verzí aplikace přichází aktualizovaný návod – načtete ho tlačítkem níže; vaše ruční úpravy se bez potvrzení nepřepíšou.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="radek" style="gap:6px;margin:6px 0 12px">
+  {% for kl, n in JAZYKY.items() %}<a href="?jazyk={{ kl }}" class="btn maly {{ '' if kl == jazyk else 'sedy' }}">{{ n }}</a>{% endfor %}
+</div>
+
+{% if zmeny and muze_upravit %}
+<form method="post" action="/nastaveni/navod/nacist" class="karta">
+  <input type="hidden" name="jazyk" value="{{ jazyk }}">
+  <h2>Aktualizovaný návod k načtení ({{ zmeny | length }})</h2>
+  <table class="seznam">
+    <tr><th>Kapitola</th><th>Co se stane</th></tr>
+    {% for z in zmeny %}
+    <tr><td>{{ z.nazev }}</td><td>
+      {% if z.stav == 'nova' %}<span class="stitek ok">nová kapitola</span> – přidá se
+      {% elif z.stav == 'zmenena' %}<span class="stitek modra">změněná</span> – nahradí se (ručně jste ji neupravovali)
+      {% else %}<span class="stitek warn">upravili jste ji</span>
+        <label class="zaskrt" style="display:inline-flex;margin-left:8px"><input type="radio" name="volba__{{ z.klic }}" value="ponechat" checked> ponechat moji</label>
+        <label class="zaskrt" style="display:inline-flex;margin-left:8px"><input type="radio" name="volba__{{ z.klic }}" value="prevzit"> převzít novou</label>
+        <a href="/nastaveni/navod/{{ z.klic }}?jazyk={{ jazyk }}" class="napoveda" style="margin-left:8px">zobrazit moji</a>
+      {% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <p><button class="btn ulozit">Načíst aktualizovaný návod</button></p>
+</form>
+{% elif muze_upravit %}
+<p class="hlaska ok bez-zavreni">Návod odpovídá aktuální verzi aplikace.</p>
+{% endif %}
+
+<div class="karta tabulka">
+  <table class="seznam">
+    <tr><th>Kapitola</th><th>Klíč</th><th>Otevře se na (F1)</th><th>Stav</th></tr>
+    {{ radky(strom) }}
+  </table>
+</div>
+
+{% if muze_upravit %}
+<form method="post" action="/nastaveni/navod/nova" class="karta radek">
+  <input type="hidden" name="jazyk" value="{{ jazyk }}">
+  <div><label>Nová kapitola</label><input type="text" name="nazev" required placeholder="např. Reklamace"></div>
+  <div><label>Pod kapitolu</label><select name="nadrazena"><option value="">— hlavní úroveň —</option>
+    {% for x in strom %}<option value="{{ x.klic }}">{{ x.nazev }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn ulozit">Založit</button></div>
+</form>
+{% endif %}
+{% endblock %}

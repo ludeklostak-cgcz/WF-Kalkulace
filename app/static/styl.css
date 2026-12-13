@@ -1008,3 +1008,61 @@ details.akce-vysuv .vysuv p{margin:6px 0 0}
 .pv-formular{display:flex;gap:6px;align-items:center}
 .pv-formular select{flex:1;min-width:0;margin:0;height:34px;padding-top:0;padding-bottom:0}
 .pv-formular .btn{height:34px}
+
+/* --- Návod k aplikaci (F1, /navod, Nastavení → Návod) --- */
+.napoveda-menu a[role=menuitem]{display:block;padding:8px 10px;border-radius:6px;font-size:14px;color:inherit;text-decoration:none}
+.napoveda-menu a[role=menuitem]:hover{background:var(--bg)}
+.napoveda-menu button kbd{float:right}
+kbd{display:inline-block;font:600 11px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:0 6px;border:1px solid var(--line);
+  border-bottom-width:2px;border-radius:5px;background:var(--bg);color:var(--ink);vertical-align:1px}
+.navod{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
+.navod-obsah-menu{position:sticky;top:calc(var(--hlava) + 14px);max-height:calc(100vh - var(--hlava) - 28px);overflow:auto;scrollbar-width:thin}
+.navod-hledat input{width:100%;margin:0 0 10px}
+.navod-strom{list-style:none;margin:0;padding:0}
+.navod-strom.vnorene{padding-left:12px;border-left:2px solid var(--line);margin:2px 0 6px 8px}
+.navod-strom a{display:block;padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:14px;line-height:1.3}
+.navod-strom a:hover{background:var(--card)}
+.navod-strom a.aktivni{background:var(--accent);color:#fff;font-weight:600}
+.navod-clanek{padding:26px 34px 30px;max-width:920px}
+.navod-hlava{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.navod-hlava h1{margin-top:0}
+.navod-dalsi{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:28px;padding-top:14px;font-weight:600}
+.navod-vysledek{padding:10px 0;border-bottom:1px solid var(--line)}
+.navod-text{font-size:15px;line-height:1.6;color:var(--ink)}
+.navod-text h2{font-size:20px;margin:28px 0 8px;padding-top:6px}
+.navod-text h3{font-size:16px;margin:20px 0 6px}
+.navod-text p,.navod-text ul,.navod-text ol{margin:0 0 12px}
+.navod-text li{margin:3px 0}
+.navod-text img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(16,24,40,.08);margin:8px 0 4px}
+.navod-text img[src$=".svg"]{border:0;box-shadow:none}
+.navod-text table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:14px}
+.navod-text th,.navod-text td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.navod-text th{background:var(--bg);font-weight:600}
+.navod-text code{background:var(--bg);border-radius:4px;padding:1px 5px;font-size:13px}
+.navod-text blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--line);color:var(--quiet)}
+.navod-text .admonition{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:12px 0;background:#f5f9fd}
+.navod-text .admonition-title{font-weight:700;margin:0 0 4px}
+.navod-text .admonition p:last-child{margin-bottom:0}
+.navod-text .admonition.tip{border-left-color:var(--ok);background:#f0f9f4}
+.navod-text .admonition.warning,.navod-text .admonition.pozor{border-left-color:var(--warn);background:#fff8ec}
+.navod-text .admonition.danger{border-left-color:var(--bad);background:#fdf1f1}
+.navod-text .admonition.auto{border-left-color:#7b5cd6;background:#f6f3fd}
+.navod-text .admonition.auto .admonition-title::before{content:"⚙ "}
+.navod-text .admonition.ty{border-left-color:#e08a00;background:#fff8ec}
+.navod-text .admonition.ty .admonition-title::before{content:"✋ "}
+/* F1 okno */
+.navod-f1{position:fixed;inset:0;z-index:60}
+.navod-f1[hidden]{display:none}
+.navod-f1-zavoj{position:absolute;inset:0;background:rgba(29,39,51,.35)}
+.navod-f1-okno{position:absolute;top:0;right:0;bottom:0;width:min(720px,100vw);background:var(--card);box-shadow:-10px 0 30px rgba(16,24,40,.2);
+  display:flex;flex-direction:column}
+.navod-f1-hlava{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.navod-f1-hlava h2{flex:1;margin:0;font-size:18px;min-width:200px}
+.navod-f1-stitek{font-size:12px;font-weight:600;color:var(--quiet);width:100%}
+.navod-f1-hlava .hlaska-zavrit{position:static;opacity:.7}
+.navod-f1-telo{overflow:auto;padding:16px 22px 40px;flex:1}
+/* editor */
+.navod-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+textarea.kod{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#navod-nahled{max-height:640px;overflow:auto;padding:14px 18px;margin:0}
+@media(max-width:1000px){.navod{grid-template-columns:1fr}.navod-obsah-menu{position:static;max-height:none}.navod-editor{grid-template-columns:1fr}.navod-clanek{padding:18px}}

@@ -243,6 +243,12 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   mění jen uživatel s úpravou modulu v rozsahu Vše / Středisko – v bočním panelu (blok Vlastník, `POST /vlastnik`),
   ve formuláři poptávky a firmy, hromadně v seznamu poptávek. Výběr lidí = aktivní uživatelé s právem číst modul
   (dříve jen podle role – technika nešlo vybrat, protože nikdo neměl roli Technik).
+- 1.3.0: NÁVOD K APLIKACI (F1). Kapitoly v `navod_kapitola` (migrace 046, po jazycích), výchozí obsah = balík
+  `app/navod/<jazyk>/*.md` + obrázky `app/static/navod/` (schémata a výřezy: `nastaveni/navod/`). F1 na kterékoli
+  stránce otevře kapitolu podle adresy (`stranky`, `:id`, `*`), `/navod` = celý návod s obsahem a hledáním.
+  Správa → Návod k aplikaci: editor (Markdown, náhled, obrázky), stránky pro F1, skrytí, nová kapitola,
+  „Načíst aktualizovaný návod“ (nové a nezměněné se převezmou, u ručně upravených volba ponechat / převzít).
+  Při změně funkcí aplikace upravte i kapitolu v `app/navod/cs/`.
 
 ## Vzhled (v0.43.0)
 

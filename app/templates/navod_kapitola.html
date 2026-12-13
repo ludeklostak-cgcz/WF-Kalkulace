@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulek %}{{ k.nazev }} – Návod{% endblock %}
+{% block drobky %}<a href="/nastaveni/navod?jazyk={{ jazyk }}">Návod k aplikaci</a>{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ k.nazev }}</h1>
+  <a class="btn sedy" href="/navod/k/{{ k.klic }}">Zobrazit v návodu</a></div>
+<p class="podnadpis">{{ 'z balíku aplikace' if k.zdroj == 'balik' else 'vlastní kapitola' }}{% if k.upraveno and k.zdroj == 'balik' %} · ručně upravená{% endif %}
+  · změnil {{ k.zmenil or '—' }} {{ k.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="post" action="/nastaveni/navod/{{ k.klic }}" class="karta" id="navod-form">
+  <input type="hidden" name="jazyk" value="{{ jazyk }}">
+  <div class="mrizka">
+    <div class="cela"><label>Název</label><input type="text" name="nazev" value="{{ k.nazev }}" required {% if not muze_upravit %}disabled{% endif %}></div>
+    <div><label>Pod kapitolu</label><select name="nadrazena" {% if not muze_upravit %}disabled{% endif %}><option value="">— hlavní úroveň —</option>
+      {% for x in kapitoly if x.klic != k.klic %}<option value="{{ x.klic }}" {% if x.klic == k.nadrazena %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}</select></div>
+    <div><label>Pořadí</label><input type="number" name="poradi" value="{{ k.poradi }}" {% if not muze_upravit %}disabled{% endif %}></div>
+    <div class="cela"><label>Otevře se klávesou F1 na stránkách</label>
+      <textarea name="stranky" rows="2" {% if not muze_upravit %}disabled{% endif %}>{{ (k.stranky or []) | join('\n') }}</textarea>
+      <div class="napoveda pomoc">Jedna adresa na řádek, např. <code>/poptavky/:id</code> (detail poptávky) nebo <code>/sklad*</code> (vše pod Skladem).</div></div>
+  </div>
+  <div class="navod-editor">
+    <div>
+      <div class="radek" style="justify-content:space-between;align-items:center;margin:10px 0 4px">
+        <label style="margin:0">Text (Markdown)</label>
+        {% if muze_upravit %}<span class="radek" style="gap:6px">
+          <label class="btn sedy maly" style="margin:0;cursor:pointer">Vložit obrázek<input type="file" accept="image/*" id="navod-obrazek" hidden></label>
+          <button type="button" class="btn sedy maly" id="navod-nahled-btn">Náhled</button></span>{% endif %}
+      </div>
+      <textarea name="obsah" id="navod-obsah" rows="28" class="kod" {% if not muze_upravit %}disabled{% endif %}>{{ k.obsah }}</textarea>
+      <p class="napoveda pomoc"><code>## Nadpis</code>, <code>**tučně**</code>, <code>- odrážka</code>, tabulka <code>| a | b |</code>,
+        rámeček <code>!!! tip "Tip"</code> / <code>!!! auto "Aplikace udělá sama"</code> / <code>!!! warning "Pozor"</code> (text odsadit 4 mezerami),
+        klávesa <code>&lt;kbd&gt;F1&lt;/kbd&gt;</code>, odkaz na kapitolu <code>[Poptávky](/navod/k/poptavky)</code>.</p>
+    </div>
+    <div><label style="margin:10px 0 4px">Náhled</label><div class="navod-text karta" id="navod-nahled">{{ nahled | safe }}</div></div>
+  </div>
+  {% if muze_upravit %}
+  <div class="radek" style="justify-content:space-between;margin-top:10px">
+    <span class="radek" style="gap:10px;align-items:center"><button class="btn ulozit">Uložit kapitolu</button>
+      <label class="zaskrt"><input type="checkbox" name="skryta" value="1" {% if k.skryta %}checked{% endif %}> skrýt v návodu</label></span>
+    <button class="btn smazat" name="smazat" value="1" formnovalidate
+            onclick="return confirm('{{ 'Skrýt kapitolu z balíku? Při načtení aktualizace ji můžete vrátit.' if k.zdroj == 'balik' else 'Smazat vlastní kapitolu?' }}')">
+      {{ 'Skrýt kapitolu' if k.zdroj == 'balik' else 'Smazat kapitolu' }}</button>
+  </div>
+  {% endif %}
+</form>
+<script>
+(function () {
+  var t = document.getElementById('navod-obsah'), n = document.getElementById('navod-nahled');
+  var b = document.getElementById('navod-nahled-btn'), f = document.getElementById('navod-obrazek');
+  function nahled() {
+    fetch('/api/navod/nahled', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({obsah: t.value})})
+      .then(function (r) { return r.json(); }).then(function (d) { n.innerHTML = d.html; });
+  }
+  if (b) b.addEventListener('click', nahled);
+  var c; if (t) t.addEventListener('input', function () { clearTimeout(c); c = setTimeout(nahled, 800); });
+  if (f) f.addEventListener('change', function () {
+    if (!f.files[0]) return;
+    var fd = new FormData(); fd.append('soubor', f.files[0]);
+    fetch('/nastaveni/navod-obrazek', {method: 'POST', body: fd}).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.markdown) { alert(d.detail || 'Obrázek se nepodařilo nahrát.'); return; }
+      var i = t.selectionStart || t.value.length;
+      t.value = t.value.slice(0, i) + '\n' + d.markdown + '\n' + t.value.slice(i); nahled(); f.value = '';
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -47,6 +47,9 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
           <span class="napoveda-stav">{{ 'Popisky' if _napoveda else 'Popisky vypnuté' }}</span></summary>
         <div class="napoveda-menu" role="menu">
+          <div class="napoveda-nadpis">Návod</div>
+          <button type="button" role="menuitem" onclick="wfNavod.otevri()">Návod k této stránce <kbd>F1</kbd></button>
+          <a role="menuitem" href="/navod">Celý návod k aplikaci</a>
           <div class="napoveda-nadpis">Popisky a vysvětlivky</div>
           <button type="button" role="menuitem" data-rozsah="stranka" onclick="wfNapoveda('stranka', document.body.classList.contains('bez-napovedy'))">
             <span class="na-strance">{{ 'Skrýt' if _napoveda else 'Zobrazit' }}</span> na této stránce</button>
@@ -191,6 +194,43 @@ window.wfPanel = (function () {
 </main>
 <footer>© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze {{ VERZE }}</footer>
 {% if u and u.role %}
+<div class="navod-f1" id="navod-f1" hidden role="dialog" aria-modal="true" aria-labelledby="navod-f1-nazev">
+  <div class="navod-f1-zavoj" data-zavrit></div>
+  <div class="navod-f1-okno">
+    <div class="navod-f1-hlava">
+      <span class="navod-f1-stitek">Návod <kbd>F1</kbd></span>
+      <h2 id="navod-f1-nazev">Návod</h2>
+      <a class="btn sedy maly" id="navod-f1-cely" href="/navod">Celý návod</a>
+      <a class="btn sedy maly" id="navod-f1-upravit" href="#" hidden>Upravit</a>
+      <button type="button" class="hlaska-zavrit" data-zavrit aria-label="Zavřít návod" title="Zavřít (Esc)">&times;</button>
+    </div>
+    <div class="navod-f1-telo navod-text" id="navod-f1-telo"><p class="napoveda">Načítám…</p></div>
+  </div>
+</div>
+<script>
+/* F1 = návod k aktuální stránce (/api/navod?cesta=…), Esc zavře. */
+window.wfNavod = (function () {
+  var el = document.getElementById('navod-f1'), telo = document.getElementById('navod-f1-telo');
+  function zavri() { el.hidden = true; }
+  function otevri() {
+    var d = document.getElementById('napoveda-volba'); if (d) d.open = false;
+    el.hidden = false; telo.innerHTML = '<p class="napoveda">Načítám…</p>';
+    fetch('/api/navod?cesta=' + encodeURIComponent(location.pathname)).then(function (r) { return r.json(); }).then(function (k) {
+      document.getElementById('navod-f1-nazev').textContent = k.nazev;
+      telo.innerHTML = k.html; telo.scrollTop = 0;
+      document.getElementById('navod-f1-cely').href = k.klic ? '/navod/k/' + k.klic : '/navod';
+      var u = document.getElementById('navod-f1-upravit'); u.hidden = !k.upravit; u.href = '/nastaveni/navod/' + k.klic;
+    }).catch(function () { telo.innerHTML = '<p class="napoveda">Návod se nepodařilo načíst.</p>'; });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'F1') { e.preventDefault(); otevri(); }
+    else if (e.key === 'Escape' && !el.hidden) zavri();
+  });
+  el.addEventListener('click', function (e) { if (e.target.closest('[data-zavrit]')) zavri(); });
+  window.addEventListener('help', function (e) { e.preventDefault(); otevri(); });   // starší prohlížeče (onhelp)
+  return {otevri: otevri, zavri: zavri};
+})();
+</script>
 <script>
 /* Upozornění (.hlaska) se dají zavřít křížkem; zavřené se na stejné stránce už neukáže, dokud se nezmění jeho text.
    Uloženo za uživatele (/api/upozorneni). Výjimka: třída bez-zavreni. Hlášku po akci (?zprava=) jen zavře, neukládá. */

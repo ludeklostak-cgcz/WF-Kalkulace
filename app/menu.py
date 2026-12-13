@@ -144,6 +144,7 @@ MENU = [
          ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
          ("Šablony sestav", "/nastaveni/sestavy", ("sprava", "cteni")),
          ("Šablony nabídek", "/nastaveni/nabidky", ("sprava", "cteni")),
+         ("Návod k aplikaci", "/nastaveni/navod", ("sprava", "cteni")),
          ("Pošta a kalendář (M365)", "/schranky", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},

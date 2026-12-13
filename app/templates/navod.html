@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
+{% block titulek %}{{ k.nazev if k else 'Hledání' }} – Návod{% endblock %}
+{% block drobky %}<a href="/navod">Návod k aplikaci</a>{% endblock %}
+{% macro polozky(uzly, uroven=0) -%}
+<ul class="navod-strom{{ ' vnorene' if uroven }}">
+  {% for x in uzly %}
+  <li><a href="/navod/k/{{ x.klic }}" {% if k and x.klic == k.klic %}class="aktivni" aria-current="page"{% endif %}>{{ x.nazev }}</a>
+    {% if x.deti %}{{ polozky(x.deti, uroven + 1) }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+{% block obsah %}
+<div class="navod">
+  <aside class="navod-obsah-menu">
+    <form method="get" action="/navod" class="navod-hledat">
+      <input type="search" name="q" value="{{ q }}" placeholder="Hledat v návodu…" aria-label="Hledat v návodu">
+    </form>
+    {{ polozky(strom) }}
+    <p class="napoveda" style="margin:14px 4px 0">Na kterékoli stránce stiskněte <kbd>F1</kbd> – otevře se návod k tomu, co máte před sebou.</p>
+  </aside>
+  <article class="navod-clanek karta">
+    {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+    {% if q %}
+      <h1>Hledání: {{ q }}</h1>
+      {% for r in nalezeno %}
+        <div class="navod-vysledek"><a href="/navod/k/{{ r.klic }}"><strong>{{ r.nazev }}</strong></a><div class="napoveda">{{ r.ukazka }}</div></div>
+      {% else %}<p class="napoveda">Nic nenalezeno. Zkuste jiné slovo.</p>{% endfor %}
+    {% elif k %}
+      <div class="navod-hlava">
+        <h1>{{ k.nazev }}</h1>
+        {% if muze_upravit %}<a class="btn sedy maly" href="/nastaveni/navod/{{ k.klic }}?jazyk={{ k.jazyk }}">Upravit kapitolu</a>{% endif %}
+      </div>
+      <div class="navod-text">{{ obsah | safe }}</div>
+      <nav class="navod-dalsi">
+        {% if sousedni.pred %}<a href="/navod/k/{{ sousedni.pred.klic }}">← {{ sousedni.pred.nazev }}</a>{% else %}<span></span>{% endif %}
+        {% if sousedni.po %}<a href="/navod/k/{{ sousedni.po.klic }}">{{ sousedni.po.nazev }} →</a>{% endif %}
+      </nav>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}
