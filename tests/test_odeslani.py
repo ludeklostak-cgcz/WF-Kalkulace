@@ -111,7 +111,12 @@ def test_bez_microsoft_365_nejde_odeslat(admin, skladnik):  # noqa: F811
         assert nakup.objednavka(conn, cislo)["stav"] == "navrh"
 
 
-def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_zapnuty, posta):  # noqa: F811
+def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_zapnuty, posta, monkeypatch):  # noqa: F811
+    import shutil
+
+    from app import nabidky
+    if not shutil.which("soffice"):                                    # CI bez LibreOffice: Word → PDF napodobit
+        monkeypatch.setattr(nabidky, "na_pdf", lambda data: b"%PDF-1.4 test")
     from test_obchodni_pripad import _poptavka_z_formulare
     cislo = _poptavka_z_formulare(klient)
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
@@ -145,10 +150,11 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
     assert "Poslat klientovi k podpisu" in admin.get(f"/smlouvy/{sml}").text
     t = admin.get(f"/email/napsat?ucel=smlouva&id={sml}").text
     assert "k podpisu" in t
-    admin.post("/email/napsat", data={"ucel": "smlouva", "id": sml, "komu": "klient@example.cz",
-                                      "predmet": f"Smlouva {sml}", "text": "Dobrý den"})
+    r = admin.post("/email/napsat", data={"ucel": "smlouva", "id": sml, "komu": "klient@example.cz",
+                                          "predmet": f"Smlouva {sml}", "text": "Dobrý den"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/smlouvy/{sml}?zprava=")
     od, z = posta["odeslane"][-1]
-    assert any(n.endswith(".pdf") for n in _prilohy(z))
+    assert z["Subject"] == f"Smlouva {sml}" and any(n.endswith(".pdf") for n in _prilohy(z))
     with db.spojeni() as conn:
         assert conn.execute("SELECT stav FROM smlouva WHERE cislo = %s", (sml,)).fetchone()["stav"] == "odeslana"
 
