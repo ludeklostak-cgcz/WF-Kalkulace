@@ -27,7 +27,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, napoveda, souvislosti, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -57,7 +57,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto,
-                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
+                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -318,6 +318,21 @@ async def napoveda_nastav(request: Request, u=Depends(auth.prihlaseny)):
     with db.spojeni() as conn:
         n = napoveda.nastav(conn, u, rozsah, bool(f.get("zapnuto")), str(f.get("cesta") or "/"))
     return {"ok": True, "napoveda": n}
+
+
+@app.post("/api/upozorneni")
+async def upozorneni_nastav(request: Request, u=Depends(auth.prihlaseny)):
+    """Křížek u upozornění: {cesta, otisk} skryje, {cesta, obnovit: true} vrátí všechna skrytá na stránce."""
+    f = await request.json()
+    cesta = str(f.get("cesta") or "/")
+    with db.spojeni() as conn:
+        if f.get("obnovit"):
+            upozorneni.obnov(conn, u, cesta)
+            return {"ok": True, "skryta": []}
+        try:
+            return {"ok": True, "skryta": upozorneni.skryj(conn, u, cesta, f.get("otisk"))}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/panel")

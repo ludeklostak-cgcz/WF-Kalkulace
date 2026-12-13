@@ -231,6 +231,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   o `--pv`, zavřený = svislý pruh; do 1100 px jen vysunutí). Akce kalkulace ve skupinách Postup / Dokumenty /
   Verze a varianty, stejně vysoká tlačítka, „Nová varianta…“ a „Zamítnout variantu…“ jako vysouvací okénko,
   porovnání verzí v řadě (Porovnat s [verze] Porovnat).
+- 1.2.2: ZAVÍRATELNÁ UPOZORNĚNÍ – každá `.hlaska` má křížek vpravo nahoře; zavřené se uživateli na stejné stránce
+  už neukáže, dokud se nezmění jeho text (otisk textu, `uzivatel.skryta_upozorneni`, migrace 044, `app/upozorneni.py`,
+  `POST /api/upozorneni`). Hláška po akci (`?zprava=`) se jen zavře. Menu Popisky → „Znovu zobrazit zavřená
+  upozornění“. Výjimka: třída `bez-zavreni`.
 
 ## Vzhled (v0.43.0)
 

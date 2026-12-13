@@ -52,7 +52,10 @@
             <span class="na-strance">{{ 'Skrýt' if _napoveda else 'Zobrazit' }}</span> na této stránce</button>
           <button type="button" role="menuitem" onclick="wfNapoveda('vse', true)">Zobrazit všude</button>
           <button type="button" role="menuitem" onclick="wfNapoveda('vse', false)">Skrýt všude</button>
-          <div class="napoveda-pata">Pamatuje si aplikace pro váš účet. Data, prázdné seznamy a upozornění zůstávají vidět vždy.</div>
+          {% set _skryta = SKRYTA_UPOZORNENI(u, request.url.path) if request is defined else [] %}
+          <button type="button" role="menuitem" id="upozorneni-obnovit" onclick="wfUpozorneni.obnov()" {% if not _skryta %}hidden{% endif %}>
+            Znovu zobrazit zavřená upozornění</button>
+          <div class="napoveda-pata">Pamatuje si aplikace pro váš účet. Data a prázdné seznamy zůstávají vidět vždy; upozornění zavřete křížkem.</div>
         </div>
       </details>
       <script>
@@ -187,6 +190,49 @@ window.wfPanel = (function () {
 {% endif %}
 </main>
 <footer>© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze {{ VERZE }}</footer>
+{% if u and u.role %}
+<script>
+/* Upozornění (.hlaska) se dají zavřít křížkem; zavřené se na stejné stránce už neukáže, dokud se nezmění jeho text.
+   Uloženo za uživatele (/api/upozorneni). Výjimka: třída bez-zavreni. Hlášku po akci (?zprava=) jen zavře, neukládá. */
+window.wfUpozorneni = (function () {
+  var cesta = {{ request.url.path | tojson }}, skryta = {{ (SKRYTA_UPOZORNENI(u, request.url.path) if request is defined else []) | tojson }};
+  var zprava = new URLSearchParams(location.search).get('zprava');
+  function text(el) {
+    var c = el.cloneNode(true); c.querySelectorAll('.hlaska-zavrit,button,input,select,textarea').forEach(function (x) { x.remove(); });
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function otisk(t) {                                       // krátký otisk textu (FNV-1a, base36)
+    var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  }
+  function api(data) {
+    return fetch('/api/upozorneni', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                     body: JSON.stringify(Object.assign({cesta: cesta}, data))});
+  }
+  function priprav() {
+    document.querySelectorAll('.hlaska').forEach(function (el) {
+      if (el.dataset.zavirani || el.classList.contains('bez-zavreni') || el.closest('.bocni-panel,.chat-panel,.vysuv')) return;
+      el.dataset.zavirani = '1';
+      var t = text(el), o = otisk(t);
+      if (skryta.indexOf(o) >= 0) { el.hidden = true; el.style.display = 'none'; return; }
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'hlaska-zavrit'; b.title = 'Zavřít upozornění'; b.setAttribute('aria-label', 'Zavřít upozornění');
+      b.innerHTML = '&times;';
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        el.hidden = true; el.style.display = 'none';
+        if (zprava && t.indexOf(zprava.trim()) >= 0) return;  // jednorázová hláška po akci
+        skryta.push(o); api({otisk: o});
+        var r = document.getElementById('upozorneni-obnovit'); if (r) r.hidden = false;
+      });
+      el.classList.add('se-zavrenim'); el.appendChild(b);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', priprav); else priprav();
+  return {obnov: function () { api({obnovit: true}).then(function () { location.reload(); }); }};
+})();
+</script>
+{% endif %}
 <script>
 /* Zkrácený nadpis pole („…“) ukáže celý text v bublině. */
 (function () {
