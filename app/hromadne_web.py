@@ -39,11 +39,27 @@ async def hromadne_export(request: Request, u=Depends(auth.prihlaseny)):
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(jmeno)}"})
 
 
+@router.post("/kos/{druh}/vysypat")
+async def kos_vysypat(request: Request, druh: str, u=Depends(auth.prihlaseny)):
+    """Celý koš daného seznamu trvale smazat (jen admin)."""
+    from . import kos
+    f = await request.form()
+    zpet = str(f.get("zpet") or "/")
+    with db.spojeni() as conn:
+        return _zpet(zpet, kos.zprava(*kos.vysypat(conn, u, druh)))
+
+
 @router.post("/hromadne/{druh}/{akce}")
 async def hromadne_akce(request: Request, druh: str, akce: str, u=Depends(auth.prihlaseny)):
     f = await request.form()
     ids = f.getlist("ids")
     zpet = str(f.get("zpet") or "/")
+    if akce == "trvale":                                   # trvalé smazání z koše – zpráva s důvody přeskočení
+        from . import kos
+        if druh not in kos.DRUHY:
+            raise HTTPException(status_code=404, detail="Tento seznam koš nemá.")
+        with db.spojeni() as conn:
+            return _zpet(zpet, kos.zprava(*kos.vysypat(conn, u, druh, ids)))
     with db.spojeni() as conn:
         hotovo, preskoceno = hromadne.proved(conn, u, druh, akce, ids)
     nazev = next((a["nazev"] for a in [a for sl in hromadne.DRUHY.get(druh, {}).get("akce", {})

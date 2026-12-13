@@ -217,6 +217,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`pomoc`, dá se skrýt). Pojistka v CSS: od 701 px šířky je nadpis bez ovládacího prvku vždy na jednom řádku,
   co se nevejde, skončí „…“ a celý text je v bublině (skript v base.html). Nový nadpis držte krátký (do cca 28 znaků),
   vysvětlení patří do popisku pod polem.
+- 1.2.0: BOČNÍ PANEL DETAILU – Historie (kdo, kdy, co; audit + události záznamu) a Souvislosti (přímé odkazy na
+  navázané záznamy: firma, osoby, poptávka, kalkulace, nabídky, zakázka, smlouvy, protokoly, faktury, úkoly,
+  objednávky, přepravy, skladové karty). Pozná se podle adresy (`app/souvislosti.py` STRANKY), obsah z
+  `GET /api/panel?cesta=`, rozbalení si pamatuje uživatel (`uzivatel.panel`, migrace 043, `POST /api/panel/stav`).
+  Od 1360 px vedle obsahu (zavřený = úzký pruh), užší obrazovka = výsuvná záložka u pravého okraje. Odkazy jen do
+  modulů, které uživatel smí číst. ZAMÍTNUTÍ VARIANTY kalkulace (stav `zamitnuto`, důvod povinný, nejde upravit /
+  schválit / odeslat, „Zrušit zamítnutí“ vrátí předchozí stav). VYSYPAT KOŠ (`app/kos.py`, jen admin): poptávky,
+  firmy, osoby, skladové karty a produkty, úkoly – tlačítko „Vysypat koš“ i hromadné „Smazat trvale“; záznamy
+  s doklady (zakázka, odeslaná nabídka, faktura, smlouva, protokol, skladový pohyb, dodavatel v ceníku…) se přeskočí
+  s důvodem; audit zůstává (u firem a osob bez osobních údajů).
 
 ## Vzhled (v0.43.0)
 

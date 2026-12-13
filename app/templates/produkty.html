@@ -17,7 +17,7 @@
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i vyřazené</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
 </form>
-{% from "_kos.html" import kos_lista %}{{ kos_lista('/produkty', kos, v_kosi, u) }}
+{% from "_kos.html" import kos_lista %}{{ kos_lista('/produkty', kos, v_kosi, u, 'produkt') }}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="karta tabulka">
 <table class="seznam produkty" {{ hromadne('produkt', u, slozka) }}>

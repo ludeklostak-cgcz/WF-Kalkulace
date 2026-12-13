@@ -174,6 +174,7 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
                    muze_korigovat=prava.zvlastni(u, "korekce_kalkulace") and upravitelna,
                    muze_schvalit=prava.zvlastni(u, "schvaleni_kalkulace") and upravitelna,
                    muze_novou=prava.smi(u, "kalkulace", "zapis"),
+                   muze_zamitnout=prava.smi(u, "kalkulace", "uprava"),
                    muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), muze_tisk=prava.zvlastni(u, "tisk"),
                    vidi_ceny=prava.zvlastni(u, "ceny"))
 
@@ -302,6 +303,25 @@ def kalkulace_schvalit(request: Request, cislo: str, verze: int, u=Depends(auth.
         kk.schval(conn, u["email"], p, kk.kalkulace(conn, p, verze))
     zprava = obchodni_pripad.po_schvaleni(cislo, verze, u["email"])       # po commitu schválení
     return _zpet(cislo, verze, "Kalkulace schválena" + (f" – {zprava}" if zprava else ""))
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/zamitnout")
+def kalkulace_zamitnout(request: Request, cislo: str, verze: int, duvod: str = Form(""),
+                        u=Depends(auth.pravo("kalkulace", "uprava"))):
+    _over_kalkulaci(u, cislo, "uprava")
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.zamitni(conn, u["email"], p, kk.kalkulace(conn, p, verze), duvod)
+    return _zpet(cislo, verze, "Varianta zamítnuta")
+
+
+@router.post("/poptavky/{cislo}/kalkulace/{verze}/vratit-zamitnuti")
+def kalkulace_vratit_zamitnuti(request: Request, cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "uprava"))):
+    _over_kalkulaci(u, cislo, "uprava")
+    with db.spojeni() as conn:
+        p = pp.poptavka(conn, cislo)
+        kk.vrat_zamitnutou(conn, u["email"], p, kk.kalkulace(conn, p, verze))
+    return _zpet(cislo, verze, "Zamítnutí zrušeno")
 
 
 @router.post("/poptavky/{cislo}/kalkulace/{verze}/nova")

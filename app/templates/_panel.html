@@ -1,0 +1,33 @@
+{# Obsah bočního panelu detailu – načítá base.html z /api/panel (app/souvislosti.py). #}
+{% from "_ikony.html" import ikona %}
+<details class="panel-sekce" data-sekce="historie" {% if stav.historie %}open{% endif %}>
+  <summary>{{ ikona('historie', 16) }} Historie <span class="pocet">{{ historie | length }}</span></summary>
+  <ol class="panel-historie">
+    {% for h in historie %}
+    <li {% if loop.index > 12 %}class="dalsi" hidden{% endif %}>
+      <div class="ph-text" title="{{ h.text }}">{{ h.text }}</div>
+      {% if h.detail %}<div class="ph-detail" title="{{ h.detail }}">{{ h.detail }}</div>{% endif %}
+      <div class="ph-kdo">{{ h.kdo_jmeno }} · {{ h.kdy_text }}</div>
+    </li>
+    {% else %}
+    <li class="napoveda">Zatím bez záznamů.</li>
+    {% endfor %}
+  </ol>
+  {% if historie | length > 12 %}<button type="button" class="odkaz panel-vice"
+    onclick="this.previousElementSibling.querySelectorAll('li.dalsi').forEach(l=>l.hidden=false);this.remove()">Zobrazit vše ({{ historie | length }})</button>{% endif %}
+</details>
+<details class="panel-sekce" data-sekce="souvislosti" {% if stav.souvislosti %}open{% endif %}>
+  <summary>{{ ikona('dokumenty', 16) }} Souvislosti <span class="pocet">{{ souvislosti | sum(attribute='polozky', start=[]) | length }}</span></summary>
+  {% for g in souvislosti %}
+  <div class="panel-skupina">
+    <div class="ps-nadpis">{{ ikona(g.ikona, 14) }} {{ g.nazev }} <span class="napoveda">{{ g.polozky | length }}</span></div>
+    <ul>
+      {% for p in g.polozky %}
+      <li><a href="{{ p.url }}">{{ p.text }}</a>{% if p.popis %}<span class="ps-popis">{{ p.popis }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <p class="napoveda" style="margin:6px 2px">Žádné navázané záznamy.</p>
+  {% endfor %}
+</details>

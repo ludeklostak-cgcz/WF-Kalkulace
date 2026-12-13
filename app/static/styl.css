@@ -914,3 +914,61 @@ body:not(.bez-napovedy) .napoveda-volba>summary svg{color:var(--accent)}
 @media (min-width:701px){
   label:not(:has(input,select,textarea)):not(.zaskrt):not(.volba-parametru){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+tr.zamitnuta td{color:var(--quiet)}tr.zamitnuta td .cislo,tr.zamitnuta td strong{text-decoration:line-through}
+
+/* Boční panel detailu: Historie a Souvislosti (base.html, _panel.html, app/souvislosti.py) */
+main.s-panelem{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 24px;align-items:start}
+body.s-bokem main.s-panelem{max-width:1660px}
+main.s-panelem>.drobky{grid-column:1 / -1}
+main.s-panelem>.hlavni-obsah{min-width:0}
+.bocni-panel{position:sticky;top:12px;max-height:calc(100vh - 96px);overflow:auto;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.06);font-size:13px;scrollbar-width:thin}
+.panel-prepinac{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);
+  padding:10px 12px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.panel-prepinac:hover{background:var(--bg)}
+.panel-prepinac-text{flex:1}
+.panel-sipka{transition:transform .15s;color:var(--quiet)}
+.panel-obsah{padding:4px 10px 10px}
+.panel-sekce{border-bottom:1px solid var(--line);padding:4px 0}
+.panel-sekce:last-child{border-bottom:0}
+.panel-sekce>summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;padding:8px 2px;list-style:none;color:var(--ink)}
+.panel-sekce>summary::-webkit-details-marker{display:none}
+.panel-sekce>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--quiet);border-bottom:2px solid var(--quiet);
+  transform:rotate(-45deg);transition:transform .15s}
+.panel-sekce[open]>summary::after{transform:rotate(45deg)}
+.panel-sekce .pocet{font-size:11px;font-weight:600;color:var(--quiet);background:var(--bg);border-radius:9px;padding:0 6px}
+.panel-historie{list-style:none;margin:0;padding:0 0 0 10px;border-left:2px solid var(--line)}
+.panel-historie li{position:relative;padding:4px 0 8px 8px}
+.panel-historie li::before{content:"";position:absolute;left:-15px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--card);border:2px solid var(--accent)}
+.ph-text{font-weight:600;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.ph-detail{color:var(--ink);opacity:.8;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ph-kdo{color:var(--quiet);font-size:12px}
+.panel-vice{margin:2px 0 6px 10px;font-size:12px}
+.panel-skupina{margin:2px 0 10px}
+.ps-nadpis{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--quiet);font-size:12px;text-transform:uppercase;letter-spacing:.02em;margin:6px 0 3px}
+.panel-skupina ul{list-style:none;margin:0;padding:0}
+.panel-skupina li{padding:3px 0 3px 19px;line-height:1.3}
+.panel-skupina li a{font-weight:600;text-decoration:none}
+.panel-skupina li a:hover{text-decoration:underline}
+.ps-popis{display:block;color:var(--quiet);font-size:12px}
+/* zavřený panel = úzký pruh s ikonou */
+main.s-panelem.panel-skryty{grid-template-columns:minmax(0,1fr) 44px}
+body.s-bokem main.s-panelem.panel-skryty{max-width:1390px}
+main.panel-skryty .panel-obsah,main.panel-skryty .panel-prepinac-text{display:none}
+main.panel-skryty .panel-prepinac{flex-direction:column;border-bottom:0;padding:12px 0}
+main.panel-skryty .panel-sipka{transform:rotate(180deg)}
+/* užší obrazovka: panel jako výsuvná záložka u pravého okraje (stav se neukládá, začíná zavřený) */
+@media(max-width:1359px){
+  main.s-panelem,main.s-panelem.panel-skryty{display:block;padding-right:60px}
+  .bocni-panel{position:fixed;top:68px;right:0;bottom:84px;width:min(340px,92vw);max-height:none;z-index:45;
+    border-radius:12px 0 0 12px;transform:translateX(calc(100% - 44px));transition:transform .2s ease}
+  main.s-panelem.panel-uzky-otevreny .bocni-panel{transform:none;box-shadow:-8px 0 24px rgba(16,24,40,.18)}
+  main.s-panelem:not(.panel-uzky-otevreny) .panel-obsah,main.s-panelem:not(.panel-uzky-otevreny) .panel-prepinac-text{display:none}
+  main.s-panelem:not(.panel-uzky-otevreny) .panel-prepinac{flex-direction:column;align-items:flex-start;border-bottom:0;padding:12px 13px}
+  main.s-panelem:not(.panel-uzky-otevreny) .panel-sipka{transform:rotate(180deg)}
+  main.panel-uzky-otevreny .panel-obsah,main.panel-uzky-otevreny .panel-prepinac-text{display:block}
+  main.panel-uzky-otevreny .panel-prepinac{flex-direction:row;padding:10px 12px}
+  main.panel-uzky-otevreny .panel-sipka{transform:none}
+}
+@media(max-width:700px){main.s-panelem,main.s-panelem.panel-skryty{padding-right:56px}}
+@media print{.bocni-panel{display:none}main.s-panelem{display:block}}

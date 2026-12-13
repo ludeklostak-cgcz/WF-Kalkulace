@@ -18,7 +18,7 @@ POLE_CASTI = {par.klic: par for par in CAST_PARAMETRY}
 
 ENGINY = produkty.ENGINY
 STAVY = {"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno", "odeslano": "Odesláno",
-         "prijato": "Přijato"}
+         "prijato": "Přijato", "zamitnuto": "Zamítnuto"}
 UPRAVITELNE = ("koncept", "ke_kontrole")
 
 
@@ -308,7 +308,7 @@ def kalkulace(conn, p, verze):
 
 def seznam(conn, pid):
     return conn.execute("SELECT id, verze, varianta, stav, cena, naklady, kontrola, cenik_verze, vytvoril, vytvoreno, "
-                        "schvalil, schvaleno FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC", (pid,)).fetchall()
+                        "schvalil, schvaleno, zamitnuti_duvod FROM kalkulace WHERE poptavka_id = %s ORDER BY verze DESC", (pid,)).fetchall()
 
 
 def prepocitej(conn, kdo, p, k, korekce=None, koeficienty=None, nabidka_korekce=None, duvod="", volne=None,
@@ -350,6 +350,31 @@ def schval(conn, kdo, p, k):
                f"Kalkulace V{k['verze']} schválena: {round(float(k['cena'])):,} Kč bez DPH".replace(",", " "))
     audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": k["stav"]},
                 {"stav": "schvaleno"})
+
+
+def zamitni(conn, kdo, p, k, duvod):
+    """Zamítnutá varianta: zůstane v historii, ale nejde upravit, schválit, odeslat ani přijmout. Jde vrátit."""
+    duvod = (duvod or "").strip()
+    if not duvod:
+        raise HTTPException(status_code=400, detail="Napište důvod zamítnutí.")
+    if k["stav"] in ("prijato", "zamitnuto"):
+        raise HTTPException(status_code=409, detail="Přijatou ani už zamítnutou verzi nelze zamítnout.")
+    conn.execute("UPDATE kalkulace SET stav_pred_zamitnutim = stav, stav = 'zamitnuto', zamitl = %s, zamitnuto = now(), "
+                 "zamitnuti_duvod = %s WHERE id = %s", (kdo, duvod[:500], k["id"]))
+    nazev = f"V{k['verze']}" + (f" ({k['varianta']})" if k.get("varianta") else "")
+    pp.udalost(conn, p["id"], kdo, "stav", f"Kalkulace {nazev} zamítnuta: {duvod[:300]}")
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zamitnuti", {"stav": k["stav"]},
+                {"stav": "zamitnuto", "duvod": duvod[:500]})
+
+
+def vrat_zamitnutou(conn, kdo, p, k):
+    if k["stav"] != "zamitnuto":
+        raise HTTPException(status_code=409, detail="Verze není zamítnutá.")
+    stav = k.get("stav_pred_zamitnutim") or "koncept"
+    conn.execute("UPDATE kalkulace SET stav = %s, stav_pred_zamitnutim = NULL, zamitl = NULL, zamitnuto = NULL, "
+                 "zamitnuti_duvod = NULL WHERE id = %s", (stav, k["id"]))
+    pp.udalost(conn, p["id"], kdo, "stav", f"Zamítnutí kalkulace V{k['verze']} zrušeno – vrácena do stavu {STAVY[stav]}")
+    audit.zapis(conn, kdo, "kalkulace", f"{p['cislo']}/V{k['verze']}", "zmena", {"stav": "zamitnuto"}, {"stav": stav})
 
 
 def nova_verze(conn, kdo, p, k, poznamka="", varianta=None):

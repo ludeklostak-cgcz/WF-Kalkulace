@@ -1,9 +1,19 @@
-{# Odkaz na koš seznamu (jen administrátor) a hlavička zobrazeného koše.
-   {% from "_kos.html" import kos_lista %}{{ kos_lista('/firmy', kos, v_kosi, u) }} #}
-{% macro kos_lista(url, kos, v_kosi, u) -%}
+{# Odkaz na koš seznamu (jen administrátor) a hlavička zobrazeného koše s tlačítkem Vysypat koš.
+   {% from "_kos.html" import kos_lista %}{{ kos_lista('/firmy', kos, v_kosi, u, 'firma') }} #}
+{% macro vysypat(druh, zpet, pocet, u) -%}
+{% if druh and pocet and 'admin' in (u.role or []) %}
+<form method="post" action="/kos/{{ druh }}/vysypat" class="vysypat-kos"
+      onsubmit="return confirm('Vysypat koš? Všech {{ pocet }} záznamů se TRVALE smaže – nejde to vrátit. Záznamy s doklady (zakázka, odeslaná nabídka, faktura, smlouva, skladový pohyb) zůstanou.')">
+  <input type="hidden" name="zpet" value="{{ zpet }}">
+  <button class="btn maly smazat">Vysypat koš</button></form>
+{% endif %}
+{%- endmacro %}
+{% macro kos_lista(url, kos, v_kosi, u, druh='') -%}
 {% if kos %}
-<p class="hlaska kos-hlaska">Koš – smazané záznamy ({{ v_kosi }}). Nezobrazují se v seznamech ani výběrech; označte je
-  a zvolte <strong>Obnovit z koše</strong>. <a href="{{ url }}">Zpět na seznam</a></p>
+<div class="hlaska kos-hlaska radek" style="justify-content:space-between;align-items:center">
+  <span>Koš – smazané záznamy ({{ v_kosi }}). Nezobrazují se v seznamech ani výběrech; označte je
+  a zvolte <strong>Obnovit z koše</strong> nebo <strong>Smazat trvale</strong>. <a href="{{ url }}">Zpět na seznam</a></span>
+  {{ vysypat(druh, url ~ '?kos=1', v_kosi, u) }}</div>
 {% elif v_kosi and 'admin' in (u.role or []) %}
 <p class="napoveda" style="margin:2px 0 6px"><a href="{{ url }}?kos=1">Koš ({{ v_kosi }})</a></p>
 {% endif %}

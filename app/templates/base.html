@@ -14,6 +14,8 @@
 <script src="/static/mrizka.js?v={{ VERZE }}" defer></script>
 </head>
 {% set _napoveda = NAPOVEDA(u, request.url.path) if (u and u.role and request is defined) else true %}
+{% set _panel = MA_PANEL(u, request.url.path) if (u and u.role and request is defined) else false %}
+{% set _panel_stav = STAV_PANELU(u) if _panel else {} %}
 <body class="{{ 's-bokem' if u and u.role }}{{ ' bez-napovedy' if not _napoveda }}"{% if u and zvlastni(u, "export") %} data-export="1"{% endif %}>
 {% from "_ikony.html" import ikona %}
 {% set cesta = request.url.path if request is defined else '' %}
@@ -118,7 +120,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]')
   if(e.ctrlKey||e.metaKey)window.open(tr.dataset.href,'_blank');else location.href=tr.dataset.href});
 </script>
 {% endif %}
-<main>
+<main{% if _panel %} class="s-panelem{{ ' panel-skryty' if _panel_stav.skryt }}"{% endif %}>
 {% if false %}{% block drobky %}{% endblock %}{% endif %}
 {% if u and u.role and cesta != '/' %}
 {% set _sep %}<span class="sep" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>{% endset %}
@@ -135,7 +137,55 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]')
   {% if _titul and _titul != 'ERP systém' %}{{ _sep }}<span class="aktualni" aria-current="page">{{ _titul }}</span>{% endif %}
 </nav>
 {% endif %}
+{% if _panel %}<div class="hlavni-obsah">{% endif %}
 {% block obsah %}{% endblock %}
+{% if _panel %}</div>
+<aside class="bocni-panel" id="bocni-panel" aria-label="Historie a souvislosti" data-cesta="{{ request.url.path }}">
+  <button type="button" class="panel-prepinac" onclick="wfPanel.prepni()" aria-expanded="{{ 'false' if _panel_stav.skryt else 'true' }}"
+          title="{{ 'Zobrazit historii a souvislosti' if _panel_stav.skryt else 'Skrýt panel' }}">
+    {{ ikona('historie', 16) }}<span class="panel-prepinac-text">Historie a souvislosti</span>
+    <svg class="panel-sipka" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="panel-obsah" id="panel-obsah"><p class="napoveda" style="margin:8px 4px">Načítám…</p></div>
+</aside>
+<script>
+/* Boční panel: obsah z /api/panel, stav rozbalení si pamatuje uživatel (/api/panel/stav). */
+window.wfPanel = (function () {
+  var el = document.getElementById('bocni-panel'), main = el.parentElement, obsah = document.getElementById('panel-obsah');
+  function uloz(zmena) {
+    fetch('/api/panel/stav', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(zmena)});
+  }
+  function nacti() {
+    fetch('/api/panel?cesta=' + encodeURIComponent(el.dataset.cesta)).then(function (r) {
+      if (r.status === 204) { el.remove(); main.classList.remove('s-panelem'); return ''; }
+      return r.text();
+    }).then(function (t) {
+      if (!t) return;
+      obsah.innerHTML = t;
+      obsah.querySelectorAll('details[data-sekce]').forEach(function (d) {
+        d.addEventListener('toggle', function () { var z = {}; z[d.dataset.sekce] = d.open; uloz(z); });
+      });
+    }).catch(function () { obsah.innerHTML = '<p class="napoveda">Panel se nepodařilo načíst.</p>'; });
+  }
+  nacti();
+  document.addEventListener('click', function (e) {                 // klik mimo vysunutý panel ho zasune
+    if (main.classList.contains('panel-uzky-otevreny') && !el.contains(e.target)) main.classList.remove('panel-uzky-otevreny');
+  });
+  return {prepni: function () {
+    if (window.matchMedia('(max-width:1359px)').matches) {          // úzká obrazovka: jen vysunout / zasunout
+      var o = main.classList.toggle('panel-uzky-otevreny');
+      el.querySelector('.panel-prepinac').setAttribute('aria-expanded', o ? 'true' : 'false');
+      return;
+    }
+    var skryt = !main.classList.contains('panel-skryty');
+    main.classList.toggle('panel-skryty', skryt);
+    var b = el.querySelector('.panel-prepinac');
+    b.setAttribute('aria-expanded', skryt ? 'false' : 'true');
+    b.title = skryt ? 'Zobrazit historii a souvislosti' : 'Skrýt panel';
+    uloz({skryt: skryt});
+  }};
+})();
+</script>
+{% endif %}
 </main>
 <footer>© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze {{ VERZE }}</footer>
 <script>

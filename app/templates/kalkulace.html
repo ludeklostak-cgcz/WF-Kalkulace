@@ -6,7 +6,7 @@
 {% set vy = v.vystup %}{% set s = v.souhrn %}{% set x = v.vypocet %}
 <h1>Kalkulace V{{ k.verze }}{% if k.varianta %} – varianta {{ k.varianta }}{% endif %} – {{ PRODUKTY[p.produkt] }}</h1>
 <p class="podnadpis">
-  <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('pozor' if k.stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[k.stav] }}</span>
+  <span class="stitek {{ 'ok' if k.stav == 'schvaleno' else ('pozor' if k.stav == 'ke_kontrole' else ('bad' if k.stav == 'zamitnuto' else 'sedy')) }}">{{ STAVY_K[k.stav] }}</span>
   · ceník verze <a href="/cenik/verze/{{ k.cenik_verze }}">{{ k.cenik_verze }}</a>
   · spočítal {{ jmena.get(k.vytvoril, k.vytvoril) }} {{ k.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}
   {% if k.prepocteno > k.vytvoreno %}· přepočteno {{ k.prepocteno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
@@ -17,6 +17,10 @@
   {% if verze_vse | length > 1 %} · verze: {% for o in verze_vse | reverse %}<a href="/poptavky/{{ p.cislo }}/kalkulace/{{ o.verze }}" {% if o.verze == k.verze %}style="font-weight:700"{% endif %}>V{{ o.verze }}</a> {% endfor %}{% endif %}
 </p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if k.stav == 'zamitnuto' %}<form class="hlaska pozor" method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/vratit-zamitnuti">
+  <strong>Varianta zamítnuta:</strong> {{ k.zamitnuti_duvod }}
+  <span class="napoveda">· {{ jmena.get(k.zamitl, k.zamitl) }} {{ k.zamitnuto.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</span>
+  {% if muze_zamitnout %}<button class="btn sedy maly">Zrušit zamítnutí</button>{% endif %}</form>{% endif %}
 {% if zmenene_parametry %}<form class="hlaska pozor" method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prepocitat">
   <strong>Parametry poptávky se od této verze liší</strong> ({{ zmenene_parametry | length }}: {{ zmenene_parametry[:6] | join(', ') }}{% if zmenene_parametry | length > 6 %}, …{% endif %}).
   Úpravy korekcí, textů i schválení počítají se vstupy této verze.
@@ -114,6 +118,14 @@
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
     <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }} ulozit">Klient přijal</button></form>
+  {% endif %}
+  {% if muze_zamitnout and k.stav not in ('prijato', 'zamitnuto') %}
+  <details class="inline-detaily"><summary class="btn sedy">Zamítnout variantu…</summary>
+    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zamitnout" class="radek" style="margin-top:6px">
+      <input type="text" name="duvod" placeholder="Důvod, např. klient nechce izolaci" required maxlength="500" style="max-width:320px">
+      <button class="btn maly smazat">Zamítnout</button></form>
+    <p class="napoveda pomoc">Zamítnutá verze zůstane v přehledu, ale nejde ji upravit, schválit ani poslat klientovi. Zamítnutí jde zrušit.</p>
+  </details>
   {% endif %}
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>

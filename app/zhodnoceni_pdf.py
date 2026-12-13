@@ -143,7 +143,7 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
         return [_p(popisek.upper(), s["popisek"]), _p(hodnota or "—", s["b"])]
 
     stav = {"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno", "odeslano": "Odesláno",
-            "prijato": "Přijato"}.get(k["stav"], k["stav"])
+            "prijato": "Přijato", "zamitnuto": "Zamítnuto"}.get(k["stav"], k["stav"])
     levy = [_p("ZAKÁZKA", s["popisek"]), Spacer(1, 1 * mm), _p(z["nazev"], s["tucny"]), _p(produkt_nazev, s["b"])]
     if p.get("misto"):
         levy.append(_p(f"Místo: {p['misto']}", s["b"]))
@@ -383,7 +383,7 @@ def vytvor(p, z, k, verze_vse, material, firma, produkt_nazev, jmena, logo=None,
                 styl_navic.append(("BACKGROUND", (0, len(radky)), (-1, len(radky)), DREVO_SVETLE))
             radky.append([_p(f"V{kv['verze']}" + (f" – {kv['varianta']}" if kv.get("varianta") else ""), s["b"]),
                           _p({"koncept": "Koncept", "ke_kontrole": "Ke kontrole", "schvaleno": "Schváleno",
-                              "odeslano": "Odesláno", "prijato": "Přijato"}.get(kv["stav"], kv["stav"]), s["b"]),
+                              "odeslano": "Odesláno", "prijato": "Přijato", "zamitnuto": "Zamítnuto"}.get(kv["stav"], kv["stav"]), s["b"]),
                           _p(kc(c_), s["bv"]), _p(kc(n_), s["bv"]), _p(kc(c_ - n_), s["bv"]),
                           _p(_pct((c_ - n_) / c_) if c_ else "—", s["bv"]),
                           _p(_datum(kv["vytvoreno"]), s["maly"])])

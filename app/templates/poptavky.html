@@ -9,6 +9,7 @@
     <a class="btn s-ikonou" href="/poptavky/nova">{{ ikona('plus', 18) }} Nová poptávka</a></div>{% endif %}
 </div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if slozka == 'kos' and pocty['kos'] %}{% from "_kos.html" import vysypat %}<div class="radek" style="justify-content:flex-end;margin:4px 0">{{ vysypat('poptavka', '/poptavky?slozka=kos', pocty['kos'], u) }}</div>{% endif %}
 
 <div class="slozky">
   {% for kl, nazev in SLOZKY.items() if kl != 'kos' or muze_mazat %}
@@ -46,6 +47,7 @@
   <button type="button" class="btn sedy maly s-ikonou" data-akce="obnovit">{{ ikona('obnovit', 16) }} Obnovit z archivu</button>
   {% elif slozka == 'kos' %}
   <button type="button" class="btn sedy maly s-ikonou" data-akce="obnovit_kos">{{ ikona('obnovit', 16) }} Obnovit z koše</button>
+  {% if 'admin' in u.role %}<button type="button" class="btn maly s-ikonou smazat" data-akce="trvale" data-potvrdit="TRVALE smazat vybrané poptávky? Tuto akci nejde vrátit. Poptávky se zakázkou, odeslanou nabídkou, fakturou nebo smlouvou se přeskočí.">{{ ikona('kos', 16) }} Smazat trvale</button>{% endif %}
   {% endif %}
   {% if muze_mazat and slozka != 'kos' %}
   <button type="button" class="btn maly s-ikonou smazat" data-akce="smazat" data-potvrdit="Přesunout vybrané poptávky do koše? Zmizí ze všech přehledů (lze obnovit).">{{ ikona('kos', 16) }} Smazat</button>
@@ -70,7 +72,7 @@
     <td data-hodnota="{{ p.kod_op or '' }}">{% if p.kod_op %}<span class="stitek ok">{{ p.kod_op }}</span>{% else %}<span class="napoveda">—</span>{% endif %}</td>
     <td data-hodnota="{{ p.kalk_cena if p.kalk_verze and p.kalk_cena is not none else '' }}">{% if p.kalk_verze %}<a class="tichy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ p.kalk_verze }}"><strong>{{ KC(p.kalk_cena) }} Kč</strong></a>
         <br><span class="napoveda">V{{ p.kalk_verze }}{% if p.kalk_varianta %} {{ p.kalk_varianta }}{% endif %}{% if p.kalk_pocet > 1 %} z {{ p.kalk_pocet }}{% endif %}</span>
-        <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else 'sedy') }}">{{ STAVY_K[p.kalk_stav] }}</span>
+        <span class="stitek {{ 'ok' if p.kalk_stav in ('schvaleno', 'odeslano', 'prijato') else ('pozor' if p.kalk_stav == 'ke_kontrole' else ('bad' if p.kalk_stav == 'zamitnuto' else 'sedy')) }}">{{ STAVY_K[p.kalk_stav] }}</span>
       {% else %}<span class="napoveda">bez kalkulace</span>{% endif %}</td>
     <td class="napoveda sl-resi" data-hodnota="{{ p.obchodnik_jmeno or p.technik_jmeno or 'nepřiděleno' }}">{% if p.obchodnik %}<span title="obchodník">{{ ikona('zakaznik', 13) }} {{ p.obchodnik_jmeno }}</span>{% endif %}
       {% if p.technik %}<br><span title="technik">{{ ikona('parametry', 13) }} {{ p.technik_jmeno }}</span>{% endif %}

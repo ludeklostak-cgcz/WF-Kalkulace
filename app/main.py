@@ -21,13 +21,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, napoveda, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, napoveda, souvislosti, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -57,7 +57,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto,
-                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
+                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -318,6 +318,24 @@ async def napoveda_nastav(request: Request, u=Depends(auth.prihlaseny)):
     with db.spojeni() as conn:
         n = napoveda.nastav(conn, u, rozsah, bool(f.get("zapnuto")), str(f.get("cesta") or "/"))
     return {"ok": True, "napoveda": n}
+
+
+@app.get("/api/panel")
+def panel_obsah(request: Request, cesta: str = "", u=Depends(auth.prihlaseny)):
+    """Obsah bočního panelu detailu (historie + souvislosti) jako HTML."""
+    with db.spojeni() as conn:
+        data = souvislosti.panel(conn, u, cesta)
+    if data is None:
+        return Response(status_code=204)
+    return sablony.TemplateResponse(request, "_panel.html", {"u": u, "stav": souvislosti.stav_panelu(u), **data})
+
+
+@app.post("/api/panel/stav")
+async def panel_stav(request: Request, u=Depends(auth.prihlaseny)):
+    """Zapamatuje rozbalení panelu (skryt / historie / souvislosti) pro přihlášeného uživatele."""
+    f = await request.json()
+    with db.spojeni() as conn:
+        return {"ok": True, "panel": souvislosti.uloz_stav(conn, u, f if isinstance(f, dict) else {})}
 
 
 @app.post("/prehled/rozlozeni")

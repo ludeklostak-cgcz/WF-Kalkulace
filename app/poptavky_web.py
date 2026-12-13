@@ -149,6 +149,12 @@ async def poptavky_hromadne(request: Request, u=Depends(auth.prihlaseny)):
               "stav": lambda c, k: pp.poptavka_stav(c, u["email"], k, hodnota, "hromadná změna"),
               "obchodnik": lambda c, k: pp.prirad(c, u["email"], k, "obchodnik", hodnota),
               "technik": lambda c, k: pp.prirad(c, u["email"], k, "technik", hodnota)}
+    if akce == "trvale":                                   # trvalé smazání z koše (jen admin)
+        from . import kos
+        with db.spojeni() as conn:
+            ids = [r["id"] for r in conn.execute("SELECT id FROM poptavka WHERE cislo = ANY(%s)", (cisla,)).fetchall()]
+            vysl = kos.vysypat(conn, u, "poptavka", ids or [0])
+        return _zpet("/poptavky?slozka=kos", zprava=kos.zprava(*vysl))
     if akce not in funkce or (akce == "stav" and hodnota not in pp.STAVY):
         raise HTTPException(status_code=400, detail="Neznámá hromadná akce.")
     with db.spojeni() as conn:
