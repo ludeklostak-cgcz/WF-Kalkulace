@@ -116,6 +116,9 @@ from . import navod_web  # noqa: E402
 app.include_router(navod_web.router)
 from . import preklady_web  # noqa: E402
 app.include_router(preklady_web.router)
+from . import montaze_web, portal_web  # noqa: E402
+app.include_router(montaze_web.router)
+app.include_router(portal_web.router)
 
 
 @app.middleware("http")
@@ -165,6 +168,11 @@ async def _chyba(request: Request, exc: HTTPException):
         return await http_exception_handler(request, exc)
     if request.headers.get("x-wfk-fetch"):                   # volání z JavaScriptu (chat) → JSON s chybou
         return JSONResponse({"chyba": exc.detail}, status_code=exc.status_code)
+    if request.url.path.startswith("/portal"):                 # portál čet: bez menu aplikace, v jazyce čety
+        from . import portal
+        c = portal.aktualni_ceta(request)
+        return sablony.TemplateResponse(request, "portal_chyba.html", {"u": None, "ceta": c, "zprava": exc.detail,
+                                        "JAZYK_DOKUMENTU": (c or {}).get("jazyk") or "cs"}, status_code=exc.status_code)
     return stranka(request, "chyba.html", auth.aktualni_uzivatel(request), status_code=exc.status_code,
                    zprava=exc.detail)
 

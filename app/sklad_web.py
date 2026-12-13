@@ -282,6 +282,10 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             vyr["fakturace"]["muze"] = prava.smi(u, "faktury", "zapis") and idoklad.zapnuto()
             vyr["STAVY_F"], vyr["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
         vyr["doprava"] = _doprava(conn, u, zakazka_id=z["id"])
+        if prava.smi(u, "montaze", "cteni"):
+            from . import montaze as mo_
+            vyr["montaze_z"] = {"seznam": mo_.seznam(conn, zakazka_id=z["id"]), "STAVY": mo_.STAVY, "BARVY": mo_.BARVY,
+                                "muze": prava.smi(u, "montaze", "zapis") and z["stav"] not in ("uzavreno", "storno")}
         if prava.smi(u, "zakaznici", "cteni"):
             from . import m365 as m365_
             vyr["emaily_z"] = m365_.emaily(conn, zakazka_id=z["id"], limit=50)

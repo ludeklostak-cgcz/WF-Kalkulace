@@ -1075,3 +1075,16 @@ textarea.kod{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .jazyk-dokumentu{display:inline-flex;align-items:center;gap:6px;margin:0}
 .jazyk-dokumentu label{margin:0;font-size:12px;font-weight:600;color:var(--quiet);white-space:nowrap}
 .jazyk-dokumentu select{width:auto;margin:0;height:34px;padding-top:0;padding-bottom:0}
+
+/* --- portál montážních čet (1.6.0) --- */
+body.portal header .lista{justify-content:space-between}
+.portal-ceta{display:flex;align-items:center;gap:10px}
+.portal-jmeno{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.portal-obsah{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+.portal-pata{text-align:center;padding:20px 0 30px}
+.portal-polozka{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0;color:inherit;text-decoration:none;background:var(--card)}
+.portal-polozka:hover{border-color:var(--modra, #1f5fa8)}
+.portal-udaje th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;color:var(--muted, #667)}
+.portal-udaje td{padding:6px 0}
+.btn.portal-velke{min-height:46px;font-size:16px;padding:10px 20px}
+@media (max-width:600px){.btn.portal-velke{width:100%;justify-content:center}.portal-udaje th{white-space:normal}}

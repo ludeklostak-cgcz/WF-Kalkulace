@@ -14,6 +14,27 @@
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if z.poznamka %}<p>{{ z.poznamka }}</p>{% endif %}
 
+{% if z.druh == 'ceta' %}
+<div class="karta tabulka">
+  <div class="nadpis-radek" style="margin:0"><h2>{{ ikona('montaz', 18) }} Montáže čety</h2>
+    {% if muze_upravit %}<form method="post" action="/zdroje/{{ z.id }}/portal-odhlasit" onsubmit="return confirm('Odhlásit četu z portálu na všech zařízeních? Znovu se přihlásí odkazem z e-mailu.')">
+      <button class="btn maly sedy">Odhlásit z portálu všude</button></form>{% endif %}</div>
+  <p class="napoveda">Portál čet: <a href="/portal/prihlaseni">/portal</a> · přihlášení e-mailem {{ z.email or '(chybí e-mail)' }}
+    · naposledy {{ z.portal_naposledy.astimezone(PRAHA).strftime('%-d. %-m. %Y %H:%M') if z.portal_naposledy else 'nikdy' }}
+    · jazyk {{ 'slovenština' if z.jazyk == 'sk' else 'čeština' }}{% if z.osob %} · {{ z.osob }} lidí{% endif %}</p>
+  {% if montaze_cety and montaze_cety.seznam %}
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Montáž</th><th>Stav</th><th>Zakázka</th><th>Zákazník</th><th>Místo</th><th>Nástup</th></tr>
+    {% for m in montaze_cety.seznam %}
+    <tr data-href="/montaze/{{ m.cislo }}"><td><a href="/montaze/{{ m.cislo }}">{{ m.cislo }}</a></td>
+      <td><span class="stitek {{ montaze_cety.BARVY[m.stav] }}">{{ montaze_cety.STAVY[m.stav] }}</span></td>
+      <td>{{ m.zakazka_cislo }}</td><td>{{ m.zakaznik }}</td><td>{{ m.misto }}</td><td>{{ (m.potvrzeno_od or m.termin_od) | datum }}</td></tr>
+    {% endfor %}
+  </table>
+  {% elif montaze_cety %}<p class="napoveda">Zatím žádná přidělená montáž.</p>{% endif %}
+</div>
+{% endif %}
+
 {% if z.druh != 'ceta' %}
 <div class="karta tabulka">
   <h2>Vytížení – 12 týdnů</h2>

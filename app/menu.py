@@ -117,6 +117,15 @@ MENU = [
          ("Dopravci", "/logistika/dopravci", ("logistika", "cteni")),
          ("Nová přeprava", "/logistika/nova", ("logistika", "zapis")),
      ]},
+    {"klic": "montaze", "text": "Montáže", "ikona": "montaz", "url": "/montaze", "pravo": "montaze",
+     "prefixy": ("/montaze",), "deti": [
+         ("Otevřené montáže", "/montaze", ("montaze", "cteni")),
+         ("Poptávka u čet", "/montaze?stav=poptavka", ("montaze", "cteni")),
+         ("Nástup do 14 dnů", "/montaze?stav=tyden", ("montaze", "cteni")),
+         ("Nikdo nepřijal", "/montaze?stav=nikdo", ("montaze", "cteni")),
+         ("Všechny montáže", "/montaze?stav=vse", ("montaze", "cteni")),
+         ("Čety", "/montaze/cety", ("montaze", "cteni")),
+     ]},
     {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "pravo": ("vyroba", "zdroje"),
      "prefixy": ("/vyroba", "/zdroje"), "deti": [
          ("Fronta a plán", "/vyroba", ("vyroba", "cteni")),

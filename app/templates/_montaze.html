@@ -1,0 +1,22 @@
+{# Sekce „Montáž“ u zakázky: montáže, četa, nástup, stav a cena #}
+{% macro montaze_sekce(d, zakazka, ceny) %}
+{% from "_ikony.html" import ikona %}
+<div class="karta tabulka" id="montaz">
+  <div class="nadpis-radek" style="margin:0"><h2>{{ ikona('montaz', 18) }} Montáž</h2>
+    {% if d.muze %}<a class="btn maly sedy" href="/montaze/nova?zakazka={{ zakazka }}">{{ ikona('plus') }} Nová montáž</a>{% endif %}</div>
+  {% if d.seznam %}
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Montáž</th><th>Stav</th><th>Četa</th><th>Nástup</th><th>Místo</th>{% if ceny %}<th class="cislo">Cena</th>{% endif %}</tr>
+    {% for m in d.seznam %}
+    <tr data-href="/montaze/{{ m.cislo }}"><td><a href="/montaze/{{ m.cislo }}"><strong>{{ m.cislo }}</strong></a></td>
+      <td><span class="stitek {{ d.BARVY[m.stav] }}">{{ d.STAVY[m.stav] }}</span>
+        {% if m.stav == 'poptavka' and m.oslovena_ceta %}<span class="napoveda">{{ m.oslovena_ceta }}</span>{% endif %}</td>
+      <td>{{ m.ceta_nazev or '' }}</td>
+      <td>{{ (m.potvrzeno_od or m.termin_od) | datum if (m.potvrzeno_od or m.termin_od) else '' }}</td><td>{{ m.misto }}</td>
+      {% if ceny %}<td class="cislo">{% if m.naklad is not none %}{{ m.naklad | penize }} {{ m.mena }}{% endif %}</td>{% endif %}</tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="napoveda">Zatím žádná montáž.{% if d.muze %} Tlačítkem „Nová montáž“ se předvyplní místo, termín a rozsah
+    z kalkulace; pak ji aplikace poptá u čet po řadě od nejbližší.{% endif %}</p>{% endif %}
+</div>
+{% endmacro %}

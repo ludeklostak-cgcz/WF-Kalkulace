@@ -147,6 +147,9 @@ def zdroj_data(f):
             "vychozi_misto": (f.get("vychozi_misto") or "").strip()[:300],
             "email": (f.get("email") or "").strip()[:200], "telefon": (f.get("telefon") or "").strip()[:50],
             "poradi": int(sk.cislo(f.get("poradi"), "Pořadí") or 0),
+            "firma_id": int(f["firma_id"]) if druh == "ceta" and str(f.get("firma_id") or "").isdigit() else None,
+            "jazyk": f.get("jazyk") if druh == "ceta" and f.get("jazyk") in ("cs", "sk") else "cs",
+            "osob": int(sk.cislo(f.get("osob"), "Lidí v četě")) if druh == "ceta" and f.get("osob") else None,
             "poznamka": (f.get("poznamka") or "").strip()[:2000],
             "aktivni": bool(f.get("aktivni")) if f.get("aktivni_pole") else True}
 

@@ -83,6 +83,7 @@
 {% endif %}
 
 {% if doprava %}{% from "_doprava.html" import doprava_sekce %}{{ doprava_sekce(doprava, '/logistika/nova?zakazka=' ~ z.cislo, ceny) }}{% endif %}
+{% if montaze_z %}{% from "_montaze.html" import montaze_sekce %}{{ montaze_sekce(montaze_z, z.cislo, ceny) }}{% endif %}
 
 {% if fakturace %}{% set fz = fakturace %}
 <div class="karta tabulka" id="fakturace">

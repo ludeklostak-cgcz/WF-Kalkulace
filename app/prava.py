@@ -72,6 +72,10 @@ MODULY = {
     "dodavatele": {"nazev": "Dodavatelé", "rozsahy": V, "akce": {
         "cteni": "seznam a karta dodavatele", "zapis": "nový dodavatel (i tlačítkem + ve výběru)",
         "uprava": "údaje, zástupce, lhůta", "mazani": "vyřazení dodavatele"}},
+    "montaze": {"nazev": "Montáže a čety", "rozsahy": V, "akce": {
+        "cteni": "montáže, výzvy četám, čety, fotky", "zapis": "nová montáž ze zakázky, poptávka montáže četám",
+        "uprava": "údaje, přiřazení čety, odpověď za četu, zahájení a dokončení, fotky",
+        "mazani": "zrušení a obnovení montáže"}},
     "vyroba": {"nazev": "Výroba", "rozsahy": S, "akce": {
         "cteni": "fronta, plán, vytížení", "zapis": "odvedení operace (hotovo)",
         "uprava": "časy operací zakázky"}},
@@ -402,3 +406,10 @@ for _r in ("technik", "planovac", "ctenar"):
 for _r in ("obchodnik", "technik", "planovac", "vyroba", "sklad"):
     VYCHOZI[_r]["protokoly"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
 VYCHOZI["ctenar"]["protokoly"] = {"cteni": "vse"}
+
+# montáže a čety (v1.6.0, migrace 049)
+VYCHOZI["planovac"]["montaze"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
+for _r in ("obchodnik", "technik"):
+    VYCHOZI[_r]["montaze"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
+for _r in ("vyroba", "sklad", "ctenar"):
+    VYCHOZI[_r]["montaze"] = {"cteni": "vse"}

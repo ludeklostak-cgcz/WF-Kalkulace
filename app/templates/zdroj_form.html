@@ -26,7 +26,14 @@
       <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="svatky" value="1" {% if not z or z.svatky %}checked{% endif %}> státní svátky volno (podle země střediska)</label></div>
   </div>
   <div class="mrizka" data-druh="ceta" {% if druh != 'ceta' %}hidden{% endif %}>
-    <div class="cela"><label>Výchozí místo</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"><div class="napoveda pomoc">Adresa, odkud četa vyjíždí.</div></div>
+    {% from "_vyber.html" import vyber_zaznam %}
+    <div class="cela"><label>Výchozí místo</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"><div class="napoveda pomoc">Adresa, odkud četa vyjíždí – podle ní se čety řadí při poptávce montáže.</div></div>
+    <div><label>Firma v CRM</label>{{ vyber_zaznam('firma_id', 'firma', z.firma_id if z else none, firma_nazev or '') }}
+      <div class="napoveda pomoc">Subdodavatel, který montáž fakturuje (nepovinné).</div></div>
+    <div><label>Jazyk zpráv a portálu</label><select name="jazyk">
+      <option value="cs" {% if not z or z.jazyk != 'sk' %}selected{% endif %}>čeština</option>
+      <option value="sk" {% if z and z.jazyk == 'sk' %}selected{% endif %}>slovenština</option></select></div>
+    <div><label>Lidí v četě</label><input type="number" name="osob" min="1" value="{{ z.osob if z and z.osob else '' }}"></div>
   </div>
   <div class="mrizka">
     <div><label>E-mail</label><input type="email" name="email" value="{{ z.email if z else '' }}"></div>

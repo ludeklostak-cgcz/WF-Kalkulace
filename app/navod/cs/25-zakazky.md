@@ -26,6 +26,7 @@ Zakázka **Z-RR-NNNN** vzniká **automaticky**, když klient přijme nabídku. N
 - **Faktury** – vystavit zálohu, doplatek, daňový doklad (iDoklad).
 - **Smlouvy a protokoly** – smlouva o dílo / kupní, dodatek, dodací list, předávací protokol.
 - **Doprava** – přepravy se součtem nákladů.
+- **Montáž** – montáž a poptávka montáže četám (viz kapitola *Montáže a čety*).
 
 ## Vlastník
 

@@ -116,11 +116,11 @@ PRAVIDLA = [
      "kde": "Kusovník z XML (krok 3b).", "vypinatelne": False,
      "parametry": [{"klic": "procent", "nazev": "Evidovat od podílu plochy", "typ": "cislo", "vychozi": 20,
                     "min": 1, "max": 100, "jednotka": "%"}]},
-    {"kod": "ceta_odpoved", "oblast": "montaze", "stav": "pripraveno",
+    {"kod": "ceta_odpoved", "oblast": "montaze", "stav": "plati",
      "nazev": "Lhůta čety na odpověď",
      "popis": "Poptávka montáže jde četám po řadě od nejbližší k adrese klienta (e-mail a SMS). Když četa "
               "neodpoví ve lhůtě nebo odmítne, jde poptávka další četě.",
-     "kde": "Montáže (krok 3e).", "vypinatelne": False,
+     "kde": "Montáže – poptávka montáže četám.", "vypinatelne": False,
      "parametry": [{"klic": "pracovnich_dnu", "nazev": "Lhůta", "typ": "cislo", "vychozi": 2, "min": 1, "max": 20,
                     "jednotka": "prac. dny"}]},
 ]

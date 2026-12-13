@@ -8,7 +8,7 @@ ROLE = {
     "spravce_cen": ("Správce cen", "Úprava číselníků materiálu a práce, B2B nákupní ceny, import nabídek dodavatelů"),
     "vyroba": ("Výroba", "Zakázky, sklad a plán výroby bez cen, výdej materiálu do zakázky, hotové operace"),
     "sklad": ("Sklad a nákup", "Skladové karty, příjem, výdej, převody, inventura, dodavatelé, objednávky a příjem proti objednávce"),
-    "planovac": ("Plánovač", "Zakázky, rezervace materiálu, fronta výroby, zdroje a odstávky, později montáže"),
+    "planovac": ("Plánovač", "Zakázky, rezervace materiálu, fronta výroby, zdroje a odstávky, montáže a čety"),
     "ctenar": ("Čtenář", "Přehledy, porovnání verzí, marže"),
 }
 
@@ -35,6 +35,8 @@ MODULY = [
      "role": {"sklad", "planovac", "technik", "obchodnik", "ctenar", "spravce_cen"}},
     {"klic": "vyroba", "nazev": "Výroba – fronta, plán a zdroje", "etapa": 3, "url": "/vyroba",
      "role": {"planovac", "technik", "vyroba", "sklad", "obchodnik", "ctenar"}},
+    {"klic": "montaze", "nazev": "Montáže a čety", "etapa": 3, "url": "/montaze",
+     "role": {"planovac", "technik", "obchodnik", "vyroba", "sklad", "ctenar"}},
 ]
 
 
@@ -44,7 +46,7 @@ def nazev(role):
 
 PRAVA_MODULU = {"poptavky": "poptavky", "material": "cenik", "prace": "cenik", "koeficienty": "parametry",
                 "kalkulace": "kalkulace", "schvaleni": "kalkulace", "verze": "kalkulace", "zakazky": "zakazky",
-                "sklad": "sklad", "nakup": "nakup", "vyroba": "vyroba"}
+                "sklad": "sklad", "nakup": "nakup", "vyroba": "vyroba", "montaze": "montaze"}
 
 
 def moduly_pro(u):

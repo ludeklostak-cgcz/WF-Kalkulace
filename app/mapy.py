@@ -98,6 +98,31 @@ def vzdalenost(misto, puvody):
     return nejlepsi
 
 
+def vzdalenosti(misto, puvody):
+    """Vzdálenost po silnici z každého výchozího místa do místa stavby → [km | None] ve stejném pořadí.
+
+    Bez klíče, bez místa nebo při chybě mapy vrátí samé None (pořadí čet pak určí ručně)."""
+    puvody = [p for p in puvody]
+    vysledek = [None] * len(puvody)
+    platne = [(i, p) for i, p in enumerate(puvody) if (p or "").strip()]
+    if not zapnuto() or not (misto or "").strip() or not platne:
+        return vysledek
+    try:
+        cil, _ = najdi_cil(misto)
+        for zacatek in range(0, len(platne), 25):            # Distance Matrix: nejvýš 25 výchozích míst v dotazu
+            davka = platne[zacatek:zacatek + 25]
+            data = _dotaz([p for _, p in davka], cil)
+            if data.get("status") != "OK":
+                return vysledek
+            for (i, _), radek in zip(davka, data.get("rows", [])):
+                prvek = (radek.get("elements") or [{}])[0]
+                if prvek.get("status") == "OK":
+                    vysledek[i] = round(prvek["distance"]["value"] / 1000, 1)
+    except (ChybaMap, OSError, ValueError, KeyError):
+        pass
+    return vysledek
+
+
 def najezd_ceta(km, mont_dny, ubytovani):
     """Celkový nájezd čety: denně tam a zpět, s ubytováním jedna cesta tam a zpět za každý začatý týden (5 dní)."""
     if not km or not mont_dny:

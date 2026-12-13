@@ -1,0 +1,23 @@
+{% extends "portal_base.html" %}
+{% block titulek %}Přihlášení{% endblock %}
+{% block obsah %}
+<div class="karta" style="max-width:440px;margin:40px auto">
+  <h1>Portál montážních čet</h1>
+  <p class="podnadpis">Výzvy k montáži, přijaté montáže, hlášení o dokončení a fotky.</p>
+  {% if chyba %}<p class="hlaska warn">Odkaz už neplatí nebo byl použit. Požádejte o nový.</p>{% endif %}
+  {% if odeslano %}
+  <p class="hlaska">Pokud je e-mail u některé čety evidovaný, poslali jsme na něj odkaz pro přihlášení. Platí 30 minut.</p>
+  <p class="napoveda">Nepřišel? Zkontrolujte nevyžádanou poštu, nebo se ozvěte svému kontaktu ve WOOD FORTE.</p>
+  {% else %}
+  <form method="post" action="/portal/prihlaseni">
+    <input type="hidden" name="jazyk" value="{{ JAZYK }}">
+    <label for="p-email">E-mail čety</label>
+    <input type="email" id="p-email" name="email" autocomplete="email" required>
+    <button class="btn ulozit" style="width:100%;margin-top:14px;justify-content:center">Poslat odkaz pro přihlášení</button>
+  </form>
+  <p class="napoveda" style="margin-top:12px">Bez hesla: na e-mail přijde odkaz, kterým se přihlásíte. Odkaz z výzvy k montáži
+    (e-mail nebo SMS) vás přihlásí rovnou.</p>
+  {% endif %}
+  <p class="napoveda" style="margin-top:12px">{% if JAZYK == 'sk' %}<a href="/portal/prihlaseni">Česky</a>{% else %}<a href="/portal/prihlaseni?jazyk=sk">Slovensky</a>{% endif %}</p>
+</div>
+{% endblock %}

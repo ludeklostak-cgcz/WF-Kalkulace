@@ -1,0 +1,50 @@
+{% extends "portal_base.html" %}
+{% block titulek %}Přehled{% endblock %}
+{% block obsah %}
+{% macro karta_montaze(m, vyzva=false) %}
+<a class="portal-polozka" href="/portal/montaz/{{ m.cislo }}">
+  <div class="radek" style="justify-content:space-between;align-items:baseline;gap:8px">
+    <strong>{{ m.cislo }} · {{ PRODUKTY[m.produkt] }}</strong>
+    {% if vyzva %}<span class="stitek warn">odpovědět do {{ m.lhuta.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') }}</span>
+    {% else %}<span class="stitek {{ 'modra' if m.stav == 'probiha' else ('ok' if m.stav in ('potvrzeno', 'dokonceno') else 'sedy') }}">{{ STAVY[m.stav] }}</span>{% endif %}
+  </div>
+  <div>{{ m.misto }}</div>
+  <div class="napoveda">{% if m.potvrzeno_od %}nástup {{ m.potvrzeno_od | datum }}{% elif m.termin_od %}termín {{ m.termin_od | datum }}{% if m.termin_do %} – {{ m.termin_do | datum }}{% endif %}{% else %}termín dohodou{% endif %}
+    {% if m.dni %} · {{ m.dni | cislo(1) }} dní{% endif %}{% if m.cena_sjednana is not none %} · {{ m.cena_sjednana | penize }} {{ m.mena }} bez DPH{% endif %}
+    {% if m.dokonceno %} · dokončeno {{ m.dokonceno.astimezone(PRAHA).strftime('%-d. %-m. %Y') }}{% endif %}</div>
+</a>
+{% endmacro %}
+<h1>Dobrý den, {{ ceta.nazev }}</h1>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta">
+  <h2>Čeká na vaši odpověď <span class="napoveda" style="font-weight:400">({{ vyzvy | length }})</span></h2>
+  {% for m in vyzvy %}{{ karta_montaze(m, true) }}{% else %}<p class="napoveda">Žádná nová výzva k montáži.</p>{% endfor %}
+</div>
+
+<div class="karta">
+  <h2>Vaše montáže <span class="napoveda" style="font-weight:400">({{ moje | length }})</span></h2>
+  {% for m in moje %}{{ karta_montaze(m) }}{% else %}<p class="napoveda">Teď nemáte žádnou přijatou montáž.</p>{% endfor %}
+</div>
+
+{% if servis %}
+<div class="karta">
+  <h2>Servisní zásahy a reklamace <span class="napoveda" style="font-weight:400">({{ servis | length }})</span></h2>
+  {% for s in servis %}
+  <a class="portal-polozka" href="/portal/servis/{{ s.cislo }}">
+    <div class="radek" style="justify-content:space-between;gap:8px"><strong>{{ s.cislo }} · {{ s.nazev }}</strong>
+      <span class="stitek {{ 'modra' if s.stav == 'v_reseni' else 'warn' }}">{{ s.stav_nazev }}</span></div>
+    <div>{{ s.misto }}</div>
+    <div class="napoveda">{% if s.termin %}termín {{ s.termin | datum }}{% else %}termín dohodou{% endif %}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if hotove %}
+<div class="karta">
+  <h2>Dokončené</h2>
+  {% for m in hotove %}{{ karta_montaze(m) }}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

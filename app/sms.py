@@ -13,7 +13,7 @@ from . import audit, brany, pravidla
 
 STAVY = {"fronta": "ve frontě", "odesila": "odesílá se", "odeslano": "odesláno", "doruceno": "doručeno",
          "chyba": "chyba", "zruseno": "zrušeno", "prijato": "přijato"}
-UCELY = {"obchodni": "obchodní", "marketing": "marketing", "pripominka": "připomínka"}
+UCELY = {"obchodni": "obchodní", "marketing": "marketing", "pripominka": "připomínka", "provozni": "provozní"}
 STOP = {"STOP", "STOP SMS", "ODHLASIT", "ODHLÁSIT", "NE"}
 MAX_ZNAKU = 612
 _GSM = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§"
@@ -83,7 +83,7 @@ def zarad(conn, kdo, cislo, text, ucel="obchodni", firma_id=None, osoba_id=None,
     text = (text or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="Napište text SMS.")
-    if podepsat and ucel != "pripominka":
+    if podepsat and ucel not in ("pripominka", "provozni"):
         text = s_podpisem(text, autor)
     if len(text) > MAX_ZNAKU:
         raise HTTPException(status_code=400, detail=f"SMS je moc dlouhá (max. {MAX_ZNAKU} znaků).")

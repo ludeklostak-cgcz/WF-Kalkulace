@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulek %}Montážní čety{% endblock %}
+{% block drobky %}<a href="/montaze">Montáže</a>{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Montážní čety</h1>
+  {% if muze_novy %}<a class="btn" href="/zdroje/novy?druh=ceta">{{ ikona('plus') }} Nová četa</a>{% endif %}</div>
+<p class="podnadpis pomoc">Čety jsou zdroje druhu „Montážní četa“. Pro poptávku montáže potřebují výchozí místo (podle něj se řadí
+  od nejbližší ke stavbě) a e-mail nebo telefon. Do portálu čet se přihlašují e-mailem uvedeným u čety.</p>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Četa</th><th>Výchozí místo</th><th>E-mail</th><th>Telefon</th><th>Lidí</th><th>Jazyk</th><th>Firma</th>
+    <th class="cislo">Osloveno</th><th class="cislo">Přijala</th><th class="cislo">Odmítla / neodpověděla</th>
+    <th class="cislo">Běží</th><th class="cislo">Hotovo</th><th>Portál</th></tr>
+  {% for c in cety %}{% set s = stat.get(c.id) %}{% set p = prace.get(c.id) %}
+  <tr data-href="/zdroje/{{ c.id }}"{% if not c.aktivni %} style="opacity:.55"{% endif %}>
+    <td><strong>{{ c.nazev }}</strong> <span class="napoveda">{{ c.kod }}</span>{% if not c.aktivni %} <span class="stitek sedy">neaktivní</span>{% endif %}</td>
+    <td>{{ c.vychozi_misto or '' }}{% if not c.vychozi_misto %}<span class="stitek warn">doplnit</span>{% endif %}</td>
+    <td>{{ c.email }}</td><td>{{ c.telefon }}</td><td>{{ c.osob or '' }}</td><td>{{ 'SK' if c.jazyk == 'sk' else 'CZ' }}</td>
+    <td>{% if c.firma_id %}<a href="/firmy/{{ c.firma_id }}">{{ c.firma_nazev }}</a>{% endif %}</td>
+    <td class="cislo">{{ s.osloveno if s else 0 }}</td><td class="cislo">{{ s.prijato if s else 0 }}</td>
+    <td class="cislo">{{ (s.odmitnuto + s.vyprselo) if s else 0 }}</td>
+    <td class="cislo">{{ p.bezi if p else 0 }}</td><td class="cislo">{{ p.hotovo if p else 0 }}</td>
+    <td class="napoveda">{{ c.portal_naposledy.astimezone(PRAHA).strftime('%-d. %-m. %Y') if c.portal_naposledy else '—' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="13" class="napoveda">Zatím žádná četa{% if muze_novy %} – <a href="/zdroje/novy?druh=ceta">založte první</a>{% endif %}.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -264,6 +264,21 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   dokumentů / Claude → vykreslení), HTML dokument šablonou v jazyce (`JAZYK_DOKUMENTU`). Nabídka, smlouva (+ vložená
   nabídka, upozornění na kontrolu advokátem), protokol (PDF i e-mail), PDF z kalkulace, Ekonomické zhodnocení,
   prodejní ceník PDF/Excel, sestavy, tisk objednávky (`?jazyk=`). Volba: makra `_jazyk_dokumentu.html`.
+- 1.6.0: MONTÁŽE A ČETY + PORTÁL ČET (migrace 049; `app/montaze.py`, `montaze_web.py`, `portal.py`, `portal_web.py`).
+  Montáž MO-RR-NNNN u zakázky (sekce Montáž v detailu zakázky, `/montaze`, `/montaze/cety`); předvyplní se místo,
+  termín expedice, dny a lidé z kalkulace (`vysledek.vystup.montaz_dny / montaznici`). Poptávka četám PO ŘADĚ:
+  `mapy.vzdalenosti` (Distance Matrix, víc výchozích míst najednou) seřadí čety (zdroj druhu `ceta` s výchozím místem,
+  e-mailem / telefonem), oslovená je vždy jedna (`montaz_vyzva` ceka → oslovena → prijato / odmitnuto / vyprselo),
+  e-mail (Graph) + SMS (`ucel = provozni`, bez podpisu obchodníka) s odkazem `/portal/v/{token}` (v DB sha256),
+  lhůta = pravidlo `ceta_odpoved` v pracovních dnech podle země telefonu (`montaze.lhuta`); fronta (`/api/fronta/zpracuj`)
+  volá `montaze.zpracuj_lhuty` před odesláním SMS. Přijetí: ostatní výzvy zrušeny, událost „Montáž“ v kalendáři
+  (`montaz.aktivita_id`), e-mail zakladateli a obchodníkovi; nikdo nepřijal → úkol s vysokou prioritou. Přiřazení
+  napřímo, odpověď za četu (telefon), zahájení (zakázka → Montáž), dokončení s hlášením a skutečnou cenou (zakázka →
+  Dokončeno, událost hotovo), fotky (`montaz_foto`). Četa: `zdroj.firma_id` (CRM), `jazyk` cs/sk (texty zpráv
+  v `montaze.TEXTY`), `osob`. Modul práv `montaze`. PORTÁL `/portal`: bez menu, v jazyce čety, přihlášení odkazem
+  z e-mailu (`portal_odkaz`, 30 min, jednorázově, max 5 za hodinu, odpověď neprozradí e-mail), cookie `wfk_portal`
+  30 dní s `zdroj.portal_verze` (Odhlásit z portálu všude na kartě čety). Četa vidí jen svoje výzvy a montáže;
+  kontakt na klienta a pokyny až po přijetí, interní poznámky nikdy.
 
 ## Vzhled (v0.43.0)
 

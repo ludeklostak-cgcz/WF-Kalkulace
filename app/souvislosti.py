@@ -28,12 +28,13 @@ STRANKY = [
     (re.compile(r"^/logistika/(PR-\d{2}-\d+)$"), "preprava"),
     (re.compile(r"^/sklad/karta/(\d+)$"), "karta"),
     (re.compile(r"^/produkty/(\d+)$"), "produkt"),
+    (re.compile(r"^/montaze/(MO-\d{2}-\d+)$"), "montaz"),
 ]
 # druh → modul práv (čtení nutné pro panel i pro odkazy daného druhu)
 MODUL = {"poptavka": "poptavky", "kalkulace": "kalkulace", "firma": "zakaznici", "osoba": "zakaznici",
          "zakazka": "zakazky", "aktivita": "aktivity", "nabidka": "kalkulace", "smlouva": "smlouvy",
          "protokol": "protokoly", "objednavka": "nakup", "preprava": "logistika", "karta": "sklad",
-         "produkt": "produkty", "faktura": "faktury"}
+         "produkt": "produkty", "faktura": "faktury", "montaz": "montaze"}
 
 VYCHOZI_STAV = {"skryt": False, "historie": True, "souvislosti": True}
 
@@ -92,6 +93,8 @@ def zaznam(conn, u, druh, klice):
         "preprava": lambda: ("SELECT * FROM preprava WHERE cislo = %s", (k,)),
         "karta": lambda: ("SELECT * FROM skladova_karta WHERE id = %s", (int(k),)),
         "produkt": lambda: ("SELECT * FROM skladova_karta WHERE id = %s", (int(k),)),
+        "montaz": lambda: ("SELECT m.*, z.cislo AS zakazka_cislo, z.poptavka_id, p.zakaznik_id FROM montaz m "
+                   "JOIN zakazka z ON z.id = m.zakazka_id JOIN poptavka p ON p.id = z.poptavka_id WHERE m.cislo = %s", (k,)),
     }[druh]()
     r = _jeden(conn, *q)
     if not r:
@@ -187,6 +190,8 @@ def historie(conn, druh, r):
         h = _udalosti(conn, "objednavka_udalost", "objednavka_id", r["id"])
     elif druh == "preprava":
         h = _udalosti(conn, "preprava_udalost", "preprava_id", r["id"])
+    elif druh == "montaz":
+        h = _udalosti(conn, "montaz_udalost", "montaz_id", r["id"])
     else:
         objekt, klic = {"osoba": ("osoba", r["id"]), "aktivita": ("aktivita", r["id"]),
                         "nabidka": ("nabidka", r.get("cislo")), "smlouva": ("smlouva", r.get("cislo")),
@@ -321,6 +326,16 @@ def _sk_karty(conn, kde, arg, nazev="Skladové karty"):
                     lambda x: f"/sklad/karta/{x['id']}" if x["skladova"] else f"/produkty/{x['id']}")
 
 
+def _sk_montaze(conn, kde, arg):
+    from .montaze import STAVY
+    radky = conn.execute(f"SELECT m.cislo, m.stav, m.potvrzeno_od, m.termin_od, c.nazev AS ceta FROM montaz m "
+                         f"LEFT JOIN zdroj c ON c.id = m.ceta_id WHERE {kde} ORDER BY m.id DESC LIMIT 20", arg).fetchall()
+    return _skupina("Montáže", "montaz", "montaz", radky, lambda x: x["cislo"], lambda x: f"/montaze/{x['cislo']}",
+                    lambda x: " · ".join(filter(None, [STAVY.get(x["stav"], x["stav"]), x["ceta"],
+                                                       (x["potvrzeno_od"] or x["termin_od"]).strftime("%d. %m. %Y")
+                                                       if (x["potvrzeno_od"] or x["termin_od"]) else ""])))
+
+
 def _sk_osoby_firmy(conn, fid):
     radky = conn.execute("SELECT o.id, coalesce(o.jmeno, k.jmeno) AS jmeno, k.funkce, k.hlavni FROM kontakt k "
                          "LEFT JOIN osoba o ON o.id = k.osoba_id WHERE k.zakaznik_id = %s AND (o.id IS NULL OR o.smazano IS NULL) "
@@ -387,6 +402,7 @@ def souvislosti(conn, druh, r):
         s.append(_sk_protokoly(conn, "zakazka_id = %s", (zid,)))
         s.append(_sk_faktury(conn, "zakazka_id = %s", (zid,)))
         s.append(_sk_prepravy(conn, "zakazka_id = %s", (zid,)))
+        s.append(_sk_montaze(conn, "m.zakazka_id = %s", (zid,)))
         s.append(_sk_karty(conn, "k.id IN (SELECT karta_id FROM rezervace WHERE zakazka_id = %s)", (zid,),
                            "Materiál v rezervaci"))
         s.append(_sk_aktivity(conn, "a.zakazka_id = %(z)s OR EXISTS (SELECT 1 FROM aktivita_vazba v WHERE "
@@ -404,6 +420,9 @@ def souvislosti(conn, druh, r):
         s.append(_sk_faktury(conn, "firma_id = %s", (fid,)))
         s.append(_sk_objednavky(conn, "o.dodavatel_id IN (SELECT id FROM dodavatel WHERE firma_id = %s)", (fid,)))
         s.append(_sk_prepravy(conn, "dopravce_id = %s", (fid,)))
+        s.append(_sk_montaze(conn, "m.zakazka_id IN (SELECT z.id FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id "
+                                   "WHERE p.zakaznik_id = %(f)s) OR m.ceta_id IN (SELECT id FROM zdroj WHERE firma_id = %(f)s)",
+                             {"f": fid}))
         s.append(_sk_aktivity(conn, "a.firma_id = %s", (fid,)))
     elif druh == "osoba":
         oid = r["id"]
@@ -472,6 +491,20 @@ def souvislosti(conn, druh, r):
                               lambda x: f"/cenik/material/polozka?k={x['material_id']}", lambda x: "kalkulační ceník"))
         s.append(_sk_zakazky(conn, "z.id IN (SELECT zakazka_id FROM rezervace WHERE karta_id = %s)", (kid,)))
         s.append(_sk_objednavky(conn, "o.id IN (SELECT objednavka_id FROM objednavka_polozka WHERE karta_id = %s)", (kid,)))
+    elif druh == "montaz":
+        s.append(_sk_firma(conn, r["zakaznik_id"], "Zákazník"))
+        s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
+        s.append(_sk_poptavky(conn, "id = %s", (r["poptavka_id"],), "Poptávka"))
+        ceta = conn.execute("SELECT id, nazev, firma_id FROM zdroj WHERE id = %s", (r["ceta_id"],)).fetchall() if r["ceta_id"] else []
+        s.append(_skupina("Četa", "montaz", "", ceta, lambda x: x["nazev"], lambda x: f"/zdroje/{x['id']}"))
+        if ceta and ceta[0]["firma_id"]:
+            s.append(_sk_firma(conn, ceta[0]["firma_id"], "Firma čety"))
+        s.append(_sk_prepravy(conn, "zakazka_id = %s", (r["zakazka_id"],)))
+        s.append(dict(_sk_montaze(conn, "m.zakazka_id = %s AND m.id <> %s", (r["zakazka_id"], r["id"])),
+                      nazev="Další montáže zakázky"))
+        s.append(_sk_aktivity(conn, "a.id = %(a)s OR (a.zakazka_id = %(z)s AND a.typ_id IN (SELECT id FROM ciselnik_hodnota "
+                                    "WHERE ciselnik = 'typ_udalosti' AND kod = 'montaz'))",
+                              {"a": r["aktivita_id"] or 0, "z": r["zakazka_id"]}))
     return s
 
 

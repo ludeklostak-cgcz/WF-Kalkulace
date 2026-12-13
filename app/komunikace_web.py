@@ -18,7 +18,8 @@ PIXEL = (b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x
 # --- zpracování fronty
 
 def zpracuj_vse(conn):
-    vysledek = {}
+    from . import montaze
+    vysledek = {"montaze_lhuty": montaze.zpracuj_lhuty(conn)}      # další četa dostane SMS hned v tomto běhu
     vysledek["sms_odeslano"], vysledek["sms_chyb"], vysledek["sms_odlozeno"] = smsm.zpracuj_frontu(conn)
     vysledek["kampane_odeslano"], vysledek["kampane_chyb"] = marketing.zpracuj(conn)
     vysledek["sms_doruceno"], vysledek["sms_prijato"] = smsm.aktualizuj_stavy(conn)

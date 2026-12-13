@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="{{ JAZYK }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>{% block titulek %}Portál čet{% endblock %} – WOOD FORTE</title>
+<link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}fotky.js?v={{ VERZE }}" defer></script>
+</head>
+<body class="portal">
+{% from "_ikony.html" import ikona %}
+<header>
+  <div class="lista">
+    <a class="logo" href="/portal"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>Portál čet</small></span></a>
+    {% if ceta %}
+    <div class="lista-vpravo portal-ceta">
+      <span class="portal-jmeno">{{ ikona('montaz', 16) }} {{ ceta.nazev }}</span>
+      <form method="post" action="/portal/odhlasit"><button class="btn maly sedy">Odhlásit</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main class="portal-obsah">
+{% block obsah %}{% endblock %}
+</main>
+<footer class="portal-pata napoveda">WOOD FORTE · Comfort group s.r.o.</footer>
+</body>
+</html>

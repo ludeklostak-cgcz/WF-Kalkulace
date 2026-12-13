@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulek %}Montáže{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Montáže</h1>
+  <div class="radek" style="gap:8px;flex:0 0 auto"><a class="btn sedy" href="/montaze/cety">{{ ikona('montaz') }} Čety</a></div></div>
+<p class="podnadpis pomoc">Montáž se zakládá u zakázky. Aplikace ji poptá u čet po řadě od nejbližší ke stavbě (e-mail a SMS);
+  když četa odmítne nebo neodpoví ve lhůtě, jde výzva další. Přijatá montáž se objeví v kalendáři.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="dlazdice faktury-dlazdice">
+  <a class="dlazdice-cislo" href="/montaze?stav=koncept"><span>V přípravě</span><strong>{{ souhrn.koncept }}</strong><small>čeká na poptání</small></a>
+  <a class="dlazdice-cislo" href="/montaze?stav=poptavka"><span>Poptávka u čet</span><strong>{{ souhrn.poptavka }}</strong><small>čeká na odpověď</small></a>
+  <a class="dlazdice-cislo{% if souhrn.nikdo %} cervene-ram{% endif %}" href="/montaze?stav=nikdo"><span>Nikdo nepřijal</span><strong>{{ souhrn.nikdo }}</strong><small>zajistit jinak</small></a>
+  <a class="dlazdice-cislo" href="/montaze?stav=tyden"><span>Nástup do 14 dnů</span><strong>{{ souhrn.tyden }}</strong><small>potvrzené a probíhající</small></a>
+  <a class="dlazdice-cislo" href="/montaze?stav=probiha"><span>Probíhá</span><strong>{{ souhrn.probiha }}</strong><small>na stavbě</small></a>
+  <a class="dlazdice-cislo" href="/montaze?stav=dokonceno"><span>Dokončeno tento měsíc</span><strong>{{ souhrn.mesic }}</strong><small>montáží</small></a>
+</div>
+
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="montáž, zakázka, zákazník, místo, četa…"></div>
+  <div style="flex:0 1 240px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="">otevřené</option>
+    <option value="tyden" {% if stav == 'tyden' %}selected{% endif %}>nástup do 14 dnů</option>
+    {% for k, n in STAVY.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Montáž</th><th>Stav</th><th>Zakázka</th><th>Zákazník</th><th>Místo</th><th>Nástup</th><th>Četa</th>
+    {% if ceny %}<th class="cislo" data-soucet>Cena</th>{% endif %}<th data-skryty>Dní</th><th data-skryty>Lidí</th><th data-skryty>Založil</th></tr>
+  {% for m in seznam %}
+  <tr data-href="/montaze/{{ m.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ m.cislo }}</strong></td>
+    <td data-hodnota="{{ STAVY[m.stav] }}"><span class="stitek {{ BARVY[m.stav] }}">{{ STAVY[m.stav] }}</span>
+      {% if m.stav == 'poptavka' and m.oslovena_ceta %}<br><span class="napoveda">{{ m.oslovena_ceta }} do {{ m.lhuta.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') }}</span>{% endif %}</td>
+    <td><a href="/zakazky/{{ m.zakazka_cislo }}">{{ m.zakazka_cislo }}</a></td><td>{{ m.zakaznik }}</td><td>{{ m.misto }}</td>
+    <td data-hodnota="{{ m.potvrzeno_od or m.termin_od or '' }}">{% if m.potvrzeno_od %}<strong>{{ m.potvrzeno_od | datum }}</strong>{% elif m.termin_od %}{{ m.termin_od | datum }} <span class="napoveda">(požadováno)</span>{% endif %}</td>
+    <td>{{ m.ceta_nazev or '' }}</td>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ m.naklad or '' }}">{% if m.naklad is not none %}{{ m.naklad | penize }} {{ m.mena }}{% endif %}</td>{% endif %}
+    <td>{{ m.dni | cislo(1) if m.dni else '' }}</td><td>{{ m.osob or '' }}</td><td>{{ m.vytvoril_jmeno }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="11" class="napoveda">Žádné montáže. Novou založíte v detailu zakázky tlačítkem „Montáž“.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

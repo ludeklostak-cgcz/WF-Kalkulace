@@ -1,0 +1,72 @@
+{% extends "portal_base.html" %}
+{% block titulek %}{{ m.cislo }}{% endblock %}
+{% block obsah %}
+<p><a href="/portal">← Přehled</a></p>
+<h1>{{ m.cislo }} · {{ PRODUKTY[m.produkt] }}
+  {% if v and v.stav == 'oslovena' and m.stav == 'poptavka' %}<span class="stitek warn">čeká na vaši odpověď</span>
+  {% elif moje %}<span class="stitek {{ 'modra' if m.stav == 'probiha' else 'ok' }}">{{ STAVY[m.stav] }}</span>
+  {% else %}<span class="stitek sedy">{{ {'prijato': 'Přijato', 'odmitnuto': 'Odmítli jste', 'vyprselo': 'Lhůta vypršela', 'zruseno': 'Výzva zrušena'}.get(v.stav, '') }}</span>{% endif %}</h1>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta">
+  <table class="portal-udaje">
+    <tr><th>Místo</th><td><strong>{{ m.misto }}</strong>{% if moje or (v and v.stav == 'oslovena') %}
+      <br><a href="https://mapy.cz/zakladni?q={{ m.misto | urlencode }}" target="_blank" rel="noopener">{{ ikona('mapa', 14) }} mapa</a>{% endif %}</td></tr>
+    <tr><th>Termín</th><td>{% if m.potvrzeno_od and moje %}nástup <strong>{{ m.potvrzeno_od | datum }}</strong>{% elif m.termin_od %}{{ m.termin_od | datum }}{% if m.termin_do %} – {{ m.termin_do | datum }}{% endif %}{% else %}dohodou{% endif %}
+      {% if m.dni %} · předpoklad {{ m.dni | cislo(1) }} dní{% endif %}{% if m.osob %} · {{ m.osob }} lidí{% endif %}</td></tr>
+    {% if m.cena_sjednana is not none %}<tr><th>Cena za montáž</th><td><strong>{{ m.cena_sjednana | penize }} {{ m.mena }}</strong> bez DPH</td></tr>{% endif %}
+    {% if m.rozsah %}<tr><th>Rozsah</th><td style="white-space:pre-line">{{ m.rozsah }}</td></tr>{% endif %}
+    {% if m.pokyny and moje %}<tr><th>Pokyny</th><td style="white-space:pre-line">{{ m.pokyny }}</td></tr>{% endif %}
+    {% if klient %}<tr><th>Klient</th><td>{{ klient.jmeno }}{% if klient.telefon %} · <a href="tel:{{ klient.telefon | replace(' ', '') }}">{{ klient.telefon }}</a>{% endif %}</td></tr>{% endif %}
+    {% if obchodnik %}<tr><th>WOOD FORTE</th><td>{{ obchodnik.jmeno }}{% if obchodnik.telefon %} · <a href="tel:{{ obchodnik.telefon | replace(' ', '') }}">{{ obchodnik.telefon }}</a>{% endif %}
+      {% if obchodnik.email %} · <a href="mailto:{{ obchodnik.email }}">{{ obchodnik.email }}</a>{% endif %}</td></tr>{% endif %}
+  </table>
+</div>
+
+{% if v and v.stav == 'oslovena' and m.stav == 'poptavka' %}
+<div class="karta">
+  <h2>Vezmete tuto montáž?</h2>
+  <p class="napoveda">Odpovězte prosím do <strong>{{ v.lhuta.astimezone(PRAHA).strftime('%-d. %-m. %Y %H:%M') }}</strong>. Pak ji nabídneme další četě.</p>
+  <form method="post" action="/portal/montaz/{{ m.cislo }}/odpoved" class="mrizka">
+    <input type="hidden" name="odpoved" value="prijmout">
+    <div><label>Nastoupíme dne</label><input type="date" name="nastup" value="{{ m.termin_od or '' }}" required></div>
+    <div class="cela"><label>Poznámka (nepovinné)</label><input type="text" name="duvod"></div>
+    <div class="cela"><button class="btn ulozit portal-velke">Přijímáme montáž</button></div>
+  </form>
+  <details style="margin-top:14px"><summary class="btn sedy">Nemůžeme</summary>
+    <form method="post" action="/portal/montaz/{{ m.cislo }}/odpoved" style="margin-top:10px">
+      <input type="hidden" name="odpoved" value="odmitnout">
+      <label>Důvod (nepovinné)</label><input type="text" name="duvod" placeholder="např. plno do konce měsíce">
+      <p><button class="btn cervene">Odmítnout</button></p>
+    </form></details>
+</div>
+{% endif %}
+
+{% if moje and m.stav in ('potvrzeno', 'probiha') %}
+<div class="karta">
+  {% if m.stav == 'potvrzeno' %}
+  <form method="post" action="/portal/montaz/{{ m.cislo }}/stav"><input type="hidden" name="stav" value="probiha">
+    <button class="btn portal-velke">Zahájili jsme montáž</button></form>
+  {% endif %}
+  <h2 style="margin-top:14px">Montáž dokončena</h2>
+  <form method="post" action="/portal/montaz/{{ m.cislo }}/stav">
+    <input type="hidden" name="stav" value="dokonceno">
+    <label>Hlášení – nedodělky, vady, co je potřeba dořešit (nepovinné)</label><textarea name="hlaseni" rows="3"></textarea>
+    <p><button class="btn ulozit portal-velke" onclick="return confirm('Opravdu je montáž dokončená?')">Montáž je dokončená</button></p>
+  </form>
+</div>
+{% endif %}
+{% if moje and m.hlaseni %}<div class="karta"><strong>Hlášení:</strong> {{ m.hlaseni }}</div>{% endif %}
+
+{% if moje %}
+<div class="karta" id="fotky">
+  <h2>{{ ikona('foto', 18) }} Fotky <span class="napoveda" style="font-weight:400">({{ fotky | length }})</span></h2>
+  {% if fotky %}<div class="foto-mrizka">{% for f in fotky %}<div class="foto-dlazdice"><a href="/portal/montaz/{{ m.cislo }}/foto/{{ f.id }}" target="_blank">
+    <img src="/portal/montaz/{{ m.cislo }}/foto/{{ f.id }}" alt="" loading="lazy"></a></div>{% endfor %}</div>{% endif %}
+  <form method="post" action="/portal/montaz/{{ m.cislo }}/fotky" enctype="multipart/form-data" data-zmensit-fotky data-kotva="#fotky">
+    <label class="btn sedy portal-velke" style="margin-top:8px">{{ ikona('foto') }} Vyfotit / přidat fotky
+      <input type="file" name="fotky" accept="image/*" capture="environment" multiple hidden onchange="this.form.requestSubmit()"></label></form>
+  <p class="napoveda">Fotky hotové montáže a případných vad nám pomohou při předání klientovi.</p>
+</div>
+{% endif %}
+{% endblock %}

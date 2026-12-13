@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block titulek %}{{ m.cislo if m else 'Nová montáž' }} – montáže{% endblock %}
+{% block drobky %}<a href="/montaze">Montáže</a>{% endblock %}
+{% block obsah %}
+{% set upravitelna = (not m and muze_zapis) or (m and muze_uprava and m.stav in ('koncept', 'poptavka', 'nikdo', 'potvrzeno', 'probiha')) %}
+{% set zak = v.zakazka if not m else none %}
+<div class="nadpis-radek"><h1>{% if m %}{{ m.cislo }} <span class="stitek {{ BARVY[m.stav] }}">{{ STAVY[m.stav] }}</span>{% else %}Nová montáž{% endif %}</h1></div>
+{% if m %}<p class="podnadpis">Zakázka <a href="/zakazky/{{ m.zakazka_cislo }}">{{ m.zakazka_cislo }}</a> · {{ m.zakaznik }}
+  · {{ PRODUKTY[m.produkt] }} · založil {{ m.vytvoril_jmeno }} {{ m.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</p>
+{% else %}<p class="podnadpis">Zakázka <a href="/zakazky/{{ zak.cislo }}">{{ zak.cislo }}</a> · {{ zak.zakaznik }} ·
+  údaje jsou předvyplněné ze zakázky a kalkulace, upravte je podle potřeby.</p>{% endif %}
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+{% if m %}
+<div class="karta">
+  <div class="radek" style="gap:6px;flex-wrap:wrap;align-items:center">
+    {% for k in ['koncept', 'poptavka', 'potvrzeno', 'probiha', 'dokonceno'] %}
+      <span class="stitek {{ 'ok' if m.stav == k or (m.stav == 'nikdo' and k == 'poptavka') else 'sedy' }}" style="{{ 'opacity:.55' if not (m.stav == k or (m.stav == 'nikdo' and k == 'poptavka')) }}">{{ loop.index }}. {{ STAVY[k] }}</span>{% if not loop.last %}<span class="napoveda">›</span>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="dlazdice" style="margin-top:12px">
+    <div class="dlazdice-cislo"><span>Četa</span>
+      {% if m.ceta_nazev %}<strong style="font-size:1.05rem">{{ m.ceta_nazev }}</strong><small>{{ m.ceta_email or '' }} {{ m.ceta_telefon or '' }}</small>
+      {% elif m.stav == 'poptavka' %}<strong style="font-size:1.05rem">čeká na odpověď</strong><small>{{ m.oslovena_ceta or '' }}{% if m.lhuta %} do {{ m.lhuta.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') }}{% endif %}</small>
+      {% else %}<strong style="font-size:1.05rem">—</strong><small>zatím nepřiřazena</small>{% endif %}</div>
+    <div class="dlazdice-cislo"><span>Nástup</span><strong style="font-size:1.05rem">{{ (m.potvrzeno_od or m.termin_od) | datum }}</strong>
+      <small>{% if m.potvrzeno_od %}potvrzený četou{% elif m.termin_od %}požadovaný{% else %}nezadán{% endif %}{% if m.dni %} · {{ m.dni | cislo(1) }} dní{% endif %}{% if m.osob %} · {{ m.osob }} lidí{% endif %}</small></div>
+    {% if ceny %}<div class="dlazdice-cislo"><span>Cena montáže bez DPH</span><strong style="font-size:1.05rem">{{ m.cena_sjednana | penize if m.cena_sjednana is not none else '—' }} {{ m.mena if m.cena_sjednana is not none }}</strong>
+      <small>{% if m.cena_skutecna is not none %}skutečně {{ m.cena_skutecna | penize }} {{ m.mena }}{% else %}sjednaná{% endif %}</small></div>{% endif %}
+    {% if m.zahajeno or m.dokonceno %}<div class="dlazdice-cislo"><span>Průběh</span><strong style="font-size:1.05rem">{{ m.zahajeno.astimezone(PRAHA).strftime('%-d. %-m.') if m.zahajeno }}{% if m.dokonceno %} – {{ m.dokonceno.astimezone(PRAHA).strftime('%-d. %-m. %Y') }}{% endif %}</strong>
+      <small>{{ 'dokončeno' if m.dokonceno else 'zahájeno' }}</small></div>{% endif %}
+  </div>
+  {% if muze_uprava %}
+  <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:end">
+    {% if m.stav == 'potvrzeno' %}<form method="post" action="/montaze/{{ m.cislo }}/stav"><input type="hidden" name="stav" value="probiha"><button class="btn">Montáž zahájena</button></form>{% endif %}
+    {% if m.stav in ('potvrzeno', 'probiha') %}
+    <details class="akce-vysuv"><summary class="btn sedy">Montáž dokončena…</summary><div class="vysuv">
+      <form method="post" action="/montaze/{{ m.cislo }}/stav">
+        <input type="hidden" name="stav" value="dokonceno">
+        <label>Hlášení (nedodělky, vady)</label><textarea name="hlaseni" rows="3">{{ m.hlaseni }}</textarea>
+        {% if ceny %}<label>Skutečná cena ({{ m.mena }})</label><input type="text" name="cena_skutecna" inputmode="decimal" value="{{ m.cena_skutecna | penize if m.cena_skutecna is not none else '' }}" placeholder="{{ m.cena_sjednana | penize if m.cena_sjednana is not none else '' }}">{% endif %}
+        <p><button class="btn maly">Montáž dokončena</button></p></form>
+      <p class="napoveda pomoc">Zakázka ve stavu Montáž se posune na Dokončeno.</p></div></details>{% endif %}
+    {% if m.stav == 'probiha' %}<form method="post" action="/montaze/{{ m.cislo }}/stav"><input type="hidden" name="stav" value="potvrzeno"><button class="btn sedy">↶ Zpět na potvrzeno</button></form>{% endif %}
+    {% if m.stav in ('poptavka', 'nikdo') %}<form method="post" action="/montaze/{{ m.cislo }}/zastavit" onsubmit="return confirm('Zastavit poptávku? Nevyřízené výzvy se zruší (četa, která má odkaz, už nebude moci odpovědět).')"><button class="btn sedy">Zastavit poptávku</button></form>{% endif %}
+    {% if muze_mazani and m.stav in ('koncept', 'poptavka', 'nikdo', 'potvrzeno', 'probiha') %}
+    <details class="akce-vysuv"><summary class="btn cervene smazat jemne">Zrušit montáž…</summary><div class="vysuv">
+      <form method="post" action="/montaze/{{ m.cislo }}/stav">
+        <input type="hidden" name="stav" value="zruseno"><input type="text" name="duvod" placeholder="Důvod zrušení">
+        <button class="btn maly smazat">Zrušit montáž</button></form>
+      {% if m.ceta_nazev %}<p class="napoveda">Četu {{ m.ceta_nazev }} informujte.</p>{% endif %}</div></details>{% endif %}
+    {% if muze_mazani and m.stav == 'zruseno' %}<form method="post" action="/montaze/{{ m.cislo }}/stav"><input type="hidden" name="stav" value="koncept"><button class="btn sedy">Obnovit do přípravy</button></form>{% endif %}
+  </div>
+  {% endif %}
+  {% if m.hlaseni %}<p style="margin:12px 0 0"><strong>Hlášení:</strong> {{ m.hlaseni }}</p>{% endif %}
+</div>
+{% endif %}
+
+{# --- poptávka čet: návrh pořadí --- #}
+{% if m and navrh and muze_zapis %}
+<div class="karta tabulka" id="poptavka">
+  <h2>{{ ikona('montaz', 18) }} {{ 'Přidat další čety do pořadí' if vyzvy else 'Poptat montáž u čet' }}</h2>
+  <p class="napoveda pomoc">Čety jsou seřazené podle vzdálenosti jejich výchozího místa od stavby{% if not mapy_zapnuto %} (mapy nejsou
+    zapnuté – pořadí podle číselníku){% endif %}. Zaškrtněte, koho poptat, a případně upravte pořadí. Oslovená je vždy jen jedna četa;
+    má {{ lhuta_dni }} prac. dny na odpověď, pak jde výzva další.{% if not graph %} E-mail se teď neodesílá (brána Microsoft 365 je vypnutá) – odejde jen SMS.{% endif %}</p>
+  <form method="post" action="/montaze/{{ m.cislo }}/poptat" onsubmit="return confirm('Spustit poptávku? První zaškrtnutá četa dostane hned e-mail a SMS.')">
+  <table class="seznam" data-mrizka="ne">
+    <tr><th></th><th>Pořadí</th><th>Četa</th><th>Výchozí místo</th><th class="cislo">Vzdálenost</th><th>Kontakt</th><th>Lidí</th></tr>
+    {% for r in navrh %}{% set c = r.ceta %}
+    <tr{% if not r.kontakt %} style="opacity:.55"{% endif %}>
+      <td><input type="checkbox" name="ceta" value="{{ c.id }}" {% if r.kontakt and loop.index <= 3 %}checked{% endif %} {% if not r.kontakt %}disabled title="Četa nemá e-mail ani telefon"{% endif %}></td>
+      <td><input type="number" name="poradi_{{ c.id }}" value="{{ loop.index }}" min="1" style="width:64px">
+        <input type="hidden" name="km_{{ c.id }}" value="{{ r.km if r.km is not none else '' }}"></td>
+      <td><strong>{{ c.nazev }}</strong> <span class="napoveda">{{ c.kod }}{% if c.jazyk == 'sk' %} · SK{% endif %}</span></td>
+      <td>{{ c.vychozi_misto or '—' }}</td>
+      <td class="cislo">{{ (r.km | cislo(0)) ~ ' km' if r.km is not none else '—' }}</td>
+      <td>{{ c.email or '' }}{% if c.email and c.telefon %}<br>{% endif %}{{ c.telefon or '' }}{% if not r.kontakt %}<span class="stitek pozor">bez kontaktu</span>{% endif %}</td>
+      <td>{{ c.osob or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p style="margin-top:10px"><button class="btn">Poptat vybrané čety po řadě</button></p>
+  </form>
+</div>
+{% elif m and not navrh and muze_zapis and m.stav in ('koncept', 'nikdo') %}
+<div class="karta"><p class="napoveda">Žádná další aktivní četa k oslovení. Čety přidáte v <a href="/montaze/cety">číselníku čet</a>
+  (zdroj druhu „Montážní četa“ s výchozím místem, e-mailem a telefonem).</p></div>
+{% endif %}
+
+{# --- výzvy --- #}
+{% if m and vyzvy %}
+<div class="karta tabulka" id="vyzvy">
+  <h2>Výzvy četám</h2>
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>#</th><th>Četa</th><th class="cislo">km</th><th>Stav</th><th>Osloveno</th><th>Lhůta</th><th>Odpověď</th><th>Odesláno</th></tr>
+    {% for x in vyzvy %}
+    <tr>
+      <td>{{ x.poradi }}</td><td><strong>{{ x.nazev }}</strong><br><span class="napoveda">{{ x.email }} {{ x.telefon }}</span></td>
+      <td class="cislo">{{ x.km | cislo(0) if x.km is not none else '' }}</td>
+      <td><span class="stitek {{ {'prijato': 'ok', 'oslovena': 'warn', 'odmitnuto': 'pozor', 'vyprselo': 'pozor'}.get(x.stav, 'sedy') }}">{{ STAVY_V[x.stav] }}</span></td>
+      <td>{{ x.odeslano.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') if x.odeslano else '' }}</td>
+      <td>{{ x.lhuta.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') if x.lhuta else '' }}</td>
+      <td>{% if x.odpoved %}{{ x.odpoved.astimezone(PRAHA).strftime('%-d. %-m. %H:%M') }}{% endif %}
+        {% if x.nastup %}<br>nástup <strong>{{ x.nastup | datum }}</strong>{% endif %}{% if x.duvod %}<br><span class="napoveda">{{ x.duvod }}</span>{% endif %}</td>
+      <td class="napoveda">{{ x.kanaly }}</td>
+    </tr>
+    {% if x.stav == 'oslovena' and muze_uprava %}
+    <tr><td colspan="8" style="border-top:0;padding-top:0">
+      <details><summary class="napoveda" style="cursor:pointer">Četa odpověděla telefonem – zapsat odpověď za ni</summary>
+        <form method="post" action="/montaze/{{ m.cislo }}/vyzva/{{ x.id }}" class="radek" style="gap:8px;align-items:end;margin-top:6px;flex-wrap:wrap">
+          <div style="flex:0 0 170px"><label>Odpověď</label><select name="odpoved"><option value="prijmout">přijala</option><option value="odmitnout">odmítla</option></select></div>
+          <div style="flex:0 0 160px"><label>Nástup</label><input type="date" name="nastup" value="{{ m.termin_od or '' }}"></div>
+          <div><label>Poznámka / důvod</label><input type="text" name="duvod"></div>
+          <div style="flex:0 0 auto"><button class="btn maly">Zapsat</button></div>
+        </form></details></td></tr>
+    {% endif %}
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{# --- přiřazení napřímo --- #}
+{% if m and muze_uprava and m.stav in ('koncept', 'poptavka', 'nikdo', 'potvrzeno') and cety_vse %}
+<div class="karta">
+  <details{% if m.stav == 'nikdo' %} open{% endif %}><summary style="cursor:pointer"><strong>{{ 'Změnit četu' if m.ceta_id else 'Přiřadit četu napřímo' }}</strong>
+    <span class="napoveda">– když je montáž domluvená telefonem (bez poptávky)</span></summary>
+  <form method="post" action="/montaze/{{ m.cislo }}/priradit" class="radek" style="gap:8px;align-items:end;margin-top:8px">
+    <div><label>Četa</label><select name="ceta_id" required><option value="">— vyberte —</option>
+      {% for c in cety_vse %}<option value="{{ c.id }}" {% if c.id == m.ceta_id %}selected{% endif %}>{{ c.nazev }}{% if c.vychozi_misto %} ({{ c.vychozi_misto }}){% endif %}</option>{% endfor %}</select></div>
+    <div style="flex:0 0 170px"><label>Nástup</label><input type="date" name="nastup" value="{{ m.potvrzeno_od or m.termin_od or '' }}"></div>
+    <div style="flex:0 0 auto"><button class="btn sedy">Přiřadit</button></div>
+  </form></details>
+</div>
+{% endif %}
+
+{# --- údaje --- #}
+<div class="karta">
+  <h2>Údaje montáže</h2>
+  {% if upravitelna %}
+  <form method="post" action="{{ '/montaze/' ~ m.cislo if m else '/montaze/nova' }}" class="mrizka">
+    {% if not m %}<input type="hidden" name="zakazka" value="{{ zak.cislo }}">{% endif %}
+    <div class="cela"><label>Místo montáže (adresa stavby)</label><input type="text" name="misto" value="{{ v.misto }}" required></div>
+    <div><label>Nástup (požadovaný)</label><input type="date" name="termin_od" value="{{ v.termin_od or '' }}"></div>
+    <div><label>Dokončení (požadované)</label><input type="date" name="termin_do" value="{{ v.termin_do or '' }}"></div>
+    <div><label>Předpoklad dní</label><input type="text" name="dni" inputmode="decimal" value="{{ v.dni | cislo(1) if v.dni else '' }}"></div>
+    <div><label>Lidí v četě</label><input type="number" name="osob" min="1" value="{{ v.osob or '' }}"></div>
+    {% if ceny %}<div><label>Cena montáže bez DPH</label><input type="text" name="cena_sjednana" inputmode="decimal" value="{{ v.cena_sjednana | penize if v.cena_sjednana is not none else '' }}">
+      <span class="napoveda pomoc">Uvidí ji četa ve výzvě.</span></div>
+    <div><label>Měna</label><select name="mena">{% for x in MENY %}<option {% if v.mena == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    {% else %}<input type="hidden" name="mena" value="{{ v.mena }}"><input type="hidden" name="cena_sjednana" value="{{ v.cena_sjednana if v.cena_sjednana is not none else '' }}">{% endif %}
+    <div class="cela"><label>Rozsah prací <span class="napoveda pomoc">(vidí četa)</span></label><textarea name="rozsah" rows="3">{{ v.rozsah }}</textarea></div>
+    <div class="cela"><label>Pokyny pro četu <span class="napoveda pomoc">(přístup, kontakt na stavbě, jeřáb, vykládka)</span></label><textarea name="pokyny" rows="3">{{ v.pokyny }}</textarea></div>
+    <div class="cela"><label>Interní poznámka <span class="napoveda pomoc">(četa nevidí)</span></label><textarea name="poznamka" rows="2">{{ v.poznamka }}</textarea></div>
+    <div class="cela"><button class="btn ulozit">{{ 'Uložit' if m else 'Založit montáž' }}</button></div>
+  </form>
+  {% else %}
+  <table>
+    <tr><th>Místo</th><td>{{ m.misto }}</td></tr>
+    <tr><th>Požadovaný termín</th><td>{{ m.termin_od | datum }}{% if m.termin_do %} – {{ m.termin_do | datum }}{% endif %}</td></tr>
+    <tr><th>Rozsah</th><td style="white-space:pre-line">{{ m.rozsah }}</td></tr>
+    {% if m.pokyny %}<tr><th>Pokyny pro četu</th><td style="white-space:pre-line">{{ m.pokyny }}</td></tr>{% endif %}
+    {% if m.poznamka %}<tr><th>Poznámka</th><td style="white-space:pre-line">{{ m.poznamka }}</td></tr>{% endif %}
+  </table>
+  {% endif %}
+</div>
+
+{% if m %}
+<div class="karta" id="fotky">
+  <h2>{{ ikona('foto', 18) }} Fotky z montáže <span class="napoveda" style="font-weight:400">({{ fotky | length }})</span></h2>
+  {% if fotky %}<div class="foto-mrizka">
+    {% for f in fotky %}<div class="foto-dlazdice"><a href="/montaze/{{ m.cislo }}/foto/{{ f.id }}" target="_blank">
+      <img src="/montaze/{{ m.cislo }}/foto/{{ f.id }}" alt="{{ f.nazev }}" loading="lazy"></a>
+      {% if muze_uprava %}<form method="post" action="/montaze/{{ m.cislo }}/foto/{{ f.id }}/smazat" onsubmit="return confirm('Smazat fotku?')"><button class="foto-smazat" title="Smazat fotku">×</button></form>{% endif %}</div>{% endfor %}
+  </div>{% else %}<p class="napoveda">Zatím žádné fotky. Nahrát je může i četa v portálu.</p>{% endif %}
+  {% if muze_uprava and m.stav != 'zruseno' %}
+  <form method="post" action="/montaze/{{ m.cislo }}/fotky" enctype="multipart/form-data" data-zmensit-fotky data-kotva="#fotky">
+    <label class="btn sedy" style="margin-top:8px">{{ ikona('foto') }} Přidat fotky
+      <input type="file" name="fotky" accept="image/*" multiple hidden onchange="this.form.requestSubmit()"></label></form>
+  {% endif %}
+</div>
+
+<div class="karta">
+  <h2>Historie</h2>
+  {% for e in udalosti %}
+  <div class="verze-zaznam"><span class="napoveda">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ e.kdo_jmeno }}</span><br>{{ e.text }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

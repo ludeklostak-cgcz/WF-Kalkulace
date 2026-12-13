@@ -1,0 +1,9 @@
+{% extends "portal_base.html" %}
+{% block titulek %}Chyba{% endblock %}
+{% block obsah %}
+<div class="karta" style="max-width:520px;margin:40px auto">
+  <h1>Něco se nepovedlo</h1>
+  <p class="hlaska warn">{{ zprava }}</p>
+  <p><a class="btn sedy" href="/portal">Zpět na přehled</a></p>
+</div>
+{% endblock %}

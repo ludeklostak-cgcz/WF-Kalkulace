@@ -96,11 +96,17 @@ def zdroj_detail(request: Request, zid: int, upravit: str = "", zprava: str = ""
         ctx = _ctx(conn, request, u, "zdroje")
         st.over_stredisko(conn, u, "zdroje", "cteni", [z["stredisko_id"]] if z["stredisko_id"] else [])
         if upravit and prava.smi(u, "zdroje", "uprava"):
-            return _stranka(request, "zdroj_form.html", u, z=z, druh=z["druh"],
+            firma = conn.execute("SELECT nazev FROM zakaznik WHERE id = %s", (z["firma_id"],)).fetchone() if z["firma_id"] else None
+            return _stranka(request, "zdroj_form.html", u, z=z, druh=z["druh"], firma_nazev=firma["nazev"] if firma else "",
                             strediska=st.pristupna(conn, u, "zdroje", "uprava"), STR=ctx,
                             DRUHY=vy.DRUHY, OPERACE=vy.OPERACE, DNY=vy.DNY)
         plan = vy.planuj(conn)
+        montaze_cety = None
+        if z["druh"] == "ceta" and prava.smi(u, "montaze", "cteni"):
+            from . import montaze as mo
+            montaze_cety = {"seznam": mo.seznam(conn, "vse", ceta_id=zid, limit=50), "STAVY": mo.STAVY, "BARVY": mo.BARVY}
         return _stranka(request, "zdroj.html", u, z=z, volna=vy.volna(conn, zid, od=plan["dnes"]), STR=ctx,
+                        montaze_cety=montaze_cety,
                         operace=sorted(plan["operace"].get(zid, []), key=lambda x: (x["od"], x["zakazka"]["fronta_poradi"])),
                         vytizeni=vy.vytizeni_tydny(plan, 12).get(zid, []), DRUHY=vy.DRUHY, OPERACE=vy.OPERACE,
                         DNY=vy.DNY, zprava=zprava, muze_upravit=prava.smi(u, "zdroje", "uprava"),
@@ -173,3 +179,14 @@ def detail_zakazky(conn, z, u):
             "OPERACE": vy.OPERACE, "muze_operace": prava.smi(u, "vyroba", "uprava"),
             "muze_hotovo": prava.smi(u, "vyroba", "zapis"), "muze_fronta": prava.zvlastni(u, "schvaleni_planu"),
             "muze_zaradit": prava.zvlastni(u, "zarazeni_vyroby")}
+
+
+@router.post("/zdroje/{zid}/portal-odhlasit")
+def zdroj_portal_odhlasit(zid: int, u=Depends(auth.pravo("zdroje", "uprava"))):
+    from . import portal
+    with db.spojeni() as conn:
+        z = vy.zdroj(conn, zid)
+        if z["druh"] != "ceta":
+            raise HTTPException(status_code=400, detail="Portál je jen pro montážní čety.")
+        portal.odhlas_vsude(conn, u["email"], zid)
+    return _zpet(f"/zdroje/{zid}", "Četa je odhlášená z portálu na všech zařízeních")

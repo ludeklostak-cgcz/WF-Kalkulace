@@ -16,9 +16,9 @@ def _aktivni_dite(m, klic):
 
 
 def test_moduly_podle_roli():
-    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "smlouvy", "sklad", "logistika", "vyroba"]
-    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "smlouvy", "faktury", "sklad", "nakup", "logistika", "vyroba",
-                                              "ciselniky"]
+    assert _klice(menu(_u("vyroba"))) == ["prehled", "aktivity", "zakazky", "smlouvy", "sklad", "logistika", "montaze", "vyroba"]
+    assert _klice(menu(_u("obchodnik"))) == ["prehled", "aktivity", "poptavky", "kalkulace", "zakaznici", "prodej", "komunikace", "zakazky", "smlouvy", "faktury", "sklad", "nakup", "logistika", "montaze",
+                                              "vyroba", "ciselniky"]
     assert "sprava" in _klice(menu(_u("admin")))
     assert menu(_u()) == []                                  # bez role nic
     sml = next(x for x in menu(_u("vyroba")) if x["klic"] == "smlouvy")   # výroba vidí jen protokoly
