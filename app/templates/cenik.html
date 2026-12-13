@@ -21,9 +21,10 @@
     <div style="flex:0 1 260px"><label>Hladina</label><select name="hladina">{% for h in t.hladiny %}<option value="{{ h.id }}">{{ h.nazev }}</option>{% endfor %}</select></div>
     <div style="flex:0 0 auto"><div class="volby"><label><input type="checkbox" name="obrazky" value="1" checked>s obrázky</label>
       <label><input type="checkbox" name="popis" value="1">s dlouhými popisy</label></div></div>
+    <div style="flex:0 1 160px"><label>Jazyk</label><select name="jazyk" onchange="wfJazykDokumentu(this.value)">{% for kl, n in JAZYKY.items() %}<option value="{{ kl }}" {% if kl == (u.jazyk or 'cs') %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
     {% if muze_tisk %}<button class="btn" formaction="/ceniky/{{ c.id }}/pdf" formtarget="_blank">PDF</button>{% endif %}
     {% if muze_export %}<button class="btn sedy" formaction="/ceniky/{{ c.id }}/xlsx">Excel</button>
-      <a class="btn sedy" href="/ceniky/{{ c.id }}/xlsx?vse=1{% if vidi_nakup %}&nakup=1{% endif %}">Excel – všechny hladiny{% if vidi_nakup %} + nákup{% endif %}</a>{% endif %}
+      <a class="btn sedy" data-dokument href="/ceniky/{{ c.id }}/xlsx?vse=1{% if vidi_nakup %}&nakup=1{% endif %}">Excel – všechny hladiny{% if vidi_nakup %} + nákup{% endif %}</a>{% endif %}
   </form>
 </div>
 {% endif %}

@@ -207,9 +207,10 @@ def priprav(conn, u, p, k, s_ai=True):
         return stary["cislo"]
     cislo = _cislo(conn)
     conn.execute("INSERT INTO nabidka (cislo, poptavka_id, kalkulace_id, verze, produkt, nazev, platnost_do, texty, "
-                 "polozky, bez_dph, s_dph, zpracoval, ai_stav, vytvoril) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-                 "%s, %s, %s, %s)", (cislo, p["id"], k["id"], k["verze"], p["produkt"], nazev, platnost_do, Jsonb(texty),
-                                     Jsonb(polozky), bez, s, zpracoval, ai_stav, u["email"]))
+                 "polozky, bez_dph, s_dph, zpracoval, ai_stav, vytvoril, jazyk) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                 "%s, %s, %s, %s, %s, %s)", (cislo, p["id"], k["id"], k["verze"], p["produkt"], nazev, platnost_do,
+                                             Jsonb(texty), Jsonb(polozky), bez, s, zpracoval, ai_stav, u["email"],
+                                             u.get("jazyk") or "cs"))
     audit.zapis(conn, u["email"], "nabidka", cislo, "zalozeni", None, {"poptavka": p["cislo"], "verze": k["verze"]})
     return cislo
 
@@ -359,11 +360,23 @@ def data_sablony(conn, n):
     return data
 
 
-def docx(conn, n):
+def docx(conn, n, jazyk=None):
+    """Word nabídky; jazyk dokumentu = zvolený u nabídky (nebo předaný – např. příloha smlouvy)."""
     s = sablona(conn, n["produkt"])
     if not s:
         raise HTTPException(status_code=409, detail="Výrobek nemá Word šablonu nabídky.")
-    return docx_sablona.vypln(s, data_sablony(conn, n))
+    obsah = docx_sablona.vypln(s, data_sablony(conn, n))
+    from . import preklady_dok
+    return preklady_dok.prelozit_docx(obsah, jazyk or n.get("jazyk") or "cs")
+
+
+def nastav_jazyk(conn, kdo, cislo, jazyk):
+    from . import preklady
+    if jazyk not in preklady.JAZYKY:
+        raise HTTPException(status_code=400, detail="Neznámý jazyk.")
+    n = nabidka(conn, cislo)
+    conn.execute("UPDATE nabidka SET jazyk = %s, zmeneno = now() WHERE id = %s", (jazyk, n["id"]))
+    audit.zapis(conn, kdo, "nabidka", cislo, "zmena", {"jazyk": n.get("jazyk")}, {"jazyk": jazyk})
 
 
 def na_pdf(docx_bytes):
@@ -384,4 +397,4 @@ def na_pdf(docx_bytes):
 
 
 def soubor(n, pripona):
-    return f"Nabidka {n['cislo']}.{pripona}"
+    return f"{'Ponuka' if n.get('jazyk') == 'sk' else 'Nabidka'} {n['cislo']}.{pripona}"

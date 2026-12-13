@@ -301,13 +301,13 @@ async def smlouva_uloz(request: Request, cislo: str, u=Depends(auth.pravo("smlou
     return _zpet(f"/smlouvy/{cislo}", "Smlouva uložena")
 
 
-def _s_nabidkou(pdf, nabidka_id):
+def _s_nabidkou(pdf, nabidka_id, jazyk="cs"):
     """Do PDF smlouvy vloží PDF cenové nabídky (příloha). Když nabídku nejde vytvořit, vrátí smlouvu bez ní."""
     from . import nabidky
     try:
         with db.spojeni() as conn:
             n = conn.execute("SELECT * FROM nabidka WHERE id = %s", (nabidka_id,)).fetchone()
-            dx = nabidky.docx(conn, n)
+            dx = nabidky.docx(conn, n, jazyk=jazyk)
         return sm.vloz_nabidku_do_pdf(pdf, nabidky.na_pdf(dx))
     except Exception:                                            # noqa: BLE001 – smlouva se vydá i bez vložené nabídky
         return pdf
@@ -326,14 +326,51 @@ async def smlouva_soubor(cislo: str, fmt: str, u=Depends(auth.pravo("smlouvy", "
             raise HTTPException(status_code=404, detail="Podepsaná smlouva není nahraná.")
         return Response(bytes(s["podepsany_soubor"]), media_type=s["podepsany_mime"] or "application/octet-stream",
                         headers={"Content-Disposition": _disp(s["podepsany_nazev"] or f"{cislo}_podepsana.pdf")})
-    obsah = sm.docx(s)
+    from . import preklady_dok
+    obsah = await run_in_threadpool(preklady_dok.prelozit_docx, sm.docx(s), s.get("jazyk") or "cs")
     if fmt == "pdf":
         from .nabidky import na_pdf
         obsah = await run_in_threadpool(na_pdf, obsah)
         if s["nabidka_id"] and any(p["typ"] == "nabidka" for p in sm.prilohy_zapnute(s)):
-            obsah = await run_in_threadpool(_s_nabidkou, obsah, s["nabidka_id"])
+            obsah = await run_in_threadpool(_s_nabidkou, obsah, s["nabidka_id"], s.get("jazyk") or "cs")
     return Response(obsah, media_type="application/pdf" if fmt == "pdf" else DOCX,
                     headers={"Content-Disposition": _disp(sm.soubor(s, fmt))})
+
+
+@router.post("/smlouvy/{cislo}/jazyk")
+async def smlouva_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
+    from . import preklady
+    f = await request.form()
+    j = str(f.get("jazyk") or "")
+    if j not in preklady.JAZYKY:
+        raise HTTPException(status_code=400, detail="Neznámý jazyk.")
+    with db.spojeni() as conn:
+        s = sm.detail(conn, cislo)
+        if not s:
+            raise HTTPException(status_code=404, detail="Smlouva nenalezena.")
+        if s["stav"] != "koncept":
+            raise HTTPException(status_code=409, detail="Jazyk jde změnit jen u rozpracované smlouvy.")
+        conn.execute("UPDATE smlouva SET jazyk = %s, zmeneno = now() WHERE id = %s", (j, s["id"]))
+        from . import audit
+        audit.zapis(conn, u["email"], "smlouva", cislo, "zmena", {"jazyk": s["jazyk"]}, {"jazyk": j})
+    return _zpet(f"/smlouvy/{cislo}", "Jazyk dokumentu změněn")
+
+
+@router.post("/protokoly/{cislo}/jazyk")
+async def protokol_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("protokoly", "uprava"))):
+    from . import audit, preklady
+    from . import protokoly as pk
+    f = await request.form()
+    j = str(f.get("jazyk") or "")
+    if j not in preklady.JAZYKY:
+        raise HTTPException(status_code=400, detail="Neznámý jazyk.")
+    with db.spojeni() as conn:
+        p = pk.protokol(conn, cislo, zamknout=True)
+        if p["stav"] != "koncept":
+            raise HTTPException(status_code=409, detail="Jazyk jde změnit jen u rozpracovaného protokolu.")
+        conn.execute("UPDATE protokol SET jazyk = %s WHERE id = %s", (j, p["id"]))
+        audit.zapis(conn, u["email"], "protokol", cislo, "zmena", {"jazyk": p["jazyk"]}, {"jazyk": j})
+    return _zpet(f"/protokoly/{cislo}", "Jazyk dokumentu změněn")
 
 
 @router.post("/smlouvy/{cislo}/stav")

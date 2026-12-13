@@ -11,3 +11,4 @@ Tato kapitola popisuje prvky, které jsou **na všech stránkách stejné**. Jed
 - [Formuláře a výběr záznamů](/navod/k/ovladani-formulare) – tlačítko „…“, rychlé založení „+“, číselníky.
 - [Práva, vlastník karty a koš](/navod/k/ovladani-prava) – kdo co smí, kdo je vlastník, co se maže.
 - [Popisky, upozornění a návod](/navod/k/ovladani-napoveda) – jak si stránky „zjednodušit“.
+- [Jazyk aplikace a dokumentů](/navod/k/ovladani-jazyk) – čeština, slovenčina, jazyk nabídek a smluv.

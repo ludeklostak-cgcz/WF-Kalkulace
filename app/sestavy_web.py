@@ -50,10 +50,11 @@ async def sestava_uloz(request: Request, kod: str, u=Depends(auth.pravo("sprava"
 
 
 @router.get("/sestavy/{kod}.{fmt}")
-def sestava_vytvor(kod: str, fmt: str, id: str = "", u=Depends(auth.prihlaseny)):
+def sestava_vytvor(kod: str, fmt: str, id: str = "", jazyk: str = "", u=Depends(auth.prihlaseny)):
     if fmt not in ("pdf", "xlsx"):
         raise HTTPException(status_code=404, detail="Neznámý formát.")
+    from . import preklady_dok
     with db.spojeni() as conn:
-        obsah, mime, jmeno = sestavy.vytvor(conn, u, kod, fmt, id)
+        obsah, mime, jmeno = preklady_dok.vyrob(jazyk or u.get("jazyk") or "cs", lambda: sestavy.vytvor(conn, u, kod, fmt, id))
     return Response(obsah, media_type=mime, headers={
         "Content-Disposition": f"{'inline' if fmt == 'pdf' else 'attachment'}; filename*=UTF-8''{quote(jmeno)}"})

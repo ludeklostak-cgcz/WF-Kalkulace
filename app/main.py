@@ -57,7 +57,8 @@ class _Sablony(Jinja2Templates):
         return preklady.prostredi(self.env, j).get_template(name) if j != "cs" else super().get_template(name)
 
     def TemplateResponse(self, request, name, context=None, **kw):     # noqa: N802 – název ze Starlette
-        j = preklady.jazyk_uzivatele((context or {}).get("u"))
+        j = (context or {}).get("JAZYK_DOKUMENTU") or preklady.jazyk_uzivatele((context or {}).get("u"))
+        j = j if j in preklady.JAZYKY else "cs"
         if j == "cs":
             return super().TemplateResponse(request, name, context, **kw)
         znacka = self._jazyk.set(j)

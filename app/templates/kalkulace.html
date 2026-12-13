@@ -119,9 +119,10 @@
 {% set _g2 %}
   {% set ses = sestavy_pro(u, 'kalkulace', cislo=p.cislo, verze=k.verze) | map(attribute='kod') | list %}
   {% if muze_tisk %}
-  {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}
-  {% if 'nabidka_graficka' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>{% endif %}
-  {% if vidi_ceny and 'zhodnoceni' in ses %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
+  {% from "_jazyk_dokumentu.html" import volba_odkazu with context %}{{ volba_odkazu() }}
+  {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank" data-dokument>PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}
+  {% if 'nabidka_graficka' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank" data-dokument>PDF grafické</a>{% endif %}
+  {% if vidi_ceny and 'zhodnoceni' in ses %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" data-dokument title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
   {% endif %}
 {% endset %}{% if _g2 | trim %}
   <div class="akce-skupina"><div class="akce-nadpis">Dokumenty</div><div class="akce-tlacitka">{{ _g2 }}</div></div>{% endif %}

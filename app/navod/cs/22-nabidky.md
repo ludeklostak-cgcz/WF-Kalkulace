@@ -27,4 +27,6 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
 
 Uzamčenou nabídku neměníte – v kalkulaci dejte **Nová verze z této**, upravte, schvalte a připravte novou nabídku.
 
+Jazyk nabídky zvolíte vpravo nahoře (**Jazyk dokumentu**) – viz [Jazyk aplikace a dokumentů](/navod/k/ovladani-jazyk).
+
 Šablony a pravidla pro Clauda nastavuje administrátor ve **Správa → Šablony nabídek**.

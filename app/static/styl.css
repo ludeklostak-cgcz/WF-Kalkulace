@@ -1071,3 +1071,7 @@ textarea.kod{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .uzivatel-volba>summary{list-style:none;cursor:pointer;border-radius:20px;padding:2px 8px 2px 2px}
 .uzivatel-volba>summary::-webkit-details-marker{display:none}
 .uzivatel-volba>summary:hover,.uzivatel-volba[open]>summary{background:var(--bg)}
+/* Jazyk dokumentu */
+.jazyk-dokumentu{display:inline-flex;align-items:center;gap:6px;margin:0}
+.jazyk-dokumentu label{margin:0;font-size:12px;font-weight:600;color:var(--quiet);white-space:nowrap}
+.jazyk-dokumentu select{width:auto;margin:0;height:34px;padding-top:0;padding-bottom:0}

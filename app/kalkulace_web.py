@@ -431,12 +431,15 @@ def pdf_nabidky(conn, p, k, sablona=None):
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/nabidka.pdf")
-def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", u=Depends(auth.zvlastni("tisk"))):
+def kalkulace_pdf(cislo: str, verze: int, sablona: str = "", jazyk: str = "", u=Depends(auth.zvlastni("tisk"))):
     _over_kalkulaci(u, cislo)
     from fastapi.responses import Response
+
+    from . import preklady_dok
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        pdf, nazev = pdf_nabidky(conn, p, kk.kalkulace(conn, p, verze), sablona or None)
+        k = kk.kalkulace(conn, p, verze)
+        pdf, nazev = preklady_dok.vyrob(jazyk or u.get("jazyk") or "cs", lambda: pdf_nabidky(conn, p, k, sablona or None))
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
 
 
@@ -455,13 +458,16 @@ def pdf_zhodnoceni(conn, p, k, u):
 
 
 @router.get("/poptavky/{cislo}/kalkulace/{verze}/zhodnoceni.pdf")
-def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, u=Depends(auth.zvlastni("tisk"))):
+def kalkulace_zhodnoceni_pdf(cislo: str, verze: int, jazyk: str = "", u=Depends(auth.zvlastni("tisk"))):
     _over_kalkulaci(u, cislo)
     prava.over_zvlastni(u, "ceny")
     from fastapi.responses import Response
+
+    from . import preklady_dok
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
-        pdf, nazev = pdf_zhodnoceni(conn, p, kk.kalkulace(conn, p, verze), u)
+        k = kk.kalkulace(conn, p, verze)
+        pdf, nazev = preklady_dok.vyrob(jazyk or u.get("jazyk") or "cs", lambda: pdf_zhodnoceni(conn, p, k, u))
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nazev}"'})
 
 

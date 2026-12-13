@@ -5,6 +5,7 @@
 <div class="nadpis-radek"><h1>{{ DRUHY[s.druh] }} {{ s.cislo }}
   <span class="stitek {{ {'podepsana': 'ok', 'odeslana': 'warn', 'zrusena': 'sedy'}.get(s.stav, '') }}">{{ STAVY[s.stav] }}</span></h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% from "_jazyk_dokumentu.html" import volba_jazyka with context %}{{ volba_jazyka('/smlouvy/' ~ s.cislo ~ '/jazyk', s.jazyk, s.stav == 'koncept') }}
     <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.pdf" target="_blank">{{ ikona('pdf') }} PDF</a>
     <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.docx">{{ ikona('word') }} Word</a>
     {% if s.podepsany_soubor %}<a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.podepsana">{{ ikona('ok') }} Podepsaná</a>{% endif %}
@@ -14,6 +15,8 @@
   {% if s.nadrazena_cislo %} · dodatek ke smlouvě <a href="/smlouvy/{{ s.nadrazena_cislo }}">{{ s.nadrazena_cislo }}</a>{% endif %}
   · založil {{ s.vytvoril }} {{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
   {% if s.podepsano %} · podepsáno {{ s.podepsano | datum }}{% endif %}</p>
+{% if s.jazyk != 'cs' %}<p class="hlaska warn">Smlouva se vytvoří v jazyce {{ JAZYKY[s.jazyk] }} (překlad Claudem). Smlouva se řídí
+  českým právem – před podpisem nechte překlad zkontrolovat advokátem.</p>{% endif %}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if not s.vzor_zkontrolovano %}<p class="hlaska warn" style="font-size:13px">Vzor „{{ s.vzor_nazev }}“ zatím nezkontroloval advokát –
   texty jsou návrh připravený Claudem podle občanského zákoníku (upravují se ve <a href="/smlouvy/vzory?vzor={{ s.vzor }}">Vzorech smluv</a>).</p>{% endif %}

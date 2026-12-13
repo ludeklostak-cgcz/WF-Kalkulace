@@ -59,6 +59,18 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
                     ai_zapnuto=ai.zapnuto())
 
 
+@router.post("/nabidky/{cislo}/jazyk")
+async def nabidka_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    f = await _form(request)
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+        _over(u, n["poptavka_cislo"])
+        if n["stav"] != "koncept":
+            raise HTTPException(status_code=409, detail="Odeslanou nabídku už nejde měnit.")
+        nb.nastav_jazyk(conn, u["email"], cislo, str(f.get("jazyk") or ""))
+    return _zpet(f"/nabidky/{cislo}", "Jazyk dokumentu změněn")
+
+
 @router.post("/nabidky/{cislo}")
 async def uloz(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
     f = await _form(request)

@@ -257,6 +257,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   přesné texty z Pythonu (menu, stavy, popisky, hlášky). JS `/js/<jazyk>/<soubor>`. Hodnoty k porovnání v šablonách
   (`== 'Ano'`, klíče slovníků) se nepřekládají. Návod: překlad kapitol Claudem (Správa → Návod → Slovenčina),
   nepřeložené kapitoly se ukazují česky. Chat s Claudem odpovídá v jazyce uživatele.
+- 1.5.0: JAZYK TIŠTĚNÝCH DOKUMENTŮ – volba u každého dokumentu, předvyplněná jazykem uživatele (migrace 048:
+  `nabidka.jazyk`, `smlouva.jazyk`, `protokol.jazyk` + trigger podle zakladatele, `preklad_dokument`).
+  `app/preklady_dok.py`: dokument vznikne česky a přeloží se – Word po řádcích odstavců (`prelozit_docx`, formát
+  a obrázky zůstanou), PDF z reportlabu a Excel ve dvou průchodech (`vyrob`: sběr textů → slovník / paměť
+  dokumentů / Claude → vykreslení), HTML dokument šablonou v jazyce (`JAZYK_DOKUMENTU`). Nabídka, smlouva (+ vložená
+  nabídka, upozornění na kontrolu advokátem), protokol (PDF i e-mail), PDF z kalkulace, Ekonomické zhodnocení,
+  prodejní ceník PDF/Excel, sestavy, tisk objednávky (`?jazyk=`). Volba: makra `_jazyk_dokumentu.html`.
 
 ## Vzhled (v0.43.0)
 

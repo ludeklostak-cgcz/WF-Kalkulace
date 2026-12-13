@@ -110,13 +110,14 @@ def objednavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(
 
 
 @router.get("/objednavky/{cislo}/tisk")
-def objednavka_tisk(request: Request, cislo: str, u=Depends(auth.zvlastni("tisk"))):
+def objednavka_tisk(request: Request, cislo: str, jazyk: str = "", u=Depends(auth.zvlastni("tisk"))):
     with db.spojeni() as conn:
         prava.over(u, "nakup", "cteni")
         _over_objednavku(conn, u, cislo, "cteni")
         o = nk.objednavka(conn, cislo)
         return _stranka(request, "objednavka_tisk.html", u, o=o, polozky=nk.polozky(conn, o["id"]),
-                        firma=nastaveni_firmy.nacti(conn, "firma"), dnes=dt.date.today())
+                        firma=nastaveni_firmy.nacti(conn, "firma"), dnes=dt.date.today(),
+                        JAZYK_DOKUMENTU=jazyk if jazyk in ("cs", "sk") else None)
 
 
 @router.post("/objednavky/{cislo}/polozky")

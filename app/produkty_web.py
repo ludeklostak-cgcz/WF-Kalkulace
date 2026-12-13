@@ -264,7 +264,7 @@ def _hladina_ceniku(t, hladina):
 
 
 @router.get("/ceniky/{cid}/pdf")
-def cenik_pdf(cid: int, hladina: str = "", obrazky: str = "", popis: str = "", firma: str = "",
+def cenik_pdf(cid: int, hladina: str = "", obrazky: str = "", popis: str = "", firma: str = "", jazyk: str = "",
               u=Depends(auth.pravo("produkty", "cteni"))):
     prava.over_zvlastni(u, "tisk")
     with db.spojeni() as conn:
@@ -276,22 +276,26 @@ def cenik_pdf(cid: int, hladina: str = "", obrazky: str = "", popis: str = "", f
             if r:
                 odberatel = r["nazev"]
                 t = ceniky.uplatni_slevu(t, hid, r["sleva_procent"])
-        data = ceniky_export.pdf(t, hid, nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.obrazek(conn, "logo"),
-                                 _obrazky(conn, t) if obrazky else None, bool(popis), odberatel)
+        from . import preklady_dok
+        firma_n, logo, obr = nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.obrazek(conn, "logo"), (_obrazky(conn, t) if obrazky else None)
+        data = preklady_dok.vyrob(jazyk or u.get("jazyk") or "cs",
+                                  lambda: ceniky_export.pdf(t, hid, firma_n, logo, obr, bool(popis), odberatel))
     h = next(x for x in t["hladiny"] if x["id"] == hid)
     return Response(data, media_type="application/pdf", headers={
         "Content-Disposition": f"inline; filename*=UTF-8''{quote(ceniky_export.nazev_souboru(t['cenik'], h, 'pdf'))}"})
 
 
 @router.get("/ceniky/{cid}/xlsx")
-def cenik_xlsx(cid: int, hladina: str = "", vse: str = "", nakup: str = "", u=Depends(auth.pravo("produkty", "cteni"))):
+def cenik_xlsx(cid: int, hladina: str = "", vse: str = "", nakup: str = "", jazyk: str = "",
+               u=Depends(auth.pravo("produkty", "cteni"))):
     prava.over_zvlastni(u, "export")
     if nakup:
         prava.over_zvlastni(u, "ceny")
     with db.spojeni() as conn:
         t = ceniky.vypocet(conn, cid)
     hid = None if vse else _hladina_ceniku(t, hladina)
-    data = ceniky_export.xlsx(t, hid, bool(nakup))
+    from . import preklady_dok
+    data = preklady_dok.vyrob(jazyk or u.get("jazyk") or "cs", lambda: ceniky_export.xlsx(t, hid, bool(nakup)))
     h = next((x for x in t["hladiny"] if x["id"] == hid), {"nazev": "vsechny hladiny"})
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(ceniky_export.nazev_souboru(t['cenik'], h, 'xlsx'))}"})

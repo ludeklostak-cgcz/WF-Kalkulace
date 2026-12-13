@@ -3,7 +3,8 @@
 {% block drobky %}<a href="/nabidky">Nabídky</a> › <a href="/poptavky/{{ n.poptavka_cislo }}">{{ n.poptavka_cislo }}</a> › <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}">kalkulace V{{ n.verze }}</a>{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek"><h1>Nabídka {{ n.cislo }} <span class="stitek {{ {'koncept': 'warn', 'odeslana': 'modra', 'prijata': 'ok'}.get(n.stav, 'sedy') }}">{{ STAVY[n.stav] }}</span></h1>
-  {% if muze_tisk %}<div class="radek" style="gap:8px;flex:0 0 auto">
+  {% if muze_tisk %}<div class="radek" style="gap:8px;flex:0 0 auto;align-items:center">
+    {% from "_jazyk_dokumentu.html" import volba_jazyka with context %}{{ volba_jazyka('/nabidky/' ~ n.cislo ~ '/jazyk', n.jazyk, n.stav == 'koncept') }}
     <a class="btn" href="/nabidky/{{ n.cislo }}/soubor.pdf" target="_blank" rel="noopener">{{ ikona('faktura', 16) }} PDF</a>
     <a class="btn sedy" href="/nabidky/{{ n.cislo }}/soubor.docx">Word</a></div>{% endif %}</div>
 <p class="podnadpis">{{ n.nazev }} · {{ PRODUKTY.get(n.produkt, n.produkt) }} · platnost {{ n.platnost_od | datum }} – {{ n.platnost_do | datum }}

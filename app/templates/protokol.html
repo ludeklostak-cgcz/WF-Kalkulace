@@ -5,6 +5,7 @@
 <div class="nadpis-radek"><h1>{{ DRUHY_P[p.druh] }} {{ p.cislo }}
   <span class="stitek {{ {'podepsano': 'ok', 'zruseno': 'sedy'}.get(p.stav, 'warn') }}">{{ STAVY_P[p.stav] }}</span></h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">
+    {% from "_jazyk_dokumentu.html" import volba_jazyka with context %}{{ volba_jazyka('/protokoly/' ~ p.cislo ~ '/jazyk', p.jazyk, p.stav == 'koncept') }}
     <a class="btn sedy" href="/protokoly/{{ p.cislo }}/pdf" target="_blank">{{ ikona('pdf') }} {{ 'PDF' if p.stav == 'podepsano' else 'Náhled PDF' }}</a>
     {% if p.stav == 'podepsano' and muze_uprava_p and p.email_klient %}
     <form method="post" action="/protokoly/{{ p.cislo }}/poslat"><button class="btn sedy">{{ ikona('email') }} Poslat znovu klientovi</button></form>{% endif %}

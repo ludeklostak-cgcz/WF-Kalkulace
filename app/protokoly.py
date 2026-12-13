@@ -224,6 +224,12 @@ def posli(conn, kdo, cislo):
     druh = DRUHY[d["druh"]]
     text = (f"Dobrý den,\n\nv příloze posíláme {druh.lower()} {d['cislo']}"
             + (f" k zakázce {d['zakazka_cislo']}" if d["zakazka_cislo"] else "") + ".\n\nDěkujeme za důvěru.\nWOOD FORTE")
+    if (d.get("jazyk") or "cs") != "cs":                    # e-mail v jazyce protokolu
+        from . import preklady_dok
+        radky = [r for r in text.split("\n") if r.strip()]
+        sl = preklady_dok.dopln(conn, d["jazyk"], radky + [druh])
+        text = "\n".join(sl.get(r.strip(), r) if r.strip() else r for r in text.split("\n"))
+        druh = sl.get(druh, druh)
     html_t = text.replace("\n", "<br>")
     try:
         brany.email_odesli(brany.sestav_email(d["email_klient"], f"{druh} {d['cislo']} | WOOD FORTE", html_t, text,
@@ -245,6 +251,12 @@ def zrus(conn, kdo, cislo):
 # --- PDF
 
 def pdf(conn, d):
+    """PDF protokolu v jazyce protokolu (volba u protokolu, předvyplněno jazykem uživatele)."""
+    from . import preklady_dok
+    return preklady_dok.vyrob(d.get("jazyk") or "cs", lambda: _pdf_cs(conn, d))
+
+
+def _pdf_cs(conn, d):
     from PIL import Image as PILImage
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4

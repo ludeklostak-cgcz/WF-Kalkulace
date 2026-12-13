@@ -1,0 +1,19 @@
+{# Volba jazyka dokumentu.
+   Uložená u dokumentu (nabídka, smlouva, protokol): {{ volba_jazyka('/nabidky/NWF-…/jazyk', n.jazyk, lze) }}
+   Pro odkazy na PDF / Excel (a[data-dokument]) na stránce: {{ volba_odkazu() }} #}
+{% macro volba_jazyka(akce, jazyk, lze=True) -%}
+<form method="post" action="{{ akce }}" class="jazyk-dokumentu" title="Jazyk dokumentu pro klienta">
+  <label for="jazyk-dok">Jazyk dokumentu</label>
+  <select id="jazyk-dok" name="jazyk" onchange="this.form.submit()" {% if not lze %}disabled{% endif %}>
+    {% for kl, n in JAZYKY.items() %}<option value="{{ kl }}" {% if kl == (jazyk or 'cs') %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</form>
+{%- endmacro %}
+{% macro volba_odkazu() -%}
+<span class="jazyk-dokumentu" title="Jazyk, ve kterém se vytvoří PDF a Excel na této stránce">
+  <label for="jazyk-odkazy">Jazyk dokumentů</label>
+  <select id="jazyk-odkazy" onchange="wfJazykDokumentu(this.value)">
+    {% for kl, n in JAZYKY.items() %}<option value="{{ kl }}" {% if kl == (u.jazyk or 'cs') %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</span>
+{%- endmacro %}
