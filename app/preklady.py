@@ -26,6 +26,7 @@ KOREN = Path(__file__).parent
 JAZYKY = {"cs": "Čeština", "sk": "Slovenčina"}
 VYCHOZI = "cs"
 OBNOVA_S = 30
+MAX_ZNAKU_DAVKY = 9000
 
 # odborné pojmy pro Clauda (a pro kontrolu v Nastavení)
 POJMY = {"sk": [
@@ -411,7 +412,12 @@ def prelozit_davku(conn, kdo, jazyk, limit=120, claude=None):
     """Přeloží další dávku chybějících textů Claudem. Vrací (přeloženo, zbývá)."""
     if jazyk not in JAZYKY or jazyk == VYCHOZI:
         raise ValueError("Neplatný jazyk.")
-    texty = chybejici(conn, jazyk, limit)
+    texty, znaku = [], 0
+    for x in chybejici(conn, jazyk, limit):            # dlouhé texty v menších dávkách (limit délky odpovědi)
+        if texty and znaku + len(x) > MAX_ZNAKU_DAVKY:
+            break
+        texty.append(x)
+        znaku += len(x)
     if not texty:
         return 0, 0
     odpoved = (claude or _claude)(_zadani(jazyk, texty))
