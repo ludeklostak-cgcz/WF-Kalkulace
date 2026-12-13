@@ -909,3 +909,8 @@ body:not(.bez-napovedy) .napoveda-volba>summary svg{color:var(--accent)}
 .napoveda-nadpis{font-weight:600;font-size:13px;padding:6px 10px 4px}
 .napoveda-pata{font-size:12px;color:var(--quiet);padding:6px 10px 4px;border-top:1px solid var(--line);margin-top:4px;line-height:1.4}
 @media (max-width:700px){.napoveda-stav{display:none}}
+
+/* Nadpisy polí vždy na jeden řádek (od tabletu výš) – dlouhý text se zkrátí „…“ a celý je v bublině (title, base.html) */
+@media (min-width:701px){
+  label:not(:has(input,select,textarea)):not(.zaskrt):not(.volba-parametru){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

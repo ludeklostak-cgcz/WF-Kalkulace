@@ -83,7 +83,7 @@
     <p class="napoveda pomoc">Cenová nabídka zakázky: ve smlouvě se uvede její číslo a datum a do PDF smlouvy se za titulní list přílohy
       vloží celá nabídka. Text se zde nepíše.</p>
     {% else %}
-    <label>Co má příloha obsahovat (zadání pro Clauda)</label>
+    <label>Co má příloha obsahovat</label><div class="napoveda pomoc">Zadání pro Clauda.</div>
     <textarea name="zadani" rows="2" {% if not lze %}disabled{% endif %}>{{ p.zadani }}</textarea>
     <label>Text přílohy</label>
     <textarea name="text" rows="{{ [5, (p.text | length // 95) + p.text.count('\n') + 2] | max }}" {% if not lze %}disabled{% endif %}>{{ p.text }}</textarea>
@@ -127,7 +127,7 @@
   <form method="post" action="/smlouvy/vzory/{{ v.kod }}">
     <div class="mrizka">
       <div class="cela"><label>Název vzoru</label><input type="text" name="nazev" value="{{ v.nazev }}" {% if not lze %}disabled{% endif %}></div>
-      <div class="cela"><label>Kdy se vzor použije (popis pro obchodníka)</label><textarea name="popis" rows="2" {% if not lze %}disabled{% endif %}>{{ v.popis }}</textarea></div>
+      <div class="cela"><label>Kdy se vzor použije</label><textarea name="popis" rows="2" {% if not lze %}disabled{% endif %}>{{ v.popis }}</textarea><div class="napoveda pomoc">Popis pro obchodníka.</div></div>
       <div><label>Druh smlouvy</label><input type="text" value="{{ DRUHY[v.druh] }}" disabled></div>
       <div><label>Pro koho</label><input type="text" value="{{ KONCEPTY[v.koncept] }}" disabled></div>
       <div class="oddil-nadpis">Kontrola advokátem</div>
@@ -179,7 +179,7 @@
       <input type="hidden" name="kod" value="{{ p.kod }}"><input type="hidden" name="clanek" value="{{ p.clanek }}">
       <input type="hidden" name="aktivni" value="{{ '1' if p.aktivni else '0' }}">
       <div class="radek" style="gap:10px;align-items:flex-end">
-        <div style="flex:3 1 260px"><label>Název (obchodník ho vidí v seznamu pasáží)</label><input type="text" name="nazev" value="{{ p.nazev }}" {% if not lze %}disabled{% endif %}></div>
+        <div style="flex:3 1 260px"><label title="Obchodník ho vidí v seznamu pasáží">Název</label><input type="text" name="nazev" value="{{ p.nazev }}" {% if not lze %}disabled{% endif %}></div>
         <div style="flex:0 1 90px"><label>Pořadí</label><input type="number" name="poradi" value="{{ p.poradi }}" {% if not lze %}disabled{% endif %}></div>
       </div>
       <label>Text</label>
@@ -219,7 +219,7 @@
 {% if lze %}
 <div class="karta">
   <form method="post" action="/smlouvy/vzory/{{ v.kod }}/clanek" class="radek" style="gap:8px;align-items:flex-end">
-    <div style="flex:1 1 300px"><label>Nový článek (vloží se před Závěrečná ustanovení)</label><input type="text" name="nazev" required placeholder="např. Lešení a zábory"></div>
+    <div style="flex:1 1 300px"><label>Nový článek</label><input type="text" name="nazev" required placeholder="např. Lešení a zábory"><div class="napoveda pomoc">Vloží se před Závěrečná ustanovení.</div></div>
     <div style="flex:0 0 auto"><button class="btn ulozit">{{ ikona('plus') }} Přidat článek</button></div>
   </form>
 </div>

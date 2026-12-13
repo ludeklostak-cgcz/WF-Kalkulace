@@ -11,18 +11,27 @@ FIRMA_POLE = [
     ("telefon", "Telefon", ""),
     ("email", "E-mail", ""),
     ("web", "Web", ""),
-    ("pravni_nazev", "Smluvní strana ve smlouvách (obchodní firma)", "Comfort group, s.r.o. – divize WOOD FORTE"),
+    ("pravni_nazev", "Obchodní firma (do smluv)", "Comfort group, s.r.o. – divize WOOD FORTE"),
     ("sidlo", "Sídlo (do smluv)", "Argentinská 1027/20, Holešovice, 170 00 Praha 7"),
-    ("zapis", "Zápis v obchodním rejstříku (do smluv)", "vedeném Městským soudem v Praze, oddíl C, vložka 155503"),
-    ("jednatel", "Jednající za firmu ve smlouvách", "Luděk Lošťák"),
+    ("zapis", "Zápis v OR (do smluv)", "vedeném Městským soudem v Praze, oddíl C, vložka 155503"),
+    ("jednatel", "Jedná za firmu (do smluv)", "Luděk Lošťák"),
     ("ucet", "Bankovní účet (do smluv)", ""),
-    ("provozovny", "Provozovny pro výpočet vzdálenosti (oddělené středníkem)",
+    ("provozovny", "Provozovny",
      "Bohdanečská 203, 190 17 Praha 9 – Vinoř; Rýmařov"),
-    ("vychozi_obchodnik", "Výchozí obchodník (e-mail) – úkol odeslat nabídku, když poptávka nemá obchodníka",
+    ("vychozi_obchodnik", "Výchozí obchodník (e-mail)",
      "lostak@wood-forte.eu"),
-    ("resitel_poptavek", "Kdo volá nové poptávky a chaty z webu (e-mail) – úkoly z formulářů a chatu",
+    ("resitel_poptavek", "Řešitel poptávek (e-mail)",
      "petra.cejkova@wood-forte.eu"),
 ]
+
+# Vysvětlivky pod poli Nastavení → Firma (dají se skrýt tlačítkem Popisky).
+FIRMA_NAPOVEDA = {
+    "pravni_nazev": "Smluvní strana ve smlouvách.",
+    "zapis": "Zápis v obchodním rejstříku.",
+    "provozovny": "Pro výpočet vzdálenosti, oddělené středníkem.",
+    "vychozi_obchodnik": "Dostane úkol odeslat nabídku, když poptávka nemá obchodníka.",
+    "resitel_poptavek": "Volá nové poptávky a chaty z webu, dostává úkoly z formulářů a chatu.",
+}
 
 UVOD = ("děkujeme za Vaši poptávku a za zájem o naše řešení. Na základě údajů z Vaší poptávky jsme pro Vás připravili "
         "předběžnou cenovou nabídku. Před realizací doporučujeme ověřit rozměry a podmínky přímo na Vaší nemovitosti "

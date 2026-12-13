@@ -26,7 +26,7 @@
       <label style="flex:0 0 auto;margin:0"><input type="checkbox" name="svatky" value="1" {% if not z or z.svatky %}checked{% endif %}> státní svátky volno (podle země střediska)</label></div>
   </div>
   <div class="mrizka" data-druh="ceta" {% if druh != 'ceta' %}hidden{% endif %}>
-    <div class="cela"><label>Výchozí místo (adresa, odkud četa vyjíždí)</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"></div>
+    <div class="cela"><label>Výchozí místo</label><input type="text" name="vychozi_misto" value="{{ z.vychozi_misto if z else '' }}"><div class="napoveda pomoc">Adresa, odkud četa vyjíždí.</div></div>
   </div>
   <div class="mrizka">
     <div><label>E-mail</label><input type="email" name="email" value="{{ z.email if z else '' }}"></div>

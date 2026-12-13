@@ -138,5 +138,20 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]')
 {% block obsah %}{% endblock %}
 </main>
 <footer>© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze {{ VERZE }}</footer>
+<script>
+/* Zkrácený nadpis pole („…“) ukáže celý text v bublině. */
+(function () {
+  function bubliny() {
+    document.querySelectorAll('label').forEach(function (l) {
+      if (l.title && !l.dataset.autoTitle) return;
+      if (l.scrollWidth > l.clientWidth + 1) { l.title = l.textContent.replace(/\s+/g, ' ').trim(); l.dataset.autoTitle = '1'; }
+      else if (l.dataset.autoTitle) { l.removeAttribute('title'); delete l.dataset.autoTitle; }
+    });
+  }
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(bubliny, 200); });
+  document.addEventListener('click', function () { setTimeout(bubliny, 50); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bubliny); else bubliny();
+})();
+</script>
 </body>
 </html>

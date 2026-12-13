@@ -68,7 +68,7 @@
     <div class="cela"><label>Název kampaně (interní)</label><input type="text" name="nazev" value="{{ k.nazev }}"></div>
     {% if email %}
     <div class="cela"><label>Předmět e-mailu *</label><input type="text" name="predmet" value="{{ k.predmet }}" maxlength="200" placeholder="např. Jarní nabídka pergol – sleva 10 %"></div>
-    <div class="cela"><label>Úvodní text v náhledu schránky (preheader)</label><input type="text" name="preheader" value="{{ k.preheader }}" maxlength="250"></div>
+    <div class="cela"><label>Úvodní text v náhledu (preheader)</label><input type="text" name="preheader" value="{{ k.preheader }}" maxlength="250"></div>
     <div><label>Jméno odesílatele</label><input type="text" name="odesilatel" value="{{ k.odesilatel }}"><span class="napoveda">Adresa: {{ schranka or 'schránka zatím nenastavena' }}</span></div>
     <div><label>Ceny produktů z hladiny</label><select name="cenik_hladina_id"><option value="">základní prodejní ceny</option>
       {% for h in hladiny %}<option value="{{ h.id }}" {% if h.id == k.cenik_hladina_id %}selected{% endif %}>{{ h.cenik }} – {{ h.nazev }}</option>{% endfor %}</select></div>

@@ -49,7 +49,7 @@
     <label class="volba-velka {{ k }}"><input type="radio" name="vysledek" value="{{ k }}" {% if p.vysledek == k %}checked{% endif %} {% if not lze %}disabled{% endif %}> {{ n }}</label>
     {% endfor %}
   </div>
-  <label>{{ 'Vady a nedodělky, lhůta k odstranění' if p.druh == 'predavaci' else 'Výhrady, poškození, chybějící kusy' }}</label>
+  <label>{{ 'Vady a nedodělky' if p.druh == 'predavaci' else 'Výhrady k dodávce' }}</label><div class="napoveda pomoc">{{ 'Popište vady a lhůtu k jejich odstranění.' if p.druh == 'predavaci' else 'Poškození, chybějící kusy a jiné výhrady.' }}</div>
   <textarea name="vady" rows="3" {% if not lze %}disabled{% endif %}>{{ p.vady }}</textarea>
   <label>Poznámka</label><textarea name="poznamka" rows="2" {% if not lze %}disabled{% endif %}>{{ p.poznamka }}</textarea>
 </div>

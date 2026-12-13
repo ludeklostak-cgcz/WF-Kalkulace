@@ -104,7 +104,7 @@
   <form method="post" action="/sklad/karta/{{ k.id }}/inventura" class="mrizka">
     <div><label>Sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}">{{ s.nazev }}</option>{% endfor %}</select></div>
     <div><label>Skutečný stav (ks)</label><input type="text" name="skutecne" inputmode="decimal" required></div>
-    <div><label>Cena za kus (jen když je sklad prázdný)</label><input type="text" name="cena_ks" inputmode="decimal"></div>
+    <div><label>Cena za kus</label><input type="text" name="cena_ks" inputmode="decimal"><div class="napoveda pomoc">Jen když je sklad prázdný.</div></div>
     <div class="cela"><label>Poznámka</label><input type="text" name="poznamka"></div>
     <div class="cela"><button class="btn">Zapsat inventuru</button></div>
   </form>

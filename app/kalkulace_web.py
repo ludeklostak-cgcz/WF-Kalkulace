@@ -453,7 +453,7 @@ def nastaveni_stranka(request: Request, zprava: str = "", u=Depends(auth.pravo("
         firma, nab = nastaveni_firmy.nacti(conn, "firma"), nastaveni_firmy.nacti(conn, "nabidka")
         obrazky = {k: nastaveni_firmy.obrazek(conn, k) is not None for k in nastaveni_firmy.OBRAZKY}
         kontrola = {pr: kk.zkusebni_vypocet(conn, pr) for pr in nastaveni_firmy.PRODUKTY_NASTAVENI}
-    return stranka(request, "nastaveni.html", u, firma=firma, nab=nab, FIRMA_POLE=nastaveni_firmy.FIRMA_POLE,
+    return stranka(request, "nastaveni.html", u, firma=firma, nab=nab, FIRMA_POLE=nastaveni_firmy.FIRMA_POLE, FIRMA_NAPOVEDA=nastaveni_firmy.FIRMA_NAPOVEDA,
                    NABIDKA_POLE=nastaveni_firmy.NABIDKA_POLE, zprava=zprava, OBRAZKY=nastaveni_firmy.OBRAZKY,
                    obrazky=obrazky, SABLONY=nastaveni_firmy.SABLONY, kontrola=kontrola,
                    PRODUKTY_NASTAVENI=nastaveni_firmy.PRODUKTY_NASTAVENI, vychozi_nab=nastaveni_firmy.nacti_vychozi())

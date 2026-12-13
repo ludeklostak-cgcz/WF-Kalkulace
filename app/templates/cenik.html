@@ -38,7 +38,7 @@
       <option value="SK" {% if c and c.zeme_dph == 'SK' %}selected{% endif %}>Slovensko</option></select></div>
     <div><label>Platnost od</label><input type="date" name="platnost_od" value="{{ c.platnost_od if c else '' }}"></div>
     <div><label>Platnost do (expirace)</label><input type="date" name="platnost_do" value="{{ c.platnost_do or '' if c else '' }}"></div>
-    <div class="cela"><label>Kategorie v ceníku (nic nezaškrtnuto = všechny prodejní produkty)</label><div class="volby">
+    <div class="cela"><label>Kategorie v ceníku</label><div class="napoveda pomoc">Nic nezaškrtnuto = všechny prodejní produkty.</div><div class="volby">
       {% for h in kategorie %}<label><input type="checkbox" name="kategorie" value="{{ h.id }}" {% if c and h.id in c.kategorie_ids %}checked{% endif %}>{{ h.nazev }}</label>{% endfor %}</div></div>
     <div class="cela"><label>Popis (pod hlavičkou PDF)</label><textarea name="popis" rows="2">{{ c.popis if c else '' }}</textarea></div>
     <div class="cela"><label>Podmínky (na konci PDF)</label><textarea name="poznamka_pdf" rows="3" placeholder="např. Ceny jsou platné při odběru celých palet. Doprava dle ceníku dopravy.">{{ c.poznamka_pdf if c else '' }}</textarea></div>

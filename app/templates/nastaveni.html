@@ -64,7 +64,7 @@
     <div class="mrizka">
       {% for k, popis, _ in FIRMA_POLE %}
       <div {% if k in ('nazev', 'adresa') %}class="cela"{% endif %}><label>{{ popis }}</label>
-        <input type="text" name="firma_{{ k }}" value="{{ firma[k] }}"></div>
+        <input type="text" name="firma_{{ k }}" value="{{ firma[k] }}">{% if FIRMA_NAPOVEDA[k] %}<div class="napoveda pomoc">{{ FIRMA_NAPOVEDA[k] }}</div>{% endif %}</div>
       {% endfor %}
     </div>
     <p><button class="btn ulozit">Uložit údaje firmy</button></p>

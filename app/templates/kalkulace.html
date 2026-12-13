@@ -216,7 +216,7 @@
     {% if muze_pracovat %}<input type="text" name="osloveni" value="{{ texty.osloveni }}" style="max-width:none">{% else %}<p>{{ texty.osloveni }}</p>{% endif %}
     <label>Úvod</label>
     {% if muze_pracovat %}<textarea name="uvod" rows="4">{{ texty.uvod }}</textarea>{% else %}<p class="predformat">{{ texty.uvod }}</p>{% endif %}
-    <label>Závěr (co není v ceně, stavební připravenost)</label>
+    <label>Závěr</label><div class="napoveda pomoc">Co není v ceně, stavební připravenost.</div>
     {% if muze_pracovat %}<textarea name="zaver" rows="5">{{ texty.zaver }}</textarea>{% else %}<p class="predformat napoveda">{{ texty.zaver }}</p>{% endif %}
   {% if muze_pracovat %}<p><button class="btn maly ulozit">Uložit dopis</button>
     <span class="napoveda pomoc">Výchozí texty nastavuje administrátor v Nastavení.</span></p></form>{% endif %}

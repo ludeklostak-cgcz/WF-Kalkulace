@@ -27,8 +27,8 @@
     <div><label>Kód *</label><input type="text" name="kod" required value="{{ k.kod if k else '' }}" placeholder="{{ 'např. MONT-KROV-H' if sluzba else 'např. BSH-140x200-13' }}"></div>
     <div><label>Kategorie</label>{{ vyber('kategorie_id', 'kategorie_sortimentu', kategorie, k.kategorie_id if k else none, muze_kategorie) }}</div>
     <div class="cela"><label>Název *</label><input type="text" name="nazev" required value="{{ k.nazev if k else '' }}"></div>
-    <div class="cela"><label>Krátký popis (do ceníku a nabídky, 1 řádek)</label><input type="text" name="popis_kratky" maxlength="300" value="{{ k.popis_kratky if k else '' }}"></div>
-    <div class="cela"><label>Dlouhý popis (podrobný rozpis pro klienta)</label><textarea name="popis_dlouhy" rows="5">{{ k.popis_dlouhy if k else '' }}</textarea></div>
+    <div class="cela"><label>Krátký popis</label><input type="text" name="popis_kratky" maxlength="300" value="{{ k.popis_kratky if k else '' }}"><div class="napoveda pomoc">Jeden řádek do ceníku a nabídky.</div></div>
+    <div class="cela"><label>Dlouhý popis</label><textarea name="popis_dlouhy" rows="5">{{ k.popis_dlouhy if k else '' }}</textarea><div class="napoveda pomoc">Podrobný rozpis pro klienta.</div></div>
     <div class="cela"><input type="hidden" name="skladova_pole" value="1"><input type="hidden" name="prodejni_pole" value="1">
       <div class="volby">
         <label><input type="checkbox" name="skladova" value="1" {% if skladova %}checked{% endif %}>Skladová položka (vede se stav, příjem, výdej, nákup)</label>
@@ -42,7 +42,7 @@
       <datalist id="mj-seznam">{% for m in PRODEJNI_MJ %}<option value="{{ m }}">{% endfor %}</datalist></div>
     {% if vidi_nakup %}<div><label>Nákupní cena (Kč / MJ)</label><input type="text" name="nakupni_cena" inputmode="decimal" value="{{ k.nakupni_cena | vstup if k and k.nakupni_cena is not none else '' }}">
       <span class="napoveda">{% if prumer is defined and prumer is not none %}Průměr skladu {{ prumer | penize }} Kč/ks – použije se, když je pole prázdné.{% else %}U skladové položky prázdné = vážený průměr skladu.{% endif %}</span></div>{% endif %}
-    <div><label>Základní prodejní cena bez DPH (Kč)</label><input type="text" name="prodejni_cena" inputmode="decimal" value="{{ k.prodejni_cena | vstup if k and k.prodejni_cena is not none else '' }}"></div>
+    <div><label>Prodejní cena bez DPH (Kč)</label><input type="text" name="prodejni_cena" inputmode="decimal" value="{{ k.prodejni_cena | vstup if k and k.prodejni_cena is not none else '' }}"></div>
     <div><label>Prodejní cena bez DPH (EUR)</label><input type="text" name="prodejni_cena_eur" inputmode="decimal" value="{{ k.prodejni_cena_eur | vstup if k and k.prodejni_cena_eur is not none else '' }}">
       <span class="napoveda pomoc">Prázdné = přepočet kurzem ČNB v eurovém ceníku.</span></div>
     <div><label>DPH ČR</label><select name="dph_cz">{% for s in DPH.CZ %}<option value="{{ s }}" {% if (k.dph_cz if k else 21) == s %}selected{% endif %}>{{ s }} %</option>{% endfor %}</select></div>

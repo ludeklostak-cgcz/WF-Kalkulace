@@ -213,6 +213,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   typ stránky (čísla v adrese = `:id`, `app/napoveda.py`), „všude“ výjimky smaže. Skrývají se jen prvky s třídou
   `pomoc` (nápovědy polí, popisy oken); data, prázdné seznamy a upozornění zůstávají. Nový vysvětlující text
   v šabloně označte třídou `pomoc`.
+- 1.1.11: nadpisy polí na jeden řádek. Dlouhé nadpisy zkráceny, vysvětlení přesunuto pod pole jako popisek
+  (`pomoc`, dá se skrýt). Pojistka v CSS: od 701 px šířky je nadpis bez ovládacího prvku vždy na jednom řádku,
+  co se nevejde, skončí „…“ a celý text je v bublině (skript v base.html). Nový nadpis držte krátký (do cca 28 znaků),
+  vysvětlení patří do popisku pod polem.
 
 ## Vzhled (v0.43.0)
 

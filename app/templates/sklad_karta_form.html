@@ -29,7 +29,7 @@
       <div><label>Váha kusu (kg)</label><input type="text" name="vaha_ks_kg" id="vaha_ks_kg" inputmode="decimal" value="{{ k.vaha_ks_kg | vstup if k and k.vaha_ks_kg is not none else '' }}"></div>
       <div><label>Váha nákupní jednotky (kg)</label><input type="text" name="vaha_mj_kg" id="vaha_mj_kg" inputmode="decimal" value="{{ k.vaha_mj_kg | vstup if k and k.vaha_mj_kg is not none else '' }}">
         <span class="napoveda pomoc" id="vaha_mj_napoveda">Prázdné = kusy × váha kusu; paletu s obalem (brutto) přepište.</span></div>
-      <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
+      <div><label>ID materiálu v ceníku</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ k.poznamka if k else '' }}</textarea></div>
       {% if k %}<div><label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}> karta je aktivní</label>
         <input type="hidden" name="aktivni_pole" value="1"></div>{% endif %}
@@ -52,7 +52,7 @@
 
   <section class="panel" id="p-web" hidden>
     <div class="mrizka">
-      <div class="cela"><label>Odkaz na produkt u dodavatele (URL)</label><input type="url" name="url_produktu" value="{{ k.url_produktu if k else '' }}" placeholder="https://…">
+      <div class="cela"><label>Odkaz na produkt (URL)</label><input type="url" name="url_produktu" value="{{ k.url_produktu if k else '' }}" placeholder="https://…">
         {% if k and k.url_produktu %}<span class="napoveda"><a href="{{ k.url_produktu }}" target="_blank" rel="noopener">otevřít v novém okně</a></span>{% endif %}</div>
       <div class="cela"><label>Obrázek produktu</label>
         <div class="obrazek-pole">
@@ -78,7 +78,7 @@
     <p class="napoveda pomoc">Karta je společná pro všechna střediska; minimální zásoba se nastavuje po skladech.</p>
     <div class="mrizka">
       {% for s in sklady %}
-      <div><label>Minimum – {{ s.stredisko_nazev }} / {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>
+      <div><label title="Minimum – {{ s.stredisko_nazev }} / {{ s.nazev }} (ks)">Min. {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>
       {% endfor %}
     </div>
   </section>

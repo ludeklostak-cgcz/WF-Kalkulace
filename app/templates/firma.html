@@ -55,7 +55,7 @@
     <label><input type="radio" name="typ" value="osoba" {% if z.typ == 'osoba' %}checked{% endif %}>Soukromá osoba</label>
   </div>
   <div class="mrizka">
-    <div class="cela"><label>Název firmy (u osoby Příjmení Jméno) *</label><input type="text" name="nazev" value="{{ z.nazev }}" required></div>
+    <div class="cela"><label>Název firmy *</label><input type="text" name="nazev" value="{{ z.nazev }}" required><div class="napoveda pomoc">U osoby ve tvaru Příjmení Jméno.</div></div>
     <div class="cela"><label>Vztah k firmě *</label>{{ vyber_vice('vztah', 'vztah_firmy', vztahy, z.vztahy_ids, muze_ciselnik) }}
       <div class="napoveda pomoc">Vztah „Dodavatel“ zapne záložku Nákup (dodací lhůta, e-mail pro objednávky, zástupce).</div></div>
     <div class="oddil-nadpis">Identifikace</div>
@@ -340,7 +340,7 @@
     <option value="">— bez hladiny (základní ceny) —</option>
     {% for h in hladiny_ceniku %}<option value="{{ h.id }}" {% if h.id == z.cenik_hladina_id %}selected{% endif %}>{{ h.cenik }} ({{ h.mena }}) – {{ h.nazev }}</option>{% endfor %}</select></div>
   <div><label>Poznámka k ceně</label><input type="text" name="cenova_hladina" value="{{ z.cenova_hladina }}" placeholder="např. dohoda 2027" {% if not muze_kredit %}disabled{% endif %}></div>
-  <div><label>Dodatečná sleva firmy (%) – uplatní se v PDF pro firmu</label><input type="text" name="sleva_procent" value="{{ z.sleva_procent | cislo if z.sleva_procent is not none else '' }}" inputmode="decimal" {% if not muze_kredit %}disabled{% endif %}></div>
+  <div><label>Dodatečná sleva (%)</label><input type="text" name="sleva_procent" value="{{ z.sleva_procent | cislo if z.sleva_procent is not none else '' }}" inputmode="decimal" {% if not muze_kredit %}disabled{% endif %}><div class="napoveda pomoc">Uplatní se v PDF ceníku pro firmu.</div></div>
   {% if muze_kredit %}<div class="cela"><button class="btn ulozit">Uložit</button></div>{% endif %}
 </form>
 </section>

@@ -88,7 +88,7 @@
     {% if dopravci %}
     <div class="volby">{% for d in dopravci %}<label title="{{ d.email or 'bez e-mailu' }}"><input type="checkbox" name="dopravce" value="{{ d.id }}" {% if d.id in poptani %}disabled{% endif %}>
       {{ d.nazev }}{% if not d.email %} <span class="cervene">(bez e-mailu)</span>{% endif %}{% if d.id in poptani %} <span class="napoveda">– poptáno</span>{% endif %}</label>{% endfor %}</div>
-    <div class="mrizka" style="margin-top:8px"><div class="cela"><label>Doplňující text do e-mailu (nepovinné)</label>
+    <div class="mrizka" style="margin-top:8px"><div class="cela"><label>Doplňující text do e-mailu</label>
       <textarea name="text" rows="2" placeholder="např. prosíme o odpověď do čtvrtka"></textarea></div></div>
     <div class="radek" style="gap:8px;align-items:center;margin-top:6px"><button class="btn">{{ ikona('email') }} Poslat poptávku vybraným</button>
       <span class="napoveda">{% if graph %}E-maily odejdou ze schránky obchod@ přes Microsoft 365.{% else %}Microsoft 365 zatím neposílá – u každého dopravce bude odkaz k ručnímu odeslání.{% endif %}</span></div>

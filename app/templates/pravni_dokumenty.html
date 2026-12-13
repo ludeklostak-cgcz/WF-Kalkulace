@@ -46,8 +46,9 @@
 {% elif zal == 'verze' %}
 <div class="karta">
   <h3 style="margin-top:0">Adresa na webu</h3>
+  <p class="napoveda pomoc">Kde je dokument zveřejněný – smlouvy na tuto adresu odkazují.</p>
   <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/nastaveni" class="radek" style="gap:8px;align-items:flex-end">
-    <div style="flex:1 1 360px"><label>Kde je dokument zveřejněný (smlouvy na tuto adresu odkazují)</label>
+    <div style="flex:1 1 360px"><label>Odkaz (URL)</label>
       <input type="text" name="url" value="{{ dok.url }}" placeholder="např. www.wood-forte.eu/{{ 'obchodni-podminky' if dok.kod == 'vop' else 'ochrana-osobnich-udaju' }}" {% if not lze %}disabled{% endif %}></div>
     {% if lze %}<div style="flex:0 0 auto"><button class="btn ulozit">Uložit adresu</button></div>{% endif %}
   </form>
