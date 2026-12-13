@@ -27,6 +27,9 @@ Zakázka **Z-RR-NNNN** vzniká **automaticky**, když klient přijme nabídku. N
 - **Smlouvy a protokoly** – smlouva o dílo / kupní, dodatek, dodací list, předávací protokol.
 - **Doprava** – přepravy se součtem nákladů.
 - **Montáž** – montáž a poptávka montáže četám (viz kapitola *Montáže a čety*).
+- **Reklamace a servis** – případy k zakázce (viz kapitola *Reklamace a servis*).
+- Nahoře tlačítka **Data zakázky** a **Nahrát soubory** ([Data zakázek](/navod/k/data)) a **E-mail klientovi**
+  ([Odesílání e-mailů](/navod/k/email)).
 
 ## Vyhodnocení zakázky
 

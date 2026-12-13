@@ -21,7 +21,7 @@ stranky: /firmy, /firmy/:id, /osoby, /osoby/:id, /zakaznici*, /chaty, /posta*
 |---|---|
 | **Základ** | údaje, vztahy (zákazník, dodavatel, B2B partner, projektant, dopravce…), vlastník firmy; **Osoby** (funkce, hlavní kontakt); **Adresy** (sídlo, fakturační, doručovací, provozovna, stavba…) |
 | **Obchod** | poptávky, kalkulace, zakázky; **Nákup** (u dodavatele: dodací lhůta, e-mail pro objednávky, zástupce, materiál v ceníku od této firmy); **Kredit a platby** (limit, splatnost, záloha %, blokace, CRIBIS – zvláštní právo); **Ceník** (cenová hladina a sleva) |
-| **Komunikace** | e-maily ze schránek M365, SMS, chaty z webu, úkoly a události, historie změn |
+| **Komunikace** | e-maily ze schránek M365 i odeslané z aplikace, SMS, chaty z webu, úkoly a události, historie změn. Klikem na e-mail firmy nebo osoby napíšete e-mail přímo z aplikace ([Odesílání e-mailů](/navod/k/email)). |
 | **Reklamace, Servis** | připravuje se |
 | **Dokumenty** | smlouvy, výpisy, doklady (do 25 MB) + přílohy poptávek |
 

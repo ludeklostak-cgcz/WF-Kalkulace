@@ -25,7 +25,7 @@ Kalkulace počítá cenu výrobku (krov, pergola, carport, schodiště, dveře, 
 | Postup | Přepočítat | nový výpočet s aktuálními parametry a ceníkem |
 | | Schválit kalkulaci | uzavře verzi (právo Schválení); viz [Co aplikace dělá sama](/navod/k/automaticky) |
 | | Připravit nabídku / Nabídka NWF-… | dokument pro klienta ([Nabídky](/navod/k/nabidky)) |
-| | Odesláno klientovi / Klient přijal | posun obchodu, u přijetí vznikne zakázka |
+| | Poslat klientovi e-mailem / Odesláno jinak / Klient přijal | e-mail s PDF nabídky z aplikace ([Odesílání e-mailů](/navod/k/email)), posun obchodu, u přijetí vznikne zakázka |
 | Dokumenty | PDF nabídky, PDF grafické | rychlé PDF z kalkulace |
 | | Ekonomické zhodnocení | **interní** PDF: náklady, zisk, marže, práce, materiál pro objednávku – nepředávat klientovi |
 | Verze a varianty | Nová verze z této / Nová varianta… | kopie se stejnými korekcemi a texty |

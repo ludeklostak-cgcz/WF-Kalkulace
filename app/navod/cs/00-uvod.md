@@ -4,7 +4,7 @@ nazev: Vítejte ve WOOD FORTE ERP
 poradi: 10
 stranky: /
 ---
-WOOD FORTE ERP je jedna aplikace pro celou cestu zakázky: **od poptávky přes kalkulaci, nabídku a smlouvu až po výrobu, expedici, montáž a fakturaci**. Najdete tu i firmy a kontakty, úkoly a kalendář, sklad, nákup, logistiku, SMS a marketing.
+WOOD FORTE ERP je jedna aplikace pro celou cestu zakázky: **od poptávky přes kalkulaci, nabídku a smlouvu až po výrobu, expedici, montáž a fakturaci**. Najdete tu i firmy a kontakty, úkoly a kalendář, sklad, nákup, logistiku, montáže a čety, reklamace a servis, data zakázek na Google Disku, SMS a marketing. Nabídky, smlouvy i objednávky posíláte e-mailem přímo z aplikace.
 
 ![Hlavní obrazovka aplikace](/static/navod/obrazovka.png)
 
