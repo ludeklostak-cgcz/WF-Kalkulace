@@ -6,6 +6,7 @@ import re
 import pytest
 
 from app import brany, db, mapy, montaze
+from app.pravidla import PRAHA
 from conftest import prihlas
 from test_faktury import _zakazka
 from test_kalkulace import technik  # noqa: F401  (fixture)
@@ -122,7 +123,7 @@ def test_montaz_od_poptavky_cetam_po_dokonceni(klient, admin, technik, prijem_za
         ak = conn.execute("SELECT a.*, t.kod FROM aktivita a JOIN ciselnik_hodnota t ON t.id = a.typ_id WHERE a.id = %s",
                           (m["aktivita_id"],)).fetchone()
         assert ak["kod"] == "montaz" and ak["cely_den"] and ak["stav"] == "otevreno" and "Čata Snina" in ak["nazev"]
-        assert ak["konec"].date() >= dt.date(2027, 2, 18)          # 3 pracovní dny od 16. 2.
+        assert ak["konec"].astimezone(PRAHA).date() >= dt.date(2027, 2, 18)          # 3 pracovní dny od 16. 2.
     assert any("přijala četa Čata Snina" in z["Subject"] for z in posta)
     # přidělená četa vidí pokyny a kontakt na klienta
     t = kc.get(f"/portal/montaz/{cislo}").text
@@ -151,7 +152,6 @@ def test_montaz_od_poptavky_cetam_po_dokonceni(klient, admin, technik, prijem_za
 
 
 def test_lhuta_v_pracovnich_dnech():
-    from app.pravidla import PRAHA
     patek = dt.datetime(2027, 1, 8, 10, 0, tzinfo=PRAHA)
     assert montaze.lhuta(patek, 2) == dt.datetime(2027, 1, 12, 10, 0, tzinfo=PRAHA)           # přes víkend
     pred_vanoci = dt.datetime(2026, 12, 23, 10, 0, tzinfo=PRAHA)

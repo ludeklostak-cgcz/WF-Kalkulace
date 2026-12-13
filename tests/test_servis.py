@@ -6,6 +6,7 @@ import re
 import pytest
 
 from app import brany, db, vyhodnoceni
+from app.pravidla import PRAHA
 from conftest import prihlas
 from test_faktury import _zakazka
 from test_kalkulace import technik  # noqa: F401  (fixture)
@@ -44,7 +45,7 @@ def test_reklamace_od_prijeti_po_vyrizeni(klient, admin, technik, prijem_zapnuty
         assert str(s["lhuta"]) == "2026-12-31" and s["spotrebitel"] and s["resitel"] == "admin@comfort-group.cz"
         ak = conn.execute("SELECT a.*, t.kod FROM aktivita a JOIN ciselnik_hodnota t ON t.id = a.typ_id WHERE a.id = %s",
                           (s["aktivita_id"],)).fetchone()
-        assert ak["kod"] == "servis" and ak["zacatek"].date() == dt.date(2026, 12, 18)
+        assert ak["kod"] == "servis" and ak["zacatek"].astimezone(PRAHA).date() == dt.date(2026, 12, 18)
     t = admin.get(f"/reklamace/{cislo}").text
     assert "v záruce" in t and "spotřebitel" in t
     # potvrzení o přijetí: tisk a e-mail
