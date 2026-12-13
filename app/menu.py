@@ -10,8 +10,16 @@ from urllib.parse import parse_qsl, urlsplit
 
 from . import prava
 
+DATA_SLOZKY = ("podklady", "projekt", "nabidka", "smlouvy", "montaz", "servis", "zamereni")
+
 MENU = [
     {"klic": "prehled", "text": "Přehled", "ikona": "prehled", "url": "/", "pravo": None, "prefixy": ()},
+    {"klic": "data", "text": "Data", "ikona": "dokumenty", "url": "/data",
+     "pravo": lambda u: any(prava.smi(u, f"data_{k}", "cteni") for k in DATA_SLOZKY),
+     "prefixy": ("/data", "/nahrat"), "deti": [
+         ("Data zakázek", "/data", lambda u: any(prava.smi(u, f"data_{k}", "cteni") for k in DATA_SLOZKY)),
+         ("Nahrát soubory", "/nahrat", lambda u: any(prava.smi(u, f"data_{k}", "zapis") for k in DATA_SLOZKY)),
+     ]},
     {"klic": "aktivity", "text": "Úkoly a kalendář", "ikona": "historie", "url": "/ukoly", "pravo": "aktivity",
      "prefixy": ("/ukoly", "/kalendar", "/aktivity"), "deti": [
          ("Moje úkoly", "/ukoly", ("aktivity", "cteni")),

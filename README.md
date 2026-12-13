@@ -303,6 +303,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   fotky montáží a reklamací, PDF nabídky při schválení. Zapnuto = Cloud Run (K_SERVICE) nebo DISK_ZAPNUTO=1 + přepínač
   ve Správě (výchozí vypnuto). Přesun starých souborů tlačítkem (`presun_vse`, advisory lock). Účet aplikace se ukáže
   na stránce (metadata server). Obrázky skladových karet, produktů a návodu zůstávají v databázi (rychlé náhledy).
+- 1.9.0: DATA ZAKÁZEK A MODUL NAHRÁT podle Stavby-legal (migrace 052; `app/data.py`, `data_web.py`, `static/nahrat.js`).
+  Soubory případů jen přes aplikaci: `/nahrat` (výběr případu a podsložky, drag&drop, kusy 8 MB → `/nahrat/start`
+  = resumable relace Drive `disk.relace`, `/nahrat/{id}/kus?od=` = `disk.kus`, server hlídá offset; tabulka `nahravani`;
+  po posledním kusu příloha poptávky bez obsahu s `disk_id`, `slozka`, `zdroj = 'data'` + zápis do historie), `/data`
+  (případy se složkou a podsložky podle práv, naposledy nahrané), `/data/{P-|OWF-|Z-}` (prohlížeč jen uvnitř podsložek
+  s právem – `data.podslozka_souboru` projde rodiče), `/data/{c}/soubor/{id}` (stream `disk.proud`, nikdy odkaz na Drive),
+  mazání do koše Disku. Práva po podsložkách: moduly `data_podklady … data_zamereni` (čtení / zápis / mazání, rozsah
+  Vše / Jen moje), nová role Projektant (projekt R/W/D, zaměření a podklady R). Nová podsložka 07 Data ze zaměření
+  (příloha druhu „zaměření“ i „Vyfotit“ u poptávky). Výchozí složka: CAD → projekt, mračna bodů → zaměření, jinak
+  první zapisovatelná. Stažení přílohy jen z Disku se streamuje. Odkazy Data / Nahrát u poptávky a zakázky.
 
 ## Vzhled (v0.43.0)
 

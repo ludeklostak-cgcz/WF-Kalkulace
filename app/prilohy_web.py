@@ -41,9 +41,14 @@ def priloha_zobrazit(cislo: str, prid: str, stahnout: str = "", u=Depends(auth.p
         r = prilohy.soubor(conn, p["id"], prid)
     inline = r["mime"] in prilohy.NAHLED and not stahnout
     jmeno = quote(r["nazev"])
-    return Response(bytes(r["obsah"]), media_type=r["mime"] if inline else "application/octet-stream",
-                    headers={"Content-Disposition": f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{jmeno}",
-                             "Cache-Control": "private, max-age=3600"})
+    hlavicky = {"Content-Disposition": f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{jmeno}",
+                "Cache-Control": "private, max-age=3600"}
+    typ = r["mime"] if inline else "application/octet-stream"
+    if (r["obsah"] is None or not len(r["obsah"])) and r["disk_id"]:     # soubor je jen na Google Disku → stream
+        from fastapi.responses import StreamingResponse
+        from . import disk
+        return StreamingResponse(disk.proud(r["disk_id"]), media_type=typ, headers=hlavicky)
+    return Response(bytes(r["obsah"]), media_type=typ, headers=hlavicky)
 
 
 @router.post("/poptavky/{cislo}/prilohy/{prid}/smazat")

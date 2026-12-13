@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulek %}Data – {{ p.kod_op or p.cislo }}{% endblock %}
+{% block drobky %}<a href="/data">Data</a>{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ p.klient }} – {{ p.kod_op or p.cislo }}</h1>
+  {% if muze_nahrat %}<a class="btn" href="/nahrat?pripad={{ p.cislo }}{% if klic and ps[klic].zapis %}&slozka={{ klic }}{% endif %}">{{ ikona('plus') }} Nahrát soubory</a>{% endif %}</div>
+<p class="podnadpis">{{ PRODUKTY[p.produkt] }} · poptávka <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }}</a>
+  {% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<p><a href="/data/{{ p.cislo }}">{{ d.nazev or 'Složka zakázky' }}</a>
+  {% for fid, nazev in umisteni %} / <a href="/data/{{ p.cislo }}?slozka={{ fid }}">{{ nazev }}</a>{% endfor %}</p>
+{% if not zapnuto %}<p class="hlaska warn">Ukládání na Google Disk není zapnuté.</p>
+{% elif not d.op %}<p class="napoveda">Zakázka zatím nemá složku na Disku – vznikne s prvním nahraným souborem.</p>
+{% else %}
+<div class="karta tabulka" style="max-width:1000px">
+<table class="seznam" data-mrizka="ne">
+  <tr><th>Název</th><th>Velikost</th><th>Změněno</th><th></th></tr>
+  {% for x in polozky %}
+  <tr>{% if x.mimeType == SLOZKA %}
+    <td><a href="/data/{{ p.cislo }}?slozka={{ x.id }}"><strong>📁 {{ x.name }}</strong></a></td><td></td><td class="napoveda">{{ (x.modifiedTime or '')[:10] }}</td><td></td>
+    {% else %}
+    <td><a href="/data/{{ p.cislo }}/soubor/{{ x.id }}" target="_blank" rel="noopener">{{ x.name }}</a></td>
+    <td class="napoveda">{{ x.size | velikost }}</td><td class="napoveda">{{ (x.modifiedTime or '')[:10] }}</td>
+    <td>{% if klic and ps[klic].mazani %}<form method="post" action="/data/{{ p.cislo }}/soubor/{{ x.id }}/smazat"
+        onsubmit="return confirm('Přesunout {{ x.name | e }} do koše Disku? Obnovit ho půjde 30 dní (správce Disku).')">
+        <input type="hidden" name="slozka" value="{{ slozka }}"><button class="btn maly smazat jemne">Smazat</button></form>{% endif %}</td>{% endif %}</tr>
+  {% else %}<tr><td colspan="4" class="napoveda">{% if slozka %}Složka je prázdná.{% else %}K žádné podsložce této zakázky nemáte přístup.{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+<p class="napoveda pomoc">Soubory zakázek jsou na sdíleném disku firmy a otevírají se jen přes aplikaci, podle vašich práv
+  k jednotlivým složkám.</p>
+{% endblock %}

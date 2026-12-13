@@ -10,7 +10,9 @@
   · <a href="/poptavky/{{ z.poptavka_cislo }}/kalkulace/{{ z.verze }}">kalkulace V{{ z.verze }}</a>
   {% if z.kod_op %} · {{ z.kod_op }}{% endif %}
   {% if ceny %} · {{ KC(z.cena) }} Kč bez DPH{% endif %}{% if z.misto %} · {{ z.misto }}{% endif %}</p>
-{% from "_sestavy.html" import sestavy_menu %}<div class="sestavy-lista">{{ sestavy_menu(sestavy_pro(u, 'zakazka', id=z.cislo)) }}</div>
+{% from "_sestavy.html" import sestavy_menu %}<div class="sestavy-lista">{{ sestavy_menu(sestavy_pro(u, 'zakazka', id=z.cislo)) }}
+  {% if DATA_PRISTUP(u) %}<a class="btn sedy" href="/data/{{ z.cislo }}">{{ ikona('dokumenty') }} Data zakázky</a>{% endif %}
+  {% if DATA_PRISTUP(u, 'zapis') and z.stav not in ('storno',) %}<a class="btn sedy" href="/nahrat?pripad={{ z.poptavka_cislo }}">{{ ikona('plus') }} Nahrát soubory</a>{% endif %}</div>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta">

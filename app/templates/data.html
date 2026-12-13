@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulek %}Data zakázek{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Data zakázek</h1>
+  {% if muze_nahrat %}<a class="btn" href="/nahrat">{{ ikona('plus') }} Nahrát soubory</a>{% endif %}</div>
+<p class="podnadpis pomoc">Složky obchodních případů na Google Disku, ke kterým máte přístup. Vidíte jen podsložky, na které máte
+  právo (např. projektant projekt a zaměření, výroba montáž). Soubory se otevírají jen tady v aplikaci.</p>
+{% if not zapnuto %}<p class="hlaska warn">Ukládání na Google Disk není zapnuté (Správa → Google Disk).</p>{% endif %}
+<form method="get" class="radek" style="margin:4px 0 8px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="kód OP, poptávka, zakázka, klient, místo…"></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Obchodní případ</th><th>Zakázka</th><th>Klient</th><th>Výrobek</th><th>Složky</th><th class="cislo">Souborů</th><th data-skryty>Místo</th></tr>
+  {% for r in radky %}{% set p = r.p %}
+  <tr data-href="/data/{{ p.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ p.kod_op or p.cislo }}</strong>{% if p.kod_op %} <span class="napoveda">{{ p.cislo }}</span>{% endif %}</td>
+    <td>{{ p.zakazka_cislo or '' }}</td><td>{{ p.klient }}</td><td>{{ PRODUKTY[p.produkt] }}</td>
+    <td><div class="data-slozky">{% for k in r.slozky %}<a href="/data/{{ p.cislo }}?slozka={{ p.disk[k] }}">{{ nazvy[k] }}</a>{% endfor %}</div></td>
+    <td class="cislo">{{ p.souboru }}</td><td>{{ p.misto or '' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="napoveda">Žádná zakázka se složkou na Disku{% if q %} pro „{{ q }}“{% endif %}. Složka vznikne s prvním nahraným souborem nebo při schválení kalkulace.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% if historie %}
+<div class="karta tabulka">
+  <h2>Naposledy nahrané</h2>
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Soubor</th><th>Zakázka</th><th>Složka</th><th>Nahrál</th><th>Kdy</th></tr>
+    {% for n in historie %}
+    <tr><td>{{ n.nazev }} <span class="napoveda">{{ n.velikost | velikost }}</span></td>
+      <td><a href="/data/{{ n.poptavka_cislo }}">{{ n.kod_op or n.poptavka_cislo }}</a> <span class="napoveda">{{ n.klient }}</span></td>
+      <td class="napoveda">{{ nazvy.get(n.slozka, n.slozka) }}</td><td>{{ n.kdo_jmeno }}</td>
+      <td class="napoveda">{{ n.zacatek.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

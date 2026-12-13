@@ -62,9 +62,6 @@ def slozka_op(pid):
             vyrobek = disk.slozka(disk.PRODUKTY.get(p["produkt"], disk.OSTATNI), n["zakazky_disk"], conn)
             d = {"op": disk.slozka(nazev, vyrobek, conn), "nazev": nazev}
             conn.execute("UPDATE poptavka SET disk = %s WHERE id = %s", (json.dumps(d, ensure_ascii=False), pid))
-            stara = (p["slozky"] or {}).get("op")
-            if not p["slozka_url"] or (stara and stara in p["slozka_url"]):
-                conn.execute("UPDATE poptavka SET slozka_url = %s WHERE id = %s", (disk.odkaz_slozky(d["op"]), pid))
         chybi = {k: nz for k, nz in n["podslozky"].items() if k not in d}
         if chybi:
             for k, nz in chybi.items():

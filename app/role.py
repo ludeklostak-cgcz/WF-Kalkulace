@@ -10,6 +10,7 @@ ROLE = {
     "sklad": ("Sklad a nákup", "Skladové karty, příjem, výdej, převody, inventura, dodavatelé, objednávky a příjem proti objednávce"),
     "planovac": ("Plánovač", "Zakázky, rezervace materiálu, fronta výroby, zdroje a odstávky, montáže a čety"),
     "ctenar": ("Čtenář", "Přehledy, porovnání verzí, marže"),
+    "projektant": ("Projektant", "Projektová dokumentace a data ze zaměření zakázek (modul Data, Nahrát)"),
 }
 
 # Moduly aplikace (specifikace, část Moduly aplikace): kdo je vidí a ve které etapě přibudou.

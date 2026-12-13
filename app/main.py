@@ -74,6 +74,10 @@ class _Sablony(Jinja2Templates):
 sablony = _Sablony(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
 sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, str(t))
+from . import prilohy as _prilohy  # noqa: E402
+from . import data as _data  # noqa: E402
+sablony.env.globals["DATA_PRISTUP"] = lambda u, akce="cteni": bool(u and u.get("role")) and _data.ma_pristup(u, akce)
+sablony.env.filters["velikost"] = lambda v: _prilohy.velikost_text(int(v)) if v not in (None, "") else ""
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum, penize=formaty.penize)
 sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),
                            odkaz_polozky=ciselniky_web.odkaz_polozky, popisek_pole=ciselniky_web.popisek,
@@ -120,8 +124,9 @@ from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
 app.include_router(vyhodnoceni_web.router)
 from . import servis_web  # noqa: E402
 app.include_router(servis_web.router)
-from . import disk_web  # noqa: E402
+from . import disk_web, data_web  # noqa: E402
 app.include_router(disk_web.router)
+app.include_router(data_web.router)
 app.include_router(montaze_web.router)
 app.include_router(portal_web.router)
 

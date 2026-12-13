@@ -25,6 +25,7 @@ class Odpoved:
 
 class FalesnyDisk:
     def __init__(self):
+        self.relace = {}
         self.soubory = {"0AEkMScTkD91QUk9PVA": {"name": "000_CG_APLIKACE", "parent": None, "slozka": True},
                         "0ACzK3doOh1ZOUk9PVA": {"name": "007_WOOD_FORTE", "parent": None, "slozka": True}}
         for nazev in disk.PRODUKTY.values():
@@ -32,8 +33,16 @@ class FalesnyDisk:
 
     def dotaz(self, metoda, url, **kw):
         p = kw.get("params") or {}
+        if "upload" in url and p.get("uploadType") == "resumable":
+            i = "r-" + uuid.uuid4().hex[:8]
+            self.relace[i] = {"meta": kw["json"], "data": b""}
+            return Odpoved({}, hlavicky={"Location": i})
         if "upload" in url:
             return self.nahraj(kw)
+        if metoda == "GET" and url.endswith("drive/v3/files") and "name =" not in p["q"]:
+            rodic = re.search(r"'(.*)' in parents", p["q"]).group(1)
+            return Odpoved({"files": [self._meta(i) for i, f in self.soubory.items()
+                                      if f["parent"] == rodic and not f.get("trashed")]})
         if metoda == "GET" and url.endswith("drive/v3/files"):
             m = re.search(r"name = '(.*)' and '(.*)' in parents", p["q"])
             jmeno, rodic = m.group(1).replace("\\'", "'"), m.group(2)
@@ -54,10 +63,34 @@ class FalesnyDisk:
             self.soubory[i] = {"name": meta["name"], "parent": meta["parents"][0], "slozka": False, "obsah": obsah}
             return Odpoved({"id": i, "webViewLink": "x"})
 
+    def _meta(self, i):
+        f = self.soubory[i]
+        return {"id": i, "name": f["name"], "parents": [f["parent"]] if f["parent"] else [],
+                "mimeType": disk.SLOZKA if f["slozka"] else f.get("mime", "application/octet-stream"),
+                "size": None if f["slozka"] else str(len(f["obsah"])), "modifiedTime": "2026-12-13T18:00:00Z"}
+
+    def kus(self, adresa, data, od, celkem):
+        r = self.relace[adresa]
+        assert od == len(r["data"])
+        r["data"] += data
+        if len(r["data"]) < celkem:
+            return None
+        i = "f-" + uuid.uuid4().hex[:8]
+        self.soubory[i] = {"name": r["meta"]["name"], "parent": r["meta"]["parents"][0], "slozka": False, "obsah": r["data"]}
+        return {"id": i, "md5Checksum": "abc", "size": str(celkem)}
+
+    def proud(self, i, *a):
+        yield self.soubory[i]["obsah"]
+
     def zbytek(self, metoda, url, p, kw):
+        if metoda == "PATCH" and "trashed" in kw["json"]:
+            self.soubory[url.rsplit("/", 1)[1]]["trashed"] = True
+            return Odpoved({"id": url.rsplit("/", 1)[1]})
         if metoda == "PATCH":
             self.soubory[url.rsplit("/", 1)[1]]["name"] = kw["json"]["name"]
             return Odpoved({"id": url.rsplit("/", 1)[1]})
+        if metoda == "GET" and p.get("fields", "").startswith("id,name,mimeType"):
+            return Odpoved(self._meta(url.rsplit("/", 1)[1]))
         if metoda == "GET" and p.get("alt") == "media":
             return Odpoved(obsah=self.soubory[url.rsplit("/", 1)[1]]["obsah"])
         if metoda == "GET" and "/drives/" in url:
@@ -85,6 +118,8 @@ def gdisk(monkeypatch, admin):
     monkeypatch.setenv("DISK_ZAPNUTO", "1")
     monkeypatch.setattr(disk, "SYNCHRONNE", True)
     monkeypatch.setattr(disk, "_dotaz", d.dotaz)
+    monkeypatch.setattr(disk, "kus", d.kus)
+    monkeypatch.setattr(disk, "proud", d.proud)
     disk.vymaz_cache()
     r = admin.post("/nastaveni/disk", data={"zapnuto": "1"}, follow_redirects=False)
     assert r.status_code == 303
@@ -101,7 +136,7 @@ def test_slozka_pripadu_soubory_a_cteni(klient, admin, technik, prijem_zapnuty, 
     assert kod.startswith("OWF-")
     op = gdisk.slozky(f"{p['klient']} – {kod}")
     assert len(op) == 1 and gdisk.cesta(op[0]) == f"007_WOOD_FORTE / {vyrobek} / {p['klient']} – {kod}"   # bez roku
-    assert p["disk"]["op"] == op[0] and p["slozka_url"].endswith(op[0])
+    assert p["disk"]["op"] == op[0]
     for nazev in disk.PODSLOZKY_OP.values():
         assert gdisk.slozky(nazev)
     i, f = gdisk.soubor(".pdf")

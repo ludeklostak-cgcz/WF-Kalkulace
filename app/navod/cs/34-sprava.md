@@ -30,7 +30,7 @@ Soubory se ukládají na sdílené disky Google:
 
 - **007_WOOD_FORTE / složka výrobku / „Klient – OWF-26-0001“** – vše k obchodnímu případu, v podsložkách
   *01 Poptávka a podklady klienta*, *02 Projektová dokumentace*, *03 Nabídky a kalkulace*, *04 Smlouvy a protokoly*,
-  *05 Výroba a montáž*, *06 Reklamace a servis*.
+  *05 Výroba a montáž*, *06 Reklamace a servis*, *07 Data ze zaměření*.
 - **000_CG_APLIKACE / Wood-Forte / Firmy / „Název (IČO)“** – dokumenty firem, rámcové smlouvy, reklamace bez zakázky.
 
 !!! auto "Aplikace udělá sama"
@@ -41,4 +41,5 @@ Soubory se ukládají na sdílené disky Google:
 !!! warning "Pozor"
     Účet aplikace (je vidět ve Správa → Google Disk) musí mít na obou sdílených discích roli **Správce obsahu**.
     Ukládání zapněte, až test připojení ukáže u obou disků „OK“. Soubory uložené dřív přesunete tlačítkem
-    *Přesunout soubory z databáze na Disk*.
+    *Přesunout soubory z databáze na Disk*. Na sdílených discích nechte jen správce a účet aplikace – uživatelé
+    pracují se soubory přes modul **Data** (kapitola *Data zakázek a nahrávání souborů*).

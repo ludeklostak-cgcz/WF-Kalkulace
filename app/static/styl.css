@@ -641,7 +641,7 @@ tr.po-splatnosti td{background:#fff5f5}
 .fakturace-cisla .dlazdice-cislo{border:1px solid var(--line);background:#fafcfe}
 @media (max-width:760px){.faktury-dlazdice,.fakturace-cisla{grid-template-columns:1fr 1fr}}
 /* tisk a sestavy */
-.sestavy-lista{display:flex;justify-content:flex-end;margin:-6px 0 6px}
+.sestavy-lista{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-6px 0 6px}
 .sestavy-menu{position:relative;display:inline-block}
 .sestavy-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .sestavy-menu>summary::-webkit-details-marker{display:none}
@@ -1093,3 +1093,16 @@ body.portal header .lista{justify-content:space-between}
 .cervene-text{color:#c62828}
 .zelene-text{color:#1e8a4c}
 tr.soucet td{border-top:2px solid var(--line)}
+
+/* --- data zakázek a nahrávání (1.9.0) --- */
+.nahrat-zona{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;background:#fafcfe;cursor:pointer;margin-top:12px}
+.nahrat-zona.nad{border-color:var(--modra, #1f5fa8);background:#eef4fb}
+.nahrat-seznam{list-style:none;padding:0;margin:10px 0}
+.nahrat-seznam li{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0}
+.nahrat-seznam li.chyba{border-color:#e3a3a0;background:#fdf3f2}
+.nahrat-seznam li.hotovo{border-color:#a9d8bd}
+.nahrat-pruh{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.nahrat-pruh span{display:block;height:100%;background:var(--modra, #1f5fa8);width:0}
+.data-slozky{display:flex;flex-wrap:wrap;gap:4px}
+.data-slozky a{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;text-decoration:none;white-space:nowrap}
+.data-slozky a:hover{border-color:var(--modra, #1f5fa8)}

@@ -83,6 +83,12 @@ MODULY = {
     "servis": {"nazev": "Servis", "rozsahy": V, "akce": {
         "cteni": "servisní zásahy, termíny, fotky", "zapis": "nový servisní zásah",
         "uprava": "údaje, termín, četa, vyřízení, náklady", "mazani": "zrušení a obnovení zásahu"}},
+    **{f"data_{k}": {"nazev": f"Data – {n}", "rozsahy": O, "akce": {
+        "cteni": "vidět složku v aplikaci a stahovat soubory", "zapis": "nahrávat soubory (modul Nahrát)",
+        "mazani": "mazat soubory (do koše Disku)"}}
+       for k, n in (("podklady", "Poptávka a podklady klienta"), ("projekt", "Projektová dokumentace"),
+                    ("nabidka", "Nabídky a kalkulace"), ("smlouvy", "Smlouvy a protokoly"),
+                    ("montaz", "Výroba a montáž"), ("servis", "Reklamace a servis"), ("zamereni", "Data ze zaměření"))},
     "vyroba": {"nazev": "Výroba", "rozsahy": S, "akce": {
         "cteni": "fronta, plán, vytížení", "zapis": "odvedení operace (hotovo)",
         "uprava": "časy operací zakázky"}},
@@ -429,3 +435,20 @@ for _m in ("reklamace", "servis"):
     VYCHOZI["planovac"][_m] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
     VYCHOZI["vyroba"][_m] = {"cteni": "vse"}
     VYCHOZI["ctenar"][_m] = {"cteni": "vse"}
+
+# data zakázek na Google Disku – práva po podsložkách (v1.9.0, migrace 052)
+_VSE = ("podklady", "projekt", "nabidka", "smlouvy", "montaz", "servis", "zamereni")
+for _k in _VSE:
+    VYCHOZI["obchodnik"][f"data_{_k}"] = {"cteni": "vse", "zapis": "vse"}
+    VYCHOZI["technik"][f"data_{_k}"] = {"cteni": "vse"}
+    VYCHOZI["ctenar"][f"data_{_k}"] = {"cteni": "vse"}
+for _k in ("podklady", "projekt", "montaz", "servis", "zamereni"):
+    VYCHOZI["technik"][f"data_{_k}"]["zapis"] = "vse"
+for _k in ("projekt", "smlouvy", "montaz", "servis", "zamereni"):
+    VYCHOZI["planovac"][f"data_{_k}"] = {"cteni": "vse"}
+VYCHOZI["planovac"]["data_montaz"]["zapis"] = "vse"
+for _k in ("projekt", "montaz", "zamereni"):
+    VYCHOZI["vyroba"][f"data_{_k}"] = {"cteni": "vse"}
+VYCHOZI["vyroba"]["data_montaz"]["zapis"] = "vse"
+VYCHOZI["projektant"] = {"data_projekt": {"cteni": "vse", "zapis": "vse", "mazani": "vse"},
+                         "data_zamereni": {"cteni": "vse"}, "data_podklady": {"cteni": "vse"}}

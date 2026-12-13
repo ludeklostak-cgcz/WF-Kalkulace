@@ -13,7 +13,9 @@
       <div class="napoveda">
         {% if p.obchodnik %}obchodník {{ jmena.get(p.obchodnik, p.obchodnik) }}{% endif %}
         {% if p.technik %}{% if p.obchodnik %} · {% endif %}technik {{ jmena.get(p.technik, p.technik) }}{% endif %}
-        {% if p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}
+        {% if p.disk and p.disk.op %}{% if DATA_PRISTUP(u) %} · <a href="/data/{{ p.cislo }}">{{ ikona('dokumenty', 14) }} data zakázky</a>{% endif %}
+        {% elif p.slozka_url %} · <a href="{{ p.slozka_url }}" target="_blank" rel="noopener">složka na Disku</a>{% endif %}
+        {% if DATA_PRISTUP(u, 'zapis') and not p.smazano %} · <a href="/nahrat?pripad={{ p.cislo }}">nahrát soubory</a>{% endif %}
       </div>
     </div>
     {% if muze_pracovat %}

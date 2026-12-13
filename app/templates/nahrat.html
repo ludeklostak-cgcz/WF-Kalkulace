@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulek %}Nahrát soubory{% endblock %}
+{% block drobky %}<a href="/data">Data</a>{% endblock %}
+{% block obsah %}
+<h1>Nahrát soubory</h1>
+<p class="podnadpis pomoc">Jediné místo, kudy se soubory k zakázkám dostanou na Google Disk. Vyberte zakázku a složku a přetáhněte
+  soubory – uloží se do složky obchodního případu (007_WOOD_FORTE / výrobek / Klient – OWF-…). Nabízí se jen složky,
+  kam máte právo nahrávat. Velké soubory (CAD, mračna bodů, videa) se nahrávají po částech.</p>
+{% if not zapnuto %}<p class="hlaska warn">Ukládání na Google Disk není zapnuté – nahrávání nefunguje (Správa → Google Disk).</p>{% endif %}
+<form class="karta" id="nahrat-formular" style="max-width:980px">
+  <div class="mrizka">
+    <div class="cela"><label for="nahrat-pripad">Zakázka (obchodní případ)</label>
+      <select id="nahrat-pripad" name="pripad" required><option value="">– vyberte –</option>
+        {% for x in moznosti %}{% set p = x.p %}<option value="{{ p.cislo }}" data-slozky="{{ x.slozky | join(',') }}"
+          {% if pripad in (p.cislo, p.kod_op, p.zakazka_cislo) %}selected{% endif %}>{{ p.kod_op or p.cislo }}{% if p.zakazka_cislo %} · {{ p.zakazka_cislo }}{% endif %} – {{ p.klient }} – {{ PRODUKTY[p.produkt] }}{% if p.misto %} ({{ p.misto }}){% endif %}</option>{% endfor %}</select></div>
+    <div><label for="nahrat-slozka">Složka</label><select id="nahrat-slozka" name="slozka">
+      <option value="auto">automaticky (podle souboru a vaší role)</option>
+      {% for k, n in nazvy.items() %}<option value="{{ k }}" {% if slozka == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="nahrat-popis">Popis <span class="napoveda pomoc">(nepovinné)</span></label><input type="text" id="nahrat-popis" name="popis" placeholder="např. zaměření 12. 12., laserový sken"></div>
+  </div>
+  <label class="nahrat-zona" id="nahrat-zona" for="nahrat-soubory">
+    <strong>Přetáhněte soubory sem</strong><br><span class="napoveda">nebo klikněte a vyberte – můžete víc najednou</span>
+    <input type="file" id="nahrat-soubory" multiple hidden>
+  </label>
+  <ul class="nahrat-seznam" id="nahrat-seznam"></ul>
+  {% if not moznosti %}<p class="napoveda">Nemáte žádnou zakázku, kam byste smil(a) nahrávat.</p>{% endif %}
+</form>
+
+<div class="karta tabulka" style="max-width:980px">
+  <h2>Moje poslední nahrávání</h2>
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Soubor</th><th>Zakázka</th><th>Složka</th><th>Kdy</th></tr>
+    {% for n in historie %}
+    <tr><td><strong>{{ n.nazev }}</strong> <span class="napoveda">{{ n.velikost | velikost }}</span>
+        {% if n.stav == 'chyba' %}<br><span class="stitek pozor">nenahráno</span> <span class="napoveda">{{ n.zprava }}</span>
+        {% elif n.stav == 'nahrava' %}<br><span class="stitek sedy">nedokončeno</span>{% endif %}{% if n.popis %}<br><span class="napoveda">{{ n.popis }}</span>{% endif %}</td>
+      <td><a href="/data/{{ n.poptavka_cislo }}">{{ n.kod_op or n.poptavka_cislo }}</a> <span class="napoveda">{{ n.klient }}</span></td>
+      <td class="napoveda">{{ nazvy.get(n.slozka, n.slozka) }}</td>
+      <td class="napoveda">{{ n.zacatek.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="napoveda">Zatím nic.</td></tr>{% endfor %}
+  </table>
+</div>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}nahrat.js?v={{ VERZE }}"></script>
+{% endblock %}

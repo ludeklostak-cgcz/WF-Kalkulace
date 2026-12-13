@@ -87,8 +87,7 @@ def soubor(conn, pid, prid):
                      (prid, pid)).fetchone()
     if r is None:
         raise HTTPException(status_code=404, detail="Příloha nenalezena.")
-    from .disk_zapis import nacti
-    return {**r, "obsah": nacti(r["obsah"], r["disk_id"])}
+    return r                                     # obsah může být jen na Disku (disk_id) – prilohy_web ho streamuje
 
 
 def smaz(conn, kdo, p, prid):
