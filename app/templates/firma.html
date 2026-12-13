@@ -21,7 +21,7 @@
 </div>
 <p class="podnadpis">{% if z.typ == 'osoba' %}Soukromá osoba{% else %}{{ z.pravni_forma or 'Firma' }}{% endif %}
   {% if z.ico %} · IČO {{ z.ico }}{% endif %}{% if z.dic %} · DIČ {{ z.dic }}{% endif %}
-  {% if z.email %} · <a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon|replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}
+  {% if z.email %} · <a href="/email/napsat?firma={{ z.id }}&komu={{ z.email | urlencode }}" title="Napsat e-mail z aplikace">✉ {{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon|replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}
   {% if z.web %} · <a href="{{ z.web }}" target="_blank" rel="noopener">web</a>{% endif %}
   {% if z.vlastnik_jmeno %} · vlastník {{ z.vlastnik_jmeno }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
@@ -105,7 +105,7 @@
   <tr><td><a href="/osoby/{{ k.osoba_id }}"><strong>{{ k.titul ~ ' ' if k.titul }}{{ k.jmeno }}</strong></a>
       {% if k.hlavni %}<span class="stitek modra">hlavní kontakt</span>{% endif %}</td>
     <td>{{ k.funkce or '—' }}{% if k.poznamka %}<br><span class="napoveda">{{ k.poznamka }}</span>{% endif %}</td>
-    <td>{% if k.email %}<a href="mailto:{{ k.email }}">{{ k.email }}</a>{% endif %}
+    <td>{% if k.email %}<a href="/email/napsat?firma={{ z.id }}&osoba={{ k.osoba_id }}&komu={{ k.email | urlencode }}" title="Napsat e-mail z aplikace">✉ {{ k.email }}</a>{% endif %}
       {% if k.telefon %}<br><a href="tel:{{ k.telefon|replace(' ', '') }}">{{ k.telefon }}</a>{% endif %}
       {% if k.telefon2 %}<br><span class="napoveda">{{ k.telefon2 }}</span>{% endif %}</td>
     <td class="napoveda">{{ (k.dalsi_firmy or [])|join(', ') }}</td>

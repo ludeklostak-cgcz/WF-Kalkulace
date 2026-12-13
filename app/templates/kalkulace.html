@@ -106,9 +106,12 @@
       onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Připravuji nabídku… (Claude píše úvod)'">
       <button class="btn s-ikonou">{{ ikona('faktura', 16) }} Připravit nabídku</button></form>{% endif %}
   {% endif %}
+  {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
+  <a class="btn {{ 'ulozit' if k.stav == 'schvaleno' else 'sedy' }} s-ikonou" href="/email/napsat?ucel=nabidka&id={{ (p.cislo ~ '/' ~ k.verze) | urlencode }}">{{ ikona('email', 16) }} {{ 'Poslat klientovi e-mailem' if k.stav == 'schvaleno' else 'Poslat nabídku znovu' }}</a>
+  {% endif %}
   {% if muze_odeslat and k.stav == 'schvaleno' %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/odeslano" onsubmit="return confirm('Označit nabídku V{{ k.verze }} jako odeslanou klientovi?')">
-    <button class="btn">Odesláno klientovi</button></form>
+    <button class="btn sedy" title="Nabídku jste poslali jinak (osobně, poštou) – jen označit">Odesláno jinak</button></form>
   {% endif %}
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">

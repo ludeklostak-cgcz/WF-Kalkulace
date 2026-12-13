@@ -14,14 +14,13 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
    - **Dopis klientovi** – oslovení, úvod, řešení;
    - **Technické parametry**, **Rozsah dodávky** (v ceně / není v ceně, stavební připravenost), **Termín a podmínky** (platby).
    Červené číslo u záložky = nevyplněná pole.
-3. Stáhněte **PDF** nebo **Word** a pošlete klientovi.
-4. V kalkulaci označte **Odesláno klientovi**.
+3. V kalkulaci (nebo na nabídce) dejte **Poslat klientovi e-mailem** – otevře se okno s předvyplněným příjemcem, předmětem
+   a textem, PDF nabídky je v příloze. Zkontrolujte a **Odeslat**. Viz [Odesílání e-mailů z aplikace](/navod/k/email).
+4. Když jste nabídku předali jinak (osobně, poštou), označte ji tlačítkem **Odesláno jinak**.
 
 !!! auto "Aplikace udělá sama"
-    Po „Odesláno klientovi“ uloží PDF nabídky k přílohám poptávky a nabídku **uzamkne** (už nejde měnit). Poptávka přejde do stavu *Nabídka odeslána*.
-
-!!! ty "Musíte udělat vy"
-    Nabídku klientovi **posíláte vy** (e-mailem). Aplikace ji sama neodesílá.
+    Po odeslání uloží PDF nabídky k přílohám poptávky, nabídku **uzamkne** (už nejde měnit) a e-mail zapíše do komunikace
+    firmy. Poptávka přejde do stavu *Nabídka odeslána*.
 
 ## Změna po odeslání
 

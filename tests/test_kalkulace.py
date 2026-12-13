@@ -394,7 +394,7 @@ def test_odeslani_prijeti_a_prehledy(cenik_krovu, technik, obchodnik):
     assert "odeslat klientovi" in obchodnik.get("/").text
     # schválením vznikl kód OP, nabídka jde hned odeslat
     t = obchodnik.get(f"/poptavky/{cislo}/kalkulace/1").text
-    assert "Odesláno klientovi" in t and "Klient přijal" in t and "Raynet" not in t
+    assert "Poslat klientovi e-mailem" in t and "Odesláno jinak" in t and "Klient přijal" in t and "Raynet" not in t
     r = obchodnik.post(f"/poptavky/{cislo}/kalkulace/1/odeslano", follow_redirects=False)
     assert r.status_code == 303
     with psycopg.connect(URL) as c:

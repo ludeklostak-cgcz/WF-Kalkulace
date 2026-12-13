@@ -6,7 +6,8 @@
   {% if muze_tisk %}<div class="radek" style="gap:8px;flex:0 0 auto;align-items:center">
     {% from "_jazyk_dokumentu.html" import volba_jazyka with context %}{{ volba_jazyka('/nabidky/' ~ n.cislo ~ '/jazyk', n.jazyk, n.stav == 'koncept') }}
     <a class="btn" href="/nabidky/{{ n.cislo }}/soubor.pdf" target="_blank" rel="noopener">{{ ikona('faktura', 16) }} PDF</a>
-    <a class="btn sedy" href="/nabidky/{{ n.cislo }}/soubor.docx">Word</a></div>{% endif %}</div>
+    <a class="btn sedy" href="/nabidky/{{ n.cislo }}/soubor.docx">Word</a>
+    {% if muze_odeslat and n.stav in ('koncept', 'odeslana') %}<a class="btn ulozit s-ikonou" href="/email/napsat?ucel=nabidka&id={{ (n.poptavka_cislo ~ '/' ~ n.verze) | urlencode }}">{{ ikona('email', 16) }} Poslat klientovi</a>{% endif %}</div>{% endif %}</div>
 <p class="podnadpis">{{ n.nazev }} · {{ PRODUKTY.get(n.produkt, n.produkt) }} · platnost {{ n.platnost_od | datum }} – {{ n.platnost_do | datum }}
   · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval }}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}

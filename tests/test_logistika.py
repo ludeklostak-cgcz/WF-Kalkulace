@@ -41,11 +41,11 @@ def test_preprava_od_poptavky_po_doruceni(klient, admin, technik, prijem_zapnuty
     b = _dopravce("Rychlá doprava", "")
     t = admin.get(f"/logistika/{cislo}").text
     assert "Kamion Novák" in t and "Hydraulická ruka" in t and "(bez e-mailu)" in t
-    # bez Microsoft 365: poptávka se zapíše, e-maily k ručnímu odeslání (mailto)
+    # bez Microsoft 365: poptávka se zapíše, odeslání pak z aplikace (okno Odeslat e-mailem)
     r = admin.post(f"/logistika/{cislo}/poptat", data={"dopravce": [str(a), str(b)]}, follow_redirects=False)
-    assert "ru%C4%8Dn%C3%ADmu" in r.headers["location"]
+    assert "Neodesl%C3%A1no" in r.headers["location"]
     t = admin.get(f"/logistika/{cislo}").text
-    assert "mailto:nabidky%40kamion.cz?subject=Popt%C3%A1vka%20p%C5%99epravy" in t
+    assert "/email/napsat?ucel=preprava_poptavka&id=" in t and "mailto:" not in t
     with db.spojeni() as conn:
         p = conn.execute("SELECT * FROM preprava WHERE cislo = %s", (cislo,)).fetchone()
         assert p["stav"] == "poptano" and p["hmotnost_kg"] == 6500 and p["pozadavky"] == ["hydraulicka_ruka", "avizo"]
@@ -57,7 +57,7 @@ def test_preprava_od_poptavky_po_doruceni(klient, admin, technik, prijem_zapnuty
         assert conn.execute("SELECT stav FROM preprava WHERE id = %s", (p["id"],)).fetchone()["stav"] == "nabidky"
     assert "(nejlevnější)" in admin.get(f"/logistika/{cislo}").text
     r = admin.post(f"/logistika/nabidka/{n[b]}/vybrat", data={"odeslat": "1"}, follow_redirects=False)
-    assert "Objedn%C3%A1no" in r.headers["location"]
+    assert r.headers["location"] == f"/email/napsat?ucel=preprava&id={cislo}"       # dopravce bez e-mailu → okno
     with db.spojeni() as conn:
         p = conn.execute("SELECT * FROM preprava WHERE id = %s", (p["id"],)).fetchone()
         assert p["stav"] == "objednano" and p["dopravce_id"] == b and p["cena_sjednana"] == 9500
@@ -69,7 +69,7 @@ def test_preprava_od_poptavky_po_doruceni(klient, admin, technik, prijem_zapnuty
     r = admin.get(f"/sestavy/objednavka_prepravy.pdf?id={p['id']}")
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
     t = admin.get(f"/logistika/{cislo}").text
-    assert "E-mail dopravci (objednávka)" in t and "Objednávka přepravy" in t
+    assert "Poslat objednávku dopravci" in t and "Objednávka přepravy" in t
     # naloženo → doručeno se skutečnou cenou → náklady u zakázky
     admin.post(f"/logistika/{cislo}/stav", data={"stav": "nalozeno"})
     admin.post(f"/logistika/{cislo}/stav", data={"stav": "doruceno", "cena_skutecna": "9 800"})

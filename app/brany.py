@@ -156,10 +156,11 @@ def graph(metoda, cesta, telo=None, prefer=None, timeout=40):
 
 
 def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_url=None, odhlaseni_mailto=None,
-                 hlavicky=None, prilohy=None):
-    """MIME zpráva (multipart/alternative: text + HTML) s hlavičkami pro hromadnou poštu."""
+                 hlavicky=None, prilohy=None, od=None):
+    """MIME zpráva (multipart/alternative: text + HTML) s hlavičkami pro hromadnou poštu.
+    od = adresa odesílající schránky (výchozí společná MARKETING_SCHRANKA)."""
     z = EmailMessage()
-    od = schranka() or "noreply@example.invalid"
+    od = od or schranka() or "noreply@example.invalid"
     z["From"] = Address(odesilatel, addr_spec=od)
     z["To"] = komu
     z["Subject"] = predmet
@@ -180,12 +181,50 @@ def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_u
     return z
 
 
-def email_odesli(zprava):
-    """Odešle MIME zprávu ze schránky přes Graph (202 = přijato k doručení)."""
+def email_odesli(zprava, od=None):
+    """Odešle MIME zprávu ze schránky přes Graph (202 = přijato k doručení). od = schránka (výchozí společná).
+    Pozor: požadavek sendMail má limit 4 MB (MIME v base64) – větší zprávy posílá email_velky()."""
     if not graph_zapnuto():
         raise ChybaBrany("Odesílání e-mailů (Microsoft 365) není nastavené.")
     data = base64.b64encode(zprava.as_bytes())
-    stav, _ = _http("POST", f"https://graph.microsoft.com/v1.0/users/{urllib.parse.quote(schranka())}/sendMail", data,
-                    {"Authorization": f"Bearer {_graph_token()}", "Content-Type": "text/plain"})
+    stav, _ = _http("POST", f"https://graph.microsoft.com/v1.0/users/{urllib.parse.quote(od or schranka())}/sendMail",
+                    data, {"Authorization": f"Bearer {_graph_token()}", "Content-Type": "text/plain"}, timeout=60)
     if stav not in (200, 202):
         raise ChybaBrany(f"Graph vrátil {stav}")
+
+
+KUS_PRILOHY = 320 * 1024 * 10          # nahrávací relace Graph: násobky 320 KiB
+
+
+def email_velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None):
+    """Zpráva s přílohami nad limit sendMail: koncept → přílohy (velké přes nahrávací relaci) → odeslání.
+    Vrací internetMessageId konceptu (stejný má odeslaná zpráva)."""
+    if not graph_zapnuto():
+        raise ChybaBrany("Odesílání e-mailů (Microsoft 365) není nastavené.")
+    u = f"/users/{urllib.parse.quote(od)}/messages"
+    adr = lambda seznam: [{"emailAddress": {"address": a}} for a in seznam]        # noqa: E731
+    zprava = {"subject": predmet, "body": {"contentType": "HTML", "content": html},
+              "toRecipients": adr(komu), "ccRecipients": adr(kopie or [])}
+    if odpovedet:
+        zprava["replyTo"] = adr([odpovedet])
+    d = graph("POST", u, zprava)
+    mid = d.get("id")
+    if not mid:
+        raise ChybaBrany("Microsoft 365 nevytvořil koncept zprávy.")
+    for nazev, mime, data in prilohy or []:
+        if len(data) < 3 * 1024 * 1024:
+            graph("POST", f"{u}/{mid}/attachments", {"@odata.type": "#microsoft.graph.fileAttachment", "name": nazev,
+                                                     "contentType": mime, "contentBytes": base64.b64encode(data).decode()},
+                  timeout=120)
+            continue
+        rel = graph("POST", f"{u}/{mid}/attachments/createUploadSession",
+                    {"AttachmentItem": {"attachmentType": "file", "name": nazev, "size": len(data), "contentType": mime}})
+        if not rel.get("uploadUrl"):
+            raise ChybaBrany("Microsoft 365 nevrátil adresu pro nahrání přílohy.")
+        for zac in range(0, len(data), KUS_PRILOHY):
+            kus = data[zac:zac + KUS_PRILOHY]
+            _http("PUT", rel["uploadUrl"], kus, {"Content-Type": "application/octet-stream",
+                                                 "Content-Range": f"bytes {zac}-{zac + len(kus) - 1}/{len(data)}"},
+                  timeout=180)
+    graph("POST", f"{u}/{mid}/send")
+    return d.get("internetMessageId") or ""

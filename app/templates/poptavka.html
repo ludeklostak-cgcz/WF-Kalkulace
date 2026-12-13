@@ -108,7 +108,7 @@
     <tr><th style="width:30%">Zákazník</th><td><a href="/zakaznici/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
       {% if z.typ == 'firma' %} <span class="stitek sedy">firma</span>{% endif %}
       <div class="napoveda">{% if z.ico %}IČO {{ z.ico }} · {% endif %}{{ z.adresa }}
-        {% if z.email %}<br><a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon | replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}</div></td></tr>
+        {% if z.email %}<br><a href="/email/napsat?poptavka={{ p.cislo | urlencode }}&komu={{ z.email | urlencode }}" title="Napsat e-mail z aplikace">✉ {{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon | replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}</div></td></tr>
     {% for k in kontakty if k.id == p.kontakt_id %}
     <tr><th>Kontaktní osoba</th><td>{{ k.jmeno }}{% if k.funkce %} ({{ k.funkce }}){% endif %}
       <span class="napoveda">{{ k.email or '' }} {{ k.telefon }}</span></td></tr>

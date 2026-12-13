@@ -451,17 +451,6 @@ def email_objednavky(p):
     return predmet, html, text
 
 
-def odkazy_mailto(p, nabidky_):
-    """Ruční odeslání: {nabídka_id: mailto poptávky} a mailto objednávky (když je vybraný dopravce)."""
-    predmet, _, text = email_poptavky(p)
-    poptavky = {n["id"]: mailto(n["email"], predmet, text) for n in nabidky_}
-    objednavka = None
-    if p["dopravce_id"]:
-        pr, _, tx = email_objednavky(p)
-        objednavka = mailto(p["dopravce_email"] or "", pr, tx)
-    return poptavky, objednavka
-
-
 def pdf_objednavky(conn, u, pid):
     from . import nastaveni_firmy, sestavy, sestavy_render
     dok = sestavy.SESTAVY["objednavka_prepravy"]["gen"](conn, u, pid)

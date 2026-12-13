@@ -30,7 +30,7 @@
   {% endif %}
   {% if muze_uprava %}
   <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:end">
-    {% if p.stav in ('objednano', 'nalozeno') and mailto_o %}<a class="btn sedy" href="{{ mailto_o }}">{{ ikona('email') }} E-mail dopravci (objednávka)</a>{% endif %}
+    {% if p.stav in ('objednano', 'nalozeno') and p.dopravce_id %}<a class="btn sedy s-ikonou" href="/email/napsat?ucel=preprava&id={{ p.cislo | urlencode }}">{{ ikona('email') }} Poslat objednávku dopravci</a>{% endif %}
     {% if p.stav == 'objednano' %}<form method="post" action="/logistika/{{ p.cislo }}/stav"><input type="hidden" name="stav" value="nalozeno"><button class="btn sedy">Naloženo</button></form>{% endif %}
     {% if p.stav in ('objednano', 'nalozeno') %}
     <form method="post" action="/logistika/{{ p.cislo }}/stav" class="radek" style="gap:6px;align-items:end"><input type="hidden" name="stav" value="doruceno">
@@ -56,7 +56,7 @@
     <tr>
       <td><strong>{{ n.dopravce_nazev }}</strong><br><span class="napoveda">{{ n.email or 'bez e-mailu' }} {{ n.dopravce_telefon }}</span></td>
       <td><span class="stitek {{ {'nabidka': 'ok', 'odmitnuto': 'sedy', 'poslano': 'warn'}.get(n.stav, 'sedy') }}">{{ STAVY_N[n.stav] }}</span></td>
-      <td>{% if n.poslano %}{{ n.poslano.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% else %}<a class="napoveda" href="{{ mailto_n[n.id] }}">odeslat ručně ✉</a>{% endif %}</td>
+      <td>{% if n.poslano %}{{ n.poslano.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}{% elif muze_uprava and p.stav in ('koncept', 'poptano', 'nabidky') %}<a class="napoveda" href="/email/napsat?ucel=preprava_poptavka&id={{ n.id }}">neodesláno – odeslat ✉</a>{% else %}<span class="napoveda">neodesláno</span>{% endif %}</td>
       {% if muze_uprava %}
       <td colspan="{{ 4 if ceny else 3 }}">
         <form method="post" action="/logistika/nabidka/{{ n.id }}" class="radek" style="gap:4px;flex-wrap:wrap;align-items:center">
@@ -75,7 +75,7 @@
     <tr><td colspan="{{ 7 if ceny else 6 }}" style="border-top:0;padding-top:0">
       <form method="post" action="/logistika/nabidka/{{ n.id }}/vybrat" class="radek" style="gap:8px;align-items:center;justify-content:flex-end"
             onsubmit="return confirm('Objednat přepravu u {{ n.dopravce_nazev }}{{ ' za ' ~ (n.cena | penize) ~ ' ' ~ n.mena if ceny }}? Ostatní nabídky se označí jako nevybrané.')">
-        <label class="zaskrt"><input type="checkbox" name="odeslat" value="1" checked>{% if graph and n.email %}poslat objednávku e-mailem s PDF{% else %}připravit e-mail s objednávkou{% endif %}</label>
+        <label class="zaskrt"><input type="checkbox" name="odeslat" value="1" checked>{% if graph and n.email %}poslat objednávku e-mailem s PDF{% else %}pak otevřít okno pro odeslání objednávky{% endif %}</label>
         <button class="btn maly">Vybrat a objednat{% if loop.first and nabidky | selectattr('cena') | list | length > 1 %} (nejlevnější){% endif %}</button></form></td></tr>
     {% endif %}
     {% endfor %}

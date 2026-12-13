@@ -7,12 +7,13 @@
 <div class="nadpis-radek">
   <h1>{{ o.cislo }} · {{ o.dodavatel_nazev }} <span class="stitek {{ 'sedy' if o.stav in ('prijata', 'zrusena') else ('warn' if o.stav == 'navrh' else 'modra') }}">{{ STAVY[o.stav] }}</span></h1>
   <div class="radek" style="gap:8px;flex:0 0 auto">{% from "_sestavy.html" import sestavy_menu %}{{ sestavy_menu(sestavy_pro(u, 'objednavka', cislo=o.cislo)) }}
-    {% if o.dodavatel_email %}<a class="btn sedy" href="mailto:{{ o.dodavatel_email }}?subject={{ ('Objednávka ' ~ o.cislo) | urlencode }}">E-mail dodavateli</a>{% endif %}</div>
+    {% if muze_uprava and o.stav not in ('zrusena', 'prijata') %}<a class="btn {{ 'ulozit' if o.stav == 'navrh' else 'sedy' }} s-ikonou" href="/email/napsat?ucel=objednavka&id={{ o.cislo | urlencode }}">{{ ikona('email', 16) }} {{ 'Odeslat dodavateli e-mailem' if o.stav == 'navrh' else 'Poslat znovu e-mailem' }}</a>{% endif %}</div>
 </div>
 <p class="podnadpis">Středisko {{ o.stredisko_nazev }} · na sklad {{ o.sklad_nazev }} ({{ o.mena }}) · dodavatel <a href="/nakup/dodavatele/{{ o.dodavatel_id }}">{{ o.dodavatel_nazev }}</a>{% if o.dodavatel_email %} · {{ o.dodavatel_email }}{% endif %}
   {% if o.odeslano %} · odesláno {{ o.odeslano | datum }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
-{% if o.stav == 'navrh' %}<p class="hlaska warn">Návrh: zkontrolujte množství a ceny, objednávku vytiskněte nebo pošlete e-mailem dodavateli a pak ji označte jako odeslanou.
+{% if o.stav == 'navrh' %}<p class="hlaska warn">Návrh: zkontrolujte množství a ceny a pošlete objednávku dodavateli tlačítkem „Odeslat dodavateli e-mailem“ (PDF v příloze,
+  objednávka se sama označí jako odeslaná). Když ji pošlete jinak (telefon, portál dodavatele), označte ji jako odeslanou ručně.
   Návrh se už počítá jako objednané, aby se stejná potřeba nenavrhla dvakrát.</p>{% endif %}
 
 <div class="karta tabulka">
@@ -67,7 +68,7 @@
     <div class="cela"><button class="btn ulozit">Uložit</button></div>
   </form>
   <div class="radek" style="margin-top:12px;gap:8px">
-    {% if o.stav == 'navrh' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav"><button class="btn" name="akce" value="odeslat">Označit jako odeslanou</button></form>{% endif %}
+    {% if o.stav == 'navrh' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav"><button class="btn sedy" name="akce" value="odeslat" title="Objednávku jste poslali jinak (telefon, portál dodavatele) – jen označit">Označit jako odeslanou</button></form>{% endif %}
     {% if o.stav == 'castecne' %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zbytek už nepřijde – uzavřít objednávku?')"><button class="btn sedy" name="akce" value="uzavrit">Uzavřít zbytek</button></form>{% endif %}
     {% if muze_zrusit and o.stav in ('navrh', 'odeslana', 'potvrzena') %}<form method="post" action="/nakup/objednavky/{{ o.cislo }}/stav" onsubmit="return confirm('Zrušit objednávku?')"><button class="btn smazat jemne" name="akce" value="zrusit">Zrušit</button></form>{% endif %}
   </div>

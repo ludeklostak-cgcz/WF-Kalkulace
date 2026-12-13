@@ -6,7 +6,7 @@
 <h1>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}
   {% if o.smazano %}<span class="stitek bad">v koši</span>{% elif not o.aktivni %}<span class="stitek sedy">neaktivní</span>{% endif %}
   {% if o.anonymizovano %}<span class="stitek sedy">anonymizováno (GDPR)</span>{% endif %}</h1>
-<p class="podnadpis">{% if o.email %}<a href="mailto:{{ o.email }}">{{ o.email }}</a>{% endif %}
+<p class="podnadpis">{% if o.email %}<a href="/email/napsat?osoba={{ o.id }}&komu={{ o.email | urlencode }}" title="Napsat e-mail z aplikace">✉ {{ o.email }}</a>{% endif %}
   {% if o.telefon %} · <a href="tel:{{ o.telefon|replace(' ', '') }}">{{ o.telefon }}</a>{% endif %}{% if o.telefon2 %} · {{ o.telefon2 }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 <div class="dva-sloupce">

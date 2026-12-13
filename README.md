@@ -313,6 +313,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Vše / Jen moje), nová role Projektant (projekt R/W/D, zaměření a podklady R). Nová podsložka 07 Data ze zaměření
   (příloha druhu „zaměření“ i „Vyfotit“ u poptávky). Výchozí složka: CAD → projekt, mračna bodů → zaměření, jinak
   první zapisovatelná. Stažení přílohy jen z Disku se streamuje. Odkazy Data / Nahrát u poptávky a zakázky.
+- 1.10.0: ODESÍLÁNÍ E-MAILŮ Z APLIKACE (`app/odeslani.py`, `odeslani_web.py`, šablona `email_napsat.html`; bez migrace).
+  Jedno okno `/email/napsat?ucel=…` pro vše, co jde ven: objednávka materiálu dodavateli (PDF z `sestavy.pdf_objednavky_materialu`,
+  návrh → odeslaná), nabídka klientovi (PDF Word nabídky nebo z kalkulace, kalkulace → odesláno, PDF k přílohám), smlouva
+  k podpisu (PDF v jazyce smlouvy s vloženou nabídkou, koncept → odeslaná), objednávka a poptávka přepravy, obecný e-mail
+  z karty firmy / osoby / poptávky / zakázky / dodavatele / čety (odkazy mailto nahrazeny). Přílohy vytváří server (náhled
+  `/email/priloha`), vlastní soubory do 25 MB. Odesílatel: schránka uživatele (doména z POVOLENE_DOMENY), při odmítnutí
+  společná MARKETING_SCHRANKA se jménem uživatele a Reply-To. Nad ~3 MB příloh koncept + přílohy + nahrávací relace
+  (`brany.email_velky`, limit sendMail 4 MB). Podpis z profilu uživatele; zápis do `email_zprava` (směr out, `prirazeno =
+  'aplikace'`) s vazbou na firmu / osobu / poptávku / zakázku; stav po odeslání v savepointu (chyba stavu nezruší záznam).
+  Návod: kapitola „Odesílání e-mailů z aplikace“ (`38-email.md`). Tlačítka „Odesláno jinak“ / „Označit jako odeslanou“ zůstávají.
 
 ## Vzhled (v0.43.0)
 

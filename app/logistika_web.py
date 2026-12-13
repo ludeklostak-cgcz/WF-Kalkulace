@@ -1,7 +1,10 @@
 """Logistika: /logistika (přepravy v mřížce), nová přeprava (i ze zakázky a objednávky), detail s poptávkou
 dopravcům, nabídkami, výběrem a objednávkou, stavy a náklady."""
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import RedirectResponse
 
 from . import auth, brany, db, logistika as lg, prava
 from .sklad_web import _form, _stranka, _zpet
@@ -63,11 +66,10 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
     with db.spojeni() as conn:
         p = lg.podle_cisla(conn, cislo)
         n = lg.nabidky(conn, p["id"])
-        mailto_n, mailto_o = lg.odkazy_mailto(p, n)
         return _stranka(request, "preprava.html", u, p=p, v=p, strediska=_strediska(conn), nabidky=n,
                         dopravci=lg.dopravci(conn), poptani={x["dopravce_id"] for x in n},
                         udalosti=lg.udalosti(conn, p["id"]), graph=brany.graph_zapnuto(), zprava=zprava,
-                        mailto_n=mailto_n, mailto_o=mailto_o, **_kontext(u))
+                        **_kontext(u))
 
 
 @router.post("/logistika/{cislo}")
@@ -96,7 +98,8 @@ async def poptat(request: Request, cislo: str, u=Depends(auth.pravo("logistika",
     if v["odeslano"]:
         casti.append("Poptávka odeslána e-mailem: " + ", ".join(v["odeslano"]))
     if v["rucne"]:
-        casti.append("K ručnímu odeslání: " + ", ".join(n for n, _ in v["rucne"]) + " (odkazy v sekci Nabídky)")
+        casti.append("Neodesláno: " + ", ".join(n for n, _ in v["rucne"]) + " – odešlete v sekci Nabídky odkazem „odeslat ✉“"
+                     " (doplníte e-mail dopravce)")
     if v["chyby"]:
         casti.append("Chyby: " + "; ".join(v["chyby"]))
     return _zpet(f"/logistika/{cislo}", " · ".join(casti))
@@ -122,13 +125,10 @@ async def vybrat(request: Request, nid: int, u=Depends(auth.pravo("logistika", "
             return cislo, v
     cislo, v = await run_in_threadpool(proved)
     if v["odeslano"]:
-        zprava = "Objednáno – objednávka odeslána dopravci e-mailem s PDF"
-    elif v["mailto"]:
-        zprava = "Objednáno – objednávku pošlete dopravci (tlačítko E-mail dopravci)" + (f" · chyba e-mailu: {v['chyba']}"
-                                                                                       if v["chyba"] else "")
-    else:
-        zprava = "Objednáno"
-    return _zpet(f"/logistika/{cislo}", zprava)
+        return _zpet(f"/logistika/{cislo}", "Objednáno – objednávka odeslána dopravci e-mailem s PDF")
+    if f.get("odeslat"):                                 # bez e-mailu dopravce / chyba → okno Odeslat e-mailem
+        return RedirectResponse(f"/email/napsat?ucel=preprava&id={quote(cislo)}", status_code=303)
+    return _zpet(f"/logistika/{cislo}", "Objednáno")
 
 
 @router.post("/logistika/{cislo}/stav")

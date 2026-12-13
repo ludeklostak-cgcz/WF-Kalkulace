@@ -211,6 +211,49 @@ def _objednavka_prepravy(conn, u, pid):
             "bloky": bloky, "soubor": f"Objednavka prepravy {p['cislo']}"}
 
 
+def _objednavka_materialu(conn, u, cislo):
+    """Objednávka materiálu dodavateli – PDF do přílohy e-mailu (tisk v prohlížeči zůstává /nakup/objednavky/{c}/tisk)."""
+    from . import nakup as nk
+    from . import nastaveni_firmy
+    o = nk.objednavka(conn, cislo)
+    f = nastaveni_firmy.nacti(conn, "firma") or {}
+    mena = "Kč" if o["mena"] == "CZK" else o["mena"]
+    pol = nk.polozky(conn, o["id"])
+    radky = [[p["kod"], p["nazev"], p["mnozstvi_mj"], p["nakupni_mj"], p["kusy"],
+              p["cena_mj"] if p["cena_mj"] is not None else "",
+              (p["cena_mj"] * p["mnozstvi_mj"]) if p["cena_mj"] is not None else ""] for p in pol]
+    ceny = any(p["cena_mj"] is not None for p in pol)
+    bloky = [{"typ": "udaje", "nadpis": "Dodavatel", "radky": [
+                 ("Firma", o["dodavatel_nazev"]), ("IČO", o["dodavatel_ico"] or ""), ("Kontakt", o["dodavatel_kontakt"] or ""),
+                 ("E-mail", o["dodavatel_email"] or ""), ("Telefon", o["dodavatel_telefon"] or "")]},
+             {"typ": "udaje", "nadpis": "Odběratel a dodání", "radky": [
+                 ("Odběratel", ", ".join(x for x in (f.get("nazev"), f.get("adresa")) if x)),
+                 ("IČO / DIČ", " / ".join(x for x in (f.get("ico"), f.get("dic")) if x)),
+                 ("Místo dodání", f"sklad {o['sklad_nazev']}"),
+                 ("Požadovaný termín", _d(o["pozadovany_termin"]) if o["pozadovany_termin"] else ""),
+                 ("Datum objednávky", _d(o["odeslano"] or dt.date.today())),
+                 ("Kontakt", ", ".join(x for x in (f.get("telefon"), f.get("email")) if x))]},
+             {"typ": "tabulka", "nadpis": "Položky",
+              "hlavicky": ["Kód", "Položka", "Množství", "MJ", "Kusů"] + ([f"Cena / MJ ({mena})", f"Celkem ({mena})"] if ceny else []),
+              "radky": [r if ceny else r[:5] for r in radky], "soucty": {6: True} if ceny else {}}]
+    if o.get("poznamka"):
+        bloky.append({"typ": "text", "nadpis": "Poznámka", "text": o["poznamka"]})
+    bloky.append({"typ": "text", "nadpis": "Podmínky", "text": f"Na dodacím listu a faktuře uveďte číslo objednávky {o['cislo']}. "
+                  "Prosíme o potvrzení objednávky a termínu dodání. Ceny jsou uvedeny bez DPH."})
+    return {"titul": f"Objednávka {o['cislo']}", "podtitul": o["dodavatel_nazev"], "bloky": bloky,
+            "soubor": f"Objednavka {o['cislo']}"}
+
+
+def pdf_objednavky_materialu(conn, u, cislo):
+    """→ (PDF bajty, název souboru) v grafice sestav (barva a logo podle nastavení sestavy Objednávka materiálu)."""
+    from . import nastaveni_firmy, sestavy_render
+    dok = _objednavka_materialu(conn, u, cislo)
+    n = nastaveni(conn)["objednavka"]
+    logo = nastaveni_firmy.obrazek(conn, "logo") if n["logo"] else None
+    return (sestavy_render.pdf(dok, n, nastaveni_firmy.nacti(conn, "firma") or {}, logo, u.get("jmeno") or u["email"]),
+            dok["soubor"] + ".pdf")
+
+
 def _prehled_preprav(conn, u, stav):
     from . import logistika as lg
     ceny = prava.zvlastni(u, "ceny")

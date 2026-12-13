@@ -11,7 +11,8 @@ Smlouva **SWF-RR-NNNN** vzniká ze zakázky (nebo rámcová B2B z karty firmy) *
 1. Na zakázce **Nová smlouva** – vzor se předvybere podle klienta.
 2. V editoru zapínáte nabízené pasáže, upravujete text, doplňujete údaje (ze zakázky a nabídky se vyplní samy).
 3. **Přílohy** – cenová nabídka (vloží se celé PDF), formulář pro odstoupení (spotřebitel), stavební připravenost…; text přílohy umí napsat Claude.
-4. Stáhněte **Word / PDF**, nechte podepsat a **nahrajte podepsaný sken** → smlouva je *Podepsaná*.
+4. **Poslat klientovi k podpisu** – e-mail s PDF smlouvy odejde z aplikace a smlouva se označí jako *Odeslaná k podpisu*.
+   Až se vrátí podepsaná, **nahrajte podepsaný sken** → smlouva je *Podepsaná*.
 5. Změna podepsané smlouvy = **Dodatek** (SWF-…-D1).
 
 Smlouvy odkazují na **VOP** a **Zásady ochrany osobních údajů** (Smlouvy → VOP a ochrana údajů – verze, účinnost, adresa na webu).

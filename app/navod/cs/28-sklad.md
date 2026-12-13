@@ -18,6 +18,6 @@ Sklady jsou dva: **Rýmařov** (Kč) a **Snina** (EUR). Přepínač střediska v
 ## Nákup
 
 - **Co objednat** – potřeba po kartě a skladu v čase: stav + otevřené objednávky − rezervace zakázek (podle plánu výroby), minimální zásoba. Sloupec **Objednat nejpozději do** = potřeba − dodací lhůta; pozdě je červeně. Návrh je v celých nákupních jednotkách.
-- **Objednávky OBJ-RR-NNNN** – z výběru vznikne jedna objednávka na dodavatele a sklad. Stavy: návrh → odeslaná → potvrzená → částečně přijatá → přijatá (zrušení, uzavření zbytku). Tisk / PDF a e-mail dodavateli.
+- **Objednávky OBJ-RR-NNNN** – z výběru vznikne jedna objednávka na dodavatele a sklad. Stavy: návrh → odeslaná → potvrzená → částečně přijatá → přijatá (zrušení, uzavření zbytku). Tlačítko **Odeslat dodavateli e-mailem** pošle objednávku s PDF z aplikace a návrh označí jako odeslaný; tisk zůstává v Sestavách.
 - **Příjem proti objednávce** – po položkách, i částečný; pohyb nese číslo objednávky a dodací list.
 - **Dodavatelé** = firmy se vztahem *Dodavatel* (záložka Nákup na kartě firmy).

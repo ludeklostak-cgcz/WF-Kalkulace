@@ -142,7 +142,7 @@
     <h2>Stav smlouvy</h2>
     <ol class="sml-kroky">
       <li class="{{ 'hotovo' if s.stav != 'koncept' else 'ted' }}"><strong>Rozpracovaná</strong> – zapněte pasáže, zkontrolujte údaje, stáhněte PDF.</li>
-      <li class="{{ 'hotovo' if s.stav == 'podepsana' else ('ted' if s.stav == 'odeslana' else '') }}"><strong>Odeslaná k podpisu</strong> – PDF jste poslali klientovi; smlouva se uzamkne.</li>
+      <li class="{{ 'hotovo' if s.stav == 'podepsana' else ('ted' if s.stav == 'odeslana' else '') }}"><strong>Odeslaná k podpisu</strong> – PDF jste poslali klientovi (tlačítko „Poslat klientovi k podpisu“ dole); smlouva se uzamkne.</li>
       <li class="{{ 'hotovo' if s.stav == 'podepsana' else '' }}"><strong>Podepsaná</strong> – nahrajte sken nebo PDF s podpisy obou stran.</li>
     </ol>
     {% if dodatky %}<p><strong>Dodatky:</strong> {% for d in dodatky %}<a href="/smlouvy/{{ d.cislo }}">{{ d.cislo }}</a> ({{ STAVY[d.stav] }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
@@ -157,9 +157,12 @@
 <div class="karta" id="podpis">
   <h2>Odeslání, podpis a dodatky</h2>
   <div class="radek" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
+    {% if s.stav in ('koncept', 'odeslana') %}
+    <a class="btn {{ 'ulozit' if s.stav == 'koncept' else 'sedy' }} s-ikonou" href="/email/napsat?ucel=smlouva&id={{ s.cislo | urlencode }}">{{ ikona('email', 16) }} {{ 'Poslat klientovi k podpisu' if s.stav == 'koncept' else 'Poslat znovu' }}</a>
+    {% endif %}
     {% if s.stav == 'koncept' %}
     <form method="post" action="/smlouvy/{{ s.cislo }}/stav"><input type="hidden" name="stav" value="odeslana">
-      <button class="btn">Označit jako odeslanou k podpisu</button></form>
+      <button class="btn sedy" title="Smlouvu jste předali jinak (osobně, poštou) – jen označit">Označit jako odeslanou</button></form>
     {% elif s.stav == 'odeslana' %}
     <form method="post" action="/smlouvy/{{ s.cislo }}/stav"><input type="hidden" name="stav" value="koncept">
       <button class="btn sedy">Vrátit k úpravám</button></form>

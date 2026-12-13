@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulek %}{{ NAZVY.get(n.ucel, 'E-mail') }}{% endblock %}
+{% block drobky %}<a href="{{ n.zpet }}">Zpět</a>{% endblock %}
+{% block obsah %}
+<h1>{{ n.nadpis }}</h1>
+<p class="podnadpis pomoc">E-mail odejde přímo z aplikace přes Microsoft 365 a uloží se do komunikace firmy (Firmy → E-maily).
+  Přílohy vytvoří aplikace sama v aktuální podobě dokumentu. Na konec textu se doplní váš podpis.</p>
+{% if not graph %}<p class="hlaska warn bez-zavreni">Odesílání e-mailů (Microsoft 365) není v aplikaci nastavené – e-mail teď nejde odeslat.
+  Obraťte se na správce.</p>{% endif %}
+{% if n.poznamka %}<p class="hlaska">{{ n.poznamka }}</p>{% endif %}
+
+{% if n.jazyky %}
+<form method="get" action="/email/napsat" class="radek" style="gap:8px;align-items:flex-end;max-width:980px;margin-bottom:10px">
+  <input type="hidden" name="ucel" value="{{ n.ucel }}">
+  {% for k, v in p.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div style="flex:0 0 220px"><label for="em-jazyk">Jazyk dokumentu a textu</label>
+    <select id="em-jazyk" name="jazyk"><option value="cs" {% if n.jazyk == 'cs' %}selected{% endif %}>čeština</option>
+      <option value="sk" {% if n.jazyk == 'sk' %}selected{% endif %}>slovenština</option></select></div>
+  <button class="btn sedy">Přepnout jazyk</button>
+</form>
+{% endif %}
+
+<form method="post" action="/email/napsat" enctype="multipart/form-data" class="karta" style="max-width:980px"
+      onsubmit="var b=this.querySelector('button[type=submit]');b.disabled=true;b.textContent='Odesílám…'">
+  <input type="hidden" name="ucel" value="{{ n.ucel }}"><input type="hidden" name="jazyk" value="{{ n.jazyk }}">
+  {% for k, v in p.items() %}{% if k != 'komu' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <div class="mrizka">
+    <div class="cela"><label>Od</label>
+      <div class="napoveda" style="padding:6px 0">{{ od or spolecna }}{% if od and od != spolecna %} <span class="pomoc">(vaše schránka; když ji Microsoft 365 nepřijme, odejde ze společné {{ spolecna }} s odpovědí na vás)</span>{% elif spolecna %} <span class="pomoc">(společná schránka, odpovědi půjdou na {{ u.email }})</span>{% endif %}</div></div>
+    <div class="cela"><label for="em-komu">Komu</label>
+      <input type="text" id="em-komu" name="komu" value="{{ n.komu }}" required list="em-adresy" autocomplete="off" placeholder="e-mail; víc adres oddělte čárkou">
+      <datalist id="em-adresy">{% for a, popis in n.adresy %}<option value="{{ a }}">{{ popis }}</option>{% endfor %}</datalist>
+      {% if n.adresy %}<div class="napoveda">{% for a, popis in n.adresy %}<a href="#" data-akce="email-adresa" data-adresa="{{ a }}">{{ a }}</a> <span class="pomoc">({{ popis }})</span>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}</div>
+    <div class="cela"><label for="em-kopie">Kopie <span class="napoveda pomoc">(nepovinné)</span></label>
+      <input type="text" id="em-kopie" name="kopie" value="{{ n.kopie }}" list="em-adresy" autocomplete="off"></div>
+    <div class="cela"><label for="em-predmet">Předmět</label>
+      <input type="text" id="em-predmet" name="predmet" value="{{ n.predmet }}" required maxlength="250"></div>
+    <div class="cela"><label for="em-text">Text</label>
+      <textarea id="em-text" name="text" rows="12">{{ n.text }}</textarea>
+      <div class="napoveda pomoc">Podpis, který se doplní na konec:</div>
+      <pre class="napoveda" style="margin:2px 0 0;font-family:inherit;white-space:pre-wrap">{{ podpis }}</pre></div>
+    <div class="cela"><label>Přílohy</label>
+      {% if n.prilohy %}<ul style="margin:4px 0 8px;padding-left:18px">
+        {% for x in n.prilohy %}<li><strong>{{ x }}</strong>
+          <a class="napoveda" href="/email/priloha?ucel={{ n.ucel }}&jazyk={{ n.jazyk }}{% for k, v in p.items() %}&{{ k }}={{ v | urlencode }}{% endfor %}" target="_blank">náhled</a></li>{% endfor %}
+      </ul>{% endif %}
+      <input type="file" name="soubory" multiple>
+      <div class="napoveda pomoc">Můžete přidat další soubory z počítače (dohromady do 25 MB).</div></div>
+  </div>
+  <div class="tlacitka-formulare">
+    <button type="submit" class="btn ulozit" {% if not graph %}disabled{% endif %}>{{ ikona('email') }} Odeslat</button>
+    <a class="btn sedy" href="{{ n.zpet }}">Zpět bez odeslání</a>
+  </div>
+</form>
+<script>
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-akce="email-adresa"]');
+  if (!a) return;
+  e.preventDefault();
+  var pole = document.getElementById('em-komu');
+  var stavajici = pole.value.split(/[,;\s]+/).filter(Boolean);
+  if (stavajici.indexOf(a.dataset.adresa) < 0) stavajici.push(a.dataset.adresa);
+  pole.value = stavajici.join(', ');
+});
+</script>
+{% endblock %}

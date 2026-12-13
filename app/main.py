@@ -127,6 +127,8 @@ app.include_router(servis_web.router)
 from . import disk_web, data_web  # noqa: E402
 app.include_router(disk_web.router)
 app.include_router(data_web.router)
+from . import odeslani_web  # noqa: E402
+app.include_router(odeslani_web.router)
 app.include_router(montaze_web.router)
 app.include_router(portal_web.router)
 
