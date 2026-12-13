@@ -1088,3 +1088,8 @@ body.portal header .lista{justify-content:space-between}
 .portal-udaje td{padding:6px 0}
 .btn.portal-velke{min-height:46px;font-size:16px;padding:10px 20px}
 @media (max-width:600px){.btn.portal-velke{width:100%;justify-content:center}.portal-udaje th{white-space:normal}}
+
+/* --- vyhodnocení zakázek (1.7.0) --- */
+.cervene-text{color:#c62828}
+.zelene-text{color:#1e8a4c}
+tr.soucet td{border-top:2px solid var(--line)}

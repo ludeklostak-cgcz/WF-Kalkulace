@@ -116,7 +116,10 @@ from . import navod_web  # noqa: E402
 app.include_router(navod_web.router)
 from . import preklady_web  # noqa: E402
 app.include_router(preklady_web.router)
-from . import montaze_web, portal_web  # noqa: E402
+from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
+app.include_router(vyhodnoceni_web.router)
+from . import servis_web  # noqa: E402
+app.include_router(servis_web.router)
 app.include_router(montaze_web.router)
 app.include_router(portal_web.router)
 

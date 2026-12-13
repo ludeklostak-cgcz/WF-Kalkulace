@@ -279,6 +279,19 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   z e-mailu (`portal_odkaz`, 30 min, jednorázově, max 5 za hodinu, odpověď neprozradí e-mail), cookie `wfk_portal`
   30 dní s `zdroj.portal_verze` (Odhlásit z portálu všude na kartě čety). Četa vidí jen svoje výzvy a montáže;
   kontakt na klienta a pokyny až po přijetí, interní poznámky nikdy.
+- 1.7.0: VYHODNOCENÍ ZAKÁZEK + REKLAMACE A SERVIS. Vyhodnocení (`app/vyhodnoceni.py`, `/vyhodnoceni`, sekce u zakázky; zvláštní právo `ceny`). Plán =
+  přijatá kalkulace po skupinách (`zhodnoceni_pdf.skupina`: materiál; práce v dílně; práce na stavbě + sekce L cestovné
+  = montáž; sekce I = doprava materiálu; služby; ostatní + vlastní položky + rozdíl do `k.naklady`). Skutečnost:
+  výdeje ze skladu (`pohyb` vydej/vraceni × `cena_ks_czk`), montáže (skutečná, jinak sjednaná), přepravy (dtto),
+  výnos = faktury bez DPH (záloha + vydané + dobropisy); neevidované skupiny podle kalkulace (šedě). EUR kurzem ČNB
+  (`sklad.kurz`) ke dni dokončení / vykládky. Přehled: filtr dokončené / rozpracované / vše, součty, marže plán / skutečnost.
+  REKLAMACE A SERVIS (migrace 050; `app/servis.py`, `servis_web.py`; moduly práv `reklamace`, `servis`): tabulka
+  `servisni_pripad` s druhem (RK- / SV-, `servis_rada`), stavy přijato → posouzení (reklamace) → v řešení → vyřízeno /
+  zamítnuto, zrušeno. Spotřebitel (`zakaznik.typ <> 'firma'`) = lhůta 30 dní od uplatnění, záruka = podepsaný předávací
+  protokol (jinak dokončená zakázka) + 24 měsíců. Potvrzení o přijetí / vyřízení: tisk `/reklamace/{c}/potvrzeni?druh_p=`
+  a e-mail (Graph). Řešitel, termín → událost „Servis / reklamace“ (číselník typ_udalosti `servis`), četa → e-mail + SMS
+  s odkazem `/portal/servis/{c}` (portál: hlášení, hotovo, fotky; e-mail řešiteli). Karta firmy (záložky Reklamace,
+  Servis), zakázka, boční panel; náklady neplaceného servisu a reklamací ve vyhodnocení zakázky (skupina „servis“).
 
 ## Vzhled (v0.43.0)
 

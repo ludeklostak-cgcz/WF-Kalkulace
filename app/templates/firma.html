@@ -31,7 +31,9 @@
 {% set otevrene = (aktivity or [])|selectattr('stav', 'equalto', 'otevreno')|list %}
 {% set POCTY = {'osoby': kontakty|length if kontakty else 0, 'adresy': adresy|length if adresy else 0,
                 'obchod': poptavky|length if poptavky else 0, 'komunikace': otevrene|length,
-                'dokumenty': dokumenty|length if dokumenty else 0} %}
+                'dokumenty': dokumenty|length if dokumenty else 0,
+                'reklamace': (reklamace_f or [])|selectattr('stav', 'in', ['prijato', 'posouzeni', 'v_reseni'])|list|length,
+                'servis': (servis_f or [])|selectattr('stav', 'in', ['prijato', 'posouzeni', 'v_reseni'])|list|length} %}
 <div class="karta-taby" role="tablist" aria-label="Oddíly karty firmy">
   {% for sk, nazev, ik, deti in SKUPINY %}{% set ns = namespace(soucet=0) %}{% for t in deti %}{% set ns.soucet = ns.soucet + (POCTY.get(t) or 0) %}{% endfor %}{% set soucet = ns.soucet %}
   <button type="button" role="tab" class="zalozka{% if tab in deti %} aktivni{% endif %}" aria-selected="{{ 'true' if tab in deti else 'false' }}"
@@ -394,13 +396,14 @@
 <h2 style="margin-top:18px">E-maily <span class="napoveda pomoc" style="font-weight:400;font-size:13px">z Microsoft 365 – podle adres firmy a jejích osob a čísel P-, OWF-, Z- v předmětu</span></h2>
 {{ seznam_emailu(emaily_f or [], 'Zatím žádné e-maily. Načítají se ze schránek zapnutých ve Správa → Pošta a kalendář.') }}
 </section>
+{% from "_servis.html" import servis_tabulka %}
 <section class="panel" id="p-reklamace" {% if tab != 'reklamace' %}hidden{% endif %}>
-<div class="prazdny-stav">{{ ikona('reklamace', 32) }}<h3>Reklamace</h3>
-  <p>Evidence reklamací firmy (k zakázce, stav, řešení, náklady). Modul připravujeme.</p></div>
+{% if reklamace_f is not none %}{{ servis_tabulka(reklamace_f, 'reklamace', '/reklamace/nova?firma=' ~ z.id, muze_reklamace, SV_STAVY, SV_BARVY) }}
+{% else %}<p class="napoveda">K reklamacím nemáte přístup.</p>{% endif %}
 </section>
 <section class="panel" id="p-servis" {% if tab != 'servis' %}hidden{% endif %}>
-<div class="prazdny-stav">{{ ikona('servis', 32) }}<h3>Servis</h3>
-  <p>Servisní zásahy a pozáruční servis (termíny, technik, protokol). Modul připravujeme.</p></div>
+{% if servis_f is not none %}{{ servis_tabulka(servis_f, 'servis', '/servis/nova?firma=' ~ z.id, muze_servis, SV_STAVY, SV_BARVY) }}
+{% else %}<p class="napoveda">K servisu nemáte přístup.</p>{% endif %}
 </section>
 
 {# ---------- Historie ---------- #}

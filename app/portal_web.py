@@ -187,3 +187,71 @@ def foto(request: Request, cislo: str, fid: int):
             raise HTTPException(status_code=404, detail="Fotka nenalezena.")
         r = mo.foto(conn, m["id"], fid)
     return Response(bytes(r["data"]), media_type=r["mime"], headers={"Cache-Control": "private, max-age=3600"})
+
+
+# --- servisní zásahy a reklamace přidělené četě
+
+def _servis_cety(conn, ceta, cislo):
+    from . import servis as sv
+    s = sv.pripad(conn, cislo)
+    if s["ceta_id"] != ceta["id"]:
+        raise HTTPException(status_code=404, detail="Zásah nenalezen.")
+    return s
+
+
+@router.get("/portal/servis/{cislo}")
+def servis_detail(request: Request, cislo: str, zprava: str = ""):
+    from . import servis as sv
+    try:
+        c = _ceta(request)
+    except _Prihlasit:
+        return RedirectResponse("/portal/prihlaseni", status_code=303)
+    with db.spojeni() as conn:
+        s = _servis_cety(conn, c, cislo)
+        fotky_ = sv.fotky(conn, s["id"])
+        obchodnik = conn.execute("SELECT coalesce(nullif(jmeno, ''), email) AS jmeno, telefon, email FROM uzivatel WHERE email = %s",
+                                 (s["resitel"],)).fetchone() if s["resitel"] else None
+    return _stranka(request, "portal_servis.html", c, s=s, fotky=fotky_, obchodnik=obchodnik, zprava=zprava,
+                    STAVY=sv.STAVY, DRUHY=sv.DRUHY)
+
+
+@router.post("/portal/servis/{cislo}/hlaseni")
+async def servis_hlaseni(request: Request, cislo: str):
+    from . import servis as sv
+    try:
+        c = _ceta(request)
+    except _Prihlasit:
+        return RedirectResponse("/portal/prihlaseni", status_code=303)
+    f = await _form(request)
+    with db.spojeni() as conn:
+        _servis_cety(conn, c, cislo)
+        sv.hlaseni_cety(conn, c, cislo, f.get("hotovo") == "1", f.get("hlaseni"))
+    sk = c["jazyk"] == "sk"
+    return _zpet(f"/portal/servis/{cislo}", ("Ďakujeme, hlásenie sme dostali." if sk else "Děkujeme, hlášení jsme dostali."))
+
+
+@router.post("/portal/servis/{cislo}/fotky")
+async def servis_fotky(request: Request, cislo: str):
+    from . import servis as sv
+    try:
+        c = _ceta(request)
+    except _Prihlasit:
+        return RedirectResponse("/portal/prihlaseni", status_code=303)
+    form = await request.form()
+    soubory = [(x.filename, x.content_type, await x.read()) for x in form.getlist("fotky") if hasattr(x, "read")]
+    with db.spojeni() as conn:
+        _servis_cety(conn, c, cislo)
+        n = sv.pridej_fotky(conn, f"četa {c['nazev']}", cislo, soubory)
+    return _zpet(f"/portal/servis/{cislo}#fotky", (f"Nahrané fotky: {n}" if c["jazyk"] == "sk" else f"Nahráno fotek: {n}"))
+
+
+@router.get("/portal/servis/{cislo}/foto/{fid}")
+def servis_foto(request: Request, cislo: str, fid: int):
+    from . import servis as sv
+    c = po.aktualni_ceta(request)
+    if c is None:
+        raise HTTPException(status_code=404, detail="Fotka nenalezena.")
+    with db.spojeni() as conn:
+        s = _servis_cety(conn, c, cislo)
+        r = sv.foto(conn, s["id"], fid)
+    return Response(bytes(r["data"]), media_type=r["mime"], headers={"Cache-Control": "private, max-age=3600"})

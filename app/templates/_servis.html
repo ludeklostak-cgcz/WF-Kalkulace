@@ -1,0 +1,19 @@
+{# Seznam reklamací / servisních zásahů (karta firmy, zakázka) #}
+{% macro servis_tabulka(seznam, druh, nova_url, muze, STAVY, BARVY) %}
+{% from "_ikony.html" import ikona %}
+{% set url = '/reklamace' if druh == 'reklamace' else '/servis' %}
+<div class="nadpis-radek" style="margin:0 0 6px"><h3 style="margin:0">{{ ikona(druh, 16) }} {{ 'Reklamace' if druh == 'reklamace' else 'Servisní zásahy' }}</h3>
+  {% if muze %}<a class="btn maly sedy" href="{{ nova_url }}">{{ ikona('plus') }} {{ 'Nová reklamace' if druh == 'reklamace' else 'Nový servisní zásah' }}</a>{% endif %}</div>
+{% if seznam %}
+<table class="seznam" data-mrizka="ne">
+  <tr><th>Číslo</th><th>Stav</th><th>Předmět</th><th>Zakázka</th><th>{{ 'Přijato' if druh == 'reklamace' else 'Termín' }}</th><th>Řeší</th></tr>
+  {% for s in seznam %}
+  <tr data-href="{{ url }}/{{ s.cislo }}"><td><a href="{{ url }}/{{ s.cislo }}"><strong>{{ s.cislo }}</strong></a></td>
+    <td><span class="stitek {{ BARVY[s.stav] }}">{{ STAVY[s.stav] }}</span>{% if s.zbyva_dni is not none and s.zbyva_dni <= 5 %} <span class="cervene-text napoveda">{{ 'po lhůtě' if s.zbyva_dni < 0 else 'lhůta ' ~ s.zbyva_dni ~ ' d.' }}</span>{% endif %}</td>
+    <td>{{ s.nazev }}</td><td>{{ s.zakazka_cislo or '' }}</td>
+    <td>{{ (s.prijato if druh == 'reklamace' else s.termin) | datum if (s.prijato if druh == 'reklamace' else s.termin) else '' }}</td>
+    <td>{{ s.resitel_jmeno or '' }}{% if s.ceta_nazev %} · {{ s.ceta_nazev }}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="napoveda">Zatím žádné.</p>{% endif %}
+{% endmacro %}

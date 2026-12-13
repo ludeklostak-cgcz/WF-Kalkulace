@@ -1,0 +1,30 @@
+{# Sekce „Vyhodnocení“ u zakázky: plán z kalkulace proti skutečnosti #}
+{% macro vyhodnoceni_sekce(v) %}
+{% from "_ikony.html" import ikona %}
+{% macro odch(x, pct, naklad=true) -%}
+{%- if x is none -%}{%- elif x|round(0) == 0 -%}<span class="napoveda">0</span>
+{%- else -%}<span class="{{ ('cervene-text' if x > 0 else 'zelene-text') if naklad else ('zelene-text' if x > 0 else 'cervene-text') }}">{{ '+' if x > 0 }}{{ KC(x) }}{% if pct is not none %} ({{ '+' if pct > 0 }}{{ pct | cislo(1) }} %){% endif %}</span>{%- endif -%}
+{%- endmacro %}
+<div class="karta tabulka" id="vyhodnoceni">
+  <h2>{{ ikona('kalkulace', 18) }} Vyhodnocení – kalkulace a skutečnost {% if not v.hotova %}<span class="stitek sedy">průběžné</span>{% endif %}</h2>
+  <div class="dlazdice fakturace-cisla">
+    <div class="dlazdice-cislo"><span>Náklady plán → skutečnost</span><strong>{{ KC(v.naklady_skut) }} Kč</strong><small>plán {{ KC(v.naklady_plan) }} Kč · {{ odch(v.odchylka, v.odchylka_pct) }}</small></div>
+    <div class="dlazdice-cislo"><span>Výnos bez DPH</span><strong>{{ KC(v.vynos_skut) }} Kč</strong><small>{% if v.vynos %}vyfakturováno{% else %}cena kalkulace{% endif %} · kalkulace {{ KC(v.cena) }} Kč</small></div>
+    <div class="dlazdice-cislo{% if v.zisk_skut < 0 %} cervene-ram{% endif %}"><span>Zisk skutečnost</span><strong>{{ KC(v.zisk_skut) }} Kč</strong><small>plán {{ KC(v.zisk_plan) }} Kč · {{ odch(v.zisk_skut - v.zisk_plan, none, false) }}</small></div>
+    <div class="dlazdice-cislo"><span>Marže</span><strong>{{ v.marze_skut | cislo(1) if v.marze_skut is not none else '—' }} %</strong><small>plán {{ v.marze_plan | cislo(1) if v.marze_plan is not none else '—' }} %</small></div>
+  </div>
+  <table class="seznam" data-mrizka="ne" style="margin-top:10px">
+    <tr><th>Skupina nákladů</th><th class="cislo">Kalkulace</th><th class="cislo">Skutečnost</th><th class="cislo">Odchylka</th><th>Zdroj skutečnosti</th></tr>
+    {% for r in v.radky %}
+    <tr><td>{{ r.nazev }}</td><td class="cislo">{{ KC(r.plan) }}</td>
+      <td class="cislo">{% if r.evidovano %}<strong>{{ KC(r.skutecnost) }}</strong>{% else %}<span class="napoveda">{{ KC(r.skutecnost) }}</span>{% endif %}</td>
+      <td class="cislo">{{ odch(r.odchylka, r.procent) if r.evidovano else '' }}</td><td class="napoveda">{{ r.zdroj }}</td></tr>
+    {% endfor %}
+    <tr class="soucet"><td><strong>Celkem</strong></td><td class="cislo"><strong>{{ KC(v.naklady_plan) }}</strong></td>
+      <td class="cislo"><strong>{{ KC(v.naklady_skut) }}</strong></td><td class="cislo">{{ odch(v.odchylka, v.odchylka_pct) }}</td><td></td></tr>
+  </table>
+  {% if v.poznamky %}<p class="napoveda" style="margin:8px 0 0">Pozor: {{ v.poznamky | join('; ') }}.</p>{% endif %}
+  <p class="napoveda pomoc" style="margin:4px 0 0">Šedé částky se neevidují a berou se z kalkulace. Přesnější vyhodnocení
+    dá výdej materiálu do zakázky, skutečná cena montáže a přeprav a vyfakturované částky.</p>
+</div>
+{% endmacro %}

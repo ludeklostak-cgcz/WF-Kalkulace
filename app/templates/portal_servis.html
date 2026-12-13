@@ -1,0 +1,36 @@
+{% extends "portal_base.html" %}
+{% block titulek %}{{ s.cislo }}{% endblock %}
+{% block obsah %}
+<p><a href="/portal">← Přehled</a></p>
+<h1>{{ s.cislo }} · {{ DRUHY[s.druh] }} <span class="stitek {{ 'modra' if s.stav == 'v_reseni' else ('ok' if s.stav == 'vyrizeno' else 'warn') }}">{{ STAVY[s.stav] }}</span></h1>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="karta">
+  <table class="portal-udaje">
+    <tr><th>Předmět</th><td><strong>{{ s.nazev }}</strong></td></tr>
+    {% if s.popis %}<tr><th>{{ 'Popis vady' if s.druh == 'reklamace' else 'Požadavek' }}</th><td style="white-space:pre-line">{{ s.popis }}</td></tr>{% endif %}
+    <tr><th>Místo</th><td>{{ s.misto or '—' }}{% if s.misto %}<br><a href="https://mapy.cz/zakladni?q={{ s.misto | urlencode }}" target="_blank" rel="noopener">{{ ikona('mapa', 14) }} mapa</a>{% endif %}</td></tr>
+    <tr><th>Termín</th><td>{{ s.termin | datum if s.termin else 'dohodou' }}</td></tr>
+    <tr><th>Klient</th><td>{{ s.kontakt_jmeno or s.firma }}{% if s.kontakt_telefon %} · <a href="tel:{{ s.kontakt_telefon | replace(' ', '') }}">{{ s.kontakt_telefon }}</a>{% endif %}</td></tr>
+    {% if obchodnik %}<tr><th>WOOD FORTE</th><td>{{ obchodnik.jmeno }}{% if obchodnik.telefon %} · <a href="tel:{{ obchodnik.telefon | replace(' ', '') }}">{{ obchodnik.telefon }}</a>{% endif %}</td></tr>{% endif %}
+  </table>
+</div>
+{% if s.stav in ('prijato', 'posouzeni', 'v_reseni') %}
+<div class="karta">
+  <h2>Hlášení ze zásahu</h2>
+  <form method="post" action="/portal/servis/{{ s.cislo }}/hlaseni">
+    <label>Co jste udělali, co zbývá (nepovinné)</label><textarea name="hlaseni" rows="3">{{ s.hlaseni }}</textarea>
+    <div class="radek" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn ulozit portal-velke" name="hotovo" value="1">Hotovo – zásah je dokončený</button>
+      <button class="btn sedy portal-velke" name="hotovo" value="0">Jen uložit hlášení</button></div>
+  </form>
+</div>
+{% endif %}
+<div class="karta" id="fotky">
+  <h2>{{ ikona('foto', 18) }} Fotky <span class="napoveda" style="font-weight:400">({{ fotky | length }})</span></h2>
+  {% if fotky %}<div class="foto-mrizka">{% for f in fotky %}<div class="foto-dlazdice"><a href="/portal/servis/{{ s.cislo }}/foto/{{ f.id }}" target="_blank">
+    <img src="/portal/servis/{{ s.cislo }}/foto/{{ f.id }}" alt="" loading="lazy"></a></div>{% endfor %}</div>{% endif %}
+  <form method="post" action="/portal/servis/{{ s.cislo }}/fotky" enctype="multipart/form-data" data-zmensit-fotky data-kotva="#fotky">
+    <label class="btn sedy portal-velke" style="margin-top:8px">{{ ikona('foto') }} Vyfotit / přidat fotky
+      <input type="file" name="fotky" accept="image/*" capture="environment" multiple hidden onchange="this.form.requestSubmit()"></label></form>
+</div>
+{% endblock %}

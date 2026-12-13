@@ -84,6 +84,13 @@
 
 {% if doprava %}{% from "_doprava.html" import doprava_sekce %}{{ doprava_sekce(doprava, '/logistika/nova?zakazka=' ~ z.cislo, ceny) }}{% endif %}
 {% if montaze_z %}{% from "_montaze.html" import montaze_sekce %}{{ montaze_sekce(montaze_z, z.cislo, ceny) }}{% endif %}
+{% if servis_z %}{% from "_servis.html" import servis_tabulka %}
+<div class="karta tabulka" id="reklamace">
+  {% if servis_z.reklamace is not none %}{{ servis_tabulka(servis_z.reklamace, 'reklamace', '/reklamace/nova?zakazka=' ~ z.cislo, servis_z.muze_reklamace, servis_z.STAVY, servis_z.BARVY) }}{% endif %}
+  {% if servis_z.servis is not none %}<div style="margin-top:14px">{{ servis_tabulka(servis_z.servis, 'servis', '/servis/nova?zakazka=' ~ z.cislo, servis_z.muze_servis, servis_z.STAVY, servis_z.BARVY) }}</div>{% endif %}
+</div>
+{% endif %}
+{% if vyhodnoceni_z %}{% from "_vyhodnoceni.html" import vyhodnoceni_sekce with context %}{{ vyhodnoceni_sekce(vyhodnoceni_z) }}{% endif %}
 
 {% if fakturace %}{% set fz = fakturace %}
 <div class="karta tabulka" id="fakturace">

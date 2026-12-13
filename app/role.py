@@ -37,6 +37,8 @@ MODULY = [
      "role": {"planovac", "technik", "vyroba", "sklad", "obchodnik", "ctenar"}},
     {"klic": "montaze", "nazev": "Montáže a čety", "etapa": 3, "url": "/montaze",
      "role": {"planovac", "technik", "obchodnik", "vyroba", "sklad", "ctenar"}},
+    {"klic": "reklamace", "nazev": "Reklamace a servis", "etapa": 3, "url": "/reklamace",
+     "role": {"obchodnik", "technik", "planovac", "vyroba", "ctenar"}},
 ]
 
 
@@ -46,7 +48,7 @@ def nazev(role):
 
 PRAVA_MODULU = {"poptavky": "poptavky", "material": "cenik", "prace": "cenik", "koeficienty": "parametry",
                 "kalkulace": "kalkulace", "schvaleni": "kalkulace", "verze": "kalkulace", "zakazky": "zakazky",
-                "sklad": "sklad", "nakup": "nakup", "vyroba": "vyroba", "montaze": "montaze"}
+                "sklad": "sklad", "nakup": "nakup", "vyroba": "vyroba", "montaze": "montaze", "reklamace": "reklamace"}
 
 
 def moduly_pro(u):

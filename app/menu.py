@@ -68,12 +68,13 @@ MENU = [
          ("Souhlasy a odhlášení", "/marketing/odhlaseni", ("marketing", "cteni")),
      ]},
     {"klic": "zakazky", "text": "Zakázky", "ikona": "zakazky", "url": "/zakazky", "pravo": "zakazky",
-     "prefixy": ("/zakazky",), "deti": [
+     "prefixy": ("/zakazky", "/vyhodnoceni"), "deti": [
          ("Otevřené", "/zakazky", ("zakazky", "cteni")),
          ("Čeká na zálohu", "/zakazky?stav=ceka_zaloha", ("zakazky", "cteni")),
          ("Příprava výroby", "/zakazky?stav=priprava", ("zakazky", "cteni")),
          ("Ve výrobě", "/zakazky?stav=ve_vyrobe", ("zakazky", "cteni")),
          ("Všechny zakázky", "/zakazky?stav=vse", ("zakazky", "cteni")),
+         ("Vyhodnocení zakázek", "/vyhodnoceni", lambda u: prava.smi(u, "zakazky", "cteni") and prava.zvlastni(u, "ceny")),
      ]},
     {"klic": "smlouvy", "text": "Smlouvy a protokoly", "ikona": "smlouva", "url": "/smlouvy",
      "pravo": lambda u: prava.vidi_modul(u, "smlouvy") or prava.vidi_modul(u, "protokoly"),
@@ -125,6 +126,15 @@ MENU = [
          ("Nikdo nepřijal", "/montaze?stav=nikdo", ("montaze", "cteni")),
          ("Všechny montáže", "/montaze?stav=vse", ("montaze", "cteni")),
          ("Čety", "/montaze/cety", ("montaze", "cteni")),
+     ]},
+    {"klic": "servis", "text": "Reklamace a servis", "ikona": "servis", "url": "/reklamace", "pravo": ("reklamace", "servis"),
+     "prefixy": ("/reklamace", "/servis"), "deti": [
+         ("Reklamace", "/reklamace", ("reklamace", "cteni")),
+         ("Lhůta reklamace", "/reklamace?stav=lhuta", ("reklamace", "cteni")),
+         ("Nová reklamace", "/reklamace/nova", ("reklamace", "zapis")),
+         ("Servisní zásahy", "/servis", ("servis", "cteni")),
+         ("Nový servisní zásah", "/servis/nova", ("servis", "zapis")),
+         ("Všechny reklamace", "/reklamace?stav=vse", ("reklamace", "cteni")),
      ]},
     {"klic": "vyroba", "text": "Výroba", "ikona": "vyroba", "url": "/vyroba", "pravo": ("vyroba", "zdroje"),
      "prefixy": ("/vyroba", "/zdroje"), "deti": [

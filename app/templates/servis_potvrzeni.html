@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>{{ predmet }}</title>
+<style>
+  body{font-family:"Inter",Arial,sans-serif;color:#1d2733;max-width:720px;margin:30px auto;padding:0 24px;line-height:1.55;font-size:15px}
+  .hlava{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f5fa8;padding-bottom:12px;margin-bottom:24px}
+  .hlava img{height:46px}
+  .firma{text-align:right;font-size:13px;color:#555}
+  h1{font-size:21px;margin:0 0 4px}
+  .meta{color:#666;font-size:13px;margin-bottom:22px}
+  table{border-collapse:collapse;margin:14px 0}
+  td{padding:4px 14px 4px 0;vertical-align:top}
+  .podpisy{display:flex;justify-content:space-between;margin-top:70px;font-size:13px}
+  .podpisy div{border-top:1px solid #999;padding-top:6px;width:44%}
+  .tisk{margin:20px 0}
+  @media print{.tisk{display:none}body{margin:0}}
+</style>
+</head>
+<body>
+<p class="tisk"><button onclick="window.print()">Tisk / uložit jako PDF</button></p>
+<div class="hlava"><img src="/static/logo_cg.png" alt="">
+  <div class="firma"><strong>{{ firma }}</strong><br>{{ udaje.adresa }}{% if udaje.ico %}<br>IČO {{ udaje.ico }}{% endif %}</div></div>
+<h1>{{ predmet }}</h1>
+<div class="meta">Číslo reklamace {{ s.cislo }} · vystaveno {{ now_praha().strftime('%-d. %-m. %Y') }}</div>
+<table>
+  <tr><td>Zákazník</td><td><strong>{{ s.firma }}</strong>{% if s.kontakt_jmeno %}, {{ s.kontakt_jmeno }}{% endif %}</td></tr>
+  {% if s.misto %}<tr><td>Místo</td><td>{{ s.misto }}</td></tr>{% endif %}
+  {% if s.zakazka_cislo %}<tr><td>Zakázka</td><td>{{ s.zakazka_cislo }}</td></tr>{% endif %}
+</table>
+{% for o in odstavce %}<p>{{ o }}</p>{% endfor %}
+<div class="podpisy"><div>Za {{ firma }}</div><div>Zákazník</div></div>
+</body>
+</html>

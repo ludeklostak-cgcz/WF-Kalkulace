@@ -28,6 +28,25 @@ Zakázka **Z-RR-NNNN** vzniká **automaticky**, když klient přijme nabídku. N
 - **Doprava** – přepravy se součtem nákladů.
 - **Montáž** – montáž a poptávka montáže četám (viz kapitola *Montáže a čety*).
 
+## Vyhodnocení zakázky
+
+Kdo má právo **Nákupní ceny a marže**, vidí u zakázky sekci **Vyhodnocení – kalkulace a skutečnost** a přehled všech
+zakázek v menu Zakázky → **Vyhodnocení zakázek**.
+
+| Skupina nákladů | Skutečnost se bere z |
+|---|---|
+| Materiál | výdejů ze skladu do zakázky (nákupní ceny) |
+| Montáž na stavbě a cestovné | montáží – skutečná cena, jinak sjednaná |
+| Doprava materiálu | přeprav – skutečná cena, jinak sjednaná |
+| Výroba v dílně, služby, ostatní | kalkulace (zvlášť se neeviduje) |
+
+Výnos je **vyfakturovaná částka bez DPH**; dokud se nefakturuje, počítá se s cenou kalkulace. Částky v EUR se
+přepočtou kurzem ČNB.
+
+!!! tip "Tip"
+    Vyhodnocení je tak přesné, jak přesná je evidence: vydávejte materiál do zakázky, u montáže a přepravy zapište
+    skutečnou cenu. Šedé částky v tabulce jsou převzaté z kalkulace.
+
 ## Vlastník
 
 Vlastník zakázky je obchodník poptávky. Změníte ho v bočním panelu (mění obchodníka poptávky).

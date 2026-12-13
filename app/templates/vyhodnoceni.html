@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulek %}Vyhodnocení zakázek{% endblock %}
+{% block drobky %}<a href="/zakazky">Zakázky</a>{% endblock %}
+{% block obsah %}
+<h1>Vyhodnocení zakázek</h1>
+<p class="podnadpis pomoc">Kalkulace (plán) proti skutečnosti: materiál vydaný do zakázky, montáže, přepravy a vyfakturované
+  částky. Co se neeviduje (práce v dílně, služby), se bere z kalkulace.</p>
+<div class="dlazdice faktury-dlazdice">
+  <div class="dlazdice-cislo"><span>Výnos bez DPH</span><strong>{{ KC(soucet.vynos_skut) }} Kč</strong><small>kalkulace {{ KC(soucet.cena) }} Kč</small></div>
+  <div class="dlazdice-cislo"><span>Náklady skutečnost</span><strong>{{ KC(soucet.naklady_skut) }} Kč</strong><small>plán {{ KC(soucet.naklady_plan) }} Kč</small></div>
+  <div class="dlazdice-cislo{% if soucet.zisk_skut < 0 %} cervene-ram{% endif %}"><span>Zisk skutečnost</span><strong>{{ KC(soucet.zisk_skut) }} Kč</strong><small>plán {{ KC(soucet.zisk_plan) }} Kč</small></div>
+  <div class="dlazdice-cislo"><span>Marže skutečnost</span><strong>{{ soucet.marze_skut | cislo(1) if soucet.marze_skut is not none else '—' }} %</strong><small>plán {{ soucet.marze_plan | cislo(1) if soucet.marze_plan is not none else '—' }} %</small></div>
+</div>
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="zakázka, poptávka, zákazník, kód OWF…"></div>
+  <div style="flex:0 1 240px"><label>Zakázky</label><select name="stav" onchange="this.form.submit()">
+    {% for k, n in STAVY_F.items() %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Zakázka</th><th>Zákazník</th><th>Výrobek</th><th>Stav</th><th class="cislo" data-soucet>Výnos</th>
+    <th class="cislo" data-soucet>Náklady plán</th><th class="cislo" data-soucet>Náklady skut.</th><th class="cislo">Odchylka</th>
+    <th class="cislo" data-soucet>Zisk</th><th class="cislo">Marže plán</th><th class="cislo">Marže skut.</th>
+    <th class="cislo">Evidováno</th><th data-skryty>Poznámky</th></tr>
+  {% for v in radky %}{% set z = v.z %}
+  <tr data-href="/zakazky/{{ z.cislo }}#vyhodnoceni">
+    <td style="white-space:nowrap"><strong>{{ z.cislo }}</strong></td><td>{{ z.zakaznik }}</td><td>{{ PRODUKTY[z.produkt] }}</td>
+    <td>{{ {'dokonceno': 'Dokončeno', 'uzavreno': 'Uzavřeno'}.get(z.stav, 'rozpracovaná') }}</td>
+    <td class="cislo" data-hodnota="{{ v.vynos_skut }}">{{ KC(v.vynos_skut) }}</td>
+    <td class="cislo" data-hodnota="{{ v.naklady_plan }}">{{ KC(v.naklady_plan) }}</td>
+    <td class="cislo" data-hodnota="{{ v.naklady_skut }}">{{ KC(v.naklady_skut) }}</td>
+    <td class="cislo" data-hodnota="{{ v.odchylka_pct or 0 }}"><span class="{{ 'cervene-text' if v.odchylka > 0.5 else ('zelene-text' if v.odchylka < -0.5 else '') }}">{{ '+' if v.odchylka_pct and v.odchylka_pct > 0 }}{{ v.odchylka_pct | cislo(1) if v.odchylka_pct is not none else '—' }} %</span></td>
+    <td class="cislo" data-hodnota="{{ v.zisk_skut }}">{{ KC(v.zisk_skut) }}</td>
+    <td class="cislo">{{ v.marze_plan | cislo(1) if v.marze_plan is not none else '—' }} %</td>
+    <td class="cislo"><strong class="{{ 'cervene-text' if v.marze_skut is not none and v.marze_plan is not none and v.marze_skut < v.marze_plan - 2 }}">{{ v.marze_skut | cislo(1) if v.marze_skut is not none else '—' }} %</strong></td>
+    <td class="cislo" title="Kolik skupin nákladů má evidovanou skutečnost (materiál, montáž, doprava)">{{ v.evidovano }}/3</td>
+    <td class="napoveda">{{ v.poznamky | join('; ') }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="13" class="napoveda">Žádné zakázky v tomto výběru.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

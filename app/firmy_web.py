@@ -106,6 +106,11 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             from . import faktury
             ctx["faktury_firmy"] = faktury.seznam(conn, firma_id=fid, limit=200)
             ctx["STAVY_F"], ctx["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
+        from . import servis as sv_
+        ctx["SV_STAVY"], ctx["SV_BARVY"] = sv_.STAVY, sv_.BARVY
+        for druh_ in ("reklamace", "servis"):
+            ctx[f"{druh_}_f"] = sv_.seznam(conn, druh_, firma_id=fid, limit=100) if prava.smi(u, druh_, "cteni") else None
+            ctx[f"muze_{druh_}"] = prava.smi(u, druh_, "zapis")
     if tab not in {t for t, _, _ in ZALOZKY}:
         tab = "zaklad"
     if prava.smi(u, "smlouvy", "cteni"):

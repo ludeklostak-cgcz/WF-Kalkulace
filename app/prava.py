@@ -76,6 +76,13 @@ MODULY = {
         "cteni": "montáže, výzvy četám, čety, fotky", "zapis": "nová montáž ze zakázky, poptávka montáže četám",
         "uprava": "údaje, přiřazení čety, odpověď za četu, zahájení a dokončení, fotky",
         "mazani": "zrušení a obnovení montáže"}},
+    "reklamace": {"nazev": "Reklamace", "rozsahy": V, "akce": {
+        "cteni": "reklamace, lhůty, potvrzení, fotky", "zapis": "nová reklamace (z firmy, zakázky)",
+        "uprava": "údaje, posouzení, vyřízení, zamítnutí, četa, náklady, potvrzení klientovi e-mailem",
+        "mazani": "zrušení a obnovení reklamace"}},
+    "servis": {"nazev": "Servis", "rozsahy": V, "akce": {
+        "cteni": "servisní zásahy, termíny, fotky", "zapis": "nový servisní zásah",
+        "uprava": "údaje, termín, četa, vyřízení, náklady", "mazani": "zrušení a obnovení zásahu"}},
     "vyroba": {"nazev": "Výroba", "rozsahy": S, "akce": {
         "cteni": "fronta, plán, vytížení", "zapis": "odvedení operace (hotovo)",
         "uprava": "časy operací zakázky"}},
@@ -413,3 +420,12 @@ for _r in ("obchodnik", "technik"):
     VYCHOZI[_r]["montaze"] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
 for _r in ("vyroba", "sklad", "ctenar"):
     VYCHOZI[_r]["montaze"] = {"cteni": "vse"}
+
+# reklamace a servis (v1.8.0, migrace 050)
+for _r in ("obchodnik", "technik"):
+    for _m in ("reklamace", "servis"):
+        VYCHOZI[_r][_m] = {"cteni": "vse", "zapis": "vse", "uprava": "vse", "mazani": "vse"}
+for _m in ("reklamace", "servis"):
+    VYCHOZI["planovac"][_m] = {"cteni": "vse", "zapis": "vse", "uprava": "vse"}
+    VYCHOZI["vyroba"][_m] = {"cteni": "vse"}
+    VYCHOZI["ctenar"][_m] = {"cteni": "vse"}

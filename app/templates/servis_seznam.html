@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulek %}{{ DRUHY[DRUH] }}{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>{{ 'Reklamace' if DRUH == 'reklamace' else 'Servisní zásahy' }}</h1>
+  {% if muze_zapis %}<a class="btn" href="{{ URL }}/nova">{{ ikona('plus') }} {{ 'Nová reklamace' if DRUH == 'reklamace' else 'Nový servisní zásah' }}</a>{% endif %}</div>
+<p class="podnadpis pomoc">{% if DRUH == 'reklamace' %}Reklamace zákazníků: u spotřebitele hlídá aplikace zákonnou lhůtu 30 dní, klientovi
+  vydáte potvrzení o přijetí a o vyřízení. Řešit ji může i četa v portálu.{% else %}Záruční a pozáruční servis a pravidelná
+  údržba: termín v kalendáři, přidělení četě (portál), náklady se promítnou do vyhodnocení zakázky.{% endif %}</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<div class="dlazdice faktury-dlazdice">
+  <a class="dlazdice-cislo" href="{{ URL }}?stav=prijato"><span>Nové</span><strong>{{ souhrn.prijato }}</strong><small>přijaté, zatím neřešené</small></a>
+  <a class="dlazdice-cislo" href="{{ URL }}"><span>Řeší se</span><strong>{{ souhrn.resi }}</strong><small>{{ 'v posouzení a v řešení' if DRUH == 'reklamace' else 'v řešení' }}</small></a>
+  {% if DRUH == 'reklamace' %}
+  <a class="dlazdice-cislo{% if souhrn.lhuta %} cervene-ram{% endif %}" href="{{ URL }}?stav=lhuta"><span>Lhůta do 5 dnů</span><strong>{{ souhrn.lhuta }}</strong><small>vyřídit co nejdřív</small></a>
+  <a class="dlazdice-cislo{% if souhrn.po_lhute %} cervene-ram{% endif %}" href="{{ URL }}?stav=lhuta"><span>Po lhůtě</span><strong>{{ souhrn.po_lhute }}</strong><small>nevyřízené</small></a>
+  {% endif %}
+  <a class="dlazdice-cislo" href="{{ URL }}?stav=vyrizeno"><span>Vyřízeno tento měsíc</span><strong>{{ souhrn.mesic }}</strong><small>záznamů</small></a>
+</div>
+<form method="get" class="radek" style="margin:12px 0 4px">
+  <div><label>Hledat</label><input type="search" name="q" value="{{ q }}" placeholder="číslo, předmět, firma, zakázka, místo…"></div>
+  <div style="flex:0 1 220px"><label>Stav</label><select name="stav" onchange="this.form.submit()">
+    <option value="">otevřené</option>
+    {% if DRUH == 'reklamace' %}<option value="lhuta" {% if stav == 'lhuta' %}selected{% endif %}>lhůta do 5 dnů / po lhůtě</option>{% endif %}
+    {% for k in STAVY_DRUHU %}<option value="{{ k }}" {% if stav == k %}selected{% endif %}>{{ STAVY[k] }}</option>{% endfor %}
+    <option value="vse" {% if stav == 'vse' %}selected{% endif %}>všechny</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+<div class="karta tabulka">
+<table class="seznam">
+  <tr><th>Číslo</th><th>Stav</th><th>Firma</th><th>Předmět</th><th>Zakázka</th>{% if DRUH == 'reklamace' %}<th>Přijato</th><th>Lhůta</th>{% else %}<th>Typ</th>{% endif %}
+    <th>Termín</th><th>Řešitel / četa</th>{% if ceny %}<th class="cislo" data-soucet data-skryty>Náklady</th>{% endif %}<th data-skryty>Místo</th></tr>
+  {% for s in seznam %}
+  <tr data-href="{{ URL }}/{{ s.cislo }}">
+    <td style="white-space:nowrap"><strong>{{ s.cislo }}</strong></td>
+    <td data-hodnota="{{ STAVY[s.stav] }}"><span class="stitek {{ BARVY[s.stav] }}">{{ STAVY[s.stav] }}</span></td>
+    <td>{{ s.firma }}</td><td>{{ s.nazev }}</td><td>{% if s.zakazka_cislo %}<a href="/zakazky/{{ s.zakazka_cislo }}">{{ s.zakazka_cislo }}</a>{% endif %}</td>
+    {% if DRUH == 'reklamace' %}<td data-hodnota="{{ s.prijato }}">{{ s.prijato | datum }}</td>
+    <td data-hodnota="{{ s.lhuta or '' }}">{% if s.lhuta %}{{ s.lhuta | datum }}{% if s.zbyva_dni is not none %}<br><span class="{{ 'cervene-text' if s.zbyva_dni <= 5 else 'napoveda' }}">{% if s.zbyva_dni < 0 %}{{ -s.zbyva_dni }} dní po lhůtě{% else %}zbývá {{ s.zbyva_dni }} dní{% endif %}</span>{% endif %}{% endif %}</td>
+    {% else %}<td>{{ TYPY[s.typ] }}{% if s.placeny %} · placený{% endif %}</td>{% endif %}
+    <td data-hodnota="{{ s.termin or '' }}">{{ s.termin | datum if s.termin else '' }}</td>
+    <td>{{ s.resitel_jmeno or '' }}{% if s.ceta_nazev %}<br><span class="napoveda">{{ ikona('montaz', 13) }} {{ s.ceta_nazev }}</span>{% endif %}</td>
+    {% if ceny %}<td class="cislo" data-hodnota="{{ s.naklady or '' }}">{{ s.naklady | penize if s.naklady is not none else '' }}</td>{% endif %}
+    <td>{{ s.misto }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="11" class="napoveda">Žádné záznamy.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

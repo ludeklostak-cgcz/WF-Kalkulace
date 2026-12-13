@@ -282,6 +282,15 @@ def zakazka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(aut
             vyr["fakturace"]["muze"] = prava.smi(u, "faktury", "zapis") and idoklad.zapnuto()
             vyr["STAVY_F"], vyr["DRUHY_F"] = faktury.STAVY, faktury.DRUHY
         vyr["doprava"] = _doprava(conn, u, zakazka_id=z["id"])
+        if prava.smi(u, "reklamace", "cteni") or prava.smi(u, "servis", "cteni"):
+            from . import servis as sv_
+            vyr["servis_z"] = {d_: (sv_.seznam(conn, d_, zakazka_id=z["id"]) if prava.smi(u, d_, "cteni") else None)
+                               for d_ in ("reklamace", "servis")}
+            vyr["servis_z"].update(STAVY=sv_.STAVY, BARVY=sv_.BARVY, muze_reklamace=prava.smi(u, "reklamace", "zapis"),
+                                   muze_servis=prava.smi(u, "servis", "zapis"))
+        if prava.zvlastni(u, "ceny"):
+            from . import vyhodnoceni as vh_
+            vyr["vyhodnoceni_z"] = vh_.zakazka(conn, cislo)
         if prava.smi(u, "montaze", "cteni"):
             from . import montaze as mo_
             vyr["montaze_z"] = {"seznam": mo_.seznam(conn, zakazka_id=z["id"]), "STAVY": mo_.STAVY, "BARVY": mo_.BARVY,
