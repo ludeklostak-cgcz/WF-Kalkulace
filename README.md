@@ -235,6 +235,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   už neukáže, dokud se nezmění jeho text (otisk textu, `uzivatel.skryta_upozorneni`, migrace 044, `app/upozorneni.py`,
   `POST /api/upozorneni`). Hláška po akci (`?zprava=`) se jen zavře. Menu Popisky → „Znovu zobrazit zavřená
   upozornění“. Výjimka: třída `bez-zavreni`.
+- 1.2.3: VLASTNÍK KARTY (`app/vlastnik.py`, migrace 045). Poptávka (obchodník), firma, osoba, objednávka, přeprava
+  vždy mají vlastníka – databázový trigger `wf_hlidej_vlastnika` doplní výchozího (zakladatel, je-li uživatel;
+  u poptávky nejdřív výchozí obchodník z Nastavení; jinak první admin) a nedovolí ho vymazat; migrace doplnila
+  existující záznamy. Vlastník (a technik poptávky) dostane na svůj záznam práva čtení/zápis/úprava i bez práva
+  v roli (povýšení v `auth.aktualni_uzivatel` podle adresy, rozsah „Jen moje“); přidělení a mazání ne. Vlastníka
+  mění jen uživatel s úpravou modulu v rozsahu Vše / Středisko – v bočním panelu (blok Vlastník, `POST /vlastnik`),
+  ve formuláři poptávky a firmy, hromadně v seznamu poptávek. Výběr lidí = aktivní uživatelé s právem číst modul
+  (dříve jen podle role – technika nešlo vybrat, protože nikdo neměl roli Technik).
 
 ## Vzhled (v0.43.0)
 

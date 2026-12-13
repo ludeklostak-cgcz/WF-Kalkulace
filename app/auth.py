@@ -113,6 +113,11 @@ def aktualni_uzivatel(request: Request):
             return None
         from . import prava
         u["prava"] = prava.efektivni(conn, u)          # výsledná práva (role + výjimky), čtou se při každém požadavku
+        from . import vlastnik                          # vlastník záznamu z adresy dostane práva ke správě
+        cesta = request.url.path
+        if cesta == "/api/panel":
+            cesta = request.query_params.get("cesta") or ""
+        vlastnik.povys(conn, u, cesta)
     return u
 
 

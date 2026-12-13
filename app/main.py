@@ -27,7 +27,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -340,9 +340,25 @@ def panel_obsah(request: Request, cesta: str = "", u=Depends(auth.prihlaseny)):
     """Obsah bočního panelu detailu (historie + souvislosti) jako HTML."""
     with db.spojeni() as conn:
         data = souvislosti.panel(conn, u, cesta)
+        vl = vlastnik.pro_panel(conn, u, cesta) if data is not None else None
     if data is None:
         return Response(status_code=204)
-    return sablony.TemplateResponse(request, "_panel.html", {"u": u, "stav": souvislosti.stav_panelu(u), **data})
+    return sablony.TemplateResponse(request, "_panel.html", {"u": u, "stav": souvislosti.stav_panelu(u), "vl": vl,
+                                                              "cesta": cesta.split("?")[0], **data})
+
+
+@app.post("/vlastnik")
+async def vlastnik_zmenit(request: Request, u=Depends(auth.prihlaseny)):
+    """Změna vlastníka karty z bočního panelu (cesta = adresa detailu)."""
+    from urllib.parse import quote
+    f = await request.form()
+    cesta = str(f.get("cesta") or "/").split("?")[0]
+    r = vlastnik.rozpoznej(cesta)
+    if not r or not cesta.startswith("/") or cesta.startswith("//"):
+        raise HTTPException(status_code=404, detail="Tento záznam vlastníka nemá.")
+    with db.spojeni() as conn:
+        zmena = vlastnik.nastav(conn, u, r[0], r[1], str(f.get("email") or ""))
+    return RedirectResponse(f"{cesta}?zprava={quote('Vlastník změněn' if zmena else 'Vlastník beze změny')}", status_code=303)
 
 
 @app.post("/api/panel/stav")

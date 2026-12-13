@@ -41,7 +41,7 @@ def test_schvaleni_prideli_kod_op_a_ukol(klient, admin, technik, prijem_zapnuty)
         p = conn.execute("SELECT * FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()
         assert p["kod_op"].startswith("OWF-") and p["kod_op"].endswith("0001")
         ukol = conn.execute("SELECT * FROM aktivita WHERE poptavka_id = %s AND nazev LIKE %s", (p["id"], "%odeslat nabídku V1%")).fetchone()
-        assert ukol and ukol["resitel"] == "lostak@wood-forte.eu"
+        assert ukol and ukol["resitel"] == "admin@comfort-group.cz"    # vlastník poptávky (výchozí obchodník není uživatel → admin)
         # další poptávka navazuje
         conn.execute("UPDATE poptavka SET kod_op = 'OWF-26-0062' WHERE id = %s", (p["id"],))
     t = admin.get(f"/poptavky/{cislo}/kalkulace/1").text

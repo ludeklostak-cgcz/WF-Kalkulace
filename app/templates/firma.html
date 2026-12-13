@@ -23,7 +23,7 @@
   {% if z.ico %} · IČO {{ z.ico }}{% endif %}{% if z.dic %} · DIČ {{ z.dic }}{% endif %}
   {% if z.email %} · <a href="mailto:{{ z.email }}">{{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon|replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}
   {% if z.web %} · <a href="{{ z.web }}" target="_blank" rel="noopener">web</a>{% endif %}
-  {% if z.vlastnik_jmeno %} · správce {{ z.vlastnik_jmeno }}{% endif %}</p>
+  {% if z.vlastnik_jmeno %} · vlastník {{ z.vlastnik_jmeno }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta karta-zalozky">
@@ -71,8 +71,12 @@
     <div class="oddil-nadpis">Kontakt a správce</div>
     <div><label>E-mail (obecný)</label><input type="email" name="email" value="{{ z.email or '' }}"></div>
     <div><label>Telefon (ústředna)</label><input type="tel" name="telefon" value="{{ z.telefon }}"></div>
-    <div><label>Správce firmy (obchodník)</label><select name="vlastnik"><option value="">—</option>
-      {% for o in obchodnici %}<option value="{{ o.email }}" {% if o.email == z.vlastnik %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}</select></div>
+    <div><label>Vlastník firmy (obchodník)</label>
+      {% if muze_vlastnika %}<select name="vlastnik">
+      {% for o in obchodnici %}<option value="{{ o.email }}" {% if o.email == z.vlastnik %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}
+      {% if z.vlastnik and z.vlastnik not in obchodnici | map(attribute='email') | list %}<option value="{{ z.vlastnik }}" selected>{{ z.vlastnik_jmeno or z.vlastnik }}</option>{% endif %}</select>
+      {% else %}<input type="text" value="{{ z.vlastnik_jmeno or z.vlastnik or '—' }}" disabled>
+      <div class="napoveda pomoc">Vlastníka mění ten, kdo má právo úprav všech firem.</div>{% endif %}</div>
     <div class="oddil-nadpis">Poznámka</div>
     <div class="cela"><textarea name="poznamka" rows="3" aria-label="Poznámka">{{ z.poznamka }}</textarea></div>
     <div class="cela"><label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if z.aktivni %}checked{% endif %}>Aktivní firma (neaktivní se v seznamech a výběrech nenabízí)</label></div>

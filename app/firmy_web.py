@@ -8,6 +8,8 @@ from . import hromadne, auth, db, firmy, kategorie, pravidla, prava
 from . import poptavky as pp
 from .sklad_web import _form, _stranka, _zpet
 
+from . import vlastnik  # noqa: E402
+
 router = APIRouter()
 
 ZALOZKY = [("zaklad", "Základ", "zakaznik"), ("osoby", "Osoby", "zakaznici"), ("adresy", "Adresy", "mapa"),
@@ -63,7 +65,8 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             if prava.smi(u, "poptavky", "cteni") else [],
             "zakazky": firmy.zakazky_firmy(conn, fid) if prava.smi(u, "zakazky", "cteni") else [],
             "historie": firmy.historie(conn, fid),
-            "obchodnici": pp.lide_s_rolemi(conn, "obchodnik", "admin"),
+            "obchodnici": vlastnik.lide_s_pravem(conn, "zakaznici"),
+            "muze_vlastnika": vlastnik.muze_menit(u, "firma"),
         }
         ctx["dodavatel"], ctx["objednavky"], ctx["karet"] = firmy.nakup_firmy(conn, fid)
         ctx["material_cenik"] = conn.execute(
@@ -125,7 +128,10 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
 async def firma_zaklad(request: Request, fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
     form = await request.form()
     with db.spojeni() as conn:
-        firmy.uloz_zaklad(conn, u["email"], fid, firmy.zaklad_data(conn, form), form.getlist("vztah"))
+        d = firmy.zaklad_data(conn, form)
+        if not d.get("vlastnik") or not vlastnik.muze_menit(u, "firma"):    # vlastník: jen s právem, nejde vymazat
+            d.pop("vlastnik", None)
+        firmy.uloz_zaklad(conn, u["email"], fid, d, form.getlist("vztah"))
     return _url(fid, "zaklad", "Uloženo")
 
 

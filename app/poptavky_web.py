@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from . import auth, db, prava
 from . import poptavky as pp
 
+from . import vlastnik  # noqa: E402
+
 router = APIRouter()
 
 def _stranka(request, sablona, u, **kontext):
@@ -125,8 +127,8 @@ def poptavky(request: Request, q: str = "", stav: str = "otevrene", produkt: str
         seznam = pp.poptavky_seznam(conn, q, stav, produkt, u["email"] if moje else "", slozka=slozka,
                                     vlastnik=prava.jen_moje(u, "poptavky"))
         pocty = pp.pocty_slozek(conn)
-        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
-        technici = pp.lide_s_rolemi(conn, "technik")
+        obchodnici = vlastnik.lide_s_pravem(conn, "poptavky")
+        technici = vlastnik.lide_s_pravem(conn, "kalkulace")
     from .kalkulace import STAVY as STAVY_K
     return _stranka(request, "poptavky.html", u, seznam=seznam, q=q, stav=stav, produkt=produkt, moje=moje,
                     slozka=slozka, pocty=pocty, SLOZKY=pp.SLOZKY, STAVY_K=STAVY_K, zprava=zprava,
@@ -157,6 +159,8 @@ async def poptavky_hromadne(request: Request, u=Depends(auth.prihlaseny)):
         return _zpet("/poptavky?slozka=kos", zprava=kos.zprava(*vysl))
     if akce not in funkce or (akce == "stav" and hodnota not in pp.STAVY):
         raise HTTPException(status_code=400, detail="Neznámá hromadná akce.")
+    if akce in ("obchodnik", "technik") and not vlastnik.muze_menit(u, "poptavka"):
+        raise HTTPException(status_code=403, detail="Přidělovat poptávky může jen ten, kdo smí upravovat všechny poptávky.")
     with db.spojeni() as conn:
         _over_poptavky(conn, u, cisla, "mazani" if akce in ("smazat", "obnovit_kos") else "uprava")
         zmeneno = sum(1 for c in cisla if funkce[akce](conn, c))
@@ -192,8 +196,8 @@ def poptavka_nova(request: Request, zakaznik: int | None = None, q: str = "", no
             return _stranka(request, "poptavka_vyber.html", u, q=q, nalezeni=nalezeni)
         z = pp.zakaznik(conn, zakaznik)
         kontakty = pp.kontakty(conn, zakaznik)
-        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
-        technici = pp.lide_s_rolemi(conn, "technik")
+        obchodnici = vlastnik.lide_s_pravem(conn, "poptavky")
+        technici = vlastnik.lide_s_pravem(conn, "kalkulace")
     vychozi = {"obchodnik": u["email"] if "obchodnik" in u["role"] else None,
                "technik": u["email"] if "technik" in u["role"] else None, "zdroj": "email"}
     return _stranka(request, "poptavka_nova.html", u, z=z, kontakty=kontakty, p=vychozi,
@@ -252,8 +256,9 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
         z = pp.zakaznik(conn, p["zakaznik_id"])
         kontakty = pp.kontakty(conn, z["id"])
         historie = pp.historie(conn, p["id"])
-        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
-        technici = pp.lide_s_rolemi(conn, "technik")
+        obchodnici = vlastnik.lide_s_pravem(conn, "poptavky")
+        technici = vlastnik.lide_s_pravem(conn, "kalkulace")
+        kalk_muze_vlastnika = vlastnik.muze_menit(u, "poptavka")
         jmena = {r["email"]: r["jmeno"] for r in conn.execute(
             "SELECT email, coalesce(nullif(jmeno, ''), email) AS jmeno FROM uzivatel")}
         from . import kalkulace_web
@@ -268,7 +273,7 @@ def poptavka_detail(request: Request, cislo: str, zprava: str = "", u=Depends(au
         kalk["aktivity"] = aktivity.seznam(conn, stav="", poptavka_id=p["id"], vlastnik=prava.jen_moje(u, "aktivity"),
                                            limit=100) if prava.smi(u, "aktivity", "cteni") else None
     return _stranka(request, "poptavka.html", u, p=p, z=z, kontakty=kontakty, historie=historie, zprava=zprava,
-                    obchodnici=obchodnici, technici=technici, jmena=jmena, **kalk)
+                    obchodnici=obchodnici, technici=technici, jmena=jmena, muze_vlastnika=kalk_muze_vlastnika, **kalk)
 
 
 @router.post("/poptavky/{cislo}")
@@ -277,6 +282,9 @@ async def poptavka_ulozit(request: Request, cislo: str, u=Depends(auth.pravo("po
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         d = pp.poptavka_data(conn, form, p["zakaznik_id"])
+        if not vlastnik.muze_menit(u, "poptavka"):        # přidělení mění jen ten, kdo smí upravovat všechny poptávky
+            d["obchodnik"], d["technik"] = p["obchodnik"], p["technik"]
+        d["obchodnik"] = d["obchodnik"] or p["obchodnik"]   # vlastník nesmí zůstat prázdný
         zmena = pp.poptavka_uprav(conn, u["email"], cislo, d)
     zprava = "Uloženo" if zmena else "Beze změny"
     from . import mapy

@@ -8,6 +8,8 @@ from . import kalkulace as kk
 from . import poptavky as pp
 from .engine import produkty
 
+from . import vlastnik  # noqa: E402
+
 router = APIRouter()
 ZDROJ_PARAMETRU = {"email": "email", "pd": "pd", "foto": "ai"}
 
@@ -116,8 +118,8 @@ def z_emailu_navrh(request: Request, nid: str, u=Depends(auth.pravo("poptavky", 
         n = _navrh(conn, nid, "email")
         z = _zakaznik_z_ai(n["vysledek"].get("zakaznik"))
         dup = pp.duplicity(conn, {"ico": z["ico"] or None, "email": z["email"] or None, "raynet_id": None})
-        obchodnici = pp.lide_s_rolemi(conn, "obchodnik", "admin")
-        technici = pp.lide_s_rolemi(conn, "technik")
+        obchodnici = vlastnik.lide_s_pravem(conn, "poptavky")
+        technici = vlastnik.lide_s_pravem(conn, "kalkulace")
     v = n["vysledek"]
     return _stranka(request, "ai_email_navrh.html", u, produkt=v.get("produkt"), n=n, v=v, z=z, duplicity=dup,
                     obchodnici=obchodnici,

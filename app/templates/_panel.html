@@ -1,5 +1,23 @@
 {# Obsah bočního panelu detailu – načítá base.html z /api/panel (app/souvislosti.py). #}
 {% from "_ikony.html" import ikona %}
+{% if vl %}
+<div class="panel-vlastnik">
+  <div class="pv-nadpis">{{ ikona('zakaznik', 14) }} {{ vl.popisek }}{% if vl.ja %} <span class="stitek modra">vy</span>{% endif %}</div>
+  {% if vl.muze_menit %}
+  <form method="post" action="/vlastnik" class="pv-formular">
+    <input type="hidden" name="cesta" value="{{ cesta }}">
+    <select name="email" aria-label="{{ vl.popisek }}" onchange="this.form.querySelector('button').hidden = (this.value === '{{ vl.vlastnik }}')">
+      {% for o in vl.kandidati %}<option value="{{ o.email }}" {% if o.email == vl.vlastnik %}selected{% endif %}>{{ o.jmeno }}</option>{% endfor %}
+      {% if vl.vlastnik not in vl.kandidati | map(attribute='email') | list %}<option value="{{ vl.vlastnik }}" selected>{{ vl.vlastnik_jmeno }}</option>{% endif %}
+    </select>
+    <button class="btn maly ulozit" hidden>Změnit</button>
+  </form>
+  {% else %}
+  <div class="pv-jmeno">{{ vl.vlastnik_jmeno }}</div>
+  {% endif %}
+  {% if vl.technik_jmeno %}<div class="ps-popis">technik {{ vl.technik_jmeno }}</div>{% endif %}
+</div>
+{% endif %}
 <details class="panel-sekce" data-sekce="historie" {% if stav.historie %}open{% endif %}>
   <summary>{{ ikona('historie', 16) }} Historie <span class="pocet">{{ historie | length }}</span></summary>
   <ol class="panel-historie">
