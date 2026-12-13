@@ -681,14 +681,14 @@ TEXTY = {
         "email_predmet": "Dopyt na montáž {cislo} – {misto}",
         "email_text": ("Dobrý deň,\n\nposielame dopyt na montáž {cislo}.\n\nMiesto: {misto}\nTermín: {termin}\n"
                        "Cena za montáž bez DPH: {cena}\nRozsah: {rozsah}\n\nPrijmite ho alebo odmietnite do {lhuta}:\n{odkaz}\n\n"
-                       "Ak neodpoviete včas, ponúkneme montáž ďalšej čate.\n\nĎakujeme, WOOD FORTE"),
+                       "Ak neodpoviete včas, ponúkneme montáž ďalšej partii.\n\nĎakujeme, WOOD FORTE"),
         "email_html": ("<p>Dobrý deň,</p><p>posielame dopyt na montáž <strong>{cislo}</strong>.</p>"
                        "<table cellpadding=\"4\"><tr><td>Miesto</td><td><strong>{misto}</strong></td></tr>"
                        "<tr><td>Termín</td><td>{termin}</td></tr><tr><td>Cena za montáž bez DPH</td><td>{cena}</td></tr>"
                        "<tr><td>Rozsah</td><td>{rozsah}</td></tr></table>"
                        "<p><a href=\"{odkaz}\" style=\"display:inline-block;padding:10px 18px;background:#1f5fa8;color:#fff;"
                        "border-radius:6px;text-decoration:none\">Prijať alebo odmietnuť</a></p>"
-                       "<p>Odpovedzte prosím do <strong>{lhuta}</strong>. Ak neodpoviete včas, ponúkneme montáž ďalšej čate.</p>"
+                       "<p>Odpovedzte prosím do <strong>{lhuta}</strong>. Ak neodpoviete včas, ponúkneme montáž ďalšej partii.</p>"
                        "<p>Ďakujeme, WOOD FORTE</p>"),
     },
 }

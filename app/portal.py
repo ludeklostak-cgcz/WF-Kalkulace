@@ -83,8 +83,8 @@ def posli_odkaz(conn, email, zaklad):
                  (_hash(token), c["id"], email, PLATNOST_ODKAZU_MIN))
     odkaz = f"{zaklad.rstrip('/')}/portal/vstup/{token}"
     sk = c["jazyk"] == "sk"
-    t = {"predmet": "Prihlásenie do portálu čiat WOOD FORTE", "uvod": "Dobrý deň,",
-         "vyzva": f"pre prihlásenie do portálu čiat kliknite na odkaz (platí {PLATNOST_ODKAZU_MIN} minút):",
+    t = {"predmet": "Prihlásenie do portálu montážnych partií WOOD FORTE", "uvod": "Dobrý deň,",
+         "vyzva": f"pre prihlásenie do portálu montážnych partií kliknite na odkaz (platí {PLATNOST_ODKAZU_MIN} minút):",
          "tlacitko": "Prihlásiť sa", "pozn": "Ak ste o prihlásenie nežiadali, správu ignorujte."} if sk else \
         {"predmet": "Přihlášení do portálu čet WOOD FORTE", "uvod": "Dobrý den,",
          "vyzva": f"pro přihlášení do portálu čet klikněte na odkaz (platí {PLATNOST_ODKAZU_MIN} minut):",
@@ -95,7 +95,7 @@ def posli_odkaz(conn, email, zaklad):
             f"padding:10px 18px;background:#1f5fa8;color:#fff;border-radius:6px;text-decoration:none\">{t['tlacitko']}</a></p>"
             f"<p>{t['pozn']}</p><p>WOOD FORTE</p>")
     try:
-        brany.email_odesli(brany.sestav_email(c["email"], predmet, html, text, "WOOD FORTE – portál čet"))
+        brany.email_odesli(brany.sestav_email(c["email"], predmet, html, text, "WOOD FORTE – portál čet" if not sk else "WOOD FORTE – portál partií"))
         conn.execute("INSERT INTO email_odeslany (komu, predmet, ucel) VALUES (%s, %s, 'portal')", (c["email"], predmet))
         return True
     except brany.ChybaBrany as e:

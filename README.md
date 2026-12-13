@@ -292,6 +292,7 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   a e-mail (Graph). Řešitel, termín → událost „Servis / reklamace“ (číselník typ_udalosti `servis`), četa → e-mail + SMS
   s odkazem `/portal/servis/{c}` (portál: hlášení, hotovo, fotky; e-mail řešiteli). Karta firmy (záložky Reklamace,
   Servis), zakázka, boční panel; náklady neplaceného servisu a reklamací ve vyhodnocení zakázky (skupina „servis“).
+- 1.7.1: slovenské texty zpráv četám sjednocené se slovníkem pojmů (četa → partia).
 
 ## Vzhled (v0.43.0)
 
