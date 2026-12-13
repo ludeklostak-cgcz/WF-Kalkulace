@@ -200,6 +200,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   s porovnáním cen i textů každé položky nabídky: krov mřížka tvar × materiál × sklon 169, realistické 151,
   krytina × tvar × rozsah 217, texty 121; ostatní výrobky 40–60 případů – rozdíly jen záměrné (EPDM pod bednění,
   zaokrouhlení 0,5 nahoru, nesmyslné vstupy, chybějící rozměr).
+  Nástroj rozdílového testu: `nastaveni/rozdil_matice.py` (popis v hlavičce; GEN=realny = realistická zadání všech
+  výrobků – 13. 12. 2026: carport, pergola, dveře, stoly, postele, akustika 121/121, schodiště 119/121 jen
+  zaokrouhlení v textu).
 
 ## Vzhled (v0.43.0)
 
