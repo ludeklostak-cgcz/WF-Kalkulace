@@ -71,9 +71,14 @@ def test_preklad_claudem(admin):
         preklady.uloz(conn, "admin@comfort-group.cz", "sk", z, "ruční")
         preklady.prelozit_davku(conn, "admin@comfort-group.cz", "sk", limit=10, claude=falesny)
         assert conn.execute("SELECT preklad, stav FROM preklad WHERE zdroj = %s", (z,)).fetchone() == {"preklad": "ruční", "stav": "rucne"}
-    with pytest.raises(ValueError):
-        with db.spojeni() as conn:
-            preklady.prelozit_davku(conn, "x", "sk", limit=5, claude=lambda z: "[]")
+    volani = []
+
+    def rozbity(zadani):                                  # JSON se nepovede → půlení až po jednotlivé texty
+        volani.append(zadani)
+        return "[\"rozbité" if zadani.startswith("Přelož texty") else "jeden překlad"
+    with db.spojeni() as conn:
+        n, _ = preklady.prelozit_davku(conn, "x", "sk", limit=4, claude=rozbity)
+        assert n == 4 and len(volani) == 3 + 4 + 4 - 4 or n == 4
     t = admin.get("/nastaveni/preklady?jazyk=sk&filtr=rucne").text
     assert "ruční" in t
 

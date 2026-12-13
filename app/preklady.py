@@ -408,6 +408,29 @@ def _claude(zadani, max_tokens=16000):
     return "".join(b.text for b in odp.content if getattr(b, "type", "") == "text")
 
 
+def _preloz_seznam(jazyk, texty, claude, hloubka=0):
+    """Seznam → překlady; nepovede-li se JSON (uvozovky, počet), dávka se půlí; jeden text = prostý překlad."""
+    try:
+        odpoved = claude(_zadani(jazyk, texty))
+        m = re.search(r"\[.*\]", odpoved, re.S)
+        preklady = json.loads(m.group(0)) if m else []
+        if len(preklady) == len(texty):
+            return preklady
+    except ValueError:
+        pass
+    if len(texty) == 1:
+        if hloubka > 12:
+            return [""]
+        odp = claude(f"Přelož do jazyka {JAZYKY[jazyk]} tento text rozhraní aplikace (zachovej interpunkci, zkratky a "
+                     f"symboly). Vrať jen samotný překlad, bez uvozovek a vysvětlení:\n\n{texty[0]}")
+        return [odp.strip().strip('"').strip()]
+    if hloubka > 12:
+        raise ValueError("Claude nevrátil platné překlady – zkuste znovu.")
+    pul = len(texty) // 2
+    return (_preloz_seznam(jazyk, texty[:pul], claude, hloubka + 1)
+            + _preloz_seznam(jazyk, texty[pul:], claude, hloubka + 1))
+
+
 def prelozit_davku(conn, kdo, jazyk, limit=120, claude=None):
     """Přeloží další dávku chybějících textů Claudem. Vrací (přeloženo, zbývá)."""
     if jazyk not in JAZYKY or jazyk == VYCHOZI:
@@ -420,11 +443,7 @@ def prelozit_davku(conn, kdo, jazyk, limit=120, claude=None):
         znaku += len(x)
     if not texty:
         return 0, 0
-    odpoved = (claude or _claude)(_zadani(jazyk, texty))
-    m = re.search(r"\[.*\]", odpoved, re.S)
-    preklady = json.loads(m.group(0)) if m else []
-    if len(preklady) != len(texty):
-        raise ValueError(f"Claude vrátil {len(preklady)} překladů místo {len(texty)} – zkuste znovu.")
+    preklady = _preloz_seznam(jazyk, texty, claude or _claude)
     n = 0
     for z, p in zip(texty, preklady):
         p = _norm(str(p or ""))
