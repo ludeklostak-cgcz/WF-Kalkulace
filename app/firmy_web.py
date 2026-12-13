@@ -66,6 +66,10 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             "obchodnici": pp.lide_s_rolemi(conn, "obchodnik", "admin"),
         }
         ctx["dodavatel"], ctx["objednavky"], ctx["karet"] = firmy.nakup_firmy(conn, fid)
+        ctx["material_cenik"] = conn.execute(
+            "SELECT id, nazev, kategorie, cena_mj, mj, aktualizovano FROM material "
+            "WHERE dodavatel_firma_id = %s AND do_verze IS NULL ORDER BY id", (fid,)).fetchall() \
+            if prava.smi(u, "cenik", "cteni") else None
         ctx["dokumenty"], ctx["dokumenty_poptavek"] = firmy.dokumenty(conn, fid)
         from . import aktivity
         ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),

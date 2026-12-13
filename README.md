@@ -203,6 +203,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Nástroj rozdílového testu: `nastaveni/rozdil_matice.py` (popis v hlavičce; GEN=realny = realistická zadání všech
   výrobků – 13. 12. 2026: carport, pergola, dveře, stoly, postele, akustika 121/121, schodiště 119/121 jen
   zaokrouhlení v textu).
+- 1.1.9: číselník materiálu – Dodavatel = odkaz na kartu firmy (`material.dodavatel_firma_id`, migrace 041,
+  nepovinný). Výběr „…“ s hledáním (firmy se vztahem Dodavatel první) a „+“ pro novou firmu (stejné IČO = existující
+  firma); vybraná firma dostane vztah Dodavatel, text „dodavatel“ nese její název. Položky jen s textem (import z
+  tabulky) se propojí samy, když existuje jediná firma stejného názvu; import se stejným textem ruční propojení
+  nezruší. Migrace propojila existující položky podle názvu. Karta firmy → Nákup: „Materiál v ceníku od této firmy“.
 
 ## Vzhled (v0.43.0)
 

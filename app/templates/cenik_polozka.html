@@ -2,6 +2,7 @@
 {% block titulek %}{% if novy %}Nová položka{% else %}{{ k | join(' · ') }}{% endif %} – {{ tab.nazev }}{% endblock %}
 {% block drobky %}<a href="/cenik">Číselníky</a> › <a href="/cenik/{{ tab.jmeno }}">{{ tab.nazev }}</a>{% endblock %}
 {% block obsah %}
+{% from "_vyber.html" import vyber_zaznam %}
 {% if novy %}
 <h1>Nová položka</h1>
 {% else %}
@@ -18,11 +19,19 @@
 <form method="post" action="/cenik/{{ tab.jmeno }}/{{ 'novy' if novy else 'polozka' }}" class="karta">
   {% for x in k %}<input type="hidden" name="k" value="{{ x }}">{% endfor %}
   <div class="mrizka">
-  {% for pole in pole %}
+  {% for pole in pole if not (pole.nazev == 'dodavatel' and tab.jmeno == 'material') %}
     {% set zamceno = (not novy) and pole.nazev in tab.klic %}
     <div {% if pole.nazev in ('nazev','url','poznamka','stav_ceny','b2b_dodavatel') %}class="cela"{% endif %}>
       <label>{{ pole.popis }}{% if pole.povinne %} *{% endif %}</label>
-      {% if pole.typ == 'volba' %}
+      {% if pole.typ == 'firma' %}
+        {{ vyber_zaznam(pole.nazev, 'dodavatel_firma', p[pole.nazev], p.dodavatel if p[pole.nazev] else '',
+                        placeholder='Vyberte firmu dodavatele (nepovinné)…') }}
+        {% if p[pole.nazev] %}<div class="napoveda"><a href="/firmy/{{ p[pole.nazev] }}">Otevřít kartu firmy</a></div>{% endif %}
+        {% if not p[pole.nazev] %}
+          <input type="hidden" name="dodavatel" value="{{ p.dodavatel or '' }}">
+          {% if p.dodavatel %}<div class="napoveda" style="color:var(--warn)">Dosud jen text „{{ p.dodavatel }}“ – firma nenalezena, vyberte ji nebo založte (+).</div>{% endif %}
+        {% endif %}
+      {% elif pole.typ == 'volba' %}
         <select name="{{ pole.nazev }}">{% for v in pole.volby %}<option {% if p[pole.nazev] == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
       {% elif pole.typ == 'datum' %}
         <input type="date" name="{{ pole.nazev }}" value="{{ p[pole.nazev] | vstup }}">
@@ -53,6 +62,7 @@
   {% for pole in pole %}
     <tr><th style="width:42%">{{ pole.popis }}</th>
       <td>{% if pole.nazev == 'url' and p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.url | truncate(60) }}</a>
+          {% elif pole.typ == 'firma' %}{% if p[pole.nazev] %}<a href="/firmy/{{ p[pole.nazev] }}">{{ p.dodavatel }}</a>{% else %}<span class="napoveda">nepropojeno</span>{% endif %}
           {% else %}{{ p[pole.nazev] | hodnota }}{% endif %}</td></tr>
   {% endfor %}
   {% if tab.jmeno == 'material' %}<tr><th>Cena za MJ</th><td><strong>{{ p.cena_mj | cislo(2) }} Kč</strong></td></tr>{% endif %}

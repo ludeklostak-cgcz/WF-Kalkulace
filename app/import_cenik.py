@@ -257,6 +257,9 @@ def nahled(conn, data, produkt=None):
             k = tuple(z[x] for x in tab.klic)
             klice.add(k)
             stary = aktualni.get(k)
+            if tab is cenik.MATERIAL:                 # dodavatel jako při uložení (propojení s firmou podle názvu)
+                z = dict(z)
+                cenik.dodavatel_materialu(conn, z, stary, zapis=False)
             if stary is None:
                 nove.append(z)
             else:

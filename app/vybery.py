@@ -111,6 +111,45 @@ def _hledej_firmy(conn, q, limit, u):
             for z in firmy.seznam(conn, q, limit=limit)]
 
 
+def _hledej_firmy_dodavatele(conn, q, limit, u):
+    """Firmy pro dodavatele materiálu: nejdřív firmy se vztahem Dodavatel, pak ostatní."""
+    from . import firmy
+    rady = firmy.seznam(conn, q, limit=max(limit, 300))
+    rady = sorted(rady, key=lambda z: (0 if "dodavatel" in (z["vztahy_kody"] or []) else 1, (z["nazev"] or "").lower()))
+    return [{"id": z["id"], "nazev": z["nazev"],
+             "popis": " · ".join(x for x in (f"IČO {z['ico']}" if z["ico"] else "", z["mesto"],
+                                             ", ".join(z["vztahy"] or [])) if x), "data": {}}
+            for z in rady[:limit]]
+
+
+def _pridej_firmu_dodavatele(conn, kdo, f):
+    """Nová firma se vztahem Dodavatel (a nákupním profilem). Stejné IČO = existující firma, jen dostane vztah."""
+    import re
+    from . import firmy, poptavky as pp
+    nazev = " ".join(str(f.get("nazev") or "").split())[:300]
+    if not nazev:
+        raise HTTPException(status_code=400, detail="Vyplňte název firmy.")
+    ico = re.sub(r"\s", "", str(f.get("ico") or ""))
+    if ico:
+        ico = ico.zfill(8)
+        if not pp.ico_platne(ico):
+            raise HTTPException(status_code=400, detail=f"IČO {ico} není platné.")
+        z = conn.execute("SELECT * FROM zakaznik WHERE ico = %s AND smazano IS NULL", (ico,)).fetchone()
+        if z:
+            firmy.pridej_vztah(conn, z["id"], "dodavatel")
+            return {"id": z["id"], "nazev": z["nazev"], "popis": f"IČO {ico} · už v CRM", "data": {}}
+    email = str(f.get("email") or "").strip().lower() or None
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(status_code=400, detail="Neplatný e-mail.")
+    d = {"typ": "firma", "nazev": nazev, "ico": ico or None, "dic": None, "adresa": "", "email": email,
+         "telefon": str(f.get("telefon") or "").strip()[:50], "raynet_id": None, "poznamka": ""}
+    z, _ = pp.zakaznik_zaloz(conn, kdo, d, prestoze_email=True, vztahy=("dodavatel",))
+    web = str(f.get("web") or "").strip()[:300]
+    if web:
+        conn.execute("UPDATE zakaznik SET web = %s WHERE id = %s", (web, z["id"]))
+    return {"id": z["id"], "nazev": z["nazev"], "popis": f"IČO {ico}" if ico else "nová firma", "data": {}}
+
+
 def _hledej_produkty(conn, q, limit, u):
     from . import produkty
     return [{"id": k["id"], "nazev": k["kod"],
@@ -195,6 +234,16 @@ VYBERY = {
         "titulek": "Vyberte firmu", "novy": None,
         "cteni": "zakaznici", "pridani": None,
         "hledej": _hledej_firmy, "pridej": None, "pole": [],
+    },
+    "dodavatel_firma": {
+        "titulek": "Vyberte firmu dodavatele", "novy": "Nová firma – dodavatel",
+        "cteni": "cenik", "pridani": "cenik",
+        "hledej": _hledej_firmy_dodavatele, "pridej": _pridej_firmu_dodavatele,
+        "pole": [{"jmeno": "nazev", "popis": "Název firmy", "povinne": True},
+                 {"jmeno": "ico", "popis": "IČO"},
+                 {"jmeno": "email", "popis": "E-mail", "typ": "email"},
+                 {"jmeno": "telefon", "popis": "Telefon"},
+                 {"jmeno": "web", "popis": "Web"}],
     },
     "karta": {
         "titulek": "Vyberte skladovou kartu", "novy": None,

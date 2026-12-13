@@ -19,7 +19,7 @@ ZAMEK_CENIKU = 4711_0001
 class Pole:
     nazev: str              # sloupec v DB
     popis: str              # popisek ve formuláři
-    typ: str = "text"       # text | cislo | datum | volba
+    typ: str = "text"       # text | cislo | datum | volba | firma (odkaz na kartu firmy, id nebo prázdné)
     povinne: bool = False
     volby: tuple = ()
     citlive: bool = False   # B2B nákupní ceny – vidí jen admin, správce cen a čtenář
@@ -48,7 +48,9 @@ MATERIAL = Tabulka(
         Pole("cena_nj", "Cena za nákupní jednotku (Kč bez DPH)", "cislo", povinne=True),
         Pole("mnozstvi_nj", "Množství v nákupní jednotce", "cislo", povinne=True),
         Pole("mj", "Měrná jednotka (MJ)", povinne=True),
-        Pole("dodavatel", "Dodavatel"),
+        Pole("dodavatel_firma_id", "Dodavatel", "firma",
+             napoveda="Karta firmy (nepovinné). Neznámého dodavatele založíte tlačítkem + v okně výběru."),
+        Pole("dodavatel", "Dodavatel (text)", napoveda="Název z tabulky ceníku; u propojené firmy její název"),
         Pole("url", "URL dodavatele / produktu"),
         Pole("stav_ceny", "Stav ceny"),
         Pole("produkty", "Použití (produkty)", napoveda="např. pergola, carport, krov"),
@@ -141,6 +143,8 @@ def normalizuj(tab, zaznam):
                 v = v.quantize(Decimal("0.0001"))
         elif p.typ == "datum":
             v = precti_datum(v, p.popis)
+        elif p.typ == "firma":
+            v = int(v) if str(v or "").strip().isdigit() else None
         else:
             v = (str(v).strip() if v is not None else "")
             if p.typ == "volba" and v and v not in p.volby:
@@ -242,6 +246,37 @@ class Zmena:
     novy: dict | None        # None = vyřadit položku
 
 
+def firma_podle_nazvu(conn, nazev):
+    """Jediná nesmazaná firma s tímto názvem (bez ohledu na velikost písmen), jinak None."""
+    nazev = (nazev or "").strip()
+    if not nazev:
+        return None
+    r = conn.execute("SELECT min(id) AS id, count(*) AS n FROM zakaznik WHERE smazano IS NULL "
+                     "AND lower(trim(nazev)) = lower(%s)", (nazev,)).fetchone()
+    return r["id"] if r["n"] == 1 else None
+
+
+def dodavatel_materialu(conn, novy, stary, zapis=True):
+    """Dodavatel materiálu: vybraná firma → text = její název; jen text (import z tabulky, starší položka) →
+    propojí se s firmou stejného názvu; import se stejným textem jako dosud nezruší ruční propojení."""
+    fid = novy.get("dodavatel_firma_id")
+    if fid is None and novy.get("dodavatel"):
+        fid = firma_podle_nazvu(conn, novy["dodavatel"])
+        if fid is None and stary is not None and stary.get("dodavatel_firma_id") \
+                and (stary.get("dodavatel") or "").strip().lower() == novy["dodavatel"].strip().lower():
+            fid = stary["dodavatel_firma_id"]
+    if fid is not None:
+        f = conn.execute("SELECT id, nazev FROM zakaznik WHERE id = %s", (fid,)).fetchone()
+        if f is None:
+            raise HTTPException(status_code=400, detail="Vybraná firma dodavatele neexistuje.")
+        novy["dodavatel_firma_id"], novy["dodavatel"] = f["id"], f["nazev"]
+        if zapis:
+            from . import firmy
+            firmy.pridej_vztah(conn, f["id"], "dodavatel")
+    else:
+        novy["dodavatel_firma_id"] = None
+
+
 def uloz(conn, autor, zmeny, zdroj="ruční úprava", poznamka=""):
     """Uloží změny jako jednu novou verzi ceníku. Vrací (číslo verze | None, souhrn).
 
@@ -256,6 +291,9 @@ def uloz(conn, autor, zmeny, zdroj="ruční úprava", poznamka=""):
             if stary is not None:
                 plan.append((z, stary, "vyrazeni", []))
             continue
+        if z.tab is MATERIAL:
+            z.novy = dict(z.novy)
+            dodavatel_materialu(conn, z.novy, stary)
         if stary is None:
             plan.append((z, None, "zalozeni", []))
             continue

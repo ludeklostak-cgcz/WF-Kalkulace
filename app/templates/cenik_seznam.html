@@ -31,6 +31,7 @@
     {% elif s in ('cena_mj','b2b_cena_mj') %}<td class="cislo" data-hodnota="{{ p[s] if p[s] is not none else '' }}">{{ p[s] | cislo(2) }}</td>
     {% elif s == 'hodnota' %}<td class="cislo">{% if p.hodnota is not none %}{{ p.hodnota | cislo }}{% else %}{{ p.hodnota_text }}{% endif %}</td>
     {% elif s == 'nazev' %}<td><a href="{{ odkaz }}" class="tichy">{{ p[s] }}</a></td>
+    {% elif s == 'dodavatel' and tab.jmeno == 'material' %}<td>{% if p.dodavatel_firma_id %}<a href="/firmy/{{ p.dodavatel_firma_id }}" class="tichy">{{ p.dodavatel }}</a>{% elif p.dodavatel %}<span title="Firma nepropojena">{{ p.dodavatel }} <span class="napoveda">(text)</span></span>{% endif %}</td>
     {% else %}<td>{{ p[s] | hodnota }}</td>{% endif %}
     {% endfor %}
   </tr>

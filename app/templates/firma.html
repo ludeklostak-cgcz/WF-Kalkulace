@@ -255,9 +255,20 @@
   {% endfor %}
 </table>
 {% elif not je_dodavatel %}
-<p class="napoveda">Firma není dodavatel. Když v Základu zaškrtnete vztah „Dodavatel“, založí se nákupní údaje (lhůta, e-mail pro objednávky, zástupce) a firma se objeví ve výběru dodavatelů.</p>
+{% if not material_cenik %}<p class="napoveda">Firma není dodavatel. Když v Základu zaškrtnete vztah „Dodavatel“, založí se nákupní údaje (lhůta, e-mail pro objednávky, zástupce) a firma se objeví ve výběru dodavatelů.</p>{% endif %}
 {% else %}
 <p class="napoveda">Nákupní údaje vidí jen uživatelé s právem čtení dodavatelů.</p>
+{% endif %}
+{% if material_cenik %}
+<h2 style="margin-top:20px">Materiál v ceníku od této firmy ({{ material_cenik | length }})</h2>
+<table class="seznam">
+  <tr><th>ID</th><th>Název</th><th>Kategorie</th><th class="cislo">Cena / MJ</th><th>Aktualizováno</th></tr>
+  {% for m in material_cenik %}
+  <tr><td><a href="/cenik/material/polozka?k={{ m.id | urlencode }}"><strong>{{ m.id }}</strong></a></td><td>{{ m.nazev }}</td>
+    <td>{{ m.kategorie or '' }}</td><td class="cislo">{{ m.cena_mj | cislo(2) }} Kč / {{ m.mj }}</td>
+    <td>{{ m.aktualizovano | datum }}</td></tr>
+  {% endfor %}
+</table>
 {% endif %}
 </section>
 
