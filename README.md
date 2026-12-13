@@ -293,6 +293,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   s odkazem `/portal/servis/{c}` (portál: hlášení, hotovo, fotky; e-mail řešiteli). Karta firmy (záložky Reklamace,
   Servis), zakázka, boční panel; náklady neplaceného servisu a reklamací ve vyhodnocení zakázky (skupina „servis“).
 - 1.7.1: slovenské texty zpráv četám sjednocené se slovníkem pojmů (četa → partia).
+- 1.8.0: GOOGLE DISK podle Stavby-legal (migrace 051; `app/disk.py`, `disk_zapis.py`, `disk_web.py`, Správa → Google Disk).
+  Sdílené disky: 000_CG_APLIKACE (0AEkMScTkD91QUk9PVA) / Wood-Forte / Firmy / „Název (IČO)“ a 007_WOOD_FORTE
+  (0ACzK3doOh1ZOUk9PVA) / složka výrobku (`disk.PRODUKTY`: 001_Carport … 008_Stěny = akustika) / „Klient – OWF-…“ (bez roku;
+  do přidělení kódu „Klient – P-…“, `disk_zapis.slozka_op` přejmenuje) / podsložky 01–06 (`PODSLOZKY_OP`, názvy jdou
+  změnit). Nahrání ve vlákně po commitu (`db.po_commitu`, `disk.na_pozadi`), pak obsah z DB pryč (priloha.obsah = '',
+  *_foto.data = '', protokol.pdf / smlouva.podepsany_soubor = NULL; id v disk_id / pdf_disk_id / podepsany_disk_id),
+  čtení `disk_zapis.nacti()`. Přílohy poptávky podle druhu, dokumenty firem, podepsané smlouvy, PDF a fotky protokolů,
+  fotky montáží a reklamací, PDF nabídky při schválení. Zapnuto = Cloud Run (K_SERVICE) nebo DISK_ZAPNUTO=1 + přepínač
+  ve Správě (výchozí vypnuto). Přesun starých souborů tlačítkem (`presun_vse`, advisory lock). Účet aplikace se ukáže
+  na stránce (metadata server). Obrázky skladových karet, produktů a návodu zůstávají v databázi (rychlé náhledy).
 
 ## Vzhled (v0.43.0)
 

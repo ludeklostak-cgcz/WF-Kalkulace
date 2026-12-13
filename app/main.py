@@ -120,6 +120,8 @@ from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
 app.include_router(vyhodnoceni_web.router)
 from . import servis_web  # noqa: E402
 app.include_router(servis_web.router)
+from . import disk_web  # noqa: E402
+app.include_router(disk_web.router)
 app.include_router(montaze_web.router)
 app.include_router(portal_web.router)
 

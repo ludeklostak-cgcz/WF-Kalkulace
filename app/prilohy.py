@@ -62,6 +62,8 @@ def uloz(conn, kdo, pid, nazev, mime, obsah, zdroj, druh=None, ai_navrh_id=None,
         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
         (pid, ai_navrh_id, nazev, mime, len(obsah), sha, obsah, druh if druh in DRUHY else odhad_druhu(nazev, mime),
          zdroj, popis, kdo)).fetchone()
+    from . import disk, disk_zapis
+    disk.na_pozadi(disk_zapis.priloha, r["id"], conn=conn)           # kopie na Google Disk, pak z DB pryč
     if pid is not None:
         pp.udalost(conn, pid, kdo, "zmena", f"Příloha {nazev} ({DRUHY[druh if druh in DRUHY else odhad_druhu(nazev, mime)]}, "
                                             f"{velikost_text(len(obsah))})")
@@ -85,7 +87,8 @@ def soubor(conn, pid, prid):
                      (prid, pid)).fetchone()
     if r is None:
         raise HTTPException(status_code=404, detail="Příloha nenalezena.")
-    return r
+    from .disk_zapis import nacti
+    return {**r, "obsah": nacti(r["obsah"], r["disk_id"])}
 
 
 def smaz(conn, kdo, p, prid):
@@ -101,9 +104,11 @@ def pro_analyzu(conn, pid, ids):
     """Uložené přílohy vybrané k analýze Claudem: [(id, název, mime, obsah)] – jen PDF a obrázky."""
     if not ids:
         return []
-    rows = conn.execute("SELECT id, nazev, mime, obsah FROM priloha WHERE poptavka_id = %s AND id = ANY(%s::uuid[]) "
+    from .disk_zapis import nacti
+    rows = conn.execute("SELECT id, nazev, mime, obsah, disk_id FROM priloha WHERE poptavka_id = %s AND id = ANY(%s::uuid[]) "
                         "AND smazano IS NULL ORDER BY vytvoreno", (pid, list(ids))).fetchall()
-    return [(r["id"], r["nazev"], *_pro_claude(r["mime"], bytes(r["obsah"]))) for r in rows if r["mime"] in PRO_CLAUDE]
+    return [(r["id"], r["nazev"], *_pro_claude(r["mime"], nacti(r["obsah"], r["disk_id"]))) for r in rows
+            if r["mime"] in PRO_CLAUDE]
 
 
 def _pro_claude(mime, obsah):

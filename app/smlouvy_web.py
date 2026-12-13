@@ -322,9 +322,11 @@ async def smlouva_soubor(cislo: str, fmt: str, u=Depends(auth.pravo("smlouvy", "
     if not s:
         raise HTTPException(status_code=404, detail="Smlouva nenalezena.")
     if fmt == "podepsana":
-        if not s["podepsany_soubor"]:
+        from .disk_zapis import nacti
+        data = nacti(s["podepsany_soubor"], s.get("podepsany_disk_id"))
+        if not data:
             raise HTTPException(status_code=404, detail="Podepsaná smlouva není nahraná.")
-        return Response(bytes(s["podepsany_soubor"]), media_type=s["podepsany_mime"] or "application/octet-stream",
+        return Response(data, media_type=s["podepsany_mime"] or "application/octet-stream",
                         headers={"Content-Disposition": _disp(s["podepsany_nazev"] or f"{cislo}_podepsana.pdf")})
     from . import preklady_dok
     obsah = await run_in_threadpool(preklady_dok.prelozit_docx, sm.docx(s), s.get("jazyk") or "cs")
@@ -473,7 +475,8 @@ def protokol_pdf(cislo: str, u=Depends(auth.pravo("protokoly", "cteni"))):
         p = pk.detail(conn, cislo)
         if not p:
             raise HTTPException(status_code=404, detail="Protokol nenalezen.")
-        data = bytes(p["pdf"]) if p["pdf"] else pk.pdf(conn, p)            # rozpracovaný = náhled
+        from .disk_zapis import nacti
+        data = nacti(p["pdf"], p.get("pdf_disk_id")) or pk.pdf(conn, p)    # rozpracovaný = náhled
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(pk.DRUHY[p['druh']].replace(' ', '_') + '_' + cislo + '.pdf')}"})
 

@@ -158,7 +158,8 @@ def foto(conn, mid, fid):
     r = conn.execute("SELECT * FROM montaz_foto WHERE montaz_id = %s AND id = %s", (mid, fid)).fetchone()
     if r is None:
         raise HTTPException(status_code=404, detail="Fotka nenalezena.")
-    return r
+    from .disk_zapis import nacti
+    return {**r, "data": nacti(r["data"], r["disk_id"])}
 
 
 def cety(conn, jen_aktivni=True):
@@ -565,8 +566,10 @@ def pridej_fotky(conn, kdo, cislo, soubory):
             raise HTTPException(status_code=400, detail="Nahrávat jde jen fotky.")
         if len(data) > MAX_FOTO:
             raise HTTPException(status_code=400, detail="Fotka je větší než 12 MB.")
-        conn.execute("INSERT INTO montaz_foto (montaz_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s)",
-                     (m["id"], data, mime, (nazev or "foto.jpg")[:200], kdo))
+        fid = conn.execute("INSERT INTO montaz_foto (montaz_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s) "
+                           "RETURNING id", (m["id"], data, mime, (nazev or "foto.jpg")[:200], kdo)).fetchone()["id"]
+        from . import disk, disk_zapis
+        disk.na_pozadi(disk_zapis.montaz_foto, fid, conn=conn)
         n += 1
     if n:
         udalost(conn, m["id"], kdo, f"Nahráno fotek: {n}")

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulek %}Google Disk{% endblock %}
+{% block drobky %}<a href="/nastaveni">Správa</a>{% endblock %}
+{% block obsah %}
+<h1>Google Disk</h1>
+<p class="podnadpis pomoc">Soubory obchodních případů se ukládají na sdílený disk 007_WOOD_FORTE (složka výrobku / „Klient – OWF-…“),
+  ostatní soubory aplikace na 000_CG_APLIKACE / Wood-Forte. Po nahrání se obsah z databáze maže, v aplikaci zůstane záznam
+  a soubor se při otevření načte z Disku.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="karta">
+  <h2>Stav</h2>
+  <div class="dlazdice">
+    <div class="dlazdice-cislo{% if not zapnuto %} cervene-ram{% endif %}"><span>Ukládání na Disk</span><strong style="font-size:1.1rem">{{ 'zapnuto' if zapnuto else 'vypnuto' }}</strong>
+      <small>{% if not prostredi %}v tomto prostředí Disk neběží (jen na serveru){% elif not zapnuto %}zapněte po nastavení práv a testu{% else %}nové soubory jdou na Disk{% endif %}</small></div>
+    <div class="dlazdice-cislo"><span>Účet aplikace</span><strong style="font-size:.95rem;word-break:break-all">{{ ucet or '—' }}</strong>
+      <small>tomuto účtu dejte na oba sdílené disky roli Správce obsahu</small></div>
+    <div class="dlazdice-cislo"><span>Na Disku</span><strong style="font-size:1.1rem">{{ pripadu }}</strong><small>složek obchodních případů · {{ slozek }} složek celkem</small></div>
+    <div class="dlazdice-cislo"><span>Zbývá v databázi</span><strong style="font-size:1.1rem">{{ zbyva.values() | sum }}</strong>
+      <small>{% for k, v in zbyva.items() if v %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% else %}vše je na Disku{% endfor %}</small></div>
+  </div>
+  {% if prostredi %}
+  <div class="radek" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+    <a class="btn sedy" href="/nastaveni/disk?test=1">Otestovat připojení</a>
+    {% if muze and zapnuto and zbyva.values() | sum %}<form method="post" action="/nastaveni/disk/presun"
+      onsubmit="return confirm('Nahrát na Disk všechny soubory, které jsou ještě v databázi? Poběží na pozadí, obsah se pak z databáze smaže.')">
+      <button class="btn">Přesunout soubory z databáze na Disk</button></form>{% endif %}
+  </div>
+  {% endif %}
+  {% if vysledek %}
+  <table style="margin-top:10px">
+    <tr><th>Disk aplikace</th><td>{{ vysledek.aplikace_disk }}</td></tr>
+    <tr><th>Disk obchodních případů</th><td>{{ vysledek.zakazky_disk }}</td></tr>
+    <tr><th>Složka aplikace</th><td>{% if vysledek.slozka.startswith('OK – ') %}OK – <a href="{{ vysledek.slozka[5:] }}" target="_blank" rel="noopener">otevřít</a>{% else %}{{ vysledek.slozka }}{% endif %}</td></tr>
+  </table>
+  {% endif %}
+</div>
+
+<form method="post" action="/nastaveni/disk" class="karta">
+  <h2>Nastavení</h2>
+  <div class="mrizka">
+    <div class="cela"><label class="zaskrt"><input type="checkbox" name="zapnuto" value="1" {% if n.zapnuto %}checked{% endif %} {% if not muze %}disabled{% endif %}>
+      ukládat soubory na Google Disk</label></div>
+    <div><label>Sdílený disk aplikace (ID)</label><input type="text" name="aplikace_disk" value="{{ n.aplikace_disk }}"><span class="napoveda pomoc">000_CG_APLIKACE</span></div>
+    <div><label>Složka aplikace</label><input type="text" name="aplikace_slozka" value="{{ n.aplikace_slozka }}"></div>
+    <div><label>Sdílený disk obchodních případů (ID)</label><input type="text" name="zakazky_disk" value="{{ n.zakazky_disk }}"><span class="napoveda pomoc">007_WOOD_FORTE</span></div>
+  </div>
+  <h3 style="margin-top:16px">Podsložky obchodního případu</h3>
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Podsložka</th><th>Co se do ní ukládá</th></tr>
+    {% for k, nazev in n.podslozky.items() %}
+    <tr><td style="width:40%"><input type="text" name="pod_{{ k }}" value="{{ nazev }}" maxlength="80"></td><td class="napoveda">{{ POPIS[k] }}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="napoveda pomoc">Přejmenování platí pro nově zakládané složky; existující složky na Disku přejmenujte ručně.</p>
+  <h3 style="margin-top:16px">Složky výrobků na 007_WOOD_FORTE</h3>
+  <p class="napoveda">{% for k, v in SLOZKY.items() %}{{ PRODUKTY[k] }} → <strong>{{ v }}</strong>{% if not loop.last %} · {% endif %}{% endfor %} · ostatní → {{ OSTATNI }}</p>
+  {% if muze %}<p><button class="btn ulozit">Uložit</button></p>{% endif %}
+</form>
+
+<div class="karta">
+  <h2>Kam se co ukládá</h2>
+  <table class="seznam" data-mrizka="ne">
+    <tr><th>Soubor</th><th>Složka</th></tr>
+    <tr><td>Přílohy poptávky (fotky, zaměření, e-maily, ostatní)</td><td>007_WOOD_FORTE / výrobek / Klient – OWF-… / {{ n.podslozky.podklady }}</td></tr>
+    <tr><td>Výkresy, projektová dokumentace, statika</td><td>… / {{ n.podslozky.projekt }}</td></tr>
+    <tr><td>PDF nabídky při schválení kalkulace</td><td>… / {{ n.podslozky.nabidka }}</td></tr>
+    <tr><td>Podepsané smlouvy, předávací protokoly a dodací listy (PDF, fotky)</td><td>… / {{ n.podslozky.smlouvy }}</td></tr>
+    <tr><td>Fotky z montáže (i z portálu čet)</td><td>… / {{ n.podslozky.montaz }}</td></tr>
+    <tr><td>Fotky k reklamacím a servisu zakázky</td><td>… / {{ n.podslozky.servis }}</td></tr>
+    <tr><td>Dokumenty firmy, rámcové smlouvy, reklamace bez zakázky</td><td>000_CG_APLIKACE / {{ n.aplikace_slozka }} / Firmy / Název (IČO)</td></tr>
+  </table>
+  <p class="napoveda pomoc">Složka případu vznikne s prvním souborem (nebo při schválení kalkulace). Dokud poptávka nemá kód OP,
+    jmenuje se „Klient – P-26-…“, po přidělení kódu se přejmenuje na „Klient – OWF-26-…“.</p>
+</div>
+{% endblock %}

@@ -627,6 +627,8 @@ def zmen_stav(conn, kdo, cislo, novy, podepsano=None, soubor=None):
         conn.execute("UPDATE smlouva SET stav = 'podepsana', podepsano = %s, podepsany_soubor = %s, podepsany_nazev = %s, "
                      "podepsany_mime = %s, zmeneno = now() WHERE id = %s",
                      (podepsano or dt.date.today(), data, nazev, mime, s["id"]))
+        from . import disk, disk_zapis
+        disk.na_pozadi(disk_zapis.smlouva, s["id"], conn=conn)
     elif novy == "odeslana":
         conn.execute("UPDATE smlouva SET stav = 'odeslana', odeslano = now(), zmeneno = now() WHERE id = %s", (s["id"],))
     elif novy == "koncept":

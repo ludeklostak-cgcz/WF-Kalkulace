@@ -35,9 +35,23 @@ def zavri():
 
 @contextmanager
 def spojeni():
-    """Spojení v transakci: na konci bloku commit, při výjimce rollback."""
+    """Spojení v transakci: na konci bloku commit, při výjimce rollback. Po commitu se spustí úlohy zaregistrované
+    přes po_commitu(conn, …) – např. nahrání na Google Disk, které potřebuje už uložený záznam."""
     with otevri().connection() as conn:
+        conn.po_commitu = []
         yield conn
+        ulohy = list(conn.po_commitu)
+        conn.po_commitu = []
+    for funkce in ulohy:
+        funkce()
+
+
+def po_commitu(conn, funkce):
+    """Spustí funkce() po úspěšném uložení transakce conn (bez spojení ze spojeni() hned)."""
+    if conn is not None and isinstance(getattr(conn, "po_commitu", None), list):
+        conn.po_commitu.append(funkce)
+    else:
+        funkce()
 
 
 def migruj():

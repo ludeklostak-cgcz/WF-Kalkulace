@@ -561,6 +561,8 @@ def dokument_uloz(conn, kdo, fid, nazev, mime, obsah, druh, popis):
                      (fid, nazev, prilohy.mime_souboru(nazev, mime), len(obsah), hashlib.sha256(obsah).hexdigest(),
                       obsah, druh, (popis or "").strip()[:500], kdo)).fetchone()
     audit.zapis(conn, kdo, "zakaznik", fid, "dokument_nahran", None, {"nazev": nazev, "druh": druh})
+    from . import disk, disk_zapis
+    disk.na_pozadi(disk_zapis.priloha, r["id"], conn=conn)           # do složky firmy na Google Disku
     return r["id"]
 
 
@@ -568,7 +570,8 @@ def dokument(conn, fid, did):
     r = conn.execute("SELECT * FROM priloha WHERE id = %s AND firma_id = %s AND smazano IS NULL", (did, fid)).fetchone()
     if r is None:
         raise HTTPException(status_code=404, detail="Dokument nenalezen.")
-    return r
+    from .disk_zapis import nacti
+    return {**r, "obsah": nacti(r["obsah"], r["disk_id"])}
 
 
 def dokument_smaz(conn, kdo, fid, did):

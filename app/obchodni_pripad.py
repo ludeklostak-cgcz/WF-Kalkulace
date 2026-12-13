@@ -1,15 +1,13 @@
 """Obchodní případ v aplikaci (místo Raynetu, Luděk 11. 12. 2026).
 
-Při schválení kalkulace: kód OP OWF-RR-NNNN (navazuje na řadu z Raynetu), složka na Disku (rok / klient / „kód –
-výrobek“ / 01–03 s PDF nabídky a přílohami) a úkol obchodníkovi „odeslat nabídku klientovi“. Chyba Disku nezastaví
-schválení, zapíše se do historie poptávky.
+Při schválení kalkulace: kód OP OWF-RR-NNNN (navazuje na řadu z Raynetu), složka na Google Disku (007_WOOD_FORTE /
+výrobek / „Klient – OWF-…“ s PDF nabídky; přílohy poptávky se tam nahrávají samy) a úkol obchodníkovi „odeslat nabídku
+klientovi“. Chyba Disku nezastaví schválení, zapíše se do historie poptávky.
 """
 import datetime as dt
 import logging
 import re
 from zoneinfo import ZoneInfo
-
-from psycopg.types.json import Jsonb
 
 from . import aktivity, db, disk
 from . import kalkulace as kk
@@ -35,6 +33,8 @@ def prirad_kod(conn, kdo, p):
                  (rok, dalsi, dalsi))
     kod = f"OWF-{rok:02d}-{dalsi:04d}"
     conn.execute("UPDATE poptavka SET kod_op = %s, zmeneno = now() WHERE id = %s", (kod, p["id"]))
+    from . import disk_zapis
+    disk.na_pozadi(disk_zapis.prejmenuj_op, p["id"], conn=conn)       # složka „Klient – P-…“ → „Klient – OWF-…“
     pp.udalost(conn, p["id"], kdo, "zmena", f"Přidělen kód obchodního případu {kod}")
     return kod
 
@@ -70,31 +70,22 @@ def ukol_odeslat(conn, kdo, p, k, kod):
 
 
 def _disk(cislo, verze, kod):
-    """Složka OP (rok / klient / „kód – výrobek“ / 01–03), PDF nabídky do 01 a přílohy poptávky do 02."""
+    """Složka OP na Disku (založí / přejmenuje) a PDF nabídky do „Nabídky a kalkulace“; přílohy poptávky, které tam
+    ještě nejsou, se nahrají taky (obsah pak z databáze zmizí)."""
+    from . import disk_zapis
     from .kalkulace_web import pdf_nabidky
-    with db.spojeni() as conn:
-        p = pp.poptavka(conn, cislo)
-        z = pp.zakaznik(conn, p["zakaznik_id"])
-        slozky = p.get("slozky") or {}
-    if not slozky.get("op"):
-        slozky = disk.slozky_op(z["nazev"], f"{kod} – {pp.PRODUKTY.get(p['produkt'], p['produkt'])}",
-                                (p.get("vytvoreno") or dt.datetime.now()).year)
-        with db.spojeni() as conn:
-            conn.execute("UPDATE poptavka SET slozky = %s, slozka_url = %s WHERE cislo = %s",
-                         (Jsonb(slozky), disk.url_slozky(slozky["op"]), cislo))
     with db.spojeni() as conn:
         p = pp.poptavka(conn, cislo)
         k = kk.kalkulace(conn, p, verze)
         pdf, nazev = pdf_nabidky(conn, p, k)
-        nahrat = conn.execute("SELECT id, nazev, mime, obsah FROM priloha WHERE poptavka_id = %s AND smazano IS NULL "
-                              "AND disk_id IS NULL AND druh <> 'nabidka' ORDER BY id", (p["id"],)).fetchall()
+        prilohy = [r["id"] for r in conn.execute("SELECT id FROM priloha WHERE poptavka_id = %s AND smazano IS NULL "
+                                                  "AND octet_length(obsah) > 0", (p["id"],)).fetchall()]
+    slozky = disk_zapis.slozka_op(p["id"])
     disk.nahraj(slozky["nabidka"], nazev.replace(".pdf", f" (V{verze}).pdf") if f"V{verze}" not in nazev else nazev,
-                "application/pdf", pdf)
-    for r in nahrat:
-        fid = disk.nahraj(slozky["podklady"], r["nazev"], r["mime"], bytes(r["obsah"]))
-        with db.spojeni() as conn:
-            conn.execute("UPDATE priloha SET disk_id = %s WHERE id = %s", (fid, r["id"]))
-    return disk.url_slozky(slozky["op"])
+                pdf, "application/pdf")
+    for prid in prilohy:
+        disk_zapis.priloha(prid)
+    return disk.odkaz_slozky(slozky["op"])
 
 
 def po_schvaleni(cislo, verze, kdo):

@@ -8,7 +8,7 @@
     {% from "_jazyk_dokumentu.html" import volba_jazyka with context %}{{ volba_jazyka('/smlouvy/' ~ s.cislo ~ '/jazyk', s.jazyk, s.stav == 'koncept') }}
     <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.pdf" target="_blank">{{ ikona('pdf') }} PDF</a>
     <a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.docx">{{ ikona('word') }} Word</a>
-    {% if s.podepsany_soubor %}<a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.podepsana">{{ ikona('ok') }} Podepsaná</a>{% endif %}
+    {% if s.podepsany_soubor or s.podepsany_disk_id %}<a class="btn sedy" href="/smlouvy/{{ s.cislo }}/soubor.podepsana">{{ ikona('ok') }} Podepsaná</a>{% endif %}
   </div></div>
 <p class="podnadpis"><a href="/firmy/{{ s.zakaznik_id }}">{{ s.zakaznik }}</a>
   {% if s.nabidka_cislo %} · nabídka <a href="/nabidky/{{ s.nabidka_cislo }}">{{ s.nabidka_cislo }}</a>{% endif %}

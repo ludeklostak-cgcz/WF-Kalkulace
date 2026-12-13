@@ -156,7 +156,8 @@ def foto(conn, pid, fid):
     r = conn.execute("SELECT * FROM servis_foto WHERE pripad_id = %s AND id = %s", (pid, fid)).fetchone()
     if r is None:
         raise HTTPException(status_code=404, detail="Fotka nenalezena.")
-    return r
+    from .disk_zapis import nacti
+    return {**r, "data": nacti(r["data"], r["disk_id"])}
 
 
 def zaruka_zakazky(conn, zakazka_id):
@@ -385,8 +386,10 @@ def pridej_fotky(conn, kdo, cislo, soubory):
             raise HTTPException(status_code=400, detail="Nahrávat jde jen fotky.")
         if len(data) > MAX_FOTO:
             raise HTTPException(status_code=400, detail="Fotka je větší než 12 MB.")
-        conn.execute("INSERT INTO servis_foto (pripad_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s)",
-                     (s["id"], data, mime, (nazev or "foto.jpg")[:200], kdo))
+        fid = conn.execute("INSERT INTO servis_foto (pripad_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s) "
+                           "RETURNING id", (s["id"], data, mime, (nazev or "foto.jpg")[:200], kdo)).fetchone()["id"]
+        from . import disk, disk_zapis
+        disk.na_pozadi(disk_zapis.servis_foto, fid, conn=conn)
         n += 1
     if n:
         udalost(conn, s["id"], kdo, f"Nahráno fotek: {n}")

@@ -400,6 +400,9 @@ def poptavka_uprav(conn, kdo, cislo, d):
     udalost(conn, p["id"], kdo, "zmena", text)
     audit.zapis(conn, kdo, "poptavka", cislo, "zmena", {k: a for k, (a, _) in zmeny.items()},
                 {k: b for k, (_, b) in zmeny.items()})
+    if {"kod_op", "zakaznik_id"} & set(zmeny):
+        from . import disk, disk_zapis
+        disk.na_pozadi(disk_zapis.prejmenuj_op, p["id"], conn=conn)   # složka na Disku „Klient – kód OP“
     return True
 
 

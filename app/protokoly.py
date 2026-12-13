@@ -164,8 +164,10 @@ def pridej_fotky(conn, kdo, cislo, soubory):
             raise HTTPException(status_code=400, detail="Nahrávat jde jen fotky.")
         if len(data) > MAX_FOTO:
             raise HTTPException(status_code=400, detail="Fotka je větší než 12 MB.")
-        conn.execute("INSERT INTO protokol_foto (protokol_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s)",
-                     (p["id"], data, mime, (nazev or "foto.jpg")[:200], kdo))
+        fid = conn.execute("INSERT INTO protokol_foto (protokol_id, data, mime, nazev, vytvoril) VALUES (%s, %s, %s, %s, %s) "
+                           "RETURNING id", (p["id"], data, mime, (nazev or "foto.jpg")[:200], kdo)).fetchone()["id"]
+        from . import disk, disk_zapis
+        disk.na_pozadi(disk_zapis.protokol_foto, fid, conn=conn)
         n += 1
     return n
 
@@ -181,7 +183,8 @@ def foto(conn, cislo, fid):
                      "WHERE p.cislo = %s AND f.id = %s", (cislo, fid)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail="Fotka nenalezena.")
-    return r
+    from .disk_zapis import nacti
+    return {**r, "data": nacti(r["data"], r["disk_id"])}
 
 
 def uzavri(conn, kdo, cislo, poslat=True, zaklad=""):
@@ -197,6 +200,8 @@ def uzavri(conn, kdo, cislo, poslat=True, zaklad=""):
     d = detail(conn, cislo)
     pdf_data = pdf(conn, d)
     conn.execute("UPDATE protokol SET pdf = %s WHERE id = %s", (pdf_data, p["id"]))
+    from . import disk, disk_zapis
+    disk.na_pozadi(disk_zapis.protokol_pdf, p["id"], conn=conn)
     audit.zapis(conn, kdo, "protokol", cislo, "zmena", {"stav": "koncept"}, {"stav": "podepsano", "vysledek": p["vysledek"]})
     zprava = [f"{DRUHY[p['druh']]} {cislo} podepsán"]
     if p["zakazka_id"] and p["vysledek"] != "neprevzato":
@@ -218,7 +223,9 @@ def uzavri(conn, kdo, cislo, poslat=True, zaklad=""):
 
 def posli(conn, kdo, cislo):
     from . import brany
+    from .disk_zapis import nacti
     d = detail(conn, cislo)
+    d = {**d, "pdf": nacti(d["pdf"], d.get("pdf_disk_id")) or None}
     if not d["pdf"] or not d["email_klient"]:
         return False
     druh = DRUHY[d["druh"]]
@@ -321,7 +328,9 @@ def _pdf_cs(conn, d):
                 colWidths=[87 * mm, 87 * mm])
     pod.setStyle(TableStyle([("LINEABOVE", (0, 2), (-1, 2), 0.5, colors.HexColor("#8a97a5")), ("VALIGN", (0, 0), (-1, -1), "BOTTOM")]))
     obsah += [Spacer(1, 6 * mm), KeepTogether([pod])]
-    fot = conn.execute("SELECT data FROM protokol_foto WHERE protokol_id = %s ORDER BY id", (d["id"],)).fetchall()
+    from .disk_zapis import nacti
+    fot = [{"data": nacti(x["data"], x["disk_id"])} for x in
+           conn.execute("SELECT data, disk_id FROM protokol_foto WHERE protokol_id = %s ORDER BY id", (d["id"],)).fetchall()]
     if fot:
         obsah += [Spacer(1, 6 * mm), P(f"<b>Fotodokumentace</b> ({len(fot)})", "text")]
         bunky, radek = [], []
