@@ -116,3 +116,16 @@ def test_detaily_s_prekladem(cenik_krovu, admin):  # noqa: F811
                 "/sklad/karta/nova", "/produkty/novy", "/nakup/objednavky/nova", "/logistika/nova"):
         r = admin.get(url)
         assert r.status_code == 200, url
+
+
+def test_script_rozdeleny_jinjou_a_neprekladat():
+    nalez = []
+    preklady.zpracuj_sablonu('<script src="{{ x }}a.js" defer></script><p>Text dál</p><script>var a = "Načítám data";</script>',
+                             lambda d, t: nalez.append((d, t)))
+    assert ("text", "Text dál") in nalez and ("lit", "Načítám data") in nalez
+    preklady._cache.update(cas=1e18, slovniky={"sk": {"Uložit": "Uložiť"}})
+    try:
+        h = preklady.dopln_html('<b>Uložit</b><td translate="no"><span>Uložit</span></td><i>Uložit</i>', "sk")
+        assert h == '<b>Uložiť</b><td translate="no"><span>Uložit</span></td><i>Uložiť</i>'
+    finally:
+        preklady._cache.update(cas=0.0, slovniky={}, verze=None)

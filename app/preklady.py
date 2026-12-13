@@ -61,6 +61,8 @@ def _je_text(s, prisne=True):
         return False
     if re.search(r"%s|%\(|\bIS (NOT )?NULL\b|::|\b[a-z]\.[a-z_]+\b\s*(=|IS|<|>)", s):   # SQL a formáty
         return False
+    if re.search(r"[|^\\]|\$$|\(\?", s):                       # regulární výrazy
+        return False
     if prisne:
         return bool(_DIAKRITIKA.search(s) or re.search(r"[A-Za-zÀ-ž]{2,}\s+[A-Za-zÀ-ž]{2,}", s)
                     or re.fullmatch(r"[A-ZÀ-Ž][a-zà-ž]{2,}", s))
@@ -151,6 +153,8 @@ def _staticky(s, stav, fn):
                 break
             res.append(">")
             stav["tag"] = False
+            if stav.get("rezim_po_tagu"):               # otevírací <script>/<style>/<textarea> rozdělená Jinjou
+                stav["rezim"] = stav.pop("rezim_po_tagu")
             pos = j + 1
             continue
         if stav["rezim"] in ("script", "style", "textarea"):
@@ -168,6 +172,7 @@ def _staticky(s, stav, fn):
         if j < 0:
             break
         m = re.match(r"<(/?)([a-zA-Z0-9]+)", s[j:])
+        stav.pop("rezim_po_tagu", None)
         if m and not m.group(1) and m.group(2).lower() in ("script", "style", "textarea"):
             stav["rezim_po_tagu"] = m.group(2).lower()
         res.append("<")
@@ -308,7 +313,7 @@ def dopln_html(html, jazyk):
     def atr(m):
         p = sl.get(_norm(m.group(3)))
         return m.group(0) if p is None else f'{m.group(1)}{m.group(2)}"{p.replace(chr(34), "&quot;")}"'
-    casti, rezim = _ZNACKA.split(html), ""
+    casti, rezim, bez = _ZNACKA.split(html), "", []      # bez = zásobník značek s translate="no"
     for i, c in enumerate(casti):
         if i % 2:
             m = re.match(r"<(/?)([a-zA-Z0-9]+)", c)
@@ -316,9 +321,18 @@ def dopln_html(html, jazyk):
                 jm = m.group(2).lower()
                 if jm in ("script", "style", "textarea", "pre"):
                     rezim = "" if m.group(1) else jm
-            if not rezim or c.startswith("</"):
+                if bez and jm == bez[-1][0]:
+                    if m.group(1):
+                        bez[-1][1] -= 1
+                        if bez[-1][1] == 0:
+                            bez.pop()
+                    elif not c.endswith("/>"):
+                        bez[-1][1] += 1
+                elif not m.group(1) and 'translate="no"' in c and not c.endswith("/>"):
+                    bez.append([jm, 1])
+            if (not rezim or c.startswith("</")) and not bez:
                 casti[i] = _ATR.sub(atr, c)
-        elif not rezim:
+        elif not rezim and not bez:
             casti[i] = text(c)
     return "".join(casti)
 
