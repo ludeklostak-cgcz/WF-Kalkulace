@@ -249,6 +249,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   Správa → Návod k aplikaci: editor (Markdown, náhled, obrázky), stránky pro F1, skrytí, nová kapitola,
   „Načíst aktualizovaný návod“ (nové a nezměněné se převezmou, u ručně upravených volba ponechat / převzít).
   Při změně funkcí aplikace upravte i kapitolu v `app/navod/cs/`.
+- 1.4.0: NÁRODNÍ PROSTŘEDÍ – jazyk za uživatele (`uzivatel.jazyk`, migrace 047; menu pod jménem uživatele, Správa →
+  Uživatelé), první cizí jazyk slovenština. `app/preklady.py`: texty rozhraní se vytahují automaticky (statický text
+  šablon, atributy, řetězce v {{ }} a inline JS, texty z Pythonu, /static/*.js), slovník v tabulce `preklad`
+  (Správa → Překlady: přehled, oprava, „Přeložit chybějící (Claude)“; ruční oprava má přednost). Šablony pro cizí
+  jazyk se překládají při načtení v samostatném prostředí Jinja (data z {{ }} se nemění), po vykreslení se doplní
+  přesné texty z Pythonu (menu, stavy, popisky, hlášky). JS `/js/<jazyk>/<soubor>`. Hodnoty k porovnání v šablonách
+  (`== 'Ano'`, klíče slovníků) se nepřekládají. Návod: překlad kapitol Claudem (Správa → Návod → Slovenčina),
+  nepřeložené kapitoly se ukazují česky. Chat s Claudem odpovídá v jazyce uživatele.
 
 ## Vzhled (v0.43.0)
 

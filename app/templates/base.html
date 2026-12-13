@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="{{ JAZYK }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,11 +7,11 @@
 <title>{% block titulek %}ERP systém{% endblock %} – WOOD FORTE</title>
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
 <script>try{if(localStorage.getItem('wf-bok-sbaleny'))document.documentElement.classList.add('bok-sbaleny')}catch(e){}</script>
-<script src="/static/fotky.js?v={{ VERZE }}" defer></script>
-<script src="/static/ciselnik.js?v={{ VERZE }}" defer></script>
-<script src="/static/vyber.js?v={{ VERZE }}" defer></script>
-<script src="/static/editor.js?v={{ VERZE }}" defer></script>
-<script src="/static/mrizka.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}fotky.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}ciselnik.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}vyber.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}editor.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}mrizka.js?v={{ VERZE }}" defer></script>
 </head>
 {% set _napoveda = NAPOVEDA(u, request.url.path) if (u and u.role and request is defined) else true %}
 {% set _panel = MA_PANEL(u, request.url.path) if (u and u.role and request is defined) else false %}
@@ -80,8 +80,28 @@
       });
       </script>
       {% endif %}
-      <span class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
-        <span class="uzivatel-jmeno">{{ u.jmeno or u.email }}</span></span>
+      <details class="uzivatel-volba" id="uzivatel-volba">
+        <summary class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
+          <span class="uzivatel-jmeno">{{ u.jmeno or u.email }}</span></summary>
+        <div class="napoveda-menu" role="menu">
+          <div class="napoveda-nadpis">{{ u.jmeno or u.email }}</div>
+          <div class="napoveda-pata" style="border:0;margin-top:0;padding-top:0">{{ u.email }}</div>
+          <div class="napoveda-nadpis">Jazyk aplikace</div>
+          {% for kl, n in JAZYKY.items() %}
+          <button type="button" role="menuitemradio" aria-checked="{{ 'true' if (u.jazyk or 'cs') == kl else 'false' }}" onclick="wfJazyk('{{ kl }}')">
+            {{ '✓ ' if (u.jazyk or 'cs') == kl }}{{ n }}</button>
+          {% endfor %}
+        </div>
+      </details>
+      <script>
+      function wfJazyk(j) {
+        fetch('/api/jazyk', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jazyk: j})})
+          .then(function (r) { if (r.ok) location.reload(); });
+      }
+      document.addEventListener('click', function (e) {
+        var d = document.getElementById('uzivatel-volba'); if (d && d.open && !d.contains(e.target)) d.open = false;
+      });
+      </script>
       <form method="post" action="/odhlaseni"><button class="menu-polozka odhlasit" title="Odhlásit">{{ ikona('odhlasit', 18) }}<span>Odhlásit</span></button></form>
     </div>
     {% endif %}

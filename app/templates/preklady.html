@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulek %}Překlady{% endblock %}
+{% block obsah %}
+<div class="nadpis-radek"><h1>Překlady aplikace</h1></div>
+<p class="podnadpis pomoc">Texty rozhraní v dalších jazycích. Jazyk si každý uživatel volí v menu pod svým jménem (vpravo nahoře).
+  Chybějící překlady doplní Claude; každý překlad můžete opravit – ruční oprava má přednost a Claude ji už nepřepíše.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+
+<div class="radek" style="gap:6px;margin:6px 0 12px">
+  {% for kl, n in JAZYKY_CIZI.items() %}<a href="?jazyk={{ kl }}" class="btn maly {{ '' if kl == jazyk else 'sedy' }}">{{ n }}</a>{% endfor %}
+</div>
+
+<div class="moduly cisla">
+  <div class="modul"><div class="napoveda">Texty rozhraní</div><div class="velke">{{ stav.celkem | cislo(0) }}</div></div>
+  <div class="modul"><div class="napoveda">Přeloženo</div><div class="velke">{{ stav.prelozeno | cislo(0) }}</div>
+    <div class="napoveda">{{ ((stav.prelozeno / stav.celkem * 100) if stav.celkem else 0) | cislo(0) }} % · ručně opraveno {{ stav.rucne }}</div></div>
+  <div class="modul"><div class="napoveda">Chybí</div><div class="velke" id="pocet-chybi">{{ stav.chybi | cislo(0) }}</div>
+    {% if muze_upravit and claude and stav.chybi %}
+    <button type="button" class="btn ulozit maly" id="prelozit-btn" style="margin-top:6px">Přeložit chybějící (Claude)</button>
+    <div class="napoveda" id="prelozit-stav"></div>{% elif not claude %}<div class="napoveda">Claude není zapnutý.</div>{% endif %}</div>
+</div>
+
+<details class="karta"><summary><strong>Odborné pojmy pro překlad</strong> <span class="napoveda">({{ POJMY | length }})</span></summary>
+  <table class="seznam" style="margin-top:8px"><tr><th>Čeština</th><th>{{ JAZYKY_CIZI[jazyk] }}</th></tr>
+    {% for a, b in POJMY %}<tr><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</table>
+  <p class="napoveda pomoc">Claude se těmito pojmy řídí. Úpravu seznamu pojmů zadejte vývoji aplikace.</p>
+</details>
+
+<form method="get" class="radek" style="margin:12px 0">
+  <input type="hidden" name="jazyk" value="{{ jazyk }}">
+  <div><input type="search" name="q" value="{{ q }}" placeholder="Hledat v češtině i v překladu…" aria-label="Hledat"></div>
+  <div style="flex:0 1 220px"><select name="filtr" onchange="this.form.submit()">
+    <option value="" {% if not filtr %}selected{% endif %}>všechny texty</option>
+    <option value="chybi" {% if filtr == 'chybi' %}selected{% endif %}>jen chybějící</option>
+    <option value="claude" {% if filtr == 'claude' %}selected{% endif %}>přeložil Claude</option>
+    <option value="rucne" {% if filtr == 'rucne' %}selected{% endif %}>opraveno ručně</option></select></div>
+  <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
+</form>
+
+<form method="post" action="/nastaveni/preklady/ulozit" class="karta tabulka">
+  <input type="hidden" name="jazyk" value="{{ jazyk }}">
+  <input type="hidden" name="zpet" value="{{ request.url.path }}?{{ request.url.query }}">
+  <table class="seznam preklady-tabulka">
+    <tr><th style="width:45%">Čeština</th><th>{{ JAZYKY_CIZI[jazyk] }}</th><th style="width:90px">Stav</th></tr>
+    {% for r in radky %}
+    <tr><td>{{ r.zdroj }}<input type="hidden" name="z__{{ loop.index }}" value="{{ r.zdroj }}"><input type="hidden" name="o__{{ loop.index }}" value="{{ r.preklad }}"></td>
+      <td><textarea name="p__{{ loop.index }}" rows="{{ 2 if r.zdroj | length > 70 else 1 }}" {% if not muze_upravit %}disabled{% endif %}>{{ r.preklad }}</textarea></td>
+      <td>{% if r.stav == 'rucne' %}<span class="stitek ok">ručně</span>{% elif r.stav == 'claude' %}<span class="stitek modra">Claude</span>{% else %}<span class="stitek pozor">chybí</span>{% endif %}</td></tr>
+    {% else %}
+    <tr><td colspan="3" class="napoveda">Nic nenalezeno.</td></tr>
+    {% endfor %}
+  </table>
+  {% if radky | length >= 200 %}<p class="napoveda">Zobrazeno prvních 200 – upřesněte hledání.</p>{% endif %}
+  {% if muze_upravit and radky %}<p><button class="btn ulozit">Uložit opravy</button></p>{% endif %}
+</form>
+<script>
+(function () {
+  var b = document.getElementById('prelozit-btn'); if (!b) return;
+  var stav = document.getElementById('prelozit-stav'), chybi = document.getElementById('pocet-chybi');
+  b.addEventListener('click', function () {
+    b.disabled = true; var celkem = 0;
+    function davka() {
+      stav.textContent = 'Překládám… (přeloženo ' + celkem + ')';
+      fetch('/api/preklady/prelozit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jazyk: {{ jazyk | tojson }}})})
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+        .then(function (d) {
+          celkem += d.prelozeno; chybi.textContent = d.zbyva;
+          if (d.zbyva > 0 && d.prelozeno > 0) davka();
+          else { stav.textContent = 'Hotovo – přeloženo ' + celkem + '.'; setTimeout(function () { location.reload(); }, 1200); }
+        }).catch(function (e) { stav.textContent = 'Chyba: ' + ((e && e.detail) || 'zkuste znovu'); b.disabled = false; });
+    }
+    davka();
+  });
+})();
+</script>
+{% endblock %}

@@ -32,6 +32,9 @@
   <div class="radek">
     <div><label for="telefon">Mobil</label><input type="tel" id="telefon" name="telefon" value="{{ x.telefon or '' }}" placeholder="+420 777 123 456" {% if not muze_upravit %}disabled{% endif %}>
       <span class="napoveda">Pro SMS připomínky úkolů.</span></div>
+    <div><label for="jazyk">Jazyk aplikace (národní prostředí)</label><select id="jazyk" name="jazyk" {% if not muze_upravit %}disabled{% endif %}>
+      {% for kl, n in JAZYKY.items() %}<option value="{{ kl }}" {% if (x.jazyk or 'cs') == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+      <span class="napoveda pomoc">Uživatel si jazyk může změnit i sám v menu pod svým jménem.</span></div>
   </div>
 
   <h2>Přístup</h2>

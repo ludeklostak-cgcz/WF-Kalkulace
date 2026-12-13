@@ -117,9 +117,72 @@ def nacti_aktualizaci(conn, kdo, jazyk="cs", prevzit=(), ponechat=()):
 
 # --- čtení ---------------------------------------------------------------------------------------------------------
 def kapitoly(conn, jazyk="cs", vcetne_skrytych=False):
-    zajisti(conn, jazyk)
-    return conn.execute("SELECT * FROM navod_kapitola WHERE jazyk = %s" + ("" if vcetne_skrytych else " AND NOT skryta")
-                        + " ORDER BY poradi, nazev", (jazyk,)).fetchall()
+    """Kapitoly jazyka; cizí jazyk = české kapitoly nahrazené přeloženými (nepřeložené zůstanou česky)."""
+    zajisti(conn, "cs")
+    sql = "SELECT * FROM navod_kapitola WHERE jazyk = %s" + ("" if vcetne_skrytych else " AND NOT skryta") + " ORDER BY poradi, nazev"
+    cs = conn.execute(sql, ("cs",)).fetchall()
+    if jazyk == "cs":
+        return cs
+    cizi = {r["klic"]: r for r in conn.execute(sql, (jazyk,)).fetchall()}
+    out = [cizi.pop(k["klic"], k) for k in cs]
+    return sorted(out + list(cizi.values()), key=lambda r: (r["poradi"], r["nazev"]))
+
+
+def stav_prekladu(conn, jazyk):
+    """{klic: 'chybi' | 'zastaraly' | 'prelozeno' | 'upraveno'} – překlad kapitol vůči češtině."""
+    cizi = {r["klic"]: r for r in conn.execute("SELECT * FROM navod_kapitola WHERE jazyk = %s", (jazyk,))}
+    out = {}
+    for k in kapitoly(conn, "cs", vcetne_skrytych=True):
+        r = cizi.get(k["klic"])
+        if r is None:
+            out[k["klic"]] = "chybi"
+        elif r["otisk_baliku"] != _otisk_kapitoly(k):
+            out[k["klic"]] = "upraveno" if r["upraveno"] else "zastaraly"
+        else:
+            out[k["klic"]] = "upraveno" if r["upraveno"] else "prelozeno"
+    return out
+
+
+def _otisk_kapitoly(r):
+    return otisk({"nazev": r["nazev"], "nadrazena": r["nadrazena"], "poradi": r["poradi"], "stranky": list(r["stranky"] or []),
+                  "obsah": r["obsah"]})
+
+
+def prelozit_dalsi(conn, kdo, jazyk, claude=None):
+    """Přeloží Claudem další chybějící nebo zastaralou (ručně neupravenou) kapitolu. Vrací (klic, zbývá)."""
+    import json as _json
+
+    from . import preklady
+    if jazyk not in JAZYKY or jazyk == "cs":
+        raise HTTPException(status_code=400, detail="Neplatný jazyk.")
+    stav = stav_prekladu(conn, jazyk)
+    cekaji = [k for k in kapitoly(conn, "cs", vcetne_skrytych=True) if stav.get(k["klic"]) in ("chybi", "zastaraly")]
+    if not cekaji:
+        return None, 0
+    k = cekaji[0]
+    pojmy = "\n".join(f"- {a} → {b}" for a, b in preklady.POJMY.get(jazyk, []))
+    zadani = (f"Přelož kapitolu návodu k podnikové aplikaci WOOD FORTE ERP z češtiny do jazyka {JAZYKY[jazyk]}. Text je "
+              f"Markdown: zachovej přesně strukturu, nadpisy, tabulky, odkazy a jejich adresy (/navod/k/…, /static/…), "
+              f"obrázky, značky <kbd>, rámečky „!!! druh \"Titulek\"“ (přelož jen titulek, druh nech) a odsazení. "
+              f"Názvy tlačítek a menu přelož stejně jako v rozhraní aplikace. Odborné pojmy:\n{pojmy}\n\n"
+              f"Vrať POUZE JSON {{\"nazev\": \"…\", \"obsah\": \"…\"}}.\n\nNÁZEV: {k['nazev']}\n\nOBSAH:\n{k['obsah']}")
+    odp = (claude or preklady._claude)(zadani)
+    m = re.search(r"\{.*\}", odp, re.S)
+    try:
+        d = _json.loads(m.group(0)) if m else {}
+    except ValueError:
+        d = {}
+    if not d.get("nazev") or not d.get("obsah"):
+        raise HTTPException(status_code=502, detail=f"Překlad kapitoly „{k['nazev']}“ se nepovedl – zkuste znovu.")
+    conn.execute(
+        "INSERT INTO navod_kapitola (klic, jazyk, nadrazena, poradi, nazev, obsah, stranky, zdroj, otisk_baliku, upraveno, "
+        "skryta, zmenil, zmeneno) VALUES (%s, %s, %s, %s, %s, %s, %s, 'rucne', %s, false, %s, %s, now()) "
+        "ON CONFLICT (klic, jazyk) DO UPDATE SET nadrazena = EXCLUDED.nadrazena, poradi = EXCLUDED.poradi, nazev = EXCLUDED.nazev, "
+        "obsah = EXCLUDED.obsah, stranky = EXCLUDED.stranky, otisk_baliku = EXCLUDED.otisk_baliku, upraveno = false, "
+        "skryta = EXCLUDED.skryta, zmenil = EXCLUDED.zmenil, zmeneno = now()",
+        (k["klic"], jazyk, k["nadrazena"], k["poradi"], str(d["nazev"])[:200], str(d["obsah"])[:200_000],
+         list(k["stranky"] or []), _otisk_kapitoly(k), k["skryta"], kdo))
+    return k["klic"], len(cekaji) - 1
 
 
 def strom(kap):
@@ -135,7 +198,7 @@ def strom(kap):
 
 
 def kapitola(conn, klic, jazyk="cs"):
-    zajisti(conn, jazyk)
+    zajisti(conn, "cs")
     k = conn.execute("SELECT * FROM navod_kapitola WHERE klic = %s AND jazyk = %s", (klic, jazyk)).fetchone()
     if k is None and jazyk != "cs":                       # chybí překlad → česká kapitola
         k = conn.execute("SELECT * FROM navod_kapitola WHERE klic = %s AND jazyk = 'cs'", (klic,)).fetchone()

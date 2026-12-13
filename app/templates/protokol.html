@@ -100,5 +100,5 @@
 {% if lze and muze_mazani_p %}
 <form method="post" action="/protokoly/{{ p.cislo }}/zrusit" onsubmit="return confirm('Zrušit rozpracovaný {{ p.cislo }}?')" style="margin-top:10px">
   <button class="btn smazat jemne maly">Zrušit</button></form>{% endif %}
-<script src="/static/podpis.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}podpis.js?v={{ VERZE }}" defer></script>
 {% endblock %}

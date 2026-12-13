@@ -11,6 +11,7 @@ Stránky:
   POST /uzivatele/upravit         změnit role / zablokovat
   GET  /audit                     auditní záznam (administrátor)
 """
+import contextvars
 import datetime
 import json
 import re
@@ -27,7 +28,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, preklady, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -47,7 +48,29 @@ async def lifespan(app):
 app = FastAPI(title="WOOD FORTE – Kalkulace", version=VERZE, lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=KOREN / "static"), name="static")
-sablony = Jinja2Templates(directory=KOREN / "templates")
+class _Sablony(Jinja2Templates):
+    """Šablony s národním prostředím: pro jazyk uživatele ≠ čeština přeložené prostředí Jinja + doplnění textů."""
+    _jazyk = contextvars.ContextVar("jazyk_sablony", default="cs")
+
+    def get_template(self, name):
+        j = self._jazyk.get()
+        return preklady.prostredi(self.env, j).get_template(name) if j != "cs" else super().get_template(name)
+
+    def TemplateResponse(self, request, name, context=None, **kw):     # noqa: N802 – název ze Starlette
+        j = preklady.jazyk_uzivatele((context or {}).get("u"))
+        if j == "cs":
+            return super().TemplateResponse(request, name, context, **kw)
+        znacka = self._jazyk.set(j)
+        try:
+            odp = super().TemplateResponse(request, name, {**(context or {}), "JAZYK": j}, **kw)
+        finally:
+            self._jazyk.reset(znacka)
+        odp.body = preklady.dopln_html(odp.body.decode("utf-8"), j).encode("utf-8")
+        odp.headers["content-length"] = str(len(odp.body))
+        return odp
+
+
+sablony = _Sablony(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
 sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, str(t))
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum, penize=formaty.penize)
@@ -57,7 +80,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto,
-                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
+                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, JAZYKY=preklady.JAZYKY, JAZYK='cs', SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -90,6 +113,8 @@ from . import m365_web  # noqa: E402
 app.include_router(m365_web.router)
 from . import navod_web  # noqa: E402
 app.include_router(navod_web.router)
+from . import preklady_web  # noqa: E402
+app.include_router(preklady_web.router)
 
 
 @app.middleware("http")
@@ -453,10 +478,12 @@ def uzivatele_pozvat(request: Request, email: str = Form(...), jmeno: str = Form
 
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
-                      telefon: str = Form(""), stredisko: list[int] = Form(default=[]),
+                      telefon: str = Form(""), stredisko: list[int] = Form(default=[]), jazyk: str = Form(""),
                       strediska_pole: str = Form(""), u=Depends(auth.pravo("sprava", "uprava"))):
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
+        if jazyk in preklady.JAZYKY:
+            conn.execute("UPDATE uzivatel SET jazyk = %s WHERE email = %s", (jazyk, email.strip().lower()))
         if strediska_pole:
             strediska.nastav_prirazeni(conn, u["email"], email, stredisko)
         uzivatele.telefon(conn, u["email"], email, telefon)

@@ -1066,3 +1066,8 @@ kbd{display:inline-block;font:600 11px/1.6 ui-monospace,SFMono-Regular,Menlo,Con
 textarea.kod{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 #navod-nahled{max-height:640px;overflow:auto;padding:14px 18px;margin:0}
 @media(max-width:1000px){.navod{grid-template-columns:1fr}.navod-obsah-menu{position:static;max-height:none}.navod-editor{grid-template-columns:1fr}.navod-clanek{padding:18px}}
+/* Menu uživatele (jazyk aplikace) */
+.uzivatel-volba{position:relative}
+.uzivatel-volba>summary{list-style:none;cursor:pointer;border-radius:20px;padding:2px 8px 2px 2px}
+.uzivatel-volba>summary::-webkit-details-marker{display:none}
+.uzivatel-volba>summary:hover,.uzivatel-volba[open]>summary{background:var(--bg)}

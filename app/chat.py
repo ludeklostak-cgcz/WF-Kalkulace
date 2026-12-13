@@ -291,6 +291,8 @@ def odeslat(conn, u, p, text, verze=None):
                  "%s, %s)", (p["id"], k["verze"] if k else None, u["email"], text))
     system = SYSTEM.format(parametry=ai._popis_parametru(p["produkt"])) + "\n\nDATA POPTÁVKY (JSON):\n" + json.dumps(
         kontext(conn, p, k), ensure_ascii=False, default=str)
+    if (u.get("jazyk") or "cs") == "sk":                 # národní prostředí uživatele
+        system += "\n\nUživatel používá aplikaci ve slovenštině – odpovídej slovensky."
     odpoved, zmeny, meta = zavolej(system, _historie_pro_api(zpravy(conn, p["id"])))
     navrhy, spatne = _ocisti_navrhy(conn, p, k, zmeny)
     if spatne:

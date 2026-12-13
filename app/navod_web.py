@@ -63,11 +63,14 @@ def sprava(request: Request, jazyk: str = "cs", zprava: str = "", u=Depends(auth
     jazyk = jazyk if jazyk in nv.JAZYKY else "cs"
     with db.spojeni() as conn:
         kap = nv.kapitoly(conn, jazyk, vcetne_skrytych=True)
-        rozdil = nv.rozdil(conn, jazyk)
+        rozdil = nv.rozdil(conn, jazyk) if jazyk == "cs" else []
+        preklad = nv.stav_prekladu(conn, jazyk) if jazyk != "cs" else {}
+    from . import ai
     zmeny = [r for r in rozdil if r["stav"] in ("nova", "zmenena", "konflikt")]
     return _stranka(request, "navod_sprava.html", u, strom=nv.strom(kap), jazyk=jazyk, JAZYKY=nv.JAZYKY,
                     zmeny=zmeny, muze_upravit=muze_upravit(u), zprava=zprava,
-                    stav_kapitol={r["klic"]: r["stav"] for r in rozdil})
+                    stav_kapitol={r["klic"]: r["stav"] for r in rozdil}, preklad=preklad, claude=ai.zapnuto(),
+                    k_prekladu=sum(1 for v in preklad.values() if v in ("chybi", "zastaraly")))
 
 
 @router.post("/nastaveni/navod/nacist")

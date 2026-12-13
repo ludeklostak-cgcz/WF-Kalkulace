@@ -181,5 +181,5 @@
 </div>
 {% endif %}
 <script>window.SML_UDAJE = {{ data_js | safe }};</script>
-<script src="/static/smlouva.js?v={{ VERZE }}" defer></script>
+<script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}smlouva.js?v={{ VERZE }}" defer></script>
 {% endblock %}

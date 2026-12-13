@@ -6,7 +6,11 @@
     <td style="padding-left:{{ 10 + uroven * 22 }}px"><a href="/nastaveni/navod/{{ x.klic }}?jazyk={{ jazyk }}">{{ x.nazev }}</a></td>
     <td class="napoveda">{{ x.klic }}</td>
     <td class="napoveda">{{ (x.stranky or []) | join(', ') | truncate(60) }}</td>
-    <td>{% if x.skryta %}<span class="stitek sedy">skrytá</span>
+    <td>{% if jazyk != 'cs' %}
+        {% set ps = preklad.get(x.klic) %}
+        {% if ps == 'chybi' %}<span class="stitek pozor">nepřeloženo</span>{% elif ps == 'zastaraly' %}<span class="stitek warn">čeština se změnila</span>
+        {% elif ps == 'upraveno' %}<span class="stitek ok">přeloženo, upraveno</span>{% else %}<span class="stitek modra">přeloženo</span>{% endif %}
+      {% elif x.skryta %}<span class="stitek sedy">skrytá</span>
         {% elif x.zdroj == 'rucne' %}<span class="stitek modra">vlastní</span>
         {% elif x.upraveno %}<span class="stitek warn">upravená</span>
         {% else %}<span class="stitek ok">z balíku</span>{% endif %}
@@ -26,7 +30,30 @@
   {% for kl, n in JAZYKY.items() %}<a href="?jazyk={{ kl }}" class="btn maly {{ '' if kl == jazyk else 'sedy' }}">{{ n }}</a>{% endfor %}
 </div>
 
-{% if zmeny and muze_upravit %}
+{% if jazyk != 'cs' %}
+<div class="karta radek" style="justify-content:space-between;align-items:center">
+  <span>Kapitol k překladu (chybí nebo se změnila čeština): <strong id="k-prekladu">{{ k_prekladu }}</strong>.
+    <span class="napoveda pomoc">Nepřeložené kapitoly se uživatelům ukazují česky. Ručně upravené překlady Claude nepřepíše.</span></span>
+  {% if muze_upravit and claude and k_prekladu %}<span><button type="button" class="btn ulozit" id="navod-prelozit">Přeložit návod (Claude)</button>
+    <span class="napoveda" id="navod-prelozit-stav"></span></span>{% endif %}
+</div>
+<script>
+(function () {
+  var b = document.getElementById('navod-prelozit'); if (!b) return;
+  var s = document.getElementById('navod-prelozit-stav'), n = document.getElementById('k-prekladu');
+  b.addEventListener('click', function () {
+    b.disabled = true;
+    (function dalsi() {
+      s.textContent = 'Překládám kapitolu…';
+      fetch('/api/navod/prelozit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jazyk: {{ jazyk | tojson }}})})
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+        .then(function (d) { n.textContent = d.zbyva; if (d.klic && d.zbyva > 0) dalsi(); else { s.textContent = 'Hotovo.'; setTimeout(function () { location.reload(); }, 1000); } })
+        .catch(function (e) { s.textContent = 'Chyba: ' + ((e && e.detail) || 'zkuste znovu'); b.disabled = false; });
+    })();
+  });
+})();
+</script>
+{% elif zmeny and muze_upravit %}
 <form method="post" action="/nastaveni/navod/nacist" class="karta">
   <input type="hidden" name="jazyk" value="{{ jazyk }}">
   <h2>Aktualizovaný návod k načtení ({{ zmeny | length }})</h2>
@@ -45,7 +72,7 @@
   </table>
   <p><button class="btn ulozit">Načíst aktualizovaný návod</button></p>
 </form>
-{% elif muze_upravit %}
+{% elif muze_upravit and jazyk == 'cs' %}
 <p class="hlaska ok bez-zavreni">Návod odpovídá aktuální verzi aplikace.</p>
 {% endif %}
 
