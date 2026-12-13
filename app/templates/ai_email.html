@@ -10,7 +10,7 @@ poptávky a parametrů – nic se neuloží, dokud návrh nezkontrolujete a nepo
       onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte poptávku… (až 2 minuty)'">
   <label>Text e-mailu</label>
   <textarea name="text" rows="14" placeholder="Od: …&#10;Předmět: Poptávka krovu&#10;&#10;Dobrý den, …"></textarea>
-  <label>Přílohy <span class="napoveda">(PDF, JPG, PNG, WEBP – max. 15 MB na soubor)</span></label>
+  <label>Přílohy <span class="napoveda pomoc">(PDF, JPG, PNG, WEBP – max. 15 MB na soubor)</span></label>
   <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif">
   <p><button class="btn" {% if not ai_zapnuto %}disabled{% endif %}>Připravit návrh poptávky</button></p>
 </form>

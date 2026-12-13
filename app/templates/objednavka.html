@@ -45,7 +45,7 @@
     {% endfor %}
   </table>
   {% if uprava and polozky %}<p><button class="btn ulozit" form="polozky-form">Uložit množství a ceny</button> <span class="napoveda">Prázdné množství položku odebere.</span></p>{% endif %}
-  {% if prijem %}<p class="napoveda">Příjem v nákupních jednotkách se přepočte na kusy podle objednávky; cena za jednotku, prázdná = z objednávky. EUR kurzem ČNB ke dni příjmu.</p>{% endif %}
+  {% if prijem %}<p class="napoveda pomoc">Příjem v nákupních jednotkách se přepočte na kusy podle objednávky; cena za jednotku, prázdná = z objednávky. EUR kurzem ČNB ke dni příjmu.</p>{% endif %}
   {% if uprava %}
   <form method="post" action="/nakup/objednavky/{{ o.cislo }}/polozka" class="radek" style="margin-top:10px">
     <div style="flex:2 1 320px"><label>Přidat kartu</label>{{ vyber_zaznam('karta_id', 'karta', povinne=true, placeholder='Klikněte a vyhledejte kartu…') }}</div>

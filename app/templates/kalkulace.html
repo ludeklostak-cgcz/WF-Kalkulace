@@ -58,7 +58,7 @@
       <td></td><td class="cislo"><strong>{{ x.m3_celkem | cislo(2) }} m³</strong>{% if x.m3_pd %} (z PD){% endif %}</td>
       <td class="cislo"><strong>{{ x.mont_h | cislo(0) }} h</strong></td></tr>
   </table>
-  <p class="napoveda">Řezivo části je před případným přepočtem na výpis z PD. Četa, dny montáže, doprava a minimální
+  <p class="napoveda pomoc">Řezivo části je před případným přepočtem na výpis z PD. Četa, dny montáže, doprava a minimální
     zisk se počítají za celou střechu.</p>
 </div>
 {% endif %}
@@ -81,7 +81,7 @@
       <td class="cislo">{{ KC(a) }}</td><td class="cislo">{{ KC(a - (m.naklad or 0)) }}</td></tr>
     {% endif %}{% endfor %}
   </table>
-  <p class="napoveda">Rozdíl vzniká hlavně tam, kde se ceny v aktuálním ceníku liší od kopie ceníku v matici.</p>
+  <p class="napoveda pomoc">Rozdíl vzniká hlavně tam, kde se ceny v aktuálním ceníku liší od kopie ceníku v matici.</p>
   </details>
   {% endif %}
 </div>
@@ -121,7 +121,7 @@
     <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova" class="radek" style="margin-top:6px">
       <input type="text" name="varianta" placeholder="např. bez izolace" required style="max-width:220px">
       <button class="btn maly ulozit">Založit variantu</button></form>
-    <p class="napoveda">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
+    <p class="napoveda pomoc">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
   </details>
   {% endif %}
   {% if verze_vse | length > 1 %}
@@ -173,7 +173,7 @@
 </div>
 
 <div class="karta tabulka" id="vlastni-polozky">
-  <h2>Vlastní položky <span class="napoveda" style="font-weight:400">– cokoli mimo kalkulační matici s vlastním popisem a cenou</span></h2>
+  <h2>Vlastní položky <span class="napoveda pomoc" style="font-weight:400">– cokoli mimo kalkulační matici s vlastním popisem a cenou</span></h2>
   {% set vp = k.volne_polozky or [] %}
   {% if muze_pracovat %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/volne">
@@ -219,7 +219,7 @@
     <label>Závěr (co není v ceně, stavební připravenost)</label>
     {% if muze_pracovat %}<textarea name="zaver" rows="5">{{ texty.zaver }}</textarea>{% else %}<p class="predformat napoveda">{{ texty.zaver }}</p>{% endif %}
   {% if muze_pracovat %}<p><button class="btn maly ulozit">Uložit dopis</button>
-    <span class="napoveda">Výchozí texty nastavuje administrátor v Nastavení.</span></p></form>{% endif %}
+    <span class="napoveda pomoc">Výchozí texty nastavuje administrátor v Nastavení.</span></p></form>{% endif %}
 </details>
 
 <div class="karta tabulka">
@@ -267,7 +267,7 @@
   </table>
   {% if muze_korigovat %}
   <p><button class="btn ulozit">Uložit korekce a přepočítat</button>
-    <span class="napoveda">Prázdné pole = automatika. Zahrnout „Ne“ = položka se do kalkulace nepočítá (např. klient
+    <span class="napoveda pomoc">Prázdné pole = automatika. Zahrnout „Ne“ = položka se do kalkulace nepočítá (např. klient
       nechce hambalky); vypnuté řezivo se odečte i z výroby, dopravy a obalu. Ruční hodnoty i vypnutí přežijí přepočet
       i novou verzi.</span></p>
   </form>

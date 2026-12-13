@@ -23,7 +23,7 @@
       <label>Zkopírovat ze vzoru</label>
       <select name="z_vzoru">{% for x in vzory %}<option value="{{ x.kod }}" {% if x.kod == v.kod %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}</select>
       <label>Název nového vzoru</label><input type="text" name="nazev" placeholder="např. Smlouva o dílo – krov, spotřebitel" required>
-      <p class="napoveda">Kopie převezme články i všechny texty; pak ji upravíte bez vlivu na původní vzor.</p>
+      <p class="napoveda pomoc">Kopie převezme články i všechny texty; pak ji upravíte bez vlivu na původní vzor.</p>
       <button class="btn ulozit maly">Založit vzor</button>
     </form>
   </details>
@@ -41,7 +41,7 @@
       {% if not v.aktivni %}<span class="stitek bad">vyřazený</span>{% endif %}
     </div></div>
   {% if v.popis %}<p style="margin:6px 0 0">{{ v.popis }}</p>{% endif %}
-  <p class="napoveda" style="margin:6px 0 0">{{ KONCEPTY_POPIS[v.koncept] }}</p>
+  <p class="napoveda pomoc" style="margin:6px 0 0">{{ KONCEPTY_POPIS[v.koncept] }}</p>
   {% if v.zkontrolovano %}<p class="hlaska" style="margin:10px 0 0;font-size:13px">✓ Zkontroloval {{ v.zkontroloval or 'advokát' }} dne {{ v.zkontrolovano | datum }}.
     {% if v.upraveno and v.upraveno.date() > v.zkontrolovano %}Od té doby byl vzor upraven ({{ v.upraveno.astimezone(PRAHA).strftime('%d. %m. %Y') }}).{% endif %}</p>
   {% else %}<p class="hlaska warn" style="margin:10px 0 0;font-size:13px">Texty navrhl Claude podle občanského zákoníku – před ostrým
@@ -56,12 +56,12 @@
 </div>
 
 {% if zal == 'nahled' %}
-<div class="karta"><p class="napoveda" style="margin-top:0">Tak bude vypadat nová smlouva podle tohoto vzoru: jen pasáže, které jsou
+<div class="karta"><p class="napoveda pomoc" style="margin-top:0">Tak bude vypadat nová smlouva podle tohoto vzoru: jen pasáže, které jsou
   ve výchozím stavu zapnuté. Údaje v [hranatých závorkách] se ve smlouvě doplní ze zakázky a karty klienta.</p>
   <div class="sml-nahled vz-nahled">{{ nahled | safe }}</div></div>
 
 {% elif zal == 'prilohy' %}
-<p class="napoveda vz-legenda">Přílohy se v nové smlouvě objeví za podpisy (každá na nové straně) a článek „Přílohy“ je
+<p class="napoveda vz-legenda pomoc">Přílohy se v nové smlouvě objeví za podpisy (každá na nové straně) a článek „Přílohy“ je
   vyjmenuje sám. U každé přílohy napište, co má obsahovat – <strong>Claude podle toho napíše text</strong>, který pak
   upravíte nebo necháte Clauda upravit znovu. Text jde ještě upravit v každé smlouvě zvlášť (i podle údajů zakázky).</p>
 {% if not ai_zapnuto %}<p class="hlaska warn" style="font-size:13px">Claude není v aplikaci zapnutý – texty lze psát jen ručně.</p>{% endif %}
@@ -80,7 +80,7 @@
       <div style="flex:0 1 90px"><label>Pořadí</label><input type="number" name="poradi" value="{{ p.poradi }}" {% if not lze %}disabled{% endif %}></div>
     </div>
     {% if p.typ == 'nabidka' %}
-    <p class="napoveda">Cenová nabídka zakázky: ve smlouvě se uvede její číslo a datum a do PDF smlouvy se za titulní list přílohy
+    <p class="napoveda pomoc">Cenová nabídka zakázky: ve smlouvě se uvede její číslo a datum a do PDF smlouvy se za titulní list přílohy
       vloží celá nabídka. Text se zde nepíše.</p>
     {% else %}
     <label>Co má příloha obsahovat (zadání pro Clauda)</label>
@@ -148,7 +148,7 @@
 </div>
 
 {% else %}
-<p class="napoveda vz-legenda"><span class="stitek sedy">povinná</span> ve smlouvě nejde vypnout ·
+<p class="napoveda vz-legenda pomoc"><span class="stitek sedy">povinná</span> ve smlouvě nejde vypnout ·
   <span class="stitek ok">zapnutá</span> ve smlouvě zapnutá, jde vypnout ·
   <span class="stitek">nabízená</span> ve smlouvě vypnutá, obchodník ji může zapnout. Kliknutím na pasáž ji otevřete k úpravě.</p>
 {% set ns = namespace(c=0) %}
@@ -232,7 +232,7 @@
     <tr><td><code>{seznam_priloh}</code></td><td>Seznam zapnutých příloh smlouvy (Příloha č. 1 – …)</td></tr>
     {% for k, popis, druhy in UDAJE if druhy == 'vse' or v.druh in druhy.split() %}<tr><td><code>{{ '{' ~ k ~ '}' }}</code></td><td>{{ popis }}</td></tr>{% endfor %}
   </table>
-  <p class="napoveda">Nový řádek v textu = nový odstavec, řádek začínající „- “ = odrážka.</p>
+  <p class="napoveda pomoc">Nový řádek v textu = nový odstavec, řádek začínající „- “ = odrážka.</p>
 </details>
 {% endif %}
 {% else %}<div class="karta"><p>Zatím žádný vzor.</p></div>{% endif %}

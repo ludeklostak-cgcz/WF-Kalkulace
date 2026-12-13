@@ -82,7 +82,7 @@
   </div>
   {% if email %}
   <div id="rezim-bloky" {% if k.rezim != 'bloky' %}hidden{% endif %}>
-    <p class="napoveda">Bloky se skládají do grafické šablony WOOD FORTE (logo z Nastavení, modrý pruh, patička s odhlášením).
+    <p class="napoveda pomoc">Bloky se skládají do grafické šablony WOOD FORTE (logo z Nastavení, modrý pruh, patička s odhlášením).
       V textu: **tučně**, [odkaz](https://…), {{ '{{osloveni}}' }}, {{ '{{jmeno}}' }}, {{ '{{firma}}' }}.</p>
     <div id="bloky"></div>
     <div class="radek" style="gap:6px;flex-wrap:wrap">{% for t, n in TYPY.items() %}<button type="button" class="btn maly sedy" onclick="wfPridej('{{ t }}')">+ {{ n }}</button>{% endfor %}</div>
@@ -90,7 +90,7 @@
   </div>
   <div id="rezim-html" {% if k.rezim != 'html' %}hidden{% endif %}>
     <label>HTML newsletteru</label><textarea name="html" rows="16" style="font-family:monospace;font-size:12.5px">{{ k.html }}</textarea>
-    <p class="napoveda">Celé HTML připravím v chatu podle zadání akce. Patička s identifikací firmy a odhlášením se doplní automaticky (nebo použijte {{ '{{odhlaseni}}' }}).</p>
+    <p class="napoveda pomoc">Celé HTML připravím v chatu podle zadání akce. Patička s identifikací firmy a odhlášením se doplní automaticky (nebo použijte {{ '{{odhlaseni}}' }}).</p>
   </div>
   {% endif %}
 </fieldset>
@@ -123,7 +123,7 @@
   <div><b>{{ stat.chyb }}</b><span>chyb</span></div>
   <div><b>{{ stat.vynechano }}</b><span>vynecháno</span></div>
 </div>
-{% if email %}<p class="napoveda">Otevření měří obrázek v e-mailu – část schránek obrázky blokuje nebo načítá předem, berte číslo orientačně.</p>{% endif %}
+{% if email %}<p class="napoveda pomoc">Otevření měří obrázek v e-mailu – část schránek obrázky blokuje nebo načítá předem, berte číslo orientačně.</p>{% endif %}
 {% if k.stav in ('odesila', 'naplanovano') and muze_uprava %}<form method="post" action="/sms/zpracovat"><input type="hidden" name="zpet" value="/marketing/{{ k.id }}?tab=vysledky"><button class="btn sedy">Zpracovat frontu teď</button></form>{% endif %}
 <table class="seznam">
   <tr><th>Adresa</th><th>Firma</th><th>Stav</th>{% if email %}<th>Otevřeno</th><th>Kliknuto</th>{% endif %}</tr>

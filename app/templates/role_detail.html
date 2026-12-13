@@ -15,7 +15,7 @@
 </div>
 <div class="karta tabulka">
   <h2>Práva v modulech</h2>
-  <p class="napoveda">U každé akce vyberte rozsah: <strong>Vše</strong>, <strong>Středisko</strong> (jen přiřazená střediska uživatele) nebo
+  <p class="napoveda pomoc">U každé akce vyberte rozsah: <strong>Vše</strong>, <strong>Středisko</strong> (jen přiřazená střediska uživatele) nebo
     <strong>Jen moje</strong> (poptávky, kalkulace a zakázky, kde je obchodníkem, technikem nebo je založil). „—“ = bez práva.
     Najetím myší na buňku uvidíte, co akce v modulu znamená.</p>
   <table class="seznam matice">
@@ -29,7 +29,7 @@
           <option value="">—</option>
           {% for k in d.rozsahy %}<option value="{{ k }}" {% if rz == k %}selected{% endif %}>{{ ROZSAHY[k] }}</option>{% endfor %}
         </select>
-        <div class="napoveda akce-popis">{{ d.akce[a] }}</div>
+        <div class="napoveda akce-popis pomoc">{{ d.akce[a] }}</div>
         {% else %}<span class="napoveda">·</span>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
   </table>

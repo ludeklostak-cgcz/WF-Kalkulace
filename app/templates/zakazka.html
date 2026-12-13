@@ -22,7 +22,7 @@
   {% else %}
     <p class="hlaska pozor">Zálohová faktura zatím není uhrazená. Zakázku nejde plánovat ani rezervovat materiál{% if z.vyjimka %} –
       <strong>platí výjimka administrátora</strong>: {{ z.vyjimka }}{% endif %}.</p>
-    <p class="napoveda">Úhradu zálohové faktury hlásí synchronizace s iDokladem (Faktury).</p>
+    <p class="napoveda pomoc">Úhradu zálohové faktury hlásí synchronizace s iDokladem (Faktury).</p>
     {% if admin %}
     <div class="dva-sloupce">
       <form method="post" action="/zakazky/{{ z.cislo }}/zaloha" class="mrizka">
@@ -130,7 +130,7 @@
       <div class="cela"><button class="btn sedy">Vystavit doplatek</button></div>
     </form>
   </div>
-  <p class="napoveda">K uhrazené záloze vystavte v iDokladu daňový doklad (odkaz u faktury). Doplatek je faktura na částku, která ještě nebyla vyfakturovaná.</p>
+  <p class="napoveda pomoc">K uhrazené záloze vystavte v iDokladu daňový doklad (odkaz u faktury). Doplatek je faktura na částku, která ještě nebyla vyfakturovaná.</p>
   {% endif %}
 </div>
 {% endif %}
@@ -188,7 +188,7 @@
     {% if lze_upravit %}
     <form method="post" action="/zakazky/{{ z.cislo }}/operace" id="operace-form" style="margin-top:10px">
       <button class="btn ulozit">Uložit časy operací</button>
-      <span class="napoveda">Odhad hodin na zakázku; prázdné = operace se nedělá. Po importu XML kusovníku je doplní dílce.</span></form>
+      <span class="napoveda pomoc">Odhad hodin na zakázku; prázdné = operace se nedělá. Po importu XML kusovníku je doplní dílce.</span></form>
     {% elif not vyr_operace %}<p class="napoveda">Časy operací zatím nejsou zadané.</p>{% endif %}
   </div>
 
@@ -253,7 +253,7 @@
     </form>
     <form method="post" action="/zakazky/{{ z.cislo }}/nastaveni" class="mrizka" style="margin-top:12px">
       <div><label>Hlavní středisko</label><select name="stredisko_id">{% for st in strediska_vse %}<option value="{{ st.id }}" {% if st.id == z.stredisko_id %}selected{% endif %}>{{ st.nazev }}</option>{% endfor %}</select>
-        <span class="napoveda">Operace mohou běžet i na zdrojích jiného střediska.</span></div>
+        <span class="napoveda pomoc">Operace mohou běžet i na zdrojích jiného střediska.</span></div>
       <div><label>Výrobní sklad</label><select name="sklad_id">{% for s in sklady %}<option value="{{ s.id }}" {% if s.id == z.sklad_id %}selected{% endif %}>{{ s.stredisko_nazev }} – {{ s.nazev }}</option>{% endfor %}</select></div>
       <div><label>Termín výroby</label><input type="date" name="termin_vyroby" value="{{ z.termin_vyroby or '' }}" {% if not brana %}disabled{% endif %}></div>
       <div><label>Termín expedice</label><input type="date" name="termin_expedice" value="{{ z.termin_expedice or '' }}" {% if not brana %}disabled{% endif %}></div>

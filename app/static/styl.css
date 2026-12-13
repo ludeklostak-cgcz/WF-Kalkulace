@@ -896,3 +896,16 @@ color:#fff;font-size:18px;line-height:28px;cursor:pointer}
 .prepinac{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .schranky-tab td{vertical-align:middle}
 .schranky-tab .stitek{white-space:nowrap}
+/* Popisky stránek – vypínání za uživatele (třída pomoc = vysvětlivka) */
+body.bez-napovedy .pomoc{display:none!important}
+.napoveda-volba{position:relative}
+.napoveda-volba>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 8px;border-radius:8px;font-size:13px;color:var(--quiet);white-space:nowrap}
+.napoveda-volba>summary::-webkit-details-marker{display:none}
+.napoveda-volba>summary:hover,.napoveda-volba[open]>summary{background:var(--bg);color:var(--ink)}
+body:not(.bez-napovedy) .napoveda-volba>summary svg{color:var(--accent)}
+.napoveda-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(29,39,51,.14);padding:6px;z-index:40}
+.napoveda-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.napoveda-menu button:hover{background:var(--bg)}
+.napoveda-nadpis{font-weight:600;font-size:13px;padding:6px 10px 4px}
+.napoveda-pata{font-size:12px;color:var(--quiet);padding:6px 10px 4px;border-top:1px solid var(--line);margin-top:4px;line-height:1.4}
+@media (max-width:700px){.napoveda-stav{display:none}}

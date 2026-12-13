@@ -37,7 +37,7 @@
         {% if h.upraveno %}<button class="btn sedy" formaction="/nastaveni/pravidla/{{ p.kod }}/vychozi" formnovalidate>Výchozí hodnoty</button>{% endif %}{% endif %}
     </form>
     {% elif p.stav == 'pevne' %}
-    <p class="napoveda">Pevné pravidlo – je zabudované v programu, tady je jen jeho popis.</p>
+    <p class="napoveda pomoc">Pevné pravidlo – je zabudované v programu, tady je jen jeho popis.</p>
     {% endif %}
     {% if p.kod == 'sms_okno' %}
     <p class="sms-ted">{% if sms_smi %}Teď by SMS odešla hned.{% else %}SMS zadaná teď odejde {{ DNY[sms_kdy.weekday()] }} {{ sms_kdy.day }}. {{ sms_kdy.month }}. v {{ sms_kdy.strftime('%H:%M') }}.{% endif %}

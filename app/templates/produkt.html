@@ -44,7 +44,7 @@
       <span class="napoveda">{% if prumer is defined and prumer is not none %}Průměr skladu {{ prumer | penize }} Kč/ks – použije se, když je pole prázdné.{% else %}U skladové položky prázdné = vážený průměr skladu.{% endif %}</span></div>{% endif %}
     <div><label>Základní prodejní cena bez DPH (Kč)</label><input type="text" name="prodejni_cena" inputmode="decimal" value="{{ k.prodejni_cena | vstup if k and k.prodejni_cena is not none else '' }}"></div>
     <div><label>Prodejní cena bez DPH (EUR)</label><input type="text" name="prodejni_cena_eur" inputmode="decimal" value="{{ k.prodejni_cena_eur | vstup if k and k.prodejni_cena_eur is not none else '' }}">
-      <span class="napoveda">Prázdné = přepočet kurzem ČNB v eurovém ceníku.</span></div>
+      <span class="napoveda pomoc">Prázdné = přepočet kurzem ČNB v eurovém ceníku.</span></div>
     <div><label>DPH ČR</label><select name="dph_cz">{% for s in DPH.CZ %}<option value="{{ s }}" {% if (k.dph_cz if k else 21) == s %}selected{% endif %}>{{ s }} %</option>{% endfor %}</select></div>
     <div><label>DPH SR</label><select name="dph_sk">{% for s in DPH.SK %}<option value="{{ s }}" {% if (k.dph_sk if k else 23) == s %}selected{% endif %}>{{ s }} %</option>{% endfor %}</select></div>
     {% if vidi_nakup and k and k.prodejni_cena and (k.nakupni_cena or prumer) %}{% set n = k.nakupni_cena or prumer %}
@@ -57,7 +57,7 @@
 
 {% if k %}
 <section class="panel" id="p-obrazky" {% if tab != 'obrazky' %}hidden{% endif %}>
-<p class="napoveda">Obrázky pro nabídky, ceníky a podrobné rozpisy. První (hlavní) se tiskne v ceníku; další jde kdykoli udělat hlavním.</p>
+<p class="napoveda pomoc">Obrázky pro nabídky, ceníky a podrobné rozpisy. První (hlavní) se tiskne v ceníku; další jde kdykoli udělat hlavním.</p>
 <div class="galerie">
   {% if obrazek_verze %}<figure class="foto hlavni"><img src="/produkty/{{ k.id }}/obrazek?v={{ obrazek_verze }}" alt="">
     <figcaption><span class="stitek modra">hlavní</span>
@@ -72,7 +72,7 @@
 <form method="post" action="/produkty/{{ k.id }}/foto" enctype="multipart/form-data" class="dodavatel-info" style="max-width:640px">
   <div class="nadpis-maly">Nahrát obrázky</div>
   <div class="mrizka"><div class="cela"><input type="file" name="soubor" accept="image/*" multiple required>
-    <span class="napoveda">JPEG, PNG nebo WebP do 10 MB, i více najednou; zmenší se na 1600 px.</span></div>
+    <span class="napoveda pomoc">JPEG, PNG nebo WebP do 10 MB, i více najednou; zmenší se na 1600 px.</span></div>
     <div class="cela"><label>Popis (nepovinné)</label><input type="text" name="popis" placeholder="např. detail spoje, realizace Děčín"></div></div>
   <p><button class="btn maly">Nahrát</button></p>
 </form>

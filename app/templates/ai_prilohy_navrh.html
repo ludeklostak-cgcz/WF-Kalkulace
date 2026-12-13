@@ -9,7 +9,7 @@
 {% if v.chybi %}<div class="hlaska warn"><strong>Chybí:</strong><ul>{% for c in v.chybi %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
 <form method="post" action="/poptavky/{{ p.cislo }}/ai/{{ n.id }}">
 <div class="karta tabulka">
-  <p class="napoveda">Předvybrané jsou prázdné parametry a hodnoty, které nezadal technik ručně, s jistotou aspoň 60 %.
+  <p class="napoveda pomoc">Předvybrané jsou prázdné parametry a hodnoty, které nezadal technik ručně, s jistotou aspoň 60 %.
     Ručně zadané hodnoty se nepřepíší, pokud je sami nezaškrtnete. Řádky s rozporem jsou zvýrazněné.</p>
   {% set s_puvodnimi = true %}
   {% include "_ai_parametry.html" %}

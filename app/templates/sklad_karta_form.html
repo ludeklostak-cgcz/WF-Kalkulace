@@ -25,10 +25,10 @@
       <div><label>Tloušťka (mm)</label><input type="text" name="tloustka_mm" inputmode="decimal" value="{{ k.tloustka_mm | vstup if k else '' }}"></div>
       <div><label>Nákupní jednotka</label><input type="text" name="nakupni_mj" id="nakupni_mj" value="{{ k.nakupni_mj if k else 'paleta' }}" placeholder="paleta, balík, ks"></div>
       <div><label>Kusů na nákupní jednotku</label><input type="text" name="ks_na_mj" id="ks_na_mj" inputmode="decimal" required value="{{ k.ks_na_mj | vstup if k else '1' }}">
-        <span class="napoveda">Kolik kusů je na paletě / v balíku. Při příjmu jde přepsat.</span></div>
+        <span class="napoveda pomoc">Kolik kusů je na paletě / v balíku. Při příjmu jde přepsat.</span></div>
       <div><label>Váha kusu (kg)</label><input type="text" name="vaha_ks_kg" id="vaha_ks_kg" inputmode="decimal" value="{{ k.vaha_ks_kg | vstup if k and k.vaha_ks_kg is not none else '' }}"></div>
       <div><label>Váha nákupní jednotky (kg)</label><input type="text" name="vaha_mj_kg" id="vaha_mj_kg" inputmode="decimal" value="{{ k.vaha_mj_kg | vstup if k and k.vaha_mj_kg is not none else '' }}">
-        <span class="napoveda" id="vaha_mj_napoveda">Prázdné = kusy × váha kusu; paletu s obalem (brutto) přepište.</span></div>
+        <span class="napoveda pomoc" id="vaha_mj_napoveda">Prázdné = kusy × váha kusu; paletu s obalem (brutto) přepište.</span></div>
       <div><label>ID materiálu v ceníku (nepovinné)</label><input type="text" name="material_id" value="{{ k.material_id or '' if k else '' }}" placeholder="např. KR-105"></div>
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="2">{{ k.poznamka if k else '' }}</textarea></div>
       {% if k %}<div><label><input type="checkbox" name="aktivni" value="1" {% if k.aktivni %}checked{% endif %}> karta je aktivní</label>
@@ -39,9 +39,9 @@
   <section class="panel" id="p-dodavatel" hidden>
     <div class="mrizka">
       <div><label>Dodavatel</label><div id="dodavatel-pole">{{ vyber_zaznam('dodavatel_id', 'dodavatel', k.dodavatel_id if k else none, k.dodavatel if k else '') }}</div>
-        <span class="napoveda">Klikněte a vyberte ze seznamu dodavatelů; nového založíte v okně tlačítkem +.</span></div>
+        <span class="napoveda pomoc">Klikněte a vyberte ze seznamu dodavatelů; nového založíte v okně tlačítkem +.</span></div>
       <div><label>Dodací lhůta (týdny)</label><input type="text" name="dodaci_lhuta_tydny" id="lhuta" inputmode="decimal" value="{{ k.dodaci_lhuta_tydny | vstup if k and k.dodaci_lhuta_tydny is not none else '' }}">
-        <span class="napoveda">Předvyplní se výchozí lhůtou dodavatele, jde přepsat.</span></div>
+        <span class="napoveda pomoc">Předvyplní se výchozí lhůtou dodavatele, jde přepsat.</span></div>
     </div>
     <div class="dodavatel-info" id="dodavatel-info" {% if not dod %}hidden{% endif %}>
       <div class="nadpis-maly">Obchodní zástupce dodavatele</div>
@@ -58,14 +58,14 @@
         <div class="obrazek-pole">
           <img id="obrazek-nahled" class="obrazek-karty" alt="" {% if obrazek_verze %}src="/sklad/karta/{{ k.id }}/obrazek?v={{ obrazek_verze }}"{% else %}hidden{% endif %}>
           <div><input type="file" name="obrazek" accept="image/*" onchange="wfNahled(this)">
-            <span class="napoveda">JPEG, PNG nebo WebP do 10 MB; zmenší se na 1600 px.</span>
+            <span class="napoveda pomoc">JPEG, PNG nebo WebP do 10 MB; zmenší se na 1600 px.</span>
             {% if obrazek_verze %}<br><label style="font-weight:400"><input type="checkbox" name="smazat_obrazek" value="1"> smazat obrázek</label>{% endif %}</div>
         </div></div>
     </div>
   </section>
 
   <section class="panel" id="p-vyrobky" hidden>
-    <p class="napoveda">Pro jaké výrobky je materiál určený – klikněte na ikony. Podle toho se bude nabízet při přípravě výroby.</p>
+    <p class="napoveda pomoc">Pro jaké výrobky je materiál určený – klikněte na ikony. Podle toho se bude nabízet při přípravě výroby.</p>
     <div class="vyrobky-volba">
       {% for v in VYROBKY %}
       <label class="vyrobek-dlazdice"><input type="checkbox" name="vyr_{{ v }}" value="1" {% if k and v in k.typy_vyrobku %}checked{% endif %}>
@@ -75,7 +75,7 @@
   </section>
 
   <section class="panel" id="p-sklady" hidden>
-    <p class="napoveda">Karta je společná pro všechna střediska; minimální zásoba se nastavuje po skladech.</p>
+    <p class="napoveda pomoc">Karta je společná pro všechna střediska; minimální zásoba se nastavuje po skladech.</p>
     <div class="mrizka">
       {% for s in sklady %}
       <div><label>Minimum – {{ s.stredisko_nazev }} / {{ s.nazev }} (ks)</label><input type="text" name="min_{{ s.id }}" inputmode="decimal" value="{{ minima.get(s.id) | vstup }}"></div>

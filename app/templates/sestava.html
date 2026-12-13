@@ -23,7 +23,7 @@
       {% for k, t in BARVY.items() %}<option value="{{ k }}" {% if n.barva == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
     <div class="cela"><label class="zaskrt"><input type="checkbox" name="logo" value="1" {% if n.logo %}checked{% endif %}> Logo firmy v hlavičce (Nastavení → Firma)</label></div>
     {% else %}
-    <div class="cela napoveda">Stávající výstup – vzhled se nastavuje u něj (např. Nastavení → Nabídka). Tady ho jde zapnout, vypnout a přejmenovat.</div>
+    <div class="cela napoveda pomoc">Stávající výstup – vzhled se nastavuje u něj (např. Nastavení → Nabídka). Tady ho jde zapnout, vypnout a přejmenovat.</div>
     <input type="hidden" name="logo" value="1">
     {% endif %}
   </div>

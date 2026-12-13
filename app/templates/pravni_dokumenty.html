@@ -23,7 +23,7 @@
       <a class="btn sedy maly" href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.docx">{{ ikona('word') }} Word</a>
       <a class="btn sedy maly" href="/smlouvy/dokumenty/{{ dok.kod }}/soubor.html">HTML pro web</a>
     </div></div>
-  <p class="napoveda" style="margin:6px 0 0">{{ popis }}</p>
+  <p class="napoveda pomoc" style="margin:6px 0 0">{{ popis }}</p>
   <p style="margin:8px 0 0;font-size:14px">
     {% if dok.verze %}Vydaná verze <strong>{{ dok.verze }}</strong>, účinná od <strong>{{ dok.platnost_od | datum }}</strong>.{% else %}<span class="stitek warn">zatím nevydáno</span>{% endif %}
     Na webu: {% if dok.url %}<a href="{{ dok.url if dok.url.startswith('http') else 'https://' ~ dok.url }}" target="_blank" rel="noopener">{{ dok.url }}</a>
@@ -55,7 +55,7 @@
 {% if lze %}
 <div class="karta">
   <h3 style="margin-top:0">Vydat novou verzi</h3>
-  <p class="napoveda">Uloží současné znění jako platnou verzi. Nové smlouvy pak uvedou tuto verzi a datum účinnosti; už
+  <p class="napoveda pomoc">Uloží současné znění jako platnou verzi. Nové smlouvy pak uvedou tuto verzi a datum účinnosti; už
     založené smlouvy si drží verzi, se kterou vznikly. Postup: upravit → nechat zkontrolovat advokátem → vydat → stáhnout
     HTML nebo PDF a zveřejnit na webu.</p>
   <form method="post" action="/smlouvy/dokumenty/{{ dok.kod }}/nastaveni" class="radek" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
@@ -118,7 +118,7 @@
     </div>
   </form>
 </div>{% endif %}
-<p class="napoveda">Zástupné údaje: <code>{dod_nazev}</code>, <code>{dod_sidlo}</code>, <code>{dod_ico}</code>, <code>{dod_email}</code>,
+<p class="napoveda pomoc">Zástupné údaje: <code>{dod_nazev}</code>, <code>{dod_sidlo}</code>, <code>{dod_ico}</code>, <code>{dod_email}</code>,
   <code>{dod_telefon}</code>, <code>{vop_url}</code>, <code>{gdpr_url}</code> – doplní se samy (údaje firmy z Nastavení → Firma).
   Řádek = odstavec, „- “ = odrážka, „# “ = mezititulek.</p>
 {% endif %}

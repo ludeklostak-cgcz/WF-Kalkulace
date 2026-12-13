@@ -10,7 +10,7 @@
   · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval }}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if n.ai_stav.startswith('chyba') %}<p class="hlaska warn">Claude oslovení, úvod a řešení nenapsal ({{ n.ai_stav[7:] }}). Doplňte je ručně nebo zkuste znovu.</p>{% endif %}
-{% if n.stav == 'koncept' %}<p class="napoveda">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,
+{% if n.stav == 'koncept' %}<p class="napoveda pomoc">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,
   platby, DPH) a Claude napsal oslovení, úvod a popis řešení. Zkontrolujte je, uložte a stáhněte PDF. Odesláním klientovi
   (u kalkulace „Odesláno klientovi“) se nabídka uzamkne a PDF uloží k přílohám poptávky.</p>{% endif %}
 
@@ -26,7 +26,7 @@
   {% for z, nazev, ik, pole in ZALOZKY_NAB %}
   <section class="panel" id="n-{{ z }}" role="tabpanel" hidden>
     {% if z == 'dopis' and n.stav == 'koncept' and muze and ai_zapnuto %}
-    <p class="napoveda" style="margin-top:0">Oslovení, úvod a navržené řešení napsal Claude podle pravidel v Nastavení → Šablony nabídek.</p>{% endif %}
+    <p class="napoveda pomoc" style="margin-top:0">Oslovení, úvod a navržené řešení napsal Claude podle pravidel v Nastavení → Šablony nabídek.</p>{% endif %}
     {% if z == 'podminky' %}<div class="mrizka"><div><label>Platnost nabídky do</label><input type="date" name="platnost_do" value="{{ n.platnost_do }}"></div></div>{% endif %}
     {% for kl, radku in pole %}{% set popis = POLE[kl][1] %}
     <div class="pole-textu"><label for="pole-{{ kl }}">{{ popis }}</label>
@@ -42,7 +42,7 @@
   {% for x in n.polozky %}<tr><td><strong>{{ x.name }}</strong>{% if x.description %}<br><span class="napoveda">{{ x.description }}</span>{% endif %}</td>
     <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
   </table>
-  <p class="napoveda">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}. Vlastní položku (volný text a cena) přidáte
+  <p class="napoveda pomoc">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}. Vlastní položku (volný text a cena) přidáte
     v kalkulaci v části <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}#vlastni-polozky">Vlastní položky</a> –
     u schválené verze přes „Nová verze z této“, pak novou verzi schválit a nabídku připravit znovu.</p></div>
   </section>
@@ -50,7 +50,7 @@
   <div class="tlacitka-formulare">
     <button class="btn ulozit" name="akce" value="ulozit">Uložit texty</button>
     {% if muze_tisk %}<button class="btn ulozit" name="akce" value="pdf" formtarget="_blank">Uložit a otevřít PDF</button>{% endif %}
-    <span class="napoveda">Ukládají se texty ze všech záložek najednou.</span>
+    <span class="napoveda pomoc">Ukládají se texty ze všech záložek najednou.</span>
   </div>
   {% endif %}
 </form>

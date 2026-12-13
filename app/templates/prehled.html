@@ -91,7 +91,7 @@
     {% if not vidi_ceny %}<p class="napoveda">Částky vidí role s právem „Nákupní ceny a marže“.</p>{% endif %}
   {% elif w.klic == 'graf' %}
     {% if graf %}{{ graf }}{% else %}<p class="napoveda">Zatím žádné vyhrané zakázky.</p>{% endif %}
-    <p class="napoveda">Obrat vyhraných zakázek (cena bez DPH podle přijaté kalkulace) za posledních 12 měsíců; najeďte na sloupec pro podrobnosti.</p>
+    <p class="napoveda pomoc">Obrat vyhraných zakázek (cena bez DPH podle přijaté kalkulace) za posledních 12 měsíců; najeďte na sloupec pro podrobnosti.</p>
   {% elif w.klic == 'poptavky' %}
     {% if moje %}
     <table class="seznam" data-mrizka="ne">

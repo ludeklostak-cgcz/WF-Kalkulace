@@ -1,4 +1,4 @@
-  <p class="napoveda">Záložka Parametry krovu platí pro <strong>hlavní střechu</strong>. Má-li objekt další střechy (garáž, zádveří,
+  <p class="napoveda pomoc">Záložka Parametry krovu platí pro <strong>hlavní střechu</strong>. Má-li objekt další střechy (garáž, zádveří,
     plochá střecha přístavku…), přidejte je jako části. Každá část má vlastní tvar, rozměry, sklon a krytinu, konstrukci,
     materiál, rozsah dodávky a montáž přebírá z hlavní střechy. Kalkulace části sečte; četu, dny montáže, dopravu
     a řezivo z PD počítá za celou střechu.</p>
@@ -26,8 +26,8 @@
         {% else %}
           <input type="text" name="{{ par.klic }}" value="{{ hodnota }}" {% if par.typ == 'cislo' %}inputmode="decimal"{% endif %}>
         {% endif %}
-        {% if par.klic == 'krytina' %}<div class="napoveda">Prázdné = jako hlavní střecha (plochá: bez krytiny)</div>
-        {% elif par.klic == 'sklon_st' %}<div class="napoveda">Prázdné = výchozí (plochá 3°)</div>{% endif %}
+        {% if par.klic == 'krytina' %}<div class="napoveda pomoc">Prázdné = jako hlavní střecha (plochá: bez krytiny)</div>
+        {% elif par.klic == 'sklon_st' %}<div class="napoveda pomoc">Prázdné = výchozí (plochá 3°)</div>{% endif %}
       </div>
     {% endfor %}
     </div>

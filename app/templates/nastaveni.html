@@ -14,7 +14,7 @@
       {% if obrazky[k] %}<img src="/nastaveni/obrazek/{{ k }}" alt="{{ nazev }}" {% if k == 'logo' %}class="na-modre"{% endif %}>
       {% else %}<span class="napoveda">není nahráno</span>{% endif %}</div>
     <div>
-      <strong>{{ nazev }}</strong><div class="napoveda">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
+      <strong>{{ nazev }}</strong><div class="napoveda pomoc">{{ napoveda }} Max. {{ limit // 1024 // 1024 }} MB.</div>
       <form method="post" action="/nastaveni/obrazek/{{ k }}" enctype="multipart/form-data" class="radek" style="margin-top:6px">
         <input type="hidden" name="zalozka" value="{{ zalozka }}">
         <input type="file" name="soubor" accept="image/png,image/jpeg" required>
@@ -34,7 +34,7 @@
     </div>
     <textarea id="nab_{{ k }}" name="nab_{{ k }}" rows="{{ radku }}" class="velke-pole">{{ nab[k] }}</textarea>
     {% if vychozi_nab[k] %}<template id="vychozi-nab_{{ k }}">{{ vychozi_nab[k] }}</template>{% endif %}
-    {% if napoveda %}<div class="napoveda">{{ napoveda }}</div>{% endif %}
+    {% if napoveda %}<div class="napoveda pomoc">{{ napoveda }}</div>{% endif %}
   </div>
 {% endmacro %}
 
@@ -79,7 +79,7 @@
       <div><label>Platnost nabídky (dní)</label><input type="text" name="nab_platnost_dni" value="{{ nab.platnost_dni }}" inputmode="numeric"></div>
       <div><label>Výchozí šablona PDF nabídky</label>
         <select name="nab_sablona">{% for kl, n in SABLONY.items() %}<option value="{{ kl }}" {% if nab.sablona == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
-        <div class="napoveda">Použije se pro odeslanou nabídku; u kalkulace lze stáhnout obě varianty.</div></div>
+        <div class="napoveda pomoc">Použije se pro odeslanou nabídku; u kalkulace lze stáhnout obě varianty.</div></div>
       <div><label>Oslovení</label><input type="text" name="nab_osloveni" value="{{ nab.osloveni }}"></div>
       <div><label>Rozloučení</label><input type="text" name="nab_podekovani" value="{{ nab.podekovani }}"></div>
     </div>
@@ -104,7 +104,7 @@
         {{ kt.chybi_parametry | join(', ') }}. Naimportujte list Parametry aktuální šablony.</div>{% endif %}
     {% else %}
       <span>{{ kt.chyba }}</span>
-      <div class="napoveda">Parametry nahraje administrátor v Číselníky → Import → Šablona kalkulace – list Parametry, produkt {{ nazev }}.</div>
+      <div class="napoveda pomoc">Parametry nahraje administrátor v Číselníky → Import → Šablona kalkulace – list Parametry, produkt {{ nazev }}.</div>
     {% endif %}
   </div>
   <form method="post" action="/nastaveni">

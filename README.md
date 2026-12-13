@@ -208,6 +208,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   firma); vybraná firma dostane vztah Dodavatel, text „dodavatel“ nese její název. Položky jen s textem (import z
   tabulky) se propojí samy, když existuje jediná firma stejného názvu; import se stejným textem ruční propojení
   nezruší. Migrace propojila existující položky podle názvu. Karta firmy → Nákup: „Materiál v ceníku od této firmy“.
+- 1.1.10: vysvětlující popisky stránek a formulářů lze vypnout za uživatele (`uzivatel.napoveda` jsonb, migrace 042).
+  Tlačítko „? Popisky“ v hlavičce: Skrýt/Zobrazit na této stránce, Zobrazit všude, Skrýt všude. Výjimka platí pro
+  typ stránky (čísla v adrese = `:id`, `app/napoveda.py`), „všude“ výjimky smaže. Skrývají se jen prvky s třídou
+  `pomoc` (nápovědy polí, popisy oken); data, prázdné seznamy a upozornění zůstávají. Nový vysvětlující text
+  v šabloně označte třídou `pomoc`.
 
 ## Vzhled (v0.43.0)
 

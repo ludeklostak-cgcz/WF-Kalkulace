@@ -13,7 +13,8 @@
 <script src="/static/editor.js?v={{ VERZE }}" defer></script>
 <script src="/static/mrizka.js?v={{ VERZE }}" defer></script>
 </head>
-<body class="{{ 's-bokem' if u and u.role }}"{% if u and zvlastni(u, "export") %} data-export="1"{% endif %}>
+{% set _napoveda = NAPOVEDA(u, request.url.path) if (u and u.role and request is defined) else true %}
+<body class="{{ 's-bokem' if u and u.role }}{{ ' bez-napovedy' if not _napoveda }}"{% if u and zvlastni(u, "export") %} data-export="1"{% endif %}>
 {% from "_ikony.html" import ikona %}
 {% set cesta = request.url.path if request is defined else '' %}
 <header>
@@ -37,6 +38,39 @@
         <noscript><button class="btn maly">Přepnout</button></noscript>
       </form>
       {% elif STR.vybrane %}<span class="stredisko-volba stredisko-jedno" title="Středisko">{{ STR.vybrane.nazev }}</span>{% endif %}
+      {% endif %}
+      {% if u.role %}
+      <details class="napoveda-volba" id="napoveda-volba">
+        <summary title="Popisky a vysvětlivky na stránkách" aria-label="Popisky stránek">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span class="napoveda-stav">{{ 'Popisky' if _napoveda else 'Popisky vypnuté' }}</span></summary>
+        <div class="napoveda-menu" role="menu">
+          <div class="napoveda-nadpis">Popisky a vysvětlivky</div>
+          <button type="button" role="menuitem" data-rozsah="stranka" onclick="wfNapoveda('stranka', document.body.classList.contains('bez-napovedy'))">
+            <span class="na-strance">{{ 'Skrýt' if _napoveda else 'Zobrazit' }}</span> na této stránce</button>
+          <button type="button" role="menuitem" onclick="wfNapoveda('vse', true)">Zobrazit všude</button>
+          <button type="button" role="menuitem" onclick="wfNapoveda('vse', false)">Skrýt všude</button>
+          <div class="napoveda-pata">Pamatuje si aplikace pro váš účet. Data, prázdné seznamy a upozornění zůstávají vidět vždy.</div>
+        </div>
+      </details>
+      <script>
+      function wfNapoveda(rozsah, zapnuto) {
+        fetch('/api/napoveda', {method: 'POST', headers: {'content-type': 'application/json'},
+          body: JSON.stringify({rozsah: rozsah, zapnuto: zapnuto, cesta: location.pathname})})
+          .then(function (r) { if (!r.ok) throw r; return r.json(); })
+          .then(function () {
+            document.body.classList.toggle('bez-napovedy', !zapnuto);
+            var d = document.getElementById('napoveda-volba');
+            d.querySelector('.napoveda-stav').textContent = zapnuto ? 'Popisky' : 'Popisky vypnuté';
+            d.querySelector('.na-strance').textContent = zapnuto ? 'Skrýt' : 'Zobrazit';
+            d.open = false;
+          }).catch(function () { alert('Nastavení popisků se nepodařilo uložit.'); });
+      }
+      document.addEventListener('click', function (e) {
+        var d = document.getElementById('napoveda-volba');
+        if (d && d.open && !d.contains(e.target)) d.open = false;
+      });
+      </script>
       {% endif %}
       <span class="uzivatel" title="{{ u.email }}"><span class="inicialy">{{ ((u.jmeno or u.email).split()[0][:1] ~ ((u.jmeno or '').split()[1][:1] if (u.jmeno or '').split() | length > 1 else '')) | upper }}</span>
         <span class="uzivatel-jmeno">{{ u.jmeno or u.email }}</span></span>

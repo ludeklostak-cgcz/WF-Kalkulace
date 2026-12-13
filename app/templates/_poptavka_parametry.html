@@ -12,7 +12,7 @@
       <input type="file" name="soubory" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif">
       <input type="text" name="poznamka" placeholder="poznámka pro Claude, např. „krov jen nad hlavní částí“" style="max-width:none;margin-top:6px">
       <p><button class="btn maly">Analyzovat přílohy</button>
-        <span class="napoveda">PD, výkresy, statika, fotky. Návrh uvidíte před uložením.</span></p>
+        <span class="napoveda pomoc">PD, výkresy, statika, fotky. Návrh uvidíte před uložením.</span></p>
     </form>
   </details>
   {% endif %}
@@ -50,7 +50,7 @@
           {% endif %}
         {% endif %}
         <div class="napoveda">{% if ulozeny %}<span class="zdroj zdroj-{{ ulozeny.zdroj }}">{{ zdroj_popis(ulozeny.zdroj) }}</span>{% endif %}
-          {% if par.napoveda and par.typ != 'anone' %} {{ par.napoveda }}{% endif %}</div>
+          {% if par.napoveda and par.typ != 'anone' %} <span class="pomoc">{{ par.napoveda }}</span>{% endif %}</div>
       </div>
     {% endfor %}
     </div>
@@ -58,6 +58,6 @@
   {% endfor %}
   {% if muze_pracovat %}
   <p><button class="btn ulozit">Uložit parametry</button>
-    <span class="napoveda">Ručně zadaná hodnota má přednost před formulářem i přílohami.</span></p>
+    <span class="napoveda pomoc">Ručně zadaná hodnota má přednost před formulářem i přílohami.</span></p>
   </form>
   {% endif %}

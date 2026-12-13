@@ -35,7 +35,7 @@
     <div class="sml-vzor">
       <span class="stitek {{ 'zelena' if s.koncept == 'osoba' else 'modra' }}">{{ KONCEPTY[s.koncept] }}</span>
       <span>Vzor: <a href="/smlouvy/vzory?vzor={{ s.vzor }}"><strong>{{ s.vzor_nazev or s.vzor }}</strong></a></span>
-      <span class="napoveda">Zaškrtnutím zapnete nebo vypnete pasáž, náhled vpravo se mění hned.</span>
+      <span class="napoveda pomoc">Zaškrtnutím zapnete nebo vypnete pasáž, náhled vpravo se mění hned.</span>
       {% if lze and jine_vzory %}
       <details style="margin-left:auto"><summary>změnit vzor</summary>
         <div class="radek" style="gap:6px;margin-top:6px;align-items:center">
@@ -59,7 +59,7 @@
             {% if p.povinna %}<input type="hidden" name="zapnuto" value="{{ p.kod }}">{% endif %}
             {% if lze %}<details class="sml-upravit"><summary>upravit text</summary>
               <textarea name="text_{{ p.kod }}" rows="5" data-text="{{ p.kod }}">{{ p.text }}</textarea>
-              <div class="napoveda">Údaje ve {složených závorkách} se doplní z karty Údaje smlouvy. Řádek začínající „- “ je odrážka.
+              <div class="napoveda pomoc">Údaje ve {složených závorkách} se doplní z karty Údaje smlouvy. Řádek začínající „- “ je odrážka.
                 {% if p.upraveno and not p.jen_zde %}<button class="odkaz" name="akce" value="obnovit" onclick="this.form.kod.value='{{ p.kod }}'">vrátit text ze vzoru</button>{% endif %}</div>
             </details>{% endif %}
           </div>
@@ -79,7 +79,7 @@
   </section>
 
   <section class="panel" id="t-udaje" role="tabpanel" hidden>
-    <p class="napoveda" style="margin-top:0">Údaje se doplnily ze zakázky, nabídky a karty firmy. Co tady změníte, platí jen pro
+    <p class="napoveda pomoc" style="margin-top:0">Údaje se doplnily ze zakázky, nabídky a karty firmy. Co tady změníte, platí jen pro
       tuto smlouvu. Prázdný údaj se ve smlouvě vytiskne jako tečky k ručnímu doplnění.</p>
     <div class="mrizka">
       {% for k, popis in udaje_pole %}
@@ -99,7 +99,7 @@
 
   <section class="panel" id="t-prilohy" role="tabpanel" hidden>
     <input type="hidden" name="prilohy_formular" value="1"><input type="hidden" name="pkod" value="">
-    <p class="napoveda" style="margin-top:0">Zapnuté přílohy se vytisknou za podpisy (každá na nové straně) a článek „Přílohy“ je
+    <p class="napoveda pomoc" style="margin-top:0">Zapnuté přílohy se vytisknou za podpisy (každá na nové straně) a článek „Přílohy“ je
       vyjmenuje sám. Texty jsou ze vzoru „{{ s.vzor_nazev or s.vzor }}“ – tady je upravíte jen pro tuto smlouvu, ručně nebo
       s Claudem (zná údaje této smlouvy: předmět, položky, místo, termíny, cenu).</p>
     {% set ns = namespace(i=0) %}
@@ -147,7 +147,7 @@
 </div>
 <input type="hidden" name="kod" value="">
 {% if lze %}<div class="tlacitka-formulare"><button class="btn ulozit" name="akce" value="ulozit">Uložit smlouvu</button>
-  <span class="napoveda">Ukládají se pasáže, vlastní texty i údaje najednou. Náhled se mění hned při zaškrtávání.</span></div>{% endif %}
+  <span class="napoveda pomoc">Ukládají se pasáže, vlastní texty i údaje najednou. Náhled se mění hned při zaškrtávání.</span></div>{% endif %}
 </form>
 
 {% if muze_uprava %}
@@ -177,7 +177,7 @@
       <input type="hidden" name="stav" value="zrusena"><button class="btn smazat jemne">Zrušit smlouvu</button></form>
     {% endif %}
   </div>
-  {% if s.druh in ('sod', 'kupni') and s.stav != 'podepsana' %}<p class="napoveda">Dodatek jde založit až k podepsané smlouvě.</p>{% endif %}
+  {% if s.druh in ('sod', 'kupni') and s.stav != 'podepsana' %}<p class="napoveda pomoc">Dodatek jde založit až k podepsané smlouvě.</p>{% endif %}
 </div>
 {% endif %}
 <script>window.SML_UDAJE = {{ data_js | safe }};</script>

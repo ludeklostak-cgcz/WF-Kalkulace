@@ -40,7 +40,7 @@
       {% else %}
         <input type="text" name="{{ pole.nazev }}" value="{{ p[pole.nazev] | vstup }}" {% if pole.povinne and not zamceno %}required{% endif %} {% if zamceno %}disabled{% endif %}>
       {% endif %}
-      {% if pole.napoveda %}<div class="napoveda">{{ pole.napoveda }}</div>{% endif %}
+      {% if pole.napoveda %}<div class="napoveda pomoc">{{ pole.napoveda }}</div>{% endif %}
     </div>
   {% endfor %}
   </div>
@@ -53,7 +53,7 @@
 <form method="post" action="/cenik/{{ tab.jmeno }}/vyradit" onsubmit="return confirm('Položku vyřadit? Historie zůstane zachovaná.')">
   {% for x in k %}<input type="hidden" name="k" value="{{ x }}">{% endfor %}
   <button class="btn maly smazat">Vyřadit položku</button>
-  <span class="napoveda">Vyřazená položka se v nových kalkulacích nepoužije; starší kalkulace ji dál vidí.</span>
+  <span class="napoveda pomoc">Vyřazená položka se v nových kalkulacích nepoužije; starší kalkulace ji dál vidí.</span>
 </form>
 {% endif %}
 {% else %}

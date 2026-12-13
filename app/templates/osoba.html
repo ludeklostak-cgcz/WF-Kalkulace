@@ -50,7 +50,7 @@
       <div class="cela"><label>Poznámka</label><textarea name="poznamka" rows="3" {% if not muze_upravit %}disabled{% endif %}>{{ o.poznamka }}</textarea></div>
       {% if muze_upravit %}<div class="cela"><button class="btn ulozit">Uložit</button></div>{% endif %}
     </form>
-    <p class="napoveda">Jméno se změní u všech firem osoby. Pracovní e-mail a telefon u konkrétní firmy se upravují na kartě firmy.</p>
+    <p class="napoveda pomoc">Jméno se změní u všech firem osoby. Pracovní e-mail a telefon u konkrétní firmy se upravují na kartě firmy.</p>
   </div>
   {% if historie %}<div class="karta"><h2>Historie</h2>
     {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo }} · {{ AKCE.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}

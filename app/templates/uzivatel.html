@@ -12,7 +12,7 @@
 <form method="post" action="/uzivatele/upravit" class="karta">
   <input type="hidden" name="email" value="{{ x.email }}">
   <h2>Role</h2>
-  <p class="napoveda">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.</p>
+  <p class="napoveda pomoc">Jeden uživatel může mít více rolí. Uživatel bez role se přihlásí, ale nic neuvidí.</p>
   <div class="volby">
     {% for r in role_vse %}
     <label title="{{ r.popis }}"><input type="checkbox" name="role" value="{{ r.kod }}" {% if r.kod in x.role %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}>{{ r.nazev }}</label>
@@ -20,7 +20,7 @@
   </div>
 
   <h2>Střediska</h2>
-  <p class="napoveda">Uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek. Bez zaškrtnutí vidí všechna;
+  <p class="napoveda pomoc">Uživatel vidí sklady, výrobu, nákup a zakázky jen přiřazených středisek. Bez zaškrtnutí vidí všechna;
     administrátor vždy všechna.</p>
   <div class="volby">
     {% for st in vsechna_strediska %}
@@ -36,14 +36,14 @@
 
   <h2>Přístup</h2>
   <label class="zaskrt"><input type="checkbox" name="aktivni" value="1" {% if x.aktivni %}checked{% endif %} {% if not muze_upravit %}disabled{% endif %}> Aktivní – může se přihlásit</label>
-  <p class="napoveda">Vypnutý uživatel se nepřihlásí; jeho historie, úkoly a záznamy zůstávají.</p>
+  <p class="napoveda pomoc">Vypnutý uživatel se nepřihlásí; jeho historie, úkoly a záznamy zůstávají.</p>
 
   {% if muze_upravit %}<p><button class="btn ulozit">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
 </form>
 
 <div class="karta">
   <h2>Přihlášení e-mailem a heslem</h2>
-  <p class="napoveda">Pro lidi bez Google účtu. Uživatel si heslo nastaví sám z pozvánky (odkaz platí 72 hodin, jen jednou);
+  <p class="napoveda pomoc">Pro lidi bez Google účtu. Uživatel si heslo nastaví sám z pozvánky (odkaz platí 72 hodin, jen jednou);
     zapomenuté heslo si obnoví na přihlašovací stránce. Google přihlášení funguje dál.</p>
   <p>Heslo: {% if x.heslo_nastaveno %}<span class="stitek ok">nastaveno {{ x.heslo_nastaveno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</span>
     {% else %}<span class="stitek">nenastaveno</span>{% endif %}
@@ -63,7 +63,7 @@
 {% from "_schranky.html" import tabulka_schranek with context %}
 <div class="karta tabulka">
   <h2>Pošta a kalendář (Microsoft 365)</h2>
-  <p class="napoveda">Které schránky uživatele aplikace synchronizuje: <strong>pošta</strong> = e-maily s klienty a dodavateli se
+  <p class="napoveda pomoc">Které schránky uživatele aplikace synchronizuje: <strong>pošta</strong> = e-maily s klienty a dodavateli se
     přiřadí k firmám a zakázkám; <strong>kalendář</strong> = jeho události z aplikace v Outlooku a schůzky z Outlooku v aplikaci.
     Uživatel může mít více schránek (např. @comfort-group.cz i @wood-forte.eu).</p>
   {{ tabulka_schranek(schranky_u, muze_upravit, '/uzivatele/detail?email=' ~ (x.email | urlencode), none, x.email) }}
