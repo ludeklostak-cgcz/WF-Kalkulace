@@ -29,7 +29,7 @@
         {% if p[pole.nazev] %}<div class="napoveda"><a href="/firmy/{{ p[pole.nazev] }}">Otevřít kartu firmy</a></div>{% endif %}
         {% if not p[pole.nazev] %}
           <input type="hidden" name="dodavatel" value="{{ p.dodavatel or '' }}">
-          {% if p.dodavatel %}<div class="napoveda" style="color:var(--warn)">Dosud jen text „{{ p.dodavatel }}“ – firma nenalezena, vyberte ji nebo založte (+).</div>{% endif %}
+          {% if p.dodavatel and p.dodavatel | lower not in ('doplnit', '?', '-', '—') %}<div class="napoveda" style="color:var(--warn)">Dosud jen text „{{ p.dodavatel }}“ – firma nenalezena, vyberte ji nebo založte (+).</div>{% endif %}
         {% endif %}
       {% elif pole.typ == 'volba' %}
         <select name="{{ pole.nazev }}">{% for v in pole.volby %}<option {% if p[pole.nazev] == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>

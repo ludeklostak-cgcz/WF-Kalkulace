@@ -96,3 +96,9 @@ def test_karta_firmy_ukazuje_material(ceny, admin):  # noqa: F811
 def test_normalizace_odkazu(hodnota, ocek):
     z = cenik.normalizuj(cenik.MATERIAL, {**POLOZKA, "dodavatel_firma_id": hodnota})
     assert z["dodavatel_firma_id"] == ocek
+
+
+def test_zastupny_text_doplnit_se_neukazuje(ceny):  # noqa: F811
+    ceny.post("/cenik/material/novy", data={**POLOZKA, "dodavatel": "doplnit"})
+    assert "Dosud jen text" not in ceny.get("/cenik/material/polozka?k=DR-901").text
+    assert "doplnit <span" not in ceny.get("/cenik/material").text
