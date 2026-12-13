@@ -45,10 +45,10 @@ def test_stav_panelu_za_uzivatele(cenik_krovu, technik, admin):  # noqa: F811
     cislo = _kalkulace(technik)
     assert technik.post("/api/panel/stav", json={"skryt": True, "historie": False}).json()["panel"]["skryt"] is True
     t = technik.get(f"/poptavky/{cislo}").text
-    assert "s-panelem panel-skryty" in t
+    assert "s-panelem panel-zavreny" in t
     h = technik.get(f"/api/panel?cesta=/poptavky/{cislo}").text
     assert re.search(r'data-sekce="historie"\s*>', h) and re.search(r'data-sekce="souvislosti"\s+open', h)
-    assert "s-panelem panel-skryty" not in admin.get(f"/poptavky/{cislo}").text    # jiný uživatel má vlastní stav
+    assert "s-panelem panel-zavreny" not in admin.get(f"/poptavky/{cislo}").text    # jiný uživatel má vlastní stav
 
 
 def test_panel_bez_prava_ctenare(cenik_krovu, technik, admin, novy_klient):  # noqa: F811

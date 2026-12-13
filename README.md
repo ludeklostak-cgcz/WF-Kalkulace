@@ -227,6 +227,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   firmy, osoby, skladové karty a produkty, úkoly – tlačítko „Vysypat koš“ i hromadné „Smazat trvale“; záznamy
   s doklady (zakázka, odeslaná nabídka, faktura, smlouva, protokol, skladový pohyb, dodavatel v ceníku…) se přeskočí
   s důvodem; audit zůstává (u firem a osob bez osobních údajů).
+- 1.2.1: panel Historie a souvislosti u pravé hrany aplikace (jako Stavby-legal: `position:fixed`, `main` odsazený
+  o `--pv`, zavřený = svislý pruh; do 1100 px jen vysunutí). Akce kalkulace ve skupinách Postup / Dokumenty /
+  Verze a varianty, stejně vysoká tlačítka, „Nová varianta…“ a „Zamítnout variantu…“ jako vysouvací okénko,
+  porovnání verzí v řadě (Porovnat s [verze] Porovnat).
 
 ## Vzhled (v0.43.0)
 

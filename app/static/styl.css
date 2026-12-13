@@ -916,19 +916,21 @@ body:not(.bez-napovedy) .napoveda-volba>summary svg{color:var(--accent)}
 }
 tr.zamitnuta td{color:var(--quiet)}tr.zamitnuta td .cislo,tr.zamitnuta td strong{text-decoration:line-through}
 
-/* Boční panel detailu: Historie a Souvislosti (base.html, _panel.html, app/souvislosti.py) */
-main.s-panelem{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 24px;align-items:start}
-body.s-bokem main.s-panelem{max-width:1660px}
-main.s-panelem>.drobky{grid-column:1 / -1}
-main.s-panelem>.hlavni-obsah{min-width:0}
-.bocni-panel{position:sticky;top:12px;max-height:calc(100vh - 96px);overflow:auto;background:var(--card);border:1px solid var(--line);
-  border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.06);font-size:13px;scrollbar-width:thin}
+/* Boční panel detailu: Historie a Souvislosti – u pravé hrany aplikace jako levé menu (base.html, _panel.html,
+   app/souvislosti.py); zavřený = úzký svislý pruh; stav za uživatele, na úzké obrazovce jen vysunutí bez uložení */
+:root{--pv:320px}
+body.s-panelem{--pv-akt:var(--pv)}
+body.s-panelem.panel-zavreny{--pv-akt:42px}
+body.s-panelem main,body.s-panelem footer{margin-right:var(--pv-akt)}
+body.s-panelem .chat-tlacitko{right:calc(var(--pv-akt) + 20px)}
+.bocni-panel{position:fixed;top:var(--hlava);right:0;bottom:0;width:var(--pv-akt);z-index:22;background:var(--card);
+  border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;font-size:13px;scrollbar-width:thin;display:flex;flex-direction:column}
 .panel-prepinac{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);
-  padding:10px 12px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+  padding:12px 14px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;flex:0 0 auto}
 .panel-prepinac:hover{background:var(--bg)}
-.panel-prepinac-text{flex:1}
+.panel-prepinac-text{flex:1;white-space:nowrap}
 .panel-sipka{transition:transform .15s;color:var(--quiet)}
-.panel-obsah{padding:4px 10px 10px}
+.panel-obsah{padding:4px 12px 80px}
 .panel-sekce{border-bottom:1px solid var(--line);padding:4px 0}
 .panel-sekce:last-child{border-bottom:0}
 .panel-sekce>summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;padding:8px 2px;list-style:none;color:var(--ink)}
@@ -951,24 +953,44 @@ main.s-panelem>.hlavni-obsah{min-width:0}
 .panel-skupina li a{font-weight:600;text-decoration:none}
 .panel-skupina li a:hover{text-decoration:underline}
 .ps-popis{display:block;color:var(--quiet);font-size:12px}
-/* zavřený panel = úzký pruh s ikonou */
-main.s-panelem.panel-skryty{grid-template-columns:minmax(0,1fr) 44px}
-body.s-bokem main.s-panelem.panel-skryty{max-width:1390px}
-main.panel-skryty .panel-obsah,main.panel-skryty .panel-prepinac-text{display:none}
-main.panel-skryty .panel-prepinac{flex-direction:column;border-bottom:0;padding:12px 0}
-main.panel-skryty .panel-sipka{transform:rotate(180deg)}
-/* užší obrazovka: panel jako výsuvná záložka u pravého okraje (stav se neukládá, začíná zavřený) */
-@media(max-width:1359px){
-  main.s-panelem,main.s-panelem.panel-skryty{display:block;padding-right:60px}
-  .bocni-panel{position:fixed;top:68px;right:0;bottom:84px;width:min(340px,92vw);max-height:none;z-index:45;
-    border-radius:12px 0 0 12px;transform:translateX(calc(100% - 44px));transition:transform .2s ease}
-  main.s-panelem.panel-uzky-otevreny .bocni-panel{transform:none;box-shadow:-8px 0 24px rgba(16,24,40,.18)}
-  main.s-panelem:not(.panel-uzky-otevreny) .panel-obsah,main.s-panelem:not(.panel-uzky-otevreny) .panel-prepinac-text{display:none}
-  main.s-panelem:not(.panel-uzky-otevreny) .panel-prepinac{flex-direction:column;align-items:flex-start;border-bottom:0;padding:12px 13px}
-  main.s-panelem:not(.panel-uzky-otevreny) .panel-sipka{transform:rotate(180deg)}
-  main.panel-uzky-otevreny .panel-obsah,main.panel-uzky-otevreny .panel-prepinac-text{display:block}
-  main.panel-uzky-otevreny .panel-prepinac{flex-direction:row;padding:10px 12px}
-  main.panel-uzky-otevreny .panel-sipka{transform:none}
+/* zavřený: svislý pruh s nápisem */
+body.panel-zavreny .panel-obsah{display:none}
+body.panel-zavreny .panel-prepinac{flex-direction:column;align-items:center;border-bottom:0;padding:14px 0;height:100%;justify-content:flex-start;gap:10px}
+body.panel-zavreny .panel-prepinac-text{writing-mode:vertical-rl;transform:rotate(180deg);flex:0 0 auto;color:var(--quiet);font-weight:600}
+body.panel-zavreny .panel-sipka{transform:rotate(180deg);order:-1}
+/* úzká obrazovka: vždy pruh, kliknutím se panel vysune přes obsah (neukládá se) */
+@media(max-width:1100px){
+  body.s-panelem{--pv-akt:42px}
+  body.s-panelem .panel-obsah{display:none}
+  body.s-panelem .panel-prepinac{flex-direction:column;align-items:center;border-bottom:0;padding:14px 0;height:100%;justify-content:flex-start;gap:10px}
+  body.s-panelem .panel-prepinac-text{writing-mode:vertical-rl;transform:rotate(180deg);flex:0 0 auto;color:var(--quiet)}
+  body.s-panelem .panel-sipka{transform:rotate(180deg);order:-1}
+  body.s-panelem.panel-vysunuty .bocni-panel{width:min(var(--pv),92vw);z-index:45;box-shadow:-8px 0 24px rgba(16,24,40,.18)}
+  body.panel-vysunuty .panel-obsah{display:block}
+  body.panel-vysunuty .panel-prepinac{flex-direction:row;height:auto;padding:12px 14px;border-bottom:1px solid var(--line)}
+  body.panel-vysunuty .panel-prepinac-text{writing-mode:horizontal-tb;transform:none;flex:1;color:var(--ink)}
+  body.panel-vysunuty .panel-sipka{transform:none;order:0}
 }
-@media(max-width:700px){main.s-panelem,main.s-panelem.panel-skryty{padding-right:56px}}
-@media print{.bocni-panel{display:none}main.s-panelem{display:block}}
+@media(max-width:760px){body.s-panelem main,body.s-panelem footer{padding-right:12px}}
+@media print{.bocni-panel{display:none}body.s-panelem main{margin-right:0}}
+/* Akce kalkulace ve skupinách: Postup / Dokumenty / Verze a varianty – tlačítka stejně vysoká, v řadě */
+.akce-kalkulace{display:flex;flex-wrap:wrap;gap:10px 28px;margin:10px 0 14px;align-items:flex-start}
+.akce-skupina{display:flex;flex-direction:column;gap:6px;min-width:0}
+.akce-nadpis{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--quiet)}
+.akce-tlacitka{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.akce-tlacitka form{margin:0;display:inline-flex;gap:6px;align-items:center}
+.akce-tlacitka .btn,.akce-tlacitka select{height:40px;margin:0;box-sizing:border-box}
+.akce-tlacitka .btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.akce-porovnat select{width:auto;min-width:110px;max-width:200px;padding-top:0;padding-bottom:0}
+.akce-porovnat .napoveda{white-space:nowrap}
+details.akce-vysuv{position:relative}
+details.akce-vysuv>summary{list-style:none}
+details.akce-vysuv>summary::-webkit-details-marker{display:none}
+details.akce-vysuv[open]>summary{background:var(--bg)}
+details.akce-vysuv .vysuv{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:340px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.14);padding:10px}
+details.akce-vysuv .vysuv form{display:flex;gap:6px;align-items:center}
+details.akce-vysuv .vysuv input{flex:1;min-width:0;margin:0}
+details.akce-vysuv .vysuv .btn{height:36px}
+details.akce-vysuv .vysuv p{margin:6px 0 0}

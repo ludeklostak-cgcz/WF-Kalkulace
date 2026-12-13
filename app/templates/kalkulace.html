@@ -91,7 +91,8 @@
 </div>
 {% endif %}
 
-<div class="radek" style="margin:6px 0 4px">
+<div class="akce-kalkulace">
+{% set _g1 %}
   {% if muze_pracovat %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prepocitat"><button class="btn sedy">Přepočítat s aktuálními parametry a ceníkem</button></form>
   {% endif %}
@@ -105,12 +106,6 @@
       onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Připravuji nabídku… (Claude píše úvod)'">
       <button class="btn s-ikonou">{{ ikona('faktura', 16) }} Připravit nabídku</button></form>{% endif %}
   {% endif %}
-  {% set ses = sestavy_pro(u, 'kalkulace', cislo=p.cislo, verze=k.verze) | map(attribute='kod') | list %}
-  {% if muze_tisk %}
-  {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}
-  {% if 'nabidka_graficka' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>{% endif %}
-  {% if vidi_ceny and 'zhodnoceni' in ses %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
-  {% endif %}
   {% if muze_odeslat and k.stav == 'schvaleno' %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/odeslano" onsubmit="return confirm('Označit nabídku V{{ k.verze }} jako odeslanou klientovi?')">
     <button class="btn">Odesláno klientovi</button></form>
@@ -119,29 +114,48 @@
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
     <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }} ulozit">Klient přijal</button></form>
   {% endif %}
-  {% if muze_zamitnout and k.stav not in ('prijato', 'zamitnuto') %}
-  <details class="inline-detaily"><summary class="btn sedy">Zamítnout variantu…</summary>
-    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zamitnout" class="radek" style="margin-top:6px">
-      <input type="text" name="duvod" placeholder="Důvod, např. klient nechce izolaci" required maxlength="500" style="max-width:320px">
-      <button class="btn maly smazat">Zamítnout</button></form>
-    <p class="napoveda pomoc">Zamítnutá verze zůstane v přehledu, ale nejde ji upravit, schválit ani poslat klientovi. Zamítnutí jde zrušit.</p>
-  </details>
+{% endset %}{% if _g1 | trim %}
+  <div class="akce-skupina"><div class="akce-nadpis">Postup</div><div class="akce-tlacitka">{{ _g1 }}</div></div>{% endif %}
+{% set _g2 %}
+  {% set ses = sestavy_pro(u, 'kalkulace', cislo=p.cislo, verze=k.verze) | map(attribute='kod') | list %}
+  {% if muze_tisk %}
+  {% if 'nabidka_jednoducha' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=jednoducha" target="_blank">PDF nabídky{% if not k.schvalil %} (návrh){% endif %}</a>{% endif %}
+  {% if 'nabidka_graficka' in ses %}<a class="btn sedy" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nabidka.pdf?sablona=graficka" target="_blank">PDF grafické</a>{% endif %}
+  {% if vidi_ceny and 'zhodnoceni' in ses %}<a class="btn sedy s-ikonou" href="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zhodnoceni.pdf" target="_blank" title="Interní souhrn financí, nákladů, práce a materiálu – nepředávat klientovi">{{ ikona('kalkulace', 16) }} Ekonomické zhodnocení</a>{% endif %}
   {% endif %}
+{% endset %}{% if _g2 | trim %}
+  <div class="akce-skupina"><div class="akce-nadpis">Dokumenty</div><div class="akce-tlacitka">{{ _g2 }}</div></div>{% endif %}
+{% set _g3 %}
   {% if muze_novou %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova"><button class="btn sedy">Nová verze z této</button></form>
-  <details class="inline-detaily"><summary class="btn sedy">Nová varianta…</summary>
-    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova" class="radek" style="margin-top:6px">
-      <input type="text" name="varianta" placeholder="např. bez izolace" required style="max-width:220px">
-      <button class="btn maly ulozit">Založit variantu</button></form>
-    <p class="napoveda pomoc">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
+  <details class="akce-vysuv"><summary class="btn sedy">Nová varianta…</summary>
+    <div class="vysuv">
+      <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/nova">
+        <input type="text" name="varianta" placeholder="např. bez izolace" required>
+        <button class="btn maly ulozit">Založit</button></form>
+      <p class="napoveda pomoc">Varianta začne jako kopie této verze; parametry pak upravte u poptávky a přepočítejte.</p>
+    </div>
+  </details>
+  {% endif %}
+  {% if muze_zamitnout and k.stav not in ('prijato', 'zamitnuto') %}
+  <details class="akce-vysuv"><summary class="btn sedy">Zamítnout variantu…</summary>
+    <div class="vysuv">
+      <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/zamitnout">
+        <input type="text" name="duvod" placeholder="Důvod, např. klient nechce izolaci" required maxlength="500">
+        <button class="btn maly smazat">Zamítnout</button></form>
+      <p class="napoveda pomoc">Zamítnutá verze zůstane v přehledu, ale nejde ji upravit, schválit ani poslat klientovi. Zamítnutí jde zrušit.</p>
+    </div>
   </details>
   {% endif %}
   {% if verze_vse | length > 1 %}
-  <form method="get" action="/poptavky/{{ p.cislo }}/porovnani" class="radek">
+  <form method="get" action="/poptavky/{{ p.cislo }}/porovnani" class="akce-porovnat">
     <input type="hidden" name="b" value="{{ k.verze }}">
-    <select name="a" style="max-width:150px">{% for o in verze_vse if o.verze != k.verze %}<option value="{{ o.verze }}">V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>
+    <span class="napoveda">Porovnat s</span>
+    <select name="a">{% for o in verze_vse if o.verze != k.verze %}<option value="{{ o.verze }}">V{{ o.verze }}{% if o.varianta %} {{ o.varianta }}{% endif %}</option>{% endfor %}</select>
     <button class="btn sedy">Porovnat</button></form>
   {% endif %}
+{% endset %}{% if _g3 | trim %}
+  <div class="akce-skupina"><div class="akce-nadpis">Verze a varianty</div><div class="akce-tlacitka">{{ _g3 }}</div></div>{% endif %}
 </div>
 
 <div class="karta tabulka">
