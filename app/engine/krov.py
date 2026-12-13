@@ -506,9 +506,10 @@ def vypocet_casti(v, casti, d):
                    "h_montaz": xi["mont_h"]}
                   for i, (vc, xi) in enumerate(zip(vs, xs))]
     skupiny = {}
-    for c, xi in zip(x["casti"], xs):
-        g = skupiny.setdefault(c["krytina"], {"klic": c["krytina"], "casti": [], "nazvy": [], "podklad_m2": 0.0,
-                                              "krytina_m2": 0.0})
+    for c, vc, xi in zip(x["casti"], vs, xs):
+        # skupina podle druhu krytiny i když krytina není v dodávce: podklad (laťování / bednění) se řídí krytinou
+        klic = vc.get("krytina_klic") or ""
+        g = skupiny.setdefault(klic, {"klic": klic, "casti": [], "nazvy": [], "podklad_m2": 0.0, "krytina_m2": 0.0})
         g["casti"].append(c["cast"])
         g["nazvy"].append(c["nazev"])
         g["podklad_m2"] += xi["podklad_m2"]

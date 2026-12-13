@@ -191,6 +191,15 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   WFK_SEMINKO), `WFK_POSUN` pro jiná semínka hromadného příjmu; rozdílový test engine × původní matice
   (LibreOffice): pergola, carport, krov, schodiště, dveře, stoly, postele, akustika – shoda na všech případech mimo
   záměrné odchylky aplikace (prázdný počet montážníků / krytina / povrch, plochý krov, chybějící rozměr).
+- 1.1.8: krov z více částí – podklad (laťování / bednění) se řídí krytinou každé části i když krytina sama není
+  v dodávce (dřív se části seskupily pod krytinu hlavní střechy: pod šindel / falc se počítaly latě, při „Zatím
+  nevím“ u hlavní střechy byl podklad bez ceny). Postele – „Jiná šířka / délka“ a „Vlastní výška“ platí jen při
+  volbě Jiná / Vlastní (zapomenutá hodnota už nepřebije vybranou standardní šířku). Test `test_krov_casti.py`
+  (střecha z částí = součet samostatných částí řádek po řádku, stejná část 2× = dvojnásobek). Rozdílový test s
+  maticemi bez dopočtených klíčů šablon (krytina_klic, material_klic, drevo_klic… dřív zamykaly volbu klienta) a
+  s porovnáním cen i textů každé položky nabídky: krov mřížka tvar × materiál × sklon 169, realistické 151,
+  krytina × tvar × rozsah 217, texty 121; ostatní výrobky 40–60 případů – rozdíly jen záměrné (EPDM pod bednění,
+  zaokrouhlení 0,5 nahoru, nesmyslné vstupy, chybějící rozměr).
 
 ## Vzhled (v0.43.0)
 

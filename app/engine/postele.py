@@ -88,13 +88,17 @@ def _value(s):
 def priprav_vstupy(vstupy, d):
     """Interní řádky listu Vstupy (C20, C21, C24, C31) – technik je může přepsat."""
     v = dict(vstupy)
+    # „Jiná“ / „Vlastní“ hodnota platí jen při té volbě (nebo bez volby) – vybraná standardní šířka má přednost
+    # před zapomenutou hodnotou v poli Jiná (matice brala vždy pole Jiná)
+    def jina(volba, pole):
+        return n(v.get(pole)) > 0 and str(v.get(volba) or "") in ("", "Jiná", "Vlastní")
     if not n(v.get("sirka_mm")):
-        v["sirka_mm"] = n(v.get("sirka_jina")) if n(v.get("sirka_jina")) > 0 else _value(v.get("sirka_volba"))
+        v["sirka_mm"] = n(v.get("sirka_jina")) if jina("sirka_volba", "sirka_jina") else _value(v.get("sirka_volba"))
     if not n(v.get("delka_mm")):
-        v["delka_mm"] = n(v.get("delka_jina")) if n(v.get("delka_jina")) > 0 else _value(v.get("delka_volba"))
+        v["delka_mm"] = n(v.get("delka_jina")) if jina("delka_volba", "delka_jina") else _value(v.get("delka_volba"))
     if not n(v.get("vyska_mm")):
         volba = str(v.get("vyska_volba") or "")
-        v["vyska_mm"] = (n(v.get("vyska_vlastni")) if n(v.get("vyska_vlastni")) > 0 else
+        v["vyska_mm"] = (n(v.get("vyska_vlastni")) if jina("vyska_volba", "vyska_vlastni") else
                          300.0 if volba[:5] == "Nízká" else 550.0 if volba[:8] == "Zvýšená" else 450.0)
     if not v.get("drevo_klic"):
         v["drevo_klic"] = f"{v.get('drevo') or 'Buk'}|{v.get('zpracovani') or 'Spárovka průběžná'}"

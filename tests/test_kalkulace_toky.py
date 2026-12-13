@@ -12,7 +12,7 @@ import pytest
 
 from app import db, kalkulace as kk
 from app.engine import produkty
-from test_kalkulace import poptavka_krovu, technik  # noqa: F401  (fixture)
+from test_kalkulace import cenik_krovu, poptavka_krovu, technik  # noqa: F401  (fixture)
 from test_kalkulace_pc import formular, ulozit_ciselniky
 
 DATA = Path(__file__).parent / "data"
@@ -181,3 +181,76 @@ def test_nahodne_sekvence_uprav(produkt, technik):  # noqa: F811
                 schvalene.setdefault(c, (float(k["cena"]), k["vstupy"], k["korekce"]))
                 assert (float(k["cena"]), k["vstupy"], k["korekce"]) == schvalene[c], f"schválená V{c} se změnila"
         _over_vse(produkt)
+
+
+def _formular_casti(cast):
+    return {k: (str(int(h)) if isinstance(h, float) and h.is_integer() else str(h)) for k, h in cast.items()
+            if h not in (None, "")}
+
+
+def test_krov_z_vice_casti_varianty(cenik_krovu, technik):  # noqa: F811
+    """Krov z více částí v aplikaci: cena = engine, změna části → upozornění, korekce drží části verze,
+    přepočet bere nové části, nová verze je přebírá, smazání části se projeví jen po přepočtu."""
+    from test_kalkulace import PRIPAD, formular_parametru
+    from app.engine import krov
+    cislo = poptavka_krovu(technik)
+    zaklad = {k: h for k, h in PRIPAD["vstupy"].items() if k in krov_parametry().PARAMETRY}
+    zaklad.update(krytina="Pálená taška", r_krytina=0, r_latovani=1, montazniku=3.0, najezd_km=400.0)
+    technik.post(f"/poptavky/{cislo}/parametry", data=formular_parametru(zaklad))
+    casti = [{"nazev_casti": "Garáž", "tvar_strechy": "Pultová", "delka_mm": 6000.0, "sirka_mm": 4000.0,
+              "sklon_st": 8.0, "krytina": "Plechová falcovaná"},
+             {"nazev_casti": "Zádveří", "tvar_strechy": "Valbová", "delka_mm": 3500.0, "sirka_mm": 2500.0,
+              "sklon_st": 40.0, "krytina": "Asfaltový šindel"}]
+    for n, c in enumerate(casti, start=2):
+        technik.post(f"/poptavky/{cislo}/casti", data={"nazev": c["nazev_casti"]})
+        technik.post(f"/poptavky/{cislo}/casti/{n}", data=_formular_casti(c))
+    technik.post(f"/poptavky/{cislo}/kalkulace")
+
+    def ocekavana(vstupy):
+        with db.spojeni() as conn:
+            param, material, prace, _ = kk.ciselniky(conn, "krov")
+        v = {k: h for k, h in vstupy.items() if not k.startswith("_")}
+        return krov.spocitej(v, param, material, prace)
+
+    v1 = _verze()[1]
+    assert [c["nazev_casti"] for c in v1["vstupy"]["casti"]] == ["Garáž", "Zádveří"]
+    e = ocekavana(v1["vstupy"])
+    assert float(v1["cena"]) == e["vystup"]["cena_bez_dph"]
+    # krytina není v dodávce, ale podklad se řídí krytinou každé části (bednění pod falc i šindel)
+    podklady = {p["kod"]: p["cenik_id"] for p in v1["vysledek"]["polozky"] if p["kod"].startswith("D02")}
+    assert len(podklady) == 3 and "chybí" not in podklady.values()
+
+    # varianta: garáž se sklonem 15°
+    technik.post(f"/poptavky/{cislo}/casti/2", data=_formular_casti({**casti[0], "sklon_st": 15.0}))
+    t = technik.get(f"/poptavky/{cislo}/kalkulace/1").text
+    assert "Parametry poptávky se od této verze liší" in t and "části střechy" in t
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/nova", data={"varianta": "Garáž 15°"})
+    vv = _verze()
+    assert vv[2]["vstupy"]["casti"][0]["sklon_st"] == 15.0 and vv[1]["vstupy"]["casti"][0]["sklon_st"] == 8.0
+    # korekce na V1 drží její části
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/korekce", data={"koef_D": "1,5"})
+    vv = _verze()
+    assert vv[1]["vstupy"]["casti"][0]["sklon_st"] == 8.0
+    for c in (1, 2):
+        assert abs(float(vv[c]["cena"]) - ocekavana_s_korekci(vv[c])) < 0.5
+    # smazání části: verze beze změny, upozornění; přepočet V2 ji vynechá
+    technik.post(f"/poptavky/{cislo}/casti/3/smazat")
+    assert len(_verze()[2]["vstupy"]["casti"]) == 2
+    technik.post(f"/poptavky/{cislo}/kalkulace/2/prepocitat")
+    v2 = _verze()[2]
+    assert [c["nazev_casti"] for c in v2["vstupy"]["casti"]] == ["Garáž"]
+    assert abs(float(v2["cena"]) - ocekavana_s_korekci(v2)) < 0.5
+    # schválení V1 = její tři střechy
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    v1 = _verze()[1]
+    assert v1["stav"] == "schvaleno" and len(v1["vstupy"]["casti"]) == 2
+    assert abs(float(v1["cena"]) - ocekavana_s_korekci(v1)) < 0.5
+
+
+def krov_parametry():
+    from app.engine import krov_parametry as kp
+    return kp
+
+
+def ocekavana_s_korekci(k):
+    return _engine_cena("krov", k)

@@ -34,8 +34,9 @@ def pripad(produkt):
 
 def nahodne_vstupy(produkt, r, zaklad):
     """Náhodná kombinace: volby z definice (i prázdné), čísla 0,3–3× vzoru, ano/ne, části prázdné."""
-    v = dict(zaklad)
-    for klic, par in produkty.definice(produkt).PARAMETRY.items():
+    definice = produkty.definice(produkt).PARAMETRY
+    v = {k: h for k, h in zaklad.items() if k in definice}     # dopočtené klíče šablony by zamkly volbu klienta
+    for klic, par in definice.items():
         if r.random() < 0.15:
             v[klic] = "" if par.typ != "cislo" else None
             continue
