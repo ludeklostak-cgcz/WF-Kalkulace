@@ -10,7 +10,7 @@
 {% if p %}<p class="podnadpis">{{ TYPY[p.typ] }}
   {% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a> ({{ p.zakaznik }}){% endif %}
   {% if p.objednavka_cislo %} · objednávka <a href="/nakup/objednavky/{{ p.objednavka_cislo }}">{{ p.objednavka_cislo }}</a>{% endif %}
-  · založil {{ p.vytvoril }} {{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</p>{% endif %}
+  · založil {{ p.vytvoril | jmeno }} {{ p.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</p>{% endif %}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 {# --- průběh: stavová lišta --- #}
@@ -142,6 +142,6 @@
 
 {% if udalosti %}
 <div class="karta tabulka"><h2>{{ ikona('historie', 18) }} Historie</h2>
-  <table class="seznam" data-mrizka="ne">{% for e in udalosti %}<tr><td style="white-space:nowrap">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td><td>{{ e.kdo }}</td><td>{{ e.text }}</td></tr>{% endfor %}</table></div>
+  <table class="seznam" data-mrizka="ne">{% for e in udalosti %}<tr><td style="white-space:nowrap">{{ e.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td><td>{{ e.kdo | jmeno }}</td><td>{{ e.text }}</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% endblock %}

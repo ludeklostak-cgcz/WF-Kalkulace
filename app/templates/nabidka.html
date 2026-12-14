@@ -13,7 +13,7 @@
     {% if muze_odeslat and n.stav == 'odeslana' %}<form method="post" action="/nabidky/{{ n.cislo }}/prijato" onsubmit="return confirm('Klient přijal nabídku {{ n.cislo }}? Poptávka se označí jako vyhraná a vznikne zakázka.')">
       <button class="btn ulozit">Klient přijal</button></form>{% endif %}</div>{% endif %}</div>
 <p class="podnadpis">{{ n.nazev }} · {{ PRODUKTY.get(n.produkt, n.produkt) }} · platnost {{ n.platnost_od | datum }} – {{ n.platnost_do | datum }}
-  · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval }}</p>
+  · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval | jmeno }}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if n.ai_stav.startswith('chyba') %}<p class="hlaska warn">Claude oslovení, úvod a řešení nenapsal ({{ n.ai_stav[7:] }}). Doplňte je ručně nebo zkuste znovu.</p>{% endif %}
 {% if n.stav == 'koncept' %}<p class="napoveda pomoc">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,

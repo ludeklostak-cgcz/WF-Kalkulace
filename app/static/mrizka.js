@@ -106,8 +106,32 @@
       '<button type="button" class="odkaz napoveda" data-akce="vsechny" hidden></button>' +
       '<button type="button" class="odkaz napoveda" data-akce="odznacit">zrušit výběr</button></span>' +
       '<span class="mrizka-pocet napoveda" aria-live="polite"></span>';
-    const obal = tab.closest('.tabulka') || tab;
-    if (velka) obal.parentNode.insertBefore(lista, obal);
+    // lišta, tabulka a patička tvoří jeden celek uvnitř karty / panelu záložky (skrytá záložka skryje i lištu);
+    // vodorovně se posouvá jen samotná tabulka
+    let obal = tab.parentElement;
+    if (!obal.classList.contains('mrizka-svitek')) {
+      obal = document.createElement('div');
+      obal.className = 'mrizka-svitek';
+      tab.before(obal);
+      obal.appendChild(tab);
+    }
+    const posun = () => obal.classList.toggle('posun', tab.offsetWidth > obal.clientWidth + 1);
+    if (window.ResizeObserver) new ResizeObserver(posun).observe(obal);   // i když se skrytá záložka zobrazí
+    else { requestAnimationFrame(posun); window.addEventListener('resize', posun); }
+    const vnejsi = obal.parentElement.closest('.tabulka');
+    if (vnejsi) vnejsi.classList.add('mrizka-obal');
+    if (velka) {
+      obal.before(lista);
+      // tlačítka nad seznamem (+ Úkol, + Událost…) patří do stejné lišty – jeden řádek místo dvou
+      const pred = lista.previousElementSibling;
+      if (pred && pred.classList.contains('mrizka-pred')) {
+        const skupina = document.createElement('span');
+        skupina.className = 'mrizka-akce-pred';
+        while (pred.firstChild) skupina.appendChild(pred.firstChild);
+        lista.prepend(skupina);
+        pred.remove();
+      }
+    }
     // spodní lišta: počet, součty sloupců <th data-soucet>, stránkování
     const VELIKOSTI = [50, 100, 150, 200, 0];
     let naStranku = [50, 100, 150, 200, 0].includes(stav.strana) ? stav.strana : 50;

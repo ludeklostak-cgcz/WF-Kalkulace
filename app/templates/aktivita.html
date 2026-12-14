@@ -31,7 +31,7 @@
       <button class="btn smazat">Smazat</button></form>{% endif %}
   </div>{% endif %}
 </div>
-{% if not nova and a.smazano %}<p class="hlaska warn">V koši od {{ a.smazano.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ a.smazal }}).</p>{% endif %}
+{% if not nova and a.smazano %}<p class="hlaska warn">V koši od {{ a.smazano.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ a.smazal | jmeno }}).</p>{% endif %}
 {% if not nova %}<p class="podnadpis">{{ DRUHY[a.druh] }}{% if a.typ %} · {{ a.typ }}{% endif %} · řeší {{ a.resitel_jmeno }}
   {% if a.hotovo_kdy %} · splněno {{ a.hotovo_kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}
   {% if a.vysledek %} · výsledek: {{ a.vysledek }}{% endif %}</p>{% endif %}
@@ -110,7 +110,7 @@
 </form>
 
 {% if historie %}<div class="karta" style="max-width:920px"><h2>Historie</h2>
-  {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo }} ·
+  {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo | jmeno }} ·
     {{ {'zalozeni': 'založení', 'zmena': 'změna', 'splneni': 'splněno', 'zruseni': 'zrušeno', 'obnoveni': 'znovu otevřeno'}.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
 
 <script>

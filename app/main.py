@@ -73,6 +73,45 @@ class _Sablony(Jinja2Templates):
 
 sablony = _Sablony(directory=KOREN / "templates")
 sablony.env.filters["json"] = lambda h: json.dumps(h, ensure_ascii=False)
+
+
+def _zmeny_auditu(stare, nove, delka=90):
+    """Audit: [(pole, stará, nová)] čitelně – místo surového JSON (dlouhé hodnoty zkrácené)."""
+    def t(v):
+        if v is None or v == "":
+            return "—"
+        if isinstance(v, bool):
+            return "ano" if v else "ne"
+        x = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+        x = re.sub(r"<[^>]+>", " ", x)
+        x = re.sub(r"\s+", " ", x).strip()
+        return x if len(x) <= delka else x[:delka - 1] + "…"
+    stare = stare if isinstance(stare, dict) else ({} if stare is None else {"hodnota": stare})
+    nove = nove if isinstance(nove, dict) else ({} if nove is None else {"hodnota": nove})
+    return [(k.replace("_", " "), t(stare.get(k)) if k in stare else None, t(nove.get(k)) if k in nove else None)
+            for k in list(nove) + [k for k in stare if k not in nove] if stare.get(k) != nove.get(k) or k not in stare]
+
+
+sablony.env.filters["zmeny_auditu"] = lambda z: _zmeny_auditu(z["stare"], z["nove"])
+
+_JMENA = {"cas": 0.0, "jmena": {}}
+
+
+def _jmeno(email):
+    """E-mail uživatele → jméno a příjmení (cache 60 s); neznámý e-mail / systém beze změny."""
+    import time
+    if time.monotonic() - _JMENA["cas"] > 60:
+        try:
+            with db.spojeni() as conn:
+                _JMENA["jmena"] = {r["email"]: r["jmeno"] for r in conn.execute(
+                    "SELECT email, jmeno FROM uzivatel WHERE coalesce(jmeno, '') <> ''")}
+            _JMENA["cas"] = time.monotonic()
+        except Exception:                                # noqa: BLE001 – jméno je jen ozdoba
+            pass
+    return _JMENA["jmena"].get(email, email or "")
+
+
+sablony.env.filters["jmeno"] = _jmeno
 sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, str(t))
 from . import prilohy as _prilohy  # noqa: E402
 from . import data as _data  # noqa: E402

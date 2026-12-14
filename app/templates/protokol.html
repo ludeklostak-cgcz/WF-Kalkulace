@@ -11,7 +11,7 @@
     <form method="post" action="/protokoly/{{ p.cislo }}/poslat"><button class="btn sedy">{{ ikona('email') }} Poslat znovu klientovi</button></form>{% endif %}
   </div></div>
 <p class="podnadpis">{{ p.zakaznik }}{% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}
-  {% if p.uzavreno %} · podepsáno {{ p.uzavreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ p.uzavrel }}){% endif %}
+  {% if p.uzavreno %} · podepsáno {{ p.uzavreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} ({{ p.uzavrel | jmeno }}){% endif %}
   {% if p.odeslano %} · odesláno {{ p.email_klient }} {{ p.odeslano.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% set lze = upravitelny %}

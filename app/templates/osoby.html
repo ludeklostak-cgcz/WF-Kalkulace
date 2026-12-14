@@ -16,9 +16,9 @@
   {% for o in seznam %}
   <tr data-href="/osoby/{{ o.id }}" data-id="{{ o.id }}"{% if not o.aktivni %} class="neaktivni"{% endif %}><td data-hodnota="{{ o.jmeno }}"><a href="/osoby/{{ o.id }}"><strong>{{ o.titul ~ ' ' if o.titul }}{{ o.jmeno }}</strong></a>
     {% if o.anonymizovano %}<span class="stitek sedy">anonymizováno</span>{% endif %}</td>
-    <td>{{ o.email or '' }}{% if o.telefon %}<br><span class="napoveda">{{ o.telefon }}</span>{% endif %}</td>
+    <td>{{ o.email or '' }}{% if o.telefon %}<br><span class="napoveda tel">{{ o.telefon }}</span>{% endif %}</td>
     <td class="napoveda">{{ (o.firmy or [])|join(' · ') }}</td>
-    <td>{{ o.email or '' }}</td><td>{{ o.telefon or '' }}</td><td>{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
+    <td>{{ o.email or '' }}</td><td class="tel">{{ o.telefon or '' }}</td><td>{{ o.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
   {% else %}
   <tr><td colspan="6" class="napoveda">Nic nenalezeno.</td></tr>
   {% endfor %}

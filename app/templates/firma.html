@@ -370,10 +370,10 @@
     <summary><span class="osa-cas">{{ x.kdy_text[-5:] }}</span> {{ ikona(x.ikona, 15) }}
       <span class="osa-nadpis">{{ x.nadpis }}</span>
       {% if x.ref %}<span class="stitek sedy">{{ x.ref }}</span>{% endif %}
-      <span class="osa-kdo napoveda">{{ x.kdo }}</span></summary>
+      <span class="osa-kdo napoveda">{{ x.kdo | jmeno }}</span></summary>
     <div class="osa-detail">
       {% if x.detail %}<pre>{{ x.detail }}</pre>{% endif %}
-      <p class="napoveda">{{ x.kdy_text }}{% if x.kdo %} · {{ x.kdo }}{% endif %}
+      <p class="napoveda">{{ x.kdy_text }}{% if x.kdo %} · {{ x.kdo | jmeno }}{% endif %}
         {% if x.url %} · <a href="{{ x.url }}">Otevřít záznam</a>{% endif %}
         {% if x.ref_url and x.ref_url != x.url %} · <a href="{{ x.ref_url }}">{{ x.ref }}</a>{% endif %}</p>
     </div>
@@ -425,7 +425,7 @@
 <h2 style="margin-top:18px">SMS {% if smi(u, "sms", "zapis") %}<a class="btn maly" href="/sms?smer=nova&firma={{ z.id }}">Poslat SMS</a>{% endif %}</h2>
 <table class="seznam">
   {% for s in sms %}<tr><td class="napoveda" style="white-space:nowrap">{{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
-    <td>{{ '←' if s.smer == 'in' else '→' }} {{ s.telefon }}</td><td>{{ s.text }}</td>
+    <td class="tel">{{ '←' if s.smer == 'in' else '→' }} {{ s.telefon }}</td><td>{{ s.text }}</td>
     <td class="napoveda">{{ {'fronta': 've frontě', 'odeslano': 'odesláno', 'doruceno': 'doručeno', 'chyba': 'chyba', 'zruseno': 'zrušeno', 'prijato': 'přijato'}.get(s.stav, s.stav) }}</td></tr>
   {% else %}<tr><td class="napoveda">Zatím žádné SMS.</td></tr>{% endfor %}
 </table>
@@ -434,7 +434,7 @@
 <h2 style="margin-top:18px">Obchodní sdělení</h2>
 <p class="napoveda">{% if zakaznik_ma_poptavku %}Firma je stávající zákazník – smíme posílat nabídky vlastních obdobných výrobků (s možností odhlášení).{% else %}Firma zatím nemá poptávku – oslovit ji smíme jen se zapsaným souhlasem.{% endif %}</p>
 <table class="seznam">
-  {% for a in adresy_mk %}<tr><td>{{ a.adresa }} <span class="stitek sedy">{{ 'e-mail' if a.kanal == 'email' else 'SMS' }}</span><br><span class="napoveda">{{ a.kdo }}</span></td>
+  {% for a in adresy_mk %}<tr><td>{{ a.adresa }} <span class="stitek sedy">{{ 'e-mail' if a.kanal == 'email' else 'SMS' }}</span><br><span class="napoveda">{{ a.kdo | jmeno }}</span></td>
     <td>{% if a.odhlasen %}<span class="stitek bad">odhlášen</span>{% elif a.souhlas %}<span class="stitek ok">souhlas</span>{% else %}<span class="stitek sedy">bez souhlasu</span>{% endif %}</td>
     <td>{% if smi(u, "marketing", "zapis") and not a.odhlasen %}<form method="post" action="/marketing/souhlas" class="radek" style="gap:4px">
       <input type="hidden" name="kanal" value="{{ a.kanal }}"><input type="hidden" name="adresa" value="{{ a.adresa }}"><input type="hidden" name="zpet" value="/firmy/{{ z.id }}?tab=komunikace">
@@ -463,7 +463,7 @@
   <tr><th>Kdy</th><th>Kdo</th><th>Co</th><th>Změna</th></tr>
   {% for h in historie %}
   <tr><td class="napoveda" style="white-space:nowrap">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
-    <td class="napoveda">{{ h.kdo }}</td>
+    <td class="napoveda">{{ h.kdo | jmeno }}</td>
     <td>{{ {'zalozeni': 'založení', 'zmena': 'změna údajů', 'vztahy': 'vztahy', 'adresa_pridana': 'nová adresa',
             'adresa_zmenena': 'změna adresy', 'adresa_smazana': 'smazaná adresa', 'kredit': 'kredit a platby',
             'cenik': 'ceník', 'ares': 'doplněno z ARES', 'dokument_nahran': 'nový dokument',

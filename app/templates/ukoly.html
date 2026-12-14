@@ -25,5 +25,5 @@
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="po_terminu" value="1" {% if po_terminu %}checked{% endif %} onchange="this.form.submit()">jen po termínu</label></div>
 </form>
 {% if stav == 'kos' and seznam %}{% from "_kos.html" import vysypat %}<div class="radek" style="justify-content:flex-end;margin:4px 0">{{ vysypat('aktivita', '/ukoly?stav=kos', seznam | length, u) }}</div>{% endif %}
-<div class="karta tabulka">{{ aktivity_seznam(seznam, u, zpet=request.url.path ~ ('?' ~ request.url.query if request.url.query else ''), prazdno='Koš je prázdný.' if stav == 'kos' else 'Nic k vyřízení.', slozka='kos' if stav == 'kos' else '') }}</div>
+<div class="karta tabulka">{{ aktivity_seznam(seznam, u, zpet=request.url.path ~ ('?' ~ request.url.query if request.url.query else ''), prazdno='Koš je prázdný.' if stav == 'kos' else 'Nic k vyřízení.', slozka='kos' if stav == 'kos' else '', vyber=true) }}</div>
 {% endblock %}

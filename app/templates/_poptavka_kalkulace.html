@@ -20,9 +20,9 @@
   <p class="napoveda">Zatím žádná kalkulace. Vyplňte záložku Parametry{% if ma_casti %} (případně Části střechy){% endif %} a spusťte výpočet, nebo načtěte existující matici.</p>
   {% endif %}
   {% if muze_pracovat %}
-  <div class="radek" style="margin-top:12px">
-    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace"><button class="btn">{{ 'Nová verze kalkulace' if kalkulace_seznam else 'Spočítat kalkulaci' }}</button></form>
-    <details><summary class="napoveda">Načíst z kalkulační matice (.xlsx)</summary>
+  <div class="radek" style="margin-top:12px;align-items:center;gap:14px">
+    <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace"><button class="btn maly {{ 'sedy' if kalkulace_seznam }}">{{ ikona('plus', 14) if kalkulace_seznam else ikona('kalkulace', 14) }} {{ 'Nová verze kalkulace' if kalkulace_seznam else 'Spočítat kalkulaci' }}</button></form>
+    <details style="flex:1 1 auto"><summary class="napoveda">Načíst z kalkulační matice (.xlsx)</summary>
       <form method="post" action="/poptavky/{{ p.cislo }}/matice" enctype="multipart/form-data" class="radek" style="margin-top:6px">
         <input type="file" name="soubor" accept=".xlsx" required>
         <button class="btn sedy maly">Načíst</button>

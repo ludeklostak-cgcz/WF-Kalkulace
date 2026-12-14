@@ -13,7 +13,7 @@
 <p class="podnadpis"><a href="/firmy/{{ s.zakaznik_id }}">{{ s.zakaznik }}</a>
   {% if s.nabidka_cislo %} · nabídka <a href="/nabidky/{{ s.nabidka_cislo }}">{{ s.nabidka_cislo }}</a>{% endif %}
   {% if s.nadrazena_cislo %} · dodatek ke smlouvě <a href="/smlouvy/{{ s.nadrazena_cislo }}">{{ s.nadrazena_cislo }}</a>{% endif %}
-  · založil {{ s.vytvoril }} {{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
+  · založil {{ s.vytvoril | jmeno }} {{ s.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}
   {% if s.podepsano %} · podepsáno {{ s.podepsano | datum }}{% endif %}</p>
 {% if s.jazyk != 'cs' %}<p class="hlaska warn">Smlouva se vytvoří v jazyce {{ JAZYKY[s.jazyk] }} (překlad Claudem). Smlouva se řídí
   českým právem – před podpisem nechte překlad zkontrolovat advokátem.</p>{% endif %}

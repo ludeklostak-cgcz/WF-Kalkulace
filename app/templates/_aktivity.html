@@ -1,14 +1,15 @@
 {# Seznam úkolů a událostí s rychlým „hotovo“. Použití:
    {% from "_aktivity.html" import aktivity_seznam %}{{ aktivity_seznam(seznam, u, zpet='/firmy/1?tab=komunikace', nova='firma=1') }} #}
-{% macro aktivity_seznam(seznam, u, zpet='', nova='', prazdno='Zatím žádné úkoly ani události.', vazby=true, mrizka=true, slozka='') -%}
+{# vyber=true: sloupec zaškrtávátek pro hromadné akce (jen hlavní seznam Úkolů; v záložkách stačí kulaté „hotovo“) #}
+{% macro aktivity_seznam(seznam, u, zpet='', nova='', prazdno='Zatím žádné úkoly ani události.', vazby=true, mrizka=true, slozka='', vyber=false) -%}
 {% from "_ikony.html" import ikona %}
 {% if smi(u, "aktivity", "zapis") and nova %}
-<p class="radek" style="gap:8px">
+<p class="radek mrizka-pred" style="gap:8px">
   <a class="btn maly" href="/aktivity/nova?druh=ukol&{{ nova }}&zpet={{ zpet|urlencode }}">{{ ikona('plus', 14) }} Úkol</a>
   <a class="btn maly sedy" href="/aktivity/nova?druh=udalost&{{ nova }}&zpet={{ zpet|urlencode }}">{{ ikona('plus', 14) }} Událost</a>
 </p>
 {% endif %}
-<table class="seznam aktivity" {{ hromadne('aktivita', u, slozka) if mrizka else 'data-mrizka="ne"' | safe }}>
+<table class="seznam aktivity" {{ (hromadne('aktivita', u, slozka) if vyber else '') if mrizka else 'data-mrizka="ne"' | safe }}>
   {% if seznam %}<tr><th data-razeni="ne"></th><th>Úkol / událost</th><th>Termín</th><th>Řeší</th>
     {% if mrizka %}<th data-skryty>Druh</th><th data-skryty>Priorita</th><th data-skryty>Firma</th><th data-skryty>Poptávka</th><th data-skryty>Zakázka</th>{% endif %}</tr>{% endif %}
   {% for a in seznam %}
@@ -16,16 +17,16 @@
   <tr data-id="{{ a.id }}" class="{{ 'hotovo' if a.stav == 'hotovo' }}{{ ' zruseno' if a.stav == 'zruseno' }}">
     <td style="width:32px">{% if a.stav == 'otevreno' and a.druh == 'ukol' and smi(u, "aktivity", "uprava") %}
       <form method="post" action="/aktivity/{{ a.id }}/stav"><input type="hidden" name="stav" value="hotovo"><input type="hidden" name="zpet" value="{{ zpet }}">
-        <button class="zaskrtnout" title="Označit jako splněné" aria-label="Splněno"></button></form>
-      {% elif a.stav == 'hotovo' %}<span class="zaskrtnuto" title="Splněno">✓</span>
-      {% else %}{{ ikona('historie' if a.druh == 'udalost' else 'nova', 16) }}{% endif %}</td>
+        <button class="zaskrtnout" title="Kliknutím označíte úkol jako splněný" aria-label="Označit jako splněné"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></form>
+      {% elif a.stav == 'hotovo' %}<span class="zaskrtnuto" title="Splněno" aria-label="Splněno"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      {% else %}<span class="aktivita-ikona" title="{{ 'Událost' if a.druh == 'udalost' else 'Úkol' }}">{{ ikona('historie' if a.druh == 'udalost' else 'ok', 15) }}</span>{% endif %}</td>
     <td data-hodnota="{{ a.nazev }}"><a href="/aktivity/{{ a.id }}{% if zpet %}?zpet={{ zpet|urlencode }}{% endif %}"><strong>{{ a.nazev }}</strong></a>
       {% if a.druh == 'udalost' %}<span class="stitek sedy">{{ a.typ or 'událost' }}</span>{% endif %}
       {% if a.priorita == 'vysoka' %}<span class="stitek bad">vysoká priorita</span>{% endif %}
       {% if a.soukroma %}<span class="stitek sedy" title="Vidí jen řešitel, zakladatel a účastníci">soukromé</span>{% endif %}
-      {% if vazby %}<br><span class="napoveda">{{ ([a.firma, a.osoba] + ((a.vazby or []) | map(attribute='nazev') | list)) | select | join(' · ') }}</span>{% endif %}</td>
+      {% if vazby %}<br><span class="napoveda">{{ ([a.firma, a.osoba] + ((a.vazby or []) | map(attribute='nazev') | map('replace', ' · ' ~ (a.firma or '~~'), '') | list)) | select | unique | join(' · ') }}</span>{% endif %}</td>
     <td class="{{ 'cervene' if po }}" style="white-space:nowrap" data-hodnota="{{ a.zacatek.astimezone(PRAHA).strftime('%Y-%m-%d %H:%M') if a.zacatek else '' }}">{% if a.zacatek %}{{ a.zacatek.astimezone(PRAHA).strftime('%d. %m. %Y') }}{% if not a.cely_den %} {{ a.zacatek.astimezone(PRAHA).strftime('%H:%M') }}{% endif %}{% if po %}<br><span class="napoveda cervene">po termínu</span>{% endif %}{% else %}<span class="napoveda">bez termínu</span>{% endif %}</td>
-    <td class="napoveda">{{ a.resitel_jmeno }}</td>
+    <td class="napoveda resi">{{ a.resitel_jmeno }}</td>
     {% if mrizka %}<td>{{ 'úkol' if a.druh == 'ukol' else (a.typ or 'událost') }}</td>
     <td>{{ {'vysoka': 'vysoká', 'normalni': 'normální', 'nizka': 'nízká'}.get(a.priorita, a.priorita or '') }}</td>
     <td>{{ a.firma or '' }}</td><td>{{ a.poptavka_cislo or '' }}</td><td>{{ a.zakazka_cislo or '' }}</td>{% endif %}

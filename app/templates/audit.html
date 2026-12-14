@@ -11,19 +11,26 @@
     </select></div>
 </form>
 <div class="karta tabulka">
-<table>
-  <tr><th>Kdy</th><th>Kdo</th><th>Objekt</th><th>Akce</th><th>Stará hodnota</th><th>Nová hodnota</th></tr>
+<table class="seznam audit-tabulka">
+  <colgroup><col style="width:120px"><col style="width:150px"><col style="width:170px"><col style="width:110px"><col></colgroup>
+  <tr><th>Kdy</th><th>Kdo</th><th>Záznam</th><th>Akce</th><th>Změna</th></tr>
   {% for z in zaznamy %}
+  {% set zm = z | zmeny_auditu %}
   <tr>
-    <td class="napoveda">{{ z.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M:%S') }}</td>
-    <td class="email">{{ z.kdo }}</td>
-    <td>{{ z.objekt }}<br><span class="napoveda email">{{ z.objekt_id }}</span></td>
+    <td class="napoveda" style="white-space:nowrap">{{ z.kdy.astimezone(PRAHA).strftime('%d. %m. %Y') }}<br>{{ z.kdy.astimezone(PRAHA).strftime('%H:%M:%S') }}</td>
+    <td>{{ z.kdo | jmeno }}</td>
+    <td>{{ z.objekt }}<br><span class="napoveda">{{ z.objekt_id }}</span></td>
     <td>{{ AKCE.get(z.akce, z.akce) }}</td>
-    <td>{% if z.stare is not none %}<pre class="json">{{ z.stare | json }}</pre>{% endif %}</td>
-    <td>{% if z.nove is not none %}<pre class="json">{{ z.nove | json }}</pre>{% endif %}</td>
+    <td>{% if zm %}<ul class="audit-zmeny">
+      {% for k, a, b in zm[:6] %}<li><span class="az-pole">{{ k }}</span>
+        {% if a is not none and b is not none %}{{ a }} <span class="napoveda">→</span> {{ b }}{% else %}{{ b if b is not none else a }}{% endif %}</li>{% endfor %}
+      </ul>
+      {% if zm | length > 6 %}<details class="audit-vice"><summary class="napoveda">a dalších {{ zm | length - 6 }} polí</summary><ul class="audit-zmeny">
+        {% for k, a, b in zm[6:] %}<li><span class="az-pole">{{ k }}</span> {% if a is not none and b is not none %}{{ a }} → {{ b }}{% else %}{{ b if b is not none else a }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+    {% else %}<span class="napoveda">—</span>{% endif %}</td>
   </tr>
   {% else %}
-  <tr><td colspan="6" class="napoveda">Zatím žádné záznamy.</td></tr>
+  <tr><td colspan="5" class="napoveda">Zatím žádné záznamy.</td></tr>
   {% endfor %}
 </table>
 </div>

@@ -46,7 +46,7 @@
     <td class="cislo" data-hodnota="{{ p.nabidek }}">{% if p.poptano_u %}{{ p.nabidek }} / {{ p.poptano_u }}{% endif %}</td>
     {% if ceny %}<td class="cislo" data-hodnota="{{ p.naklad_kc or '' }}">{% if p.naklad_kc is not none %}{{ p.naklad_kc | penize }}{% if p.mena != 'CZK' %} {{ p.mena }}{% endif %}{% endif %}</td>{% endif %}
     <td>{{ p.naklad }}</td><td class="cislo" data-hodnota="{{ p.hmotnost_kg or '' }}">{{ p.hmotnost_kg | cislo(0) if p.hmotnost_kg else '' }}</td>
-    <td class="cislo">{{ p.palet or '' }}</td><td>{{ p.stredisko_nazev or '' }}</td><td>{{ p.zakaznik or '' }}</td><td>{{ p.vytvoril }}</td>
+    <td class="cislo">{{ p.palet or '' }}</td><td>{{ p.stredisko_nazev or '' }}</td><td>{{ p.zakaznik or '' }}</td><td>{{ p.vytvoril | jmeno }}</td>
     {% if ceny %}<td>{{ p.mena }}</td><td class="cislo">{{ p.nejlevnejsi | penize if p.nejlevnejsi is not none else '' }}</td>{% endif %}
   </tr>
   {% else %}

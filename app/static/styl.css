@@ -458,9 +458,15 @@ tr.neaktivni td{opacity:.55}
 /* úkoly a kalendář */
 table.aktivity tr.hotovo td,table.aktivity tr.zruseno td{opacity:.6}
 table.aktivity tr.zruseno strong{text-decoration:line-through}
-button.zaskrtnout{width:20px;height:20px;min-height:0;padding:0;border:2px solid var(--accent);border-radius:5px;background:#fff;cursor:pointer}
-button.zaskrtnout:hover{background:var(--accent-soft)}
-.zaskrtnuto{color:#1e8e5a;font-weight:700}
+/* splnění úkolu v seznamu: kulaté tlačítko s fajfkou (odlišné od čtverečku hromadného výběru) */
+button.zaskrtnout,.zaskrtnuto,.aktivita-ikona{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+min-height:0;padding:0;border-radius:50%;vertical-align:middle}
+button.zaskrtnout{border:1.5px solid #b9c4d0;background:#fff;color:#c3ccd6;cursor:pointer;transition:all .12s}
+button.zaskrtnout:hover,button.zaskrtnout:focus-visible{border-color:var(--ok);color:var(--ok);background:#e9f7ef}
+.zaskrtnuto{background:var(--ok);color:#fff;border:1.5px solid var(--ok)}
+.aktivita-ikona{color:var(--quiet)}
+table.aktivity td:first-child,table.aktivity td.vyber+td{width:34px;text-align:center}
+table.aktivity tr.hotovo td a strong{color:var(--quiet);text-decoration:line-through;font-weight:500}
 .cervene{color:var(--bad)}
 .kalendar-tyden{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .kal-den{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:160px;display:flex;flex-direction:column;gap:6px}
@@ -512,7 +518,9 @@ a.zalozka{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 tr[data-href]{cursor:pointer}tr[data-href]:hover td{background:var(--accent-soft)}
 table.seznam.zalamovat td:first-child{white-space:normal;min-width:220px}
 /* mřížka: řazení, filtry, sloupce (static/mrizka.js) */
-.mrizka-lista{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px}
+.mrizka-lista{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.mrizka-svitek.posun{overflow-x:auto}
+.tabulka.mrizka-obal{overflow:visible}
 .mrizka-lista .btn.aktivni{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .mrizka-pocet{margin-left:auto}
 .mrizka-sloupce{position:relative}
@@ -588,7 +596,7 @@ border-radius:8px;box-shadow:0 8px 24px rgba(20,40,60,.14);max-height:320px;over
 .kal-polozka.soukroma{border-left-color:#9aa6b2;background:#eef1f4;color:var(--quiet)}
 @media (max-width:980px){.kalendar-tyden.pocet-5{grid-template-columns:1fr}.kal-mesic{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto}}
 /* přehled z widgetů */
-.plocha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.plocha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
 .widget{grid-column:span 2;background:var(--w-barva,#fff);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
 .widget.vel-s{grid-column:span 1}.widget.vel-l{grid-column:1 / -1}
 .widget[hidden]{display:none}
@@ -623,8 +631,8 @@ border-radius:8px;box-shadow:0 8px 24px rgba(20,40,60,.14);max-height:320px;over
 .widget-obsah{overflow-x:auto}
 /* mřížka: spodní lišta – počet, součty, stránkování */
 tr.mrizka-mimo{display:none}
-.mrizka-pata{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 12px;padding:8px 12px;
-background:#fff;border:1px solid var(--line);border-radius:0 0 10px 10px;font-size:14px}
+.mrizka-pata{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0;padding:10px 8px 0;
+border-top:1px solid var(--line);font-size:13px}
 .mrizka-souhrn{display:flex;gap:18px;flex-wrap:wrap;color:var(--quiet)}.mrizka-souhrn strong{color:var(--ink)}
 .mrizka-strankovani{display:flex;gap:10px;align-items:center}
 .mrizka-strankovani[hidden]{display:none}
@@ -1125,3 +1133,54 @@ tr.soucet td{border-top:2px solid var(--line)}
 .osa-filtr{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;font-size:13px;cursor:pointer;background:var(--card);white-space:nowrap}
 .osa-filtr input{margin:0;width:auto;height:auto}
 @media (max-width:700px){.osa-kdo,.osa-polozka>summary .stitek{display:none}.osa-detail{padding-left:8px}}
+
+/* --- estetický úklid 1.12.1 --- */
+/* zaškrtávátko ve formulářové řádce filtrů zarovnané se sousedními poli (výška 40 px) */
+.radek>div>label.zaskrt:only-child,.radek>label.zaskrt{min-height:40px;margin:0;align-items:center}
+/* hlavička na mobilu: logo jen znakem, středisko užší – nic nepřetéká */
+@media(max-width:520px){.logo span{display:none}.stredisko-volba select{max-width:104px}.lista-vpravo{gap:2px;min-width:0}}
+/* audit: čitelné změny místo surového JSON */
+table.audit-tabulka{table-layout:fixed;width:100%}
+table.audit-tabulka td{vertical-align:top;overflow-wrap:anywhere}
+.audit-zmeny{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.45}
+.audit-zmeny li{margin:0 0 2px}
+.az-pole{display:inline-block;min-width:110px;color:var(--quiet);font-size:12px}
+.audit-vice summary{cursor:pointer;margin-top:2px}
+/* mobil: řádky formulářů a akcí se zalomí, široké tabulky se posouvají uvnitř, ne celá stránka */
+@media(max-width:700px){
+  .radek{flex-wrap:wrap!important}.radek>*{min-width:0;max-width:100%}
+  table.seznam{display:block;overflow-x:auto;max-width:100%}
+  .mrizka-svitek table.seznam{display:table;overflow:visible}
+  .mrizka-svitek{overflow-x:auto}
+  .smlouva-editor,.sml-pasaze,.sml-nahled{min-width:0;max-width:100%}
+  .nadpis-radek>*{flex:1 1 100%!important;min-width:0;max-width:100%}
+  .karta,section.panel,main{min-width:0;max-width:100%}
+  main div{min-width:0}
+  .btn{white-space:normal}
+}
+/* řádek filtrů / formuláře: pole vyplní svůj sloupec (tlačítko „Hledat“ pak neodlétá na kraj) */
+.radek>div>input:not([type=checkbox]):not([type=radio]),.radek>div>select{max-width:none}
+table.aktivity td.resi{white-space:nowrap}
+.moduly.cisla{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+/* záhlaví sekce s tlačítkem vpravo (Doprava, Montáž…) – stejná linka jako samotný nadpis karty */
+.karta>.nadpis-radek:first-child,section.panel>.nadpis-radek:first-child{padding-bottom:10px;border-bottom:1px solid var(--line);
+margin:0 0 14px!important;align-items:center}
+.karta>.nadpis-radek:first-child h2,section.panel>.nadpis-radek:first-child h2{margin:0;padding:0;border:0}
+.mrizka-akce-pred{display:inline-flex;gap:6px;align-items:center;padding-right:10px;margin-right:4px;border-right:1px solid var(--line)}
+/* souhrnné dlaždice nad seznamy (reklamace, montáže, logistika, faktury) – jedna vyrovnaná řada přes celou šířku */
+.faktury-dlazdice{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:6px 0 14px}
+.faktury-dlazdice .dlazdice-cislo{min-height:78px;justify-content:space-between}
+
+/* telefonní čísla se nezalamují */
+td.tel,.tel{white-space:nowrap}
+/* výběr ze seznamu vyplní celou buňku formuláře (tlačítko … hned u pole) */
+.vyber-zaznam .vyber-text{max-width:none}
+/* vstupy v číselných sloupcích tabulek zarovnané vpravo, jednotka na stejném řádku */
+td.cislo>input{margin-left:auto}
+.vstup-mj{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vstup-mj input{margin:0}
+/* tlačítka pod formulářem v mřížce mají odstup od posledního pole */
+.mrizka>.cela>.btn:first-child,.mrizka>.cela>button:first-child{margin-top:14px}
+@media(max-width:980px){.svisle>.zalozky{min-width:0;max-width:100%}.svisle{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.vz-clanek-hlava{flex-wrap:wrap}.vz-clanek-hlava>input{flex-basis:100%!important}.vz-clanek-hlava>select{flex:1 1 140px!important}}
+@media(max-width:980px){.svisle>.zalozky details{white-space:normal}.svisle>.zalozky details .napoveda{min-width:240px}}

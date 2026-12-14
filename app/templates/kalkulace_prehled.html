@@ -23,6 +23,6 @@
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
   <div style="flex:0 0 auto;margin-left:auto"><a class="btn sedy" href="/kontrola">Kontrola a schválení</a></div>
 </form>
-<p class="napoveda">{{ seznam | length }} {{ 'verzí' if vse else 'poptávek (poslední verze)' }}</p>
+{% set n = seznam | length %}<p class="napoveda">{{ n }} {{ ('verze' if n in (2, 3, 4) else ('verze' if n == 1 else 'verzí')) if vse else (('poptávka' if n == 1 else ('poptávky' if n in (2, 3, 4) else 'poptávek')) ~ ' (poslední verze)') }}</p>
 <div class="karta tabulka">{% include "_kalkulace_radky.html" %}</div>
 {% endblock %}

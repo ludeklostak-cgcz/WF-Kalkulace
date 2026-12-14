@@ -253,7 +253,7 @@ def zaloz(conn, kdo, dodavatel_id, sklad_id, radky=(), pozadovany_termin=None, p
                      (cislo, dodavatel_id, sklad_id, pozadovany_termin, (poznamka or "")[:2000], kdo)).fetchone()
     for kid, mj in radky:
         _pridej(conn, o, kid, mj)
-    udalost(conn, o["id"], kdo, "Objednávka založena (návrh)" + (f", {len(radky)} položek" if radky else ""))
+    udalost(conn, o["id"], kdo, "Objednávka založena (návrh)" + (f", {len(radky)} " + ("položka" if len(radky) == 1 else "položky" if len(radky) < 5 else "položek") if radky else ""))
     audit.zapis(conn, kdo, "objednavka", cislo, "zalozeni", None,
                 {"dodavatel_id": dodavatel_id, "sklad_id": sklad_id, "polozek": len(radky)})
     return o

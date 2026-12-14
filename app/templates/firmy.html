@@ -24,14 +24,14 @@
   {% for z in seznam %}
   <tr data-href="/firmy/{{ z.id }}" data-id="{{ z.id }}"{% if not z.aktivni %} class="neaktivni"{% endif %}>
     <td data-hodnota="{{ z.nazev }}"><a href="/firmy/{{ z.id }}"><strong>{{ z.nazev }}</strong></a>
-      <br><span class="napoveda">{% if z.ico %}IČO {{ z.ico }}{% elif z.typ == 'osoba' %}soukromá osoba{% endif %}{% if z.email %} · {{ z.email }}{% endif %}</span></td>
+      <br><span class="napoveda">{{ [('IČO ' ~ z.ico) if z.ico else ('soukromá osoba' if z.typ == 'osoba' else ''), z.email or ''] | select | join(' · ') }}</span></td>
     <td data-hodnota="{{ (z.vztahy or []) | join(', ') }}">{% for v in z.vztahy or [] %}<span class="stitek {{ 'modra' if z.vztahy_kody[loop.index0] == 'zakaznik' else ('ok' if z.vztahy_kody[loop.index0] == 'dodavatel' else 'sedy') }}">{{ v }}</span> {% endfor %}
       {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}
       {% if z.anonymizovano %}<span class="stitek sedy">anonymizováno</span>{% endif %}</td>
     <td>{{ z.mesto or '' }}</td>
-    <td>{{ z.kontakt or '' }}{% if z.telefon %}<br><span class="napoveda">{{ z.telefon }}</span>{% endif %}</td>
+    <td>{{ z.kontakt or '' }}{% if z.telefon %}<br><span class="napoveda tel">{{ z.telefon }}</span>{% endif %}</td>
     <td class="cislo">{{ z.poptavek or '' }}</td>
-    <td>{{ z.ico or '' }}</td><td>{{ z.dic or '' }}</td><td>{{ z.email or '' }}</td><td>{{ z.telefon or '' }}</td>
+    <td>{{ z.ico or '' }}</td><td>{{ z.dic or '' }}</td><td>{{ z.email or '' }}</td><td class="tel">{{ z.telefon or '' }}</td>
     <td>{{ z.web or '' }}</td><td data-hodnota="{{ z.splatnost_dni if z.splatnost_dni is not none else '' }}">{% if z.splatnost_dni is not none %}{{ z.splatnost_dni }} dní{% endif %}</td>
     <td>{{ z.posledni.astimezone(PRAHA).strftime('%d. %m. %Y') if z.posledni else '' }}</td>
     <td>{{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>

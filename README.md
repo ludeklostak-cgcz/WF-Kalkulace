@@ -335,6 +335,15 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.12.1: ESTETICKÝ ÚKLID. Mřížka (`mrizka.js`): lišta, tabulka a patička jsou jeden celek uvnitř karty/panelu
+  (skrytá záložka už nenechá lištu viset pod kartou), vodorovně se posouvá jen tabulka (`.mrizka-svitek.posun`),
+  tlačítka „+ Úkol / + Událost“ jsou v liště. Úkoly: kulaté tlačítko „hotovo“ místo modré grafiky; sloupec
+  zaškrtávátek pro hromadné akce jen v hlavním seznamu Úkolů (`aktivity_seznam(..., vyber=true)`), v záložkách
+  poptávky/zakázky/firmy ne. Audit: čitelný sloupec „Změna“ (filtr `zmeny_auditu`), jména místo e-mailů (filtr
+  `jmeno` ve všech šablonách). Výběr ze seznamu vyplní buňku, vstupy v číselných sloupcích vpravo, jednotka na
+  řádku, telefony bez zalamování (`.tel`), odstup tlačítek pod formulářem, dlaždice KPI a faktur v jedné řadě,
+  podtržené nadpisy karet, mobil (hlavička, svislé záložky, řádky formulářů, tabulky s posunem), české tvary
+  počtů, ikony „+“ u tlačítek Nový/Nová, odstraněné zdvojené počty záznamů.
 - 1.12.0: KLIENT A OBCHODNÍ PŘÍPAD V SOUVISLOSTECH. Karta firmy → Komunikace → „Vše u klienta“ (`app/casova_osa.py`):
   časová osa ze všech modulů (e-maily vč. textu, SMS, chaty, úkoly založené/splněné, události poptávek, nabídky, události
   zakázek, smlouvy, protokoly, montáže, reklamace/servis, faktury, audit karty), každý zdroj podle práva čtení, filtr

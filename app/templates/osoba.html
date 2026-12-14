@@ -53,7 +53,7 @@
     <p class="napoveda pomoc">Jméno se změní u všech firem osoby. Pracovní e-mail a telefon u konkrétní firmy se upravují na kartě firmy.</p>
   </div>
   {% if historie %}<div class="karta"><h2>Historie</h2>
-    {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo }} · {{ AKCE.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
+    {% for h in historie %}<p class="napoveda">{{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ h.kdo | jmeno }} · {{ AKCE.get(h.akce, h.akce) }}</p>{% endfor %}</div>{% endif %}
 </div>
 </div>
 {% endblock %}

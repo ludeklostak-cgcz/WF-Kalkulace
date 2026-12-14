@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}Sklad{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek"><h1>Sklad{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
@@ -15,9 +16,8 @@
   <div style="flex:0 0 auto"><label><input type="checkbox" name="minimum" value="1" {% if minimum %}checked{% endif %} onchange="this.form.submit()"> jen pod minimem</label></div>
   <div style="flex:0 0 auto"><label><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()"> i vyřazené</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
-  {% if muze_upravit %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/sklad/karta/nova">Nová skladová karta</a></div>{% endif %}
+  {% if muze_upravit %}<div style="flex:0 0 auto;margin-left:auto"><a class="btn" href="/sklad/karta/nova">{{ ikona('plus', 16) }} Nová skladová karta</a></div>{% endif %}
 </form>
-<p class="napoveda">{{ karty | length }} karet</p>
 {% from "_kos.html" import kos_lista %}{{ kos_lista('/sklad', kos, v_kosi, u, 'karta') }}
 
 <div class="karta tabulka">

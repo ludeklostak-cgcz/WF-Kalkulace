@@ -21,7 +21,7 @@
   {% if z.zaloha_uhrazena %}
     <p><span class="stitek ok">uhrazena {{ z.zaloha_uhrazena | datum }}</span>
       {% if z.zaloha_doklad %} doklad {{ z.zaloha_doklad }}{% endif %}{% if z.zaloha_castka and ceny %} · {{ KC(z.zaloha_castka) }} Kč{% endif %}
-      <span class="napoveda">({{ z.zaloha_zdroj }})</span></p>
+      {% if z.zaloha_zdroj %}<span class="napoveda">({{ z.zaloha_zdroj }})</span>{% endif %}</p>
   {% else %}
     <p class="hlaska pozor">Zálohová faktura zatím není uhrazená. Zakázku nejde plánovat ani rezervovat materiál{% if z.vyjimka %} –
       <strong>platí výjimka administrátora</strong>: {{ z.vyjimka }}{% endif %}.</p>
@@ -67,9 +67,9 @@
     ({{ 'firma' if dz.koncept == 'firma' else 'fyzická osoba – spotřebitel' }}); kupní smlouvu použijte u dodávky bez montáže.</p>{% endif %}
   <div class="radek" style="gap:8px;margin-top:8px;flex-wrap:wrap">
     {% if dz.muze_smlouvu and dz.vzory %}
-    <form method="post" action="/smlouvy/nova" class="radek" style="gap:6px;align-items:center">
+    <form method="post" action="/smlouvy/nova" class="radek" style="gap:6px;align-items:center;flex:0 1 auto;flex-wrap:nowrap">
       <input type="hidden" name="zakazka" value="{{ z.cislo }}">
-      <select name="vzor" aria-label="Vzor smlouvy" style="min-width:280px">
+      <select name="vzor" aria-label="Vzor smlouvy" style="width:300px;max-width:100%;height:34px;padding:4px 10px">
         {% for k in ('osoba', 'firma') %}<optgroup label="{{ 'Pro spotřebitele' if k == 'osoba' else 'Pro podnikatele a firmy' }}">
           {% for x in dz.vzory if x.koncept == k %}<option value="{{ x.kod }}" {% if x.kod == dz.vzor_vychozi %}selected{% endif %}>{{ x.nazev }}</option>{% endfor %}
         </optgroup>{% endfor %}</select>

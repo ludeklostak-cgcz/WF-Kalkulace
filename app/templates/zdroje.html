@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_ikony.html" import ikona %}
 {% block titulek %}Zdroje{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek">
   <h1>Zdroje{% if STR is defined and STR and STR.vybrane %} <span class="h1-stredisko">· {{ STR.vybrane.nazev }}</span>{% endif %}</h1>
-  {% if muze_upravit %}<div><a class="btn sedy" href="/zdroje/novy?druh=ceta">Nová četa</a> <a class="btn" href="/zdroje/novy">Nový stroj / pracoviště</a></div>{% endif %}
+  {% if muze_upravit %}<div><a class="btn sedy" href="/zdroje/novy?druh=ceta">{{ ikona('plus', 16) }} Nová četa</a> <a class="btn" href="/zdroje/novy">{{ ikona('plus', 16) }} Nový stroj / pracoviště</a></div>{% endif %}
 </div>
 <p class="podnadpis">Stroje, pracoviště a montážní čety v jednom číselníku. Stroje a pracoviště mají kapacitu v hodinách za pracovní den,
   čety výchozí místo (pro poptávku montáže).</p>
