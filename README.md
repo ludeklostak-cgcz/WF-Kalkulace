@@ -335,6 +335,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.12.2: OPRAVA KÓDOVÁNÍ E-MAILŮ. Exchange (Graph sendMail) špatně dekódoval quoted-printable se zalomením LF –
+  po měkkém zalomení „=“ zmizel další znak („=ájem“, „NWF-2=-0002“, „<=>S pozdravem“). `brany.sestav_email` teď
+  kóduje text i HTML vždy base64 a `brany.mime_bajty` zapisuje MIME s CRLF. Podpis: telefon ve tvaru
+  +420 601 539 267, web a e-mail v HTML jako odkazy. Test `test_mime_bez_quoted_printable_a_s_crlf`.
 - 1.12.1: ESTETICKÝ ÚKLID. Mřížka (`mrizka.js`): lišta, tabulka a patička jsou jeden celek uvnitř karty/panelu
   (skrytá záložka už nenechá lištu viset pod kartou), vodorovně se posouvá jen tabulka (`.mrizka-svitek.posun`),
   tlačítka „+ Úkol / + Událost“ jsou v liště. Úkoly: kulaté tlačítko „hotovo“ místo modré grafiky; sloupec

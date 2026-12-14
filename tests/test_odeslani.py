@@ -244,3 +244,23 @@ def test_nabidka_odeslano_jinak(klient, admin, technik, prijem_zapnuty, monkeypa
         assert conn.execute("SELECT stav FROM nabidka WHERE cislo = %s", (nab,)).fetchone()["stav"] == "odeslana"
         assert conn.execute("SELECT k.stav FROM kalkulace k JOIN poptavka p ON p.id = k.poptavka_id "
                             "WHERE p.cislo = %s AND k.verze = 1", (cislo,)).fetchone()["stav"] == "odeslano"
+
+
+def test_mime_bez_quoted_printable_a_s_crlf():
+    """Exchange (Graph sendMail) dekódoval quoted-printable s LF špatně („=ájem“, „NWF-2=-0002“)."""
+    import email
+    from email import policy
+    from app import brany, odeslani
+    text = ("Dobrý den,\n\nděkujeme za Váš zájem. V příloze posíláme cenovou nabídku NWF-26-0002 – Krov. Pokud budete "
+            "mít jakékoli dotazy nebo budete chtít nabídku upravit, rádi Vám pomůžeme.\n\nS pozdravem\nLudek Lostak\n"
+            "+420601539267, ludek.lostak@comfort-group.cz\nComfort group, s.r.o.\nwww.wood-forte.cz")
+    z = brany.sestav_email("klient@example.cz", "Nabídka", odeslani._html(text), text, od="a@comfort-group.cz",
+                           prilohy=[("n.pdf", "application/pdf", b"%PDF-1.4")])
+    b = brany.mime_bajty(z)
+    assert b.count(b"\n") == b.count(b"\r\n")
+    assert b"quoted-printable" not in b
+    m = email.message_from_bytes(b, policy=policy.default)
+    assert m.get_body(("plain",)).get_content().replace("\r\n", "\n").strip() == text
+    h = m.get_body(("html",)).get_content()
+    assert "zájem" in h and "NWF-26-0002" in h and '<a href="https://www.wood-forte.cz">' in h
+    assert odeslani.hezky_telefon("+420601539267") == "+420 601 539 267"

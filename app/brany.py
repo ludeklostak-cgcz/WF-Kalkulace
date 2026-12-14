@@ -173,12 +173,19 @@ def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_u
         z["Precedence"] = "bulk"
     for k, v in (hlavicky or {}).items():
         z[k] = v
-    z.set_content(text or "")
-    z.add_alternative(html, subtype="html")
+    # base64 + CRLF: quoted-printable s LF zalomením Exchange (Graph sendMail) dekóduje špatně – po měkkém
+    # zalomení „=“ spolkne další znak („=ájem“, „NWF-2=-0002“), proto texty vždy v base64
+    z.set_content(text or "", cte="base64")
+    z.add_alternative(html, subtype="html", cte="base64")
     for nazev, mime, data in prilohy or []:                 # (název, MIME, bajty) – např. PDF protokolu
         hlavni, _, pod = (mime or "application/octet-stream").partition("/")
         z.add_attachment(data, maintype=hlavni, subtype=pod or "octet-stream", filename=nazev)
     return z
+
+
+def mime_bajty(zprava):
+    """MIME zprávy s konci řádků CRLF (RFC 5322) – tak, jak je čte Exchange."""
+    return zprava.as_bytes(policy=zprava.policy.clone(linesep="\r\n"))
 
 
 def email_odesli(zprava, od=None):
@@ -186,7 +193,7 @@ def email_odesli(zprava, od=None):
     Pozor: požadavek sendMail má limit 4 MB (MIME v base64) – větší zprávy posílá email_velky()."""
     if not graph_zapnuto():
         raise ChybaBrany("Odesílání e-mailů (Microsoft 365) není nastavené.")
-    data = base64.b64encode(zprava.as_bytes())
+    data = base64.b64encode(mime_bajty(zprava))
     stav, _ = _http("POST", f"https://graph.microsoft.com/v1.0/users/{urllib.parse.quote(od or schranka())}/sendMail",
                     data, {"Authorization": f"Bearer {_graph_token()}", "Content-Type": "text/plain"}, timeout=60)
     if stav not in (200, 202):

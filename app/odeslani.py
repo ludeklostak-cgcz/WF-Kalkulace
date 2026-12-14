@@ -95,11 +95,18 @@ def odesilatele(u):
     return seznam
 
 
+def hezky_telefon(t):
+    """+420601539267 → +420 601 539 267 (CZ/SK); jiné tvary beze změny."""
+    c = re.sub(r"[^\d+]", "", t or "")
+    m = re.fullmatch(r"(\+42[01])?(\d{3})(\d{3})(\d{3})", c)
+    return " ".join(x for x in m.groups() if x) if m else (t or "")
+
+
 def podpis(conn, u):
     from . import nastaveni_firmy
     jmeno, telefon = _uzivatel(conn, u)
     f = nastaveni_firmy.nacti(conn, "firma") or {}
-    radky = [jmeno, ", ".join(x for x in (telefon, u["email"]) if x), f.get("nazev") or "WOOD FORTE",
+    radky = [jmeno, ", ".join(x for x in (hezky_telefon(telefon), u["email"]) if x), f.get("nazev") or "WOOD FORTE",
              f.get("web") or ""]
     return "\n".join(x for x in radky if x)
 
@@ -107,7 +114,15 @@ def podpis(conn, u):
 def _html(text):
     odstavce = [o for o in re.split(r"\n\s*\n", text.strip()) if o.strip()]
     return ("<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1d2733\">"
-            + "".join(f"<p>{escape(o).replace(chr(10), '<br>')}</p>" for o in odstavce) + "</div>")
+            + "".join(f"<p>{_odkazy(str(escape(o))).replace(chr(10), '<br>')}</p>" for o in odstavce) + "</div>")
+
+
+def _odkazy(t):
+    """V už escapovaném textu udělá z adres webu a e-mailů odkazy."""
+    t = re.sub(r"(?<![\w@/.])((?:https?://|www\.)[\w.-]+\.[a-z]{2,}(?:/[^\s<]*)?)",
+               lambda m: f'<a href="{m.group(1) if m.group(1).startswith("http") else "https://" + m.group(1)}">'
+                         f'{m.group(1)}</a>', t)
+    return re.sub(r"(?<![\w.])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)", r'<a href="mailto:\1">\1</a>', t)
 
 
 def posli(conn, u, komu, predmet, text, prilohy=(), kopie=(), vazby=None):
