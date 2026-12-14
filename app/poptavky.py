@@ -564,7 +564,7 @@ def poptavky_seznam(conn, q="", stav="otevrene", produkt="", osoba="", zakaznik_
         "FROM poptavka p JOIN zakaznik z ON z.id = p.zakaznik_id LEFT JOIN kontakt k ON k.id = p.kontakt_id "
         "LEFT JOIN uzivatel uo ON uo.email = p.obchodnik LEFT JOIN uzivatel ut ON ut.email = p.technik "
         "LEFT JOIN LATERAL (SELECT verze, varianta, cena, stav FROM kalkulace WHERE poptavka_id = p.id "
-        "ORDER BY verze DESC LIMIT 1) kal ON true "
+        "ORDER BY (stav = 'prijato') DESC, (stav = 'zamitnuto') ASC, verze DESC LIMIT 1) kal ON true "
         f"{where} ORDER BY p.zmeneno DESC LIMIT %(l)s", arg).fetchall()
 
 

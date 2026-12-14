@@ -99,3 +99,33 @@ def test_vse_u_klienta(klient, admin, technik, prijem_zapnuty, posta, monkeypatc
     assert i_email < i_popt                                                                     # nejnovější nahoře
     # panel firmy: poslední e-maily
     assert "Poslední e-maily" in admin.get(f"/api/panel?cesta=/firmy/{p['zakaznik_id']}").text
+
+
+
+def test_prehled_kalkulaci_ukazuje_platnou_verzi(klient, admin, technik, prijem_zapnuty):  # noqa: F811
+    """Zamítnutá novější varianta nepřekryje odeslanou V1 (jako P-26-0001: V1 odeslána, V2 zamítnuta);
+    nová rozpracovaná verze po odeslání se naopak ukáže (je ve frontě ke kontrole)."""
+    from app import kalkulace as kk
+
+    def kopie(conn, kid, verze, stav):
+        sl = [r["column_name"] for r in conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'kalkulace' "
+            "AND column_name NOT IN ('id', 'verze', 'stav') AND is_generated = 'NEVER' AND column_default IS DISTINCT FROM "
+            "'nextval(''kalkulace_id_seq''::regclass)'")]
+        conn.execute(f"INSERT INTO kalkulace (verze, stav, {', '.join(sl)}) SELECT %s, %s, {', '.join(sl)} "
+                     f"FROM kalkulace WHERE id = %s", (verze, stav, kid))
+    cislo = _poptavka_z_formulare(klient)
+    with db.spojeni() as conn:
+        pid = conn.execute("SELECT id FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()["id"]
+        k1 = conn.execute("SELECT * FROM kalkulace WHERE poptavka_id = %s AND verze = 1", (pid,)).fetchone()
+        kopie(conn, k1["id"], 2, "zamitnuto")
+        conn.execute("UPDATE kalkulace SET stav = 'odeslano' WHERE id = %s", (k1["id"],))
+
+    def platna():
+        with db.spojeni() as conn:
+            return [(r["verze"], r["stav"]) for r in kk.prehled(conn) if r["cislo"] == cislo]
+    assert platna() == [(1, "odeslano")]
+    assert ">Zamítnuto</span>" not in admin.get(f"/kalkulace?q={cislo}").text
+    with db.spojeni() as conn:
+        kopie(conn, k1["id"], 3, "ke_kontrole")
+    assert platna() == [(3, "ke_kontrole")]

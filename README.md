@@ -335,6 +335,9 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.12.3: PLATNÁ VERZE KALKULACE v přehledech (Kalkulace, Kontrola a schválení, počty na Přehledu, sloupec Kalkulace
+  v Poptávkách): přijatá → jinak nejnovější nezamítnutá → jinak nejnovější (`kalkulace.ROZHODUJICI`). Zamítnutá
+  varianta už nepřekryje odeslanou nabídku; nová verze rozpracovaná po odeslání se ukáže. „celkem N verze“ s nápovědou.
 - 1.12.2: OPRAVA KÓDOVÁNÍ E-MAILŮ. Exchange (Graph sendMail) špatně dekódoval quoted-printable se zalomením LF –
   po měkkém zalomení „=“ zmizel další znak („=ájem“, „NWF-2=-0002“, „<=>S pozdravem“). `brany.sestav_email` teď
   kóduje text i HTML vždy base64 a `brany.mime_bajty` zapisuje MIME s CRLF. Podpis: telefon ve tvaru

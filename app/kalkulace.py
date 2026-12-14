@@ -551,7 +551,10 @@ LEFT JOIN uzivatel ut ON ut.email = p.technik
 {where}
 ORDER BY {razeni} LIMIT %(l)s"""
 
-POSLEDNI = "(SELECT DISTINCT ON (poptavka_id) * FROM kalkulace ORDER BY poptavka_id, verze DESC)"
+# Rozhodující verze poptávky (přehledy, fronty, počty): přijatá > nejnovější nezamítnutá > nejnovější.
+# Zamítnutá varianta tak nepřekryje odeslanou nabídku; nová verze rozpracovaná po odeslání se ukáže (je ve frontě).
+ROZHODUJICI = "(stav = 'prijato') DESC, (stav = 'zamitnuto') ASC, verze DESC"
+POSLEDNI = f"(SELECT DISTINCT ON (poptavka_id) * FROM kalkulace ORDER BY poptavka_id, {ROZHODUJICI})"
 
 
 def prehled(conn, stav="", produkt="", q="", vse_verze=False, osoba="", limit=300):
