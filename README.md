@@ -335,6 +335,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.12.4: POŘADÍ MENU podle obchodního toku: Přehled, Data, Úkoly, Firmy (+ SMS a marketing), Poptávky, Kalkulace
+  (+ Prodej a ceníky), Zakázky, Faktury, Smlouvy, Sklad, Nákup, Logistika, Výroba, Montáže, Reklamace, Číselníky, Správa.
 - 1.12.3: PLATNÁ VERZE KALKULACE v přehledech (Kalkulace, Kontrola a schválení, počty na Přehledu, sloupec Kalkulace
   v Poptávkách): přijatá → jinak nejnovější nezamítnutá → jinak nejnovější (`kalkulace.ROZHODUJICI`). Zamítnutá
   varianta už nepřekryje odeslanou nabídku; nová verze rozpracovaná po odeslání se ukáže. „celkem N verze“ s nápovědou.
