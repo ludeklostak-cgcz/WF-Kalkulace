@@ -95,6 +95,8 @@
     <span class="pocet">{{ casti | length + 1 }}</span></button>
   {% endif %}
   {% endif %}
+  <button type="button" role="tab" data-panel="statika">{{ ikona('zakazky') }} Statika
+    {% if statika_posudek %}<span class="pocet">{{ '✓' if statika_posudek.overeno else '…' }}</span>{% endif %}</button>
   <button type="button" role="tab" data-panel="prilohy">{{ ikona('nabidka') }} Přílohy
     <span class="pocet">{{ prilohy_seznam | length }}</span></button>
   {% if aktivity is not none %}<button type="button" role="tab" data-panel="ukoly">{{ ikona('nova') }} Úkoly
@@ -145,6 +147,10 @@
 </section>
 {% endif %}
 {% endif %}
+
+<section class="karta panel" id="statika" role="tabpanel">
+  {% include "_poptavka_statika.html" %}
+</section>
 
 <section class="karta panel" id="prilohy" role="tabpanel">
   {% include "_poptavka_prilohy.html" %}

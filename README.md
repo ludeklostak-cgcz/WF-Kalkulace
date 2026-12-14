@@ -335,6 +335,18 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.13.0: NAPOJENÍ NA STATIKU (statika.comfort-group.cz). Na poptávce záložka **Statika**: „Objednat statický posudek“
+  (`POST /poptavky/{c}/statika`, právo poptávky – úprava) pošle do Statiky (`POST /api/v1/projekty`, `X-Api-Key`)
+  klienta, místo, sněhovou / větrnou oblast z kalkulace a prvky z předběžné statiky poslední (přednostně schválené)
+  kalkulace – carport: krokev (rozpětí, sklon, průřez, materiál) a vaznice (rozpětí, zatěžovací šířka, průřez);
+  pergola: krokev a trám; krov: krokev (sklon, rozteč, průřez); krytina a materiál převedené na kódy Statiky,
+  nic se nedomýšlí. Projekt ve Statice nese kód OP (jinak číslo poptávky) – opakované odeslání jen aktualizuje.
+  Stav posudku a prvků v tabulce `statika_posudek` (migrace 053), „Načíst stav ze Statiky“.
+  Zpět: `POST /api/statika/udalost` – podpis `X-Statika-Podpis` (HMAC-SHA256), události `projekt.stav`,
+  `projekt.zprava`, `projekt.kos/obnoven` do `statika_udalost` a historie poptávky; po ověření statikem se
+  statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
+  Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
+  připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
 - 1.12.4: POŘADÍ MENU podle obchodního toku: Přehled, Data, Úkoly, Firmy (+ SMS a marketing), Poptávky, Kalkulace
   (+ Prodej a ceníky), Zakázky, Faktury, Smlouvy, Sklad, Nákup, Logistika, Výroba, Montáže, Reklamace, Číselníky, Správa.
 - 1.12.3: PLATNÁ VERZE KALKULACE v přehledech (Kalkulace, Kontrola a schválení, počty na Přehledu, sloupec Kalkulace

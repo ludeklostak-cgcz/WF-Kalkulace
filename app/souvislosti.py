@@ -473,6 +473,10 @@ def souvislosti(conn, druh, r):
         p = conn.execute("SELECT zakaznik_id, kontakt_id FROM poptavka WHERE id = %s", (pid,)).fetchone()
         s += [_sk_firma(conn, p["zakaznik_id"]), _sk_osoba(conn, p["kontakt_id"])]
         s += _retez(conn, pid, druh, r)
+        posudek = conn.execute("SELECT url, stav_nazev, overeno FROM statika_posudek WHERE poptavka_id = %s",
+                               (pid,)).fetchall()
+        s.append(_skupina("Statický posudek", "zakazky", "", posudek, lambda x: "Statika – " + (x["stav_nazev"] or "objednáno"),
+                          lambda x: x["url"] or "#statika", lambda x: "ověřeno statikem" if x["overeno"] else ""))
         if druh == "zakazka":
             s.append(_sk_karty(conn, "k.id IN (SELECT karta_id FROM rezervace WHERE zakazka_id = %s)", (r["id"],),
                                "Materiál v rezervaci"))
