@@ -185,14 +185,23 @@ def _soucty(polozky):
 
 def priprav(conn, u, p, k, s_ai=True):
     """Nová nabídka ke schválené verzi kalkulace (koncept téže verze se přepíše novými texty, číslo zůstane)."""
+    over_pripravu(conn, p, k)
+    platnost_do = dt.date.today() + dt.timedelta(days=PLATNOST_DNI)
+    texty, polozky, ai_stav = _texty(conn, p, k, platnost_do, s_ai)
+    return _uloz_pripravu(conn, u, p, k, platnost_do, texty, polozky, ai_stav)
+
+
+def over_pripravu(conn, p, k):
+    """Podmínky přípravy nabídky (kontroluje se hned v požadavku, i když se nabídka píše na pozadí)."""
     if k["stav"] not in ("schvaleno", "odeslano", "prijato"):
         raise HTTPException(status_code=409, detail="Nabídka se připravuje ze schválené kalkulace.")
     if p["produkt"] not in nt.GENERATORY:
         raise HTTPException(status_code=409, detail="Pro tento výrobek není šablona nabídky.")
     if not sablona(conn, p["produkt"]):
         raise HTTPException(status_code=409, detail="Výrobek nemá Word šablonu nabídky (Nastavení → Šablony nabídek).")
-    platnost_do = dt.date.today() + dt.timedelta(days=PLATNOST_DNI)
-    texty, polozky, ai_stav = _texty(conn, p, k, platnost_do, s_ai)
+
+
+def _uloz_pripravu(conn, u, p, k, platnost_do, texty, polozky, ai_stav):
     bez, s = _soucty(polozky)
     from . import poptavky as pp
     nazev = f"{pp.PRODUKTY.get(p['produkt'], p['produkt'])} – {pp.zakaznik(conn, p['zakaznik_id'])['nazev']}"

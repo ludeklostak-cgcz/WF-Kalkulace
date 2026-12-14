@@ -1,7 +1,7 @@
   {% if muze_pracovat %}
   <details class="ai-prilohy"><summary class="btn sedy maly">Doplnit z příloh (Claude)…</summary>
     <form method="post" action="/poptavky/{{ p.cislo }}/prilohy" enctype="multipart/form-data" style="margin-top:8px"
-          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Claude čte přílohy… (až 2 minuty)'">
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Odesílám přílohy…'">
       {% set k_analyze = prilohy_seznam | selectattr('mime', 'in', PRO_CLAUDE) | list %}
       {% if k_analyze %}
       <div class="napoveda" style="margin-bottom:4px">Uložené přílohy:</div>

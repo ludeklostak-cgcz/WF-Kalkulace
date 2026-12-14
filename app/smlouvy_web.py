@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, db, prava, pravni, protokoly as pk, smlouvy as sm
+from . import auth, db, pozadi, prava, pravni, protokoly as pk, smlouvy as sm
 from . import smlouvy_knihovna as kn
 from .sklad_web import _stranka, _zpet
 
@@ -131,10 +131,25 @@ async def vzor_priloha(request: Request, kod: str, u=Depends(auth.pravo("smlouvy
                  "vychozi": f.get("vychozi") == "1",
                  "aktivni": akce != "vyradit" and (akce == "vratit" or f.get("aktivni", "1") == "1")}
             ai = (f.get("pokyn") or "") if akce == "ai" or (not pk_ and f.get("ai") == "1") else None
-            pk_ = sm.uloz_prilohu_vzoru(conn, u["email"], kod, pk_, d, ai_pokyn=ai)
+            if ai is not None:                          # Claude píše text přílohy vzoru na pozadí
+                return _priloha_vzoru_claudem(u["email"], kod, pk_, d, ai)
+            pk_ = sm.uloz_prilohu_vzoru(conn, u["email"], kod, pk_, d)
             zprava = {"vyradit": "Příloha vyřazena", "vratit": "Příloha vrácena do vzoru"}.get(
                 akce, "Claude napsal text přílohy – zkontrolujte ho" if ai is not None else "Příloha uložena")
     return RedirectResponse(f"/smlouvy/vzory?vzor={quote(kod)}&zal=prilohy&zprava={quote(zprava)}#pr-{pk_}", status_code=303)
+
+
+def _priloha_vzoru_claudem(kdo, kod, pk_, d, pokyn):
+    if not (d.get("nazev") or "").strip() and not pk_:
+        raise HTTPException(status_code=400, detail="Doplňte název přílohy.")
+
+    def uloha(_uid):
+        with db.spojeni() as conn:
+            k = sm.uloz_prilohu_vzoru(conn, kdo, kod, pk_, d, ai_pokyn=pokyn)
+        return f"/smlouvy/vzory?vzor={quote(kod)}&zal=prilohy#pr-{k}", "text přílohy je napsaný – zkontrolujte ho"
+    uid = pozadi.spust(kdo, "vzor_ai", f"Vzor {kod} – příloha „{(d.get('nazev') or '')[:50]}“ (Claude)", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/smlouvy/vzory?vzor={quote(kod)}&zal=prilohy",
+                            "Claude píše text přílohy na pozadí – až bude hotovo, hodiny nahoře zezelenají.")
 
 
 # ---------------- VOP a Zásady ochrany osobních údajů ----------------
@@ -165,21 +180,45 @@ def _na_dok(d, zprava, zal="obsah", kotva=""):
     return RedirectResponse(f"/smlouvy/dokumenty?d={quote(d)}&zal={zal}&zprava={quote(zprava)}{kotva}", status_code=303)
 
 
+_UDAJE_DOK = [("dod_nazev", "název firmy"), ("dod_sidlo", "sídlo"), ("dod_ico", "IČO"), ("dod_email", "e-mail"),
+              ("vop_url", "adresa VOP"), ("gdpr_url", "adresa zásad GDPR")]
+
+
+def _clanek_claudem(kdo, d, akce, ck, f):
+    """Claude píše nový nebo upravuje článek dokumentu na pozadí; výsledek se uloží a hodiny odkážou na článek."""
+    with db.spojeni() as conn:
+        dok = pravni.dokument(conn, d)
+
+    def uloha(_uid):
+        spolecne = "Dokument je společný pro spotřebitele i podnikatele; články pro jednu skupinu to musí výslovně uvést."
+        if akce == "novy":
+            text = pravni.claude_text(pravni.zadani_textu(f"napiš nový článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
+                                                          spolecne, f.get("zadani") or "", "", _UDAJE_DOK))
+            with db.spojeni() as conn:
+                novy = pravni.pridej_clanek(conn, kdo, d, f.get("nazev"), text)
+            return f"/smlouvy/dokumenty?d={quote(d)}&zal=obsah#c-{novy}", "nový článek je napsaný – zkontrolujte ho"
+        text = pravni.claude_text(pravni.zadani_textu(
+            f"uprav článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
+            spolecne + f" Článek je určen: {pravni.PRO.get(f.get('pro'), 'pro všechny')}.",
+            f.get("pokyn") or "", f.get("text") or "", _UDAJE_DOK))
+        with db.spojeni() as conn:
+            pravni.uloz_clanek(conn, kdo, d, ck, f.get("nazev"), text, f.get("pro"))
+        return f"/smlouvy/dokumenty?d={quote(d)}&zal=obsah#c-{ck}", "článek je upravený – zkontrolujte ho"
+    uid = pozadi.spust(kdo, "smlouvy_ai", f"{dok['nazev']} – článek „{(f.get('nazev') or '')[:50]}“ (Claude)", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/smlouvy/dokumenty?d={quote(d)}&zal=obsah",
+                            "Claude píše článek na pozadí – až bude hotovo, hodiny nahoře zezelenají a tlačítko Zobrazit "
+                            "vás přenese na článek.")
+
+
 @router.post("/smlouvy/dokumenty/{d}/clanek")
 async def dokument_clanek(request: Request, d: str, u=Depends(auth.pravo("smlouvy", "uprava"))):
     f = await request.form()
     akce, ck = f.get("akce") or "ulozit", f.get("clanek") or ""
+    if akce == "ai" or (akce == "novy" and f.get("ai") == "1"):
+        return _clanek_claudem(u["email"], d, akce, ck, dict(f))
     with db.spojeni() as conn:
         if akce == "novy":
-            text = ""
-            if f.get("ai") == "1":
-                dok = pravni.dokument(conn, d)
-                text = pravni.claude_text(pravni.zadani_textu(
-                    f"napiš nový článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
-                    "Dokument je společný pro spotřebitele i podnikatele; články pro jednu skupinu to musí výslovně uvést.",
-                    f.get("zadani") or "", "", [("dod_nazev", "název firmy"), ("dod_sidlo", "sídlo"), ("dod_ico", "IČO"),
-                                                 ("dod_email", "e-mail"), ("vop_url", "adresa VOP"), ("gdpr_url", "adresa zásad GDPR")]))
-            ck = pravni.pridej_clanek(conn, u["email"], d, f.get("nazev"), text)
+            ck = pravni.pridej_clanek(conn, u["email"], d, f.get("nazev"), "")
             return _na_dok(d, "Článek přidán", kotva=f"#c-{ck}")
         if akce in ("nahoru", "dolu"):
             pravni.posun_clanek(conn, u["email"], d, ck, akce)
@@ -193,17 +232,8 @@ async def dokument_clanek(request: Request, d: str, u=Depends(auth.pravo("smlouv
                 raise HTTPException(status_code=404, detail="Článek nemá výchozí znění.")
             pravni.uloz_clanek(conn, u["email"], d, ck, c["nazev"], c["text"], c["pro"])
             return _na_dok(d, "Vrácen výchozí text", kotva=f"#c-{ck}")
-        text = f.get("text") or ""
-        if akce == "ai":
-            dok = pravni.dokument(conn, d)
-            text = pravni.claude_text(pravni.zadani_textu(
-                f"uprav článek „{f.get('nazev')}“ dokumentu {dok['nazev']}.",
-                "Dokument je společný pro spotřebitele i podnikatele; články pro jednu skupinu to musí výslovně uvést. "
-                f"Článek je určen: {pravni.PRO.get(f.get('pro'), 'pro všechny')}.",
-                f.get("pokyn") or "", text, [("dod_nazev", "název firmy"), ("dod_sidlo", "sídlo"), ("dod_ico", "IČO"),
-                                             ("dod_email", "e-mail"), ("vop_url", "adresa VOP"), ("gdpr_url", "adresa zásad GDPR")]))
-        pravni.uloz_clanek(conn, u["email"], d, ck, f.get("nazev"), text, f.get("pro"))
-    return _na_dok(d, "Claude upravil článek – zkontrolujte ho" if akce == "ai" else "Článek uložen", kotva=f"#c-{ck}")
+        pravni.uloz_clanek(conn, u["email"], d, ck, f.get("nazev"), f.get("text") or "", f.get("pro"))
+    return _na_dok(d, "Článek uložen", kotva=f"#c-{ck}")
 
 
 @router.post("/smlouvy/dokumenty/{d}/nastaveni")
@@ -286,19 +316,38 @@ async def smlouva_uloz(request: Request, cislo: str, u=Depends(auth.pravo("smlou
                        "texty": {k[6:]: v for k, v in f.items() if k.startswith("ptext_")},
                        "nazvy": {k[7:]: v for k, v in f.items() if k.startswith("pnazev_")}}
         sm.uloz(conn, u["email"], cislo, zapnute, texty, udaje, prilohy)
-        if f.get("akce") == "priloha_ai" and f.get("pkod"):
-            sm.ai_priloha_smlouvy(conn, u["email"], cislo, f["pkod"], f.get(f"pokyn_{f['pkod']}") or "")
-            return _zpet(f"/smlouvy/{cislo}", "Claude upravil text přílohy – zkontrolujte ho v záložce Přílohy")
-        if f.get("akce") == "priloha_nova":
-            sm.nova_priloha_smlouvy(conn, u["email"], cislo, f.get("nova_p_nazev"), f.get("nova_p_zadani"),
-                                    s_ai=f.get("nova_p_ai") == "1")
+        ai_nova = f.get("akce") == "priloha_nova" and f.get("nova_p_ai") == "1"
+        if (f.get("akce") == "priloha_ai" and f.get("pkod")) or ai_nova:
+            pass                                       # Claude píše na pozadí až po uložení formuláře (níže)
+        elif f.get("akce") == "priloha_nova":
+            sm.nova_priloha_smlouvy(conn, u["email"], cislo, f.get("nova_p_nazev"), f.get("nova_p_zadani"), s_ai=False)
             return _zpet(f"/smlouvy/{cislo}", "Příloha přidána – zkontrolujte ji v záložce Přílohy")
         if f.get("akce") == "obnovit" and f.get("kod"):
             sm.obnov_pasaz(conn, u["email"], cislo, f["kod"])
         if f.get("akce") == "pridat":
             sm.pridej_pasaz(conn, u["email"], cislo, f.get("nova_clanek") or "zaver", f.get("nova_nazev") or "",
                             f.get("nova_text") or "")
+    if (f.get("akce") == "priloha_ai" and f.get("pkod")) or ai_nova:
+        return _priloha_claudem(u["email"], cislo, f, ai_nova)
     return _zpet(f"/smlouvy/{cislo}", "Smlouva uložena")
+
+
+def _priloha_claudem(kdo, cislo, f, nova):
+    """Claude napíše novou nebo upraví přílohu smlouvy na pozadí (formulář je už uložený)."""
+    if nova and not (f.get("nova_p_nazev") or "").strip():
+        raise HTTPException(status_code=400, detail="Doplňte název přílohy.")
+    nazev = (f.get("nova_p_nazev") or "") if nova else (f.get(f"pnazev_{f['pkod']}") or "příloha")
+
+    def uloha(_uid):
+        with db.spojeni() as conn:
+            if nova:
+                sm.nova_priloha_smlouvy(conn, kdo, cislo, f.get("nova_p_nazev"), f.get("nova_p_zadani"), s_ai=True)
+            else:
+                sm.ai_priloha_smlouvy(conn, kdo, cislo, f["pkod"], f.get(f"pokyn_{f['pkod']}") or "")
+        return f"/smlouvy/{cislo}", "text přílohy je napsaný – zkontrolujte ho v záložce Přílohy"
+    uid = pozadi.spust(kdo, "smlouva_ai", f"Smlouva {cislo} – příloha „{nazev[:50]}“ (Claude)", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/smlouvy/{cislo}", "Smlouva uložena. Claude píše text přílohy na pozadí – "
+                            "až bude hotovo, hodiny nahoře zezelenají.")
 
 
 def _s_nabidkou(pdf, nabidka_id, jazyk="cs"):

@@ -16,8 +16,9 @@
     <div class="napoveda">{{ ((stav.prelozeno / stav.celkem * 100) if stav.celkem else 0) | cislo(0) }} % · ručně opraveno {{ stav.rucne }}</div></div>
   <div class="modul"><div class="napoveda">Chybí</div><div class="velke" id="pocet-chybi">{{ stav.chybi | cislo(0) }}</div>
     {% if muze_upravit and claude and stav.chybi %}
-    <button type="button" class="btn ulozit maly" id="prelozit-btn" style="margin-top:6px">Přeložit chybějící (Claude)</button>
-    <div class="napoveda" id="prelozit-stav"></div>{% elif not claude %}<div class="napoveda">Claude není zapnutý.</div>{% endif %}</div>
+    <form method="post" action="/nastaveni/preklady/prelozit" style="margin:6px 0 0"><input type="hidden" name="jazyk" value="{{ jazyk }}">
+      <button class="btn ulozit maly">Přeložit chybějící (Claude)</button></form>
+    <div class="napoveda pomoc">Běží na pozadí – průběh ukazují hodiny nahoře.</div>{% elif not claude %}<div class="napoveda">Claude není zapnutý.</div>{% endif %}</div>
 </div>
 
 <details class="karta"><summary><strong>Odborné pojmy pro překlad</strong> <span class="napoveda">({{ POJMY | length }})</span></summary>
@@ -53,24 +54,4 @@
   {% if radky | length >= 200 %}<p class="napoveda">Zobrazeno prvních 200 – upřesněte hledání.</p>{% endif %}
   {% if muze_upravit and radky %}<p><button class="btn ulozit">Uložit opravy</button></p>{% endif %}
 </form>
-<script>
-(function () {
-  var b = document.getElementById('prelozit-btn'); if (!b) return;
-  var stav = document.getElementById('prelozit-stav'), chybi = document.getElementById('pocet-chybi');
-  b.addEventListener('click', function () {
-    b.disabled = true; var celkem = 0;
-    function davka() {
-      stav.textContent = 'Překládám… (přeloženo ' + celkem + ')';
-      fetch('/api/preklady/prelozit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jazyk: {{ jazyk | tojson }}})})
-        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
-        .then(function (d) {
-          celkem += d.prelozeno; chybi.textContent = d.zbyva;
-          if (d.zbyva > 0 && d.prelozeno > 0) davka();
-          else { stav.textContent = 'Hotovo – přeloženo ' + celkem + '.'; setTimeout(function () { location.reload(); }, 1200); }
-        }).catch(function (e) { stav.textContent = 'Chyba: ' + ((e && e.detail) || 'zkuste znovu'); b.disabled = false; });
-    }
-    davka();
-  });
-})();
-</script>
 {% endblock %}

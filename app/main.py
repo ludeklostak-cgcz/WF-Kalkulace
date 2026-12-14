@@ -28,7 +28,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, preklady, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import pozadi, kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, preklady, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -124,7 +124,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
                            MAPY_ZAPNUTO=mapy.zapnuto,
-                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, JAZYKY=preklady.JAZYKY, JAZYK='cs', SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
+                           MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, JAZYKY=preklady.JAZYKY, JAZYK='cs', SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, POZADI=pozadi.pro_listu, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
 
@@ -165,7 +165,8 @@ from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
 app.include_router(vyhodnoceni_web.router)
 from . import servis_web  # noqa: E402
 app.include_router(servis_web.router)
-from . import disk_web, data_web  # noqa: E402
+from . import disk_web, data_web, pozadi_web  # noqa: E402
+app.include_router(pozadi_web.router)
 app.include_router(disk_web.router)
 app.include_router(data_web.router)
 from . import odeslani_web  # noqa: E402

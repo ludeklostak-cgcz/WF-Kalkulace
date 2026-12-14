@@ -347,6 +347,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.13.0: ÚLOHY NA POZADÍ – HODINY V HLAVIČCE (převzato ze Stavby-legal). `app/pozadi.py` (`spust`, `presmeruj`,
+  `moje`, `videno`; stejná běžící úloha se nespustí dvakrát), `pozadi_web.py` (`/pozadi/stav`, `/otevrit`, `/videno`),
+  `_pozadi.html` v liště (obnova à 5 s, po doběhnutí zezelená a rozbalí se), migrace 054 `uloha_pozadi`.
+  Na pozadí: poptávka z e-mailu a analýza příloh (Claude; klíč a soubory se kontrolují hned – `ai.over_vstup`),
+  příprava nabídky s Claudem a „Přepsat texty“ (`nabidky.over_pripravu`), články VOP/GDPR a přílohy smluv a vzorů
+  Claudem, překlad aplikace a návodu (formuláře `/nastaveni/preklady/prelozit`, `/nastaveni/navod-prelozit` místo
+  smyčky v JS), přesun souborů na Google Disk. Cloud Run `--no-cpu-throttling`. V testech `pozadi.SYNCHRONNE`.
 - 1.12.4: POŘADÍ MENU podle obchodního toku: Přehled, Data, Úkoly, Firmy (+ SMS a marketing), Poptávky, Kalkulace
   (+ Prodej a ceníky), Zakázky, Faktury, Smlouvy, Sklad, Nákup, Logistika, Výroba, Montáže, Reklamace, Číselníky, Správa.
 - 1.12.3: PLATNÁ VERZE KALKULACE v přehledech (Kalkulace, Kontrola a schválení, počty na Přehledu, sloupec Kalkulace

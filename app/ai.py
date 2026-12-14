@@ -258,6 +258,13 @@ def _ocisti(data, produkt=None):
     return data
 
 
+def over_vstup(soubory):
+    """Rychlá kontrola před spuštěním na pozadí: klíč a podporované soubory (chyba se ukáže hned ve formuláři)."""
+    if not zapnuto():
+        raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")
+    _bloky(soubory)
+
+
 def z_emailu(text, soubory):
     if not zapnuto():
         raise HTTPException(status_code=503, detail="Claude zatím není nastavený (chybí API klíč).")

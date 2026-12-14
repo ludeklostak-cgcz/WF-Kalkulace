@@ -107,6 +107,7 @@ jobs:
           if gcloud secrets describe wfk-statika-api-key >/dev/null 2>&1 && gcloud secrets describe wfk-statika-podpis >/dev/null 2>&1; then
             TAJEMSTVI="$TAJEMSTVI,STATIKA_API_KEY=wfk-statika-api-key:latest,STATIKA_PODPIS=wfk-statika-podpis:latest"; fi
           # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky.
+          # --no-cpu-throttling: úlohy na pozadí (hodiny v liště, nahrávání na Disk) běží ve vláknech po odpovědi.
           # --no-invoker-iam-check: adresa je dostupná bez IAM (přihlášení řeší aplikace sama). Udělit roli
           # allUsers firemní politika „Domain restricted sharing“ nedovolí. Schválil L. Lošťák 9. 12. 2026.
           gcloud run deploy "$SERVICE" \
@@ -118,6 +119,7 @@ jobs:
             --set-env-vars "^;^GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID};ADMINI=${ADMINI};POVOLENE_DOMENY=${POVOLENE_DOMENY};CLAUDE_MODEL=${CLAUDE_MODEL};VEREJNA_ADRESA=${VEREJNA_ADRESA};DISK_ZAPNUTO=${DISK_ZAPNUTO};GOSMS_KANAL=${GOSMS_KANAL};GRAPH_TENANT=${GRAPH_TENANT};GRAPH_CLIENT_ID=${GRAPH_CLIENT_ID};MARKETING_SCHRANKA=${MARKETING_SCHRANKA};IDOKLAD_CLIENT_ID=${IDOKLAD_CLIENT_ID};IDOKLAD_APPLICATION_ID=${IDOKLAD_APPLICATION_ID}" \
             --no-invoker-iam-check \
             --memory 1Gi --cpu 1 \
+            --no-cpu-throttling \
             --min-instances 0 --max-instances 3 \
             --timeout 600 \
             --quiet

@@ -34,25 +34,9 @@
 <div class="karta radek" style="justify-content:space-between;align-items:center">
   <span>Kapitol k překladu (chybí nebo se změnila čeština): <strong id="k-prekladu">{{ k_prekladu }}</strong>.
     <span class="napoveda pomoc">Nepřeložené kapitoly se uživatelům ukazují česky. Ručně upravené překlady Claude nepřepíše.</span></span>
-  {% if muze_upravit and claude and k_prekladu %}<span><button type="button" class="btn ulozit" id="navod-prelozit">Přeložit návod (Claude)</button>
-    <span class="napoveda" id="navod-prelozit-stav"></span></span>{% endif %}
+  {% if muze_upravit and claude and k_prekladu %}<form method="post" action="/nastaveni/navod-prelozit" style="margin:0">
+    <input type="hidden" name="jazyk" value="{{ jazyk }}"><button class="btn ulozit">Přeložit návod (Claude)</button></form>{% endif %}
 </div>
-<script>
-(function () {
-  var b = document.getElementById('navod-prelozit'); if (!b) return;
-  var s = document.getElementById('navod-prelozit-stav'), n = document.getElementById('k-prekladu');
-  b.addEventListener('click', function () {
-    b.disabled = true;
-    (function dalsi() {
-      s.textContent = 'Překládám kapitolu…';
-      fetch('/api/navod/prelozit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jazyk: {{ jazyk | tojson }}})})
-        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
-        .then(function (d) { n.textContent = d.zbyva; if (d.klic && d.zbyva > 0) dalsi(); else { s.textContent = 'Hotovo.'; setTimeout(function () { location.reload(); }, 1000); } })
-        .catch(function (e) { s.textContent = 'Chyba: ' + ((e && e.detail) || 'zkuste znovu'); b.disabled = false; });
-    })();
-  });
-})();
-</script>
 {% elif zmeny and muze_upravit %}
 <form method="post" action="/nastaveni/navod/nacist" class="karta">
   <input type="hidden" name="jazyk" value="{{ jazyk }}">

@@ -42,6 +42,28 @@
       {% elif STR.vybrane %}<span class="stredisko-volba stredisko-jedno" title="Středisko">{{ STR.vybrane.nazev }}</span>{% endif %}
       {% endif %}
       {% if u.role %}
+      {% set _ulohy = POZADI(u) %}{% include "_pozadi.html" %}
+      <script>
+      // Úlohy na pozadí: zavření nabídky klikem mimo a obnova hodin každých 5 s, dokud něco běží
+      document.addEventListener('click', function (e) {
+        var p = document.getElementById('pozadi');
+        if (p && p.open && !p.contains(e.target)) p.open = false;
+      });
+      window.wfPozadi = function () {
+        var el = document.getElementById('pozadi');
+        if (!el || el.dataset.bezi === '0') return;
+        setTimeout(function () {
+          fetch('/pozadi/stav', {headers: {'Accept': 'text/html'}}).then(function (r) { return r.ok ? r.text() : null; })
+            .then(function (h) {
+              if (!h) return;
+              var tmp = document.createElement('div'); tmp.innerHTML = h.trim();
+              var nove = tmp.querySelector('#pozadi'), stare = document.getElementById('pozadi');
+              if (nove && stare) { nove.open = stare.open || nove.dataset.bezi === '0'; stare.replaceWith(nove); }
+            }).catch(function () {}).then(wfPozadi);
+        }, 5000);
+      };
+      document.addEventListener('DOMContentLoaded', wfPozadi);
+      </script>
       <details class="napoveda-volba" id="napoveda-volba">
         <summary title="Popisky a vysvětlivky na stránkách" aria-label="Popisky stránek">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>

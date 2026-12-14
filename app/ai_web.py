@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from psycopg.types.json import Jsonb
 
-from . import ai, auth, db, prilohy
+from . import pozadi, ai, auth, db, prilohy
 from . import kalkulace as kk
 from . import poptavky as pp
 from .engine import produkty
@@ -90,14 +90,24 @@ async def z_emailu_analyza(request: Request, u=Depends(auth.pravo("poptavky", "z
     form = await request.form()
     text = str(form.get("text", ""))
     soubory = await _soubory(form)
-    vysledek = ai.z_emailu(text, soubory)
-    with db.spojeni() as conn:
-        nid = conn.execute("INSERT INTO ai_navrh (druh, vstup, vysledek, autor) VALUES ('email', %s, %s, %s) RETURNING id",
-                           (Jsonb({"text": text[:50000], "soubory": [s[0] for s in soubory]}), Jsonb(vysledek),
-                            u["email"])).fetchone()["id"]
-        for nazev, mime, obsah in soubory:            # přílohy e-mailu se po založení přiřadí poptávce
-            prilohy.uloz(conn, u["email"], None, nazev, mime, obsah, "email", ai_navrh_id=nid)
-    return RedirectResponse(f"/poptavky/z-emailu/{nid}", status_code=303)
+    ai.over_vstup(soubory)
+    if not text.strip() and not soubory:
+        raise HTTPException(status_code=400, detail="Vložte text e-mailu nebo přílohy.")
+    kdo = u["email"]
+
+    def uloha(_uid):                                  # Claude čte e-mail na pozadí, uživatel pracuje dál
+        vysledek = ai.z_emailu(text, soubory)
+        with db.spojeni() as conn:
+            nid = conn.execute("INSERT INTO ai_navrh (druh, vstup, vysledek, autor) VALUES ('email', %s, %s, %s) "
+                               "RETURNING id", (Jsonb({"text": text[:50000], "soubory": [s[0] for s in soubory]}),
+                                                Jsonb(vysledek), kdo)).fetchone()["id"]
+            for nazev, mime, obsah in soubory:        # přílohy e-mailu se po založení přiřadí poptávce
+                prilohy.uloz(conn, kdo, None, nazev, mime, obsah, "email", ai_navrh_id=nid)
+        return f"/poptavky/z-emailu/{nid}", "návrh poptávky je připravený ke kontrole"
+    predmet = next((r.strip() for r in text.splitlines() if r.strip()), "") or (soubory[0][0] if soubory else "")
+    uid = pozadi.spust(kdo, "ai_email", f"Poptávka z e-mailu – {predmet[:60]}", uloha)
+    return pozadi.presmeruj(uid, kdo, "/poptavky", "Claude čte e-mail na pozadí – až bude hotovo, "
+                            "hodiny nahoře zezelenají a tlačítkem Zobrazit otevřete návrh poptávky.")
 
 
 def _zakaznik_z_ai(z):
@@ -185,13 +195,20 @@ async def prilohy_analyza(request: Request, cislo: str, u=Depends(auth.pravo("po
         soubory = [(n, m, o) for _, n, m, o in prilohy.pro_analyzu(conn, p["id"], ids)]
     if not soubory:
         raise HTTPException(status_code=400, detail="Vyberte uložené přílohy nebo nahrajte soubory (PDF nebo obrázky).")
-    vysledek = ai.z_priloh(p, stavajici, soubory, str(form.get("poznamka", "")), casti)
-    with db.spojeni() as conn:
-        nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor) "
-                           "VALUES ('prilohy', %s, %s, %s, %s) RETURNING id",
-                           (p["id"], Jsonb({"soubory": [s[0] for s in soubory], "poznamka": str(form.get("poznamka", ""))}),
-                            Jsonb(vysledek), u["email"])).fetchone()["id"]
-    return RedirectResponse(f"/poptavky/{cislo}/ai/{nid}", status_code=303)
+    ai.over_vstup(soubory)
+    kdo, poznamka = u["email"], str(form.get("poznamka", ""))
+
+    def uloha(_uid):                                  # Claude čte přílohy na pozadí
+        vysledek = ai.z_priloh(p, stavajici, soubory, poznamka, casti)
+        with db.spojeni() as conn:
+            nid = conn.execute("INSERT INTO ai_navrh (druh, poptavka_id, vstup, vysledek, autor) "
+                               "VALUES ('prilohy', %s, %s, %s, %s) RETURNING id",
+                               (p["id"], Jsonb({"soubory": [s[0] for s in soubory], "poznamka": poznamka}),
+                                Jsonb(vysledek), kdo)).fetchone()["id"]
+        return f"/poptavky/{cislo}/ai/{nid}", "návrh parametrů je připravený ke kontrole"
+    uid = pozadi.spust(kdo, "ai_prilohy", f"Claude čte přílohy – {cislo}", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/poptavky/{cislo}", "Claude čte přílohy na pozadí – až bude hotovo, "
+                            "hodiny nahoře zezelenají a tlačítkem Zobrazit otevřete návrh parametrů.")
 
 
 def predvybrat(navrh, stary):

@@ -18,9 +18,25 @@ Vidíte jen moduly, ke kterým máte práva (viz [Práva, vlastník karty a koš
 | Prvek | K čemu je |
 |---|---|
 | **Středisko** (Všechna střediska / Rýmařov / Snina) | Filtruje sklad, zakázky, výrobu a nákup podle provozu. Obchod (firmy, poptávky, kalkulace) je společný. |
+| **Hodiny** (jen když něco běží nebo doběhlo) | Úlohy na pozadí – viz níže. |
 | **? Popisky** | Návod (<kbd>F1</kbd>), zapnutí/vypnutí šedých vysvětlivek, znovuzobrazení zavřených upozornění. |
 | **Kolečko se jménem** | Váš účet. |
 | **Odhlásit** | Ikona vpravo. |
+
+## Úlohy na pozadí (hodiny v hlavičce)
+
+Dlouhé akce běží **na pozadí** a vy mezitím pracujete dál – nemusíte čekat na stránce:
+
+- Claude čte **poptávku z e-mailu** nebo **přílohy poptávky**,
+- Claude píše **nabídku** (příprava nabídky, „Přepsat texty Claudem“),
+- Claude píše nebo upravuje **článek VOP / zásad GDPR** a **přílohu smlouvy či vzoru**,
+- **překlad aplikace a návodu** do slovenštiny,
+- **přesun souborů na Google Disk**.
+
+Po spuštění se v hlavičce objeví modré **točící se hodiny** s počtem běžících úloh. Když úloha doběhne, hodiny
+**zezelenají** a nabídka se sama rozbalí: tlačítkem **Zobrazit** otevřete výsledek (návrh poptávky, nabídku,
+článek…), křížkem hlášku skryjete. Chyba se ukáže přímo v nabídce hodin (např. „Claude neodpověděl – zkuste
+znovu“). Stejnou akci nelze spustit dvakrát současně – druhé kliknutí jen ukáže, že už běží.
 
 ## Drobečková navigace
 

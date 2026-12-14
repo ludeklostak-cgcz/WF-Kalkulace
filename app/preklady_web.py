@@ -4,7 +4,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
-from . import ai, audit, auth, db
+from . import ai, audit, auth, db, pozadi
 from . import preklady as pr
 from .sklad_web import _stranka, _zpet
 
@@ -86,3 +86,56 @@ async def navod_prelozit(request: Request, u=Depends(auth.pravo("sprava", "uprav
     with db.spojeni() as conn:
         klic, zbyva = navod.prelozit_dalsi(conn, u["email"], jazyk)
     return {"klic": klic, "zbyva": zbyva}
+
+
+def _jazyk_prekladu(f):
+    j = str(f.get("jazyk") or "sk")
+    if j not in pr.JAZYKY or j == pr.VYCHOZI:
+        raise HTTPException(status_code=400, detail="Neplatný jazyk.")
+    return j
+
+
+@router.post("/nastaveni/preklady/prelozit")
+async def preklady_prelozit_pozadi(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
+    """Přeloží všechny chybějící texty rozhraní Claudem na pozadí (dávku po dávce)."""
+    if not ai.zapnuto():
+        raise HTTPException(status_code=503, detail="Claude není zapnutý (chybí klíč).")
+    jazyk, kdo = _jazyk_prekladu(await request.form()), u["email"]
+
+    def uloha(_uid):
+        celkem = 0
+        while True:
+            with db.spojeni() as conn:
+                n, zbyva = pr.prelozit_davku(conn, kdo, jazyk)
+            celkem += n
+            if not zbyva or not n:
+                break
+        return (f"/nastaveni/preklady?jazyk={jazyk}",
+                f"přeloženo {celkem} textů" + (f", zbývá {zbyva}" if zbyva else ""))
+    uid = pozadi.spust(kdo, "preklady", f"Překlad textů aplikace – {pr.JAZYKY[jazyk]}", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/nastaveni/preklady?jazyk={jazyk}",
+                            "Claude překládá na pozadí – průběh ukazují hodiny nahoře, můžete pracovat dál.")
+
+
+@router.post("/nastaveni/navod-prelozit")
+async def navod_prelozit_pozadi(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
+    """Přeloží všechny chybějící a zastaralé kapitoly návodu Claudem na pozadí."""
+    from . import navod
+    if not ai.zapnuto():
+        raise HTTPException(status_code=503, detail="Claude není zapnutý (chybí klíč).")
+    jazyk, kdo = _jazyk_prekladu(await request.form()), u["email"]
+
+    def uloha(_uid):
+        hotovo = 0
+        for _ in range(500):                         # pojistka proti zacyklení
+            with db.spojeni() as conn:
+                klic, zbyva = navod.prelozit_dalsi(conn, kdo, jazyk)
+            if not klic:
+                break
+            hotovo += 1
+            if not zbyva:
+                break
+        return f"/nastaveni/navod?jazyk={jazyk}", f"přeloženo kapitol: {hotovo}"
+    uid = pozadi.spust(kdo, "navod_preklad", f"Překlad návodu – {pr.JAZYKY[jazyk]}", uloha)
+    return pozadi.presmeruj(uid, kdo, f"/nastaveni/navod?jazyk={jazyk}",
+                            "Claude překládá návod na pozadí – průběh ukazují hodiny nahoře, můžete pracovat dál.")

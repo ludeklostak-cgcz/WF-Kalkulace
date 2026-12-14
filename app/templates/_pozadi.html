@@ -1,0 +1,23 @@
+{# Hodiny úloh na pozadí v liště (app/pozadi.py). Kontext: _ulohy #}
+{% set bezi = _ulohy | selectattr('stav', 'equalto', 'bezi') | list %}
+<details class="pozadi{% if bezi %} bezi{% elif _ulohy %} hotovo{% endif %}" id="pozadi" data-bezi="{{ bezi | length }}"{% if not _ulohy %} hidden{% endif %}>
+  <summary title="Úlohy na pozadí" aria-label="Úlohy na pozadí">
+    <svg class="pozadi-hodiny" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span>{% if bezi %}{{ bezi | length }} běží{% else %}hotovo{% endif %}</span></summary>
+  <div class="pozadi-menu" role="menu">
+    <div class="napoveda-nadpis">Úlohy na pozadí</div>
+    {% for x in _ulohy %}
+    <div class="pozadi-polozka">
+      <div><strong>{{ x.popis }}</strong><br>
+        <span class="napoveda">{% if x.stav == 'bezi' %}běží od {{ x.zacatek.astimezone(PRAHA).strftime('%H:%M') }}…
+          {% elif x.stav == 'hotovo' %}hotovo {{ x.konec.astimezone(PRAHA).strftime('%H:%M') }}{% if x.zprava %} – {{ x.zprava }}{% endif %}
+          {% elif x.stav == 'preruseno' %}přerušeno (server se restartoval) – spusťte znovu
+          {% else %}chyba: {{ x.zprava }}{% endif %}</span></div>
+      <div class="pozadi-akce">
+        {% if x.stav == 'hotovo' and x.url %}<a class="btn maly" href="/pozadi/{{ x.id }}/otevrit">Zobrazit</a>{% endif %}
+        {% if x.stav != 'bezi' %}<form method="post" action="/pozadi/{{ x.id }}/videno"><input type="hidden" name="zpet" value="{{ request.url.path if request is defined else '/' }}">
+          <button class="btn maly sedy" title="Skrýt">×</button></form>{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+</details>

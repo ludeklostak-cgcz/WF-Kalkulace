@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
-from . import auth, db, nabidka_texty as nt, nabidky as nb, prava
+from . import ai, auth, db, nabidka_texty as nt, nabidky as nb, pozadi, prava
 from . import kalkulace as kk
 from . import poptavky as pp
 from .sklad_web import _form, _stranka, _zpet
@@ -28,8 +28,17 @@ async def priprav(cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "zap
         with db.spojeni() as conn:
             p = pp.poptavka(conn, cislo)
             return nb.priprav(conn, u, p, kk.kalkulace(conn, p, verze))
-    c = await run_in_threadpool(proved)
-    return _zpet(f"/nabidky/{c}", "Nabídka připravena – zkontrolujte texty a stáhněte PDF")
+    if not ai.zapnuto():                              # bez Clauda je nabídka hned
+        c = await run_in_threadpool(proved)
+        return _zpet(f"/nabidky/{c}", "Nabídka připravena – zkontrolujte texty a stáhněte PDF")
+    with db.spojeni() as conn:                        # podmínky hned, texty Claude píše na pozadí
+        p = pp.poptavka(conn, cislo)
+        nb.over_pripravu(conn, p, kk.kalkulace(conn, p, verze))
+    uid = pozadi.spust(u["email"], "nabidka", f"Nabídka – {cislo} V{verze} (Claude píše texty)",
+                       lambda _uid: (f"/nabidky/{proved()}", "nabídka připravena – zkontrolujte texty"))
+    return pozadi.presmeruj(uid, u["email"], f"/poptavky/{cislo}/kalkulace/{verze}",
+                            "Nabídku připravuje Claude na pozadí – až bude hotovo, hodiny nahoře zezelenají "
+                            "a tlačítkem Zobrazit ji otevřete.")
 
 
 @router.get("/nabidky")
@@ -111,13 +120,21 @@ async def uloz(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "
 
 @router.post("/nabidky/{cislo}/ai")
 async def prepis_ai(cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
-    def proved():
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+        _over(u, n["poptavka_cislo"])
+        if n["stav"] != "koncept":
+            raise HTTPException(status_code=409, detail="Odeslanou nabídku nelze měnit.")
+
+    def uloha(_uid):
         with db.spojeni() as conn:
-            _over(u, nb.nabidka(conn, cislo)["poptavka_cislo"])
-            return nb.prepis_ai(conn, u["email"], cislo)
-    stav = await run_in_threadpool(proved)
-    return _zpet(f"/nabidky/{cislo}", "Claude napsal oslovení, úvod a řešení znovu" if stav == "hotovo"
-                 else f"Claude texty nenapsal ({stav})")
+            stav = nb.prepis_ai(conn, u["email"], cislo)
+        if stav != "hotovo":
+            raise HTTPException(status_code=502, detail=f"Claude texty nenapsal ({stav})")
+        return f"/nabidky/{cislo}", "oslovení, úvod a řešení jsou napsané znovu"
+    uid = pozadi.spust(u["email"], "nabidka_ai", f"Texty nabídky {cislo} (Claude)", uloha)
+    return pozadi.presmeruj(uid, u["email"], f"/nabidky/{cislo}",
+                            "Claude píše texty na pozadí – až bude hotovo, hodiny nahoře zezelenají.")
 
 
 @router.post("/nabidky/{cislo}/zrusit")

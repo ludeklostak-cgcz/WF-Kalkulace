@@ -1,10 +1,9 @@
 """Správa → Google Disk (/nastaveni/disk): účet aplikace, sdílené disky, složka aplikace, složky výrobků,
 podsložky obchodního případu, zapnutí, test připojení a přesun souborů z databáze na Disk."""
-import threading
 
 from fastapi import APIRouter, Depends, Request
 
-from . import auth, db, disk, disk_zapis, prava
+from . import auth, db, disk, disk_zapis, pozadi, prava
 from .sklad_web import _form, _stranka, _zpet
 
 router = APIRouter()
@@ -41,5 +40,7 @@ async def uloz(request: Request, u=Depends(auth.pravo("sprava", "uprava"))):
 def presun(u=Depends(auth.pravo("sprava", "uprava"))):
     if not disk.zapnuto():
         return _zpet("/nastaveni/disk", "Nejdřív ukládání na Disk zapněte (a ověřte testem).")
-    threading.Thread(target=disk_zapis.presun_vse, name="presun-na-disk", daemon=True).start()
-    return _zpet("/nastaveni/disk", "Přesun souborů na Disk běží na pozadí – stav uvidíte po obnovení stránky")
+    uid = pozadi.spust(u["email"], "disk_presun", "Přesun souborů z databáze na Google Disk",
+                       lambda _uid: ("/nastaveni/disk", disk_zapis.presun_vse()))
+    return pozadi.presmeruj(uid, u["email"], "/nastaveni/disk",
+                            "Přesun souborů na Disk běží na pozadí – průběh ukazují hodiny nahoře")
