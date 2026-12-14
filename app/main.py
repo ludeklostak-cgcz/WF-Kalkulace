@@ -136,6 +136,8 @@ app.include_router(poptavky_web.router)
 app.include_router(kalkulace_web.router)
 app.include_router(chat_web.router)
 app.include_router(prijem_web.router)
+from . import statika_web  # noqa: E402
+app.include_router(statika_web.router)
 app.include_router(sklad_web.router)
 app.include_router(vyroba_web.router)
 app.include_router(nakup_web.router)

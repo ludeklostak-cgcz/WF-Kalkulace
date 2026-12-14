@@ -1,0 +1,25 @@
+{# Statický posudek ve Statice (statika.comfort-group.cz) – objednání z poptávky, stav posudku a prvků #}
+<h2 style="margin-top:0">Statický posudek</h2>
+<p class="podnadpis pomoc">Posudek zpracuje statik v aplikaci Statika. Aplikace pošle údaje o klientovi, místo stavby a prvky
+  z předběžné statiky poslední kalkulace (rozpětí, sklon, průřezy). Stav se sem vrací sám; po ověření statikem se statický
+  výpočet uloží k přílohám (druh Statika, na Disku 02 Projektová dokumentace).</p>
+{% if statika_posudek %}{% set s = statika_posudek %}{% set d = s.data or {} %}
+<div class="hlavicka-radek" style="align-items:center;gap:12px;flex-wrap:wrap">
+  <span class="stitek {{ 'ok' if s.overeno else ('bad' if s.stav == 'kos' else 'warn') }}">{{ 'v koši ve Statice' if s.stav == 'kos' else (s.stav_nazev or s.stav) }}</span>
+  {% if s.cena %}<span>cena posudku <strong>{{ '{:,.0f}'.format(s.cena).replace(',', ' ') }} Kč</strong> bez DPH</span>{% endif %}
+  <span class="napoveda">objednal {{ jmena.get(s.objednal, s.objednal) }} {{ s.objednano.astimezone(PRAHA).strftime('%d. %m. %Y') }} · změna {{ s.zmeneno.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</span>
+  {% if s.url %}<a class="btn sedy" href="{{ s.url }}" target="_blank" rel="noopener">Otevřít ve Statice</a>{% endif %}
+</div>
+{% if d.prvky %}<table style="margin-top:10px"><tr><th>Pozice</th><th>Prvek</th><th>Výsledek</th><th>Stav</th></tr>
+{% for x in d.prvky %}<tr><td>{{ x.pozice }}</td><td>{{ x.typ_nazev }}</td><td>{{ x.oznaceni or '—' }}</td>
+  <td><span class="stitek {{ 'ok' if x.vyhovuje else 'warn' }}">{{ x.stav_nazev }}</span></td></tr>{% endfor %}</table>{% endif %}
+{% endif %}
+{% if muze_pracovat and not p.smazano %}
+  {% if statika_zapnuto %}
+  <div class="radek" style="margin-top:12px;gap:8px">
+    <form method="post" action="/poptavky/{{ p.cislo }}/statika?akce=objednat">
+      <button class="btn">{{ 'Poslat aktualizované údaje' if statika_posudek else 'Objednat statický posudek' }}</button></form>
+    {% if statika_posudek %}<form method="post" action="/poptavky/{{ p.cislo }}/statika?akce=aktualizovat"><button class="btn sedy">Načíst stav ze Statiky</button></form>{% endif %}
+  </div>
+  {% else %}<p class="hlaska warn">Napojení na Statiku zatím není nastavené (chybí klíč API ve Správci tajemství).</p>{% endif %}
+{% endif %}

@@ -102,6 +102,10 @@ jobs:
           if [ "$GOSMS_ZAPNUTO" = "1" ]; then TAJEMSTVI="$TAJEMSTVI,GOSMS_CLIENT_ID=wfk-gosms-client-id:latest,GOSMS_CLIENT_SECRET=wfk-gosms-secret:latest"; fi
           # E-maily z Microsoft 365 (Graph): wfk-graph-secret (zapne se sám, jakmile tajemství existuje, nebo GRAPH_ZAPNUTO=1), tenant a ID aplikace mají výchozí hodnoty
           if [ "$GRAPH_ZAPNUTO" = "1" ] || gcloud secrets describe wfk-graph-secret >/dev/null 2>&1; then TAJEMSTVI="$TAJEMSTVI,GRAPH_SECRET=wfk-graph-secret:latest"; fi
+          # Statika (statika.comfort-group.cz): klíč API firmy wfk-statika-api-key a tajemství podpisu událostí
+          # wfk-statika-podpis – zapne se samo, jakmile obě tajemství existují
+          if gcloud secrets describe wfk-statika-api-key >/dev/null 2>&1 && gcloud secrets describe wfk-statika-podpis >/dev/null 2>&1; then
+            TAJEMSTVI="$TAJEMSTVI,STATIKA_API_KEY=wfk-statika-api-key:latest,STATIKA_PODPIS=wfk-statika-podpis:latest"; fi
           # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky.
           # --no-invoker-iam-check: adresa je dostupná bez IAM (přihlášení řeší aplikace sama). Udělit roli
           # allUsers firemní politika „Domain restricted sharing“ nedovolí. Schválil L. Lošťák 9. 12. 2026.

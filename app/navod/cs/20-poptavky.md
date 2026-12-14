@@ -36,3 +36,15 @@ Obchodník je **vlastník poptávky**. Technik je druhý odpovědný (kalkulace)
 ## Chat s Claudem
 
 U poptávky Claude zná zadání, parametry a kalkulaci. Zeptejte se třeba „co v poptávce chybí?“ nebo „navrhni parametry podle přílohy“. Navržené změny se provedou až po potvrzení.
+
+## Statický posudek (Statika)
+
+Záložka **Statika** na poptávce objedná statický posudek v aplikaci **Statika** (statika.comfort-group.cz).
+Tlačítko **Objednat statický posudek** pošle údaje o klientovi, místo stavby, sněhovou oblast a prvky z předběžné
+statiky kalkulace (rozpětí, sklon, průřezy). Statik posudek dopočítá a ověří.
+
+- Stav posudku a prvků se sem vrací sám (případně tlačítko **Načíst stav ze Statiky**).
+- Po ověření statikem se **statický výpočet** uloží k přílohám poptávky (druh Statika) a na Disk do složky
+  02 Projektová dokumentace.
+- Když se kalkulace změní, **Poslat aktualizované údaje** projekt ve Statice aktualizuje (nové prvky přidá,
+  existující nemění).
