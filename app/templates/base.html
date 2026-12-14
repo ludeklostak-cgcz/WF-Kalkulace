@@ -338,5 +338,6 @@ function wfJazykDokumentu(j) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bubliny); else bubliny();
 })();
 </script>
+{% if u and u.role and request is defined and CLAUDE_VSUDE(u, request.url.path) %}{% include "_claude.html" %}{% endif %}
 </body>
 </html>

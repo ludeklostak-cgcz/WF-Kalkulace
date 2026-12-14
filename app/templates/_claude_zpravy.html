@@ -1,0 +1,39 @@
+{# Zprávy Clauda na stránce (fragment – vrací ho /claude/chat). Kontext: zpravy, zaznam, zapnuto, muze_mazat #}
+{% if not zpravy %}
+<div class="chat-prazdny">
+  <p><strong>{% if zaznam %}Zeptejte se Clauda na tento záznam.{% else %}Zeptejte se Clauda na cokoliv v aplikaci.{% endif %}</strong>
+    {% if zaznam %}Vidí jeho údaje a souvislosti{% else %}Umí dohledat firmy, poptávky, zakázky, úkoly…{% endif %}</p>
+  <p class="napoveda">Například:</p>
+  <ul class="napoveda pomoc">
+    {% if zaznam %}<li>Shrň, co se tady děje a co je potřeba udělat.</li>
+    <li>Doplň telefon 777 123 456 a poznámku, že volat po 16. hodině.</li>
+    <li>Založ mi úkol na pátek: ověřit termín montáže.</li>
+    {% else %}<li>Jaké mám tento týden úkoly?</li>
+    <li>Najdi poptávky firmy Holubec a řekni, v jakém jsou stavu.</li>
+    <li>Kde v aplikaci odešlu objednávku dodavateli?</li>{% endif %}
+  </ul>
+  <p class="napoveda pomoc">Změny Claude jen navrhne – provedete je tlačítkem „Provést“. {% if zaznam %}Konverzace k záznamu je společná pro tým.{% else %}Tato konverzace je jen vaše.{% endif %}</p>
+</div>
+{% endif %}
+{% for z in zpravy %}
+<div class="chat-zprava {{ z.role }}">
+  <div class="chat-autor napoveda">{{ 'Claude' if z.role == 'claude' else z.autor_jmeno }}
+    · {{ z.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %H:%M') }}</div>
+  <div class="chat-text">{{ z.text }}</div>
+  {% for n in z.navrhy %}
+  <div class="chat-navrh stav-{{ n.stav }}">
+    <div>{{ n.popis }}</div>
+    {% if n.duvod %}<div class="napoveda">{{ n.duvod }}</div>{% endif %}
+    {% if n.stav == 'navrzeno' %}
+    <div class="chat-akce">
+      <button type="button" class="btn maly" data-claude-navrh="/claude/chat/{{ z.id }}/navrh/{{ loop.index0 }}" data-akce="provest">Provést</button>
+      <button type="button" class="btn sedy maly" data-claude-navrh="/claude/chat/{{ z.id }}/navrh/{{ loop.index0 }}" data-akce="zamitnout">Zamítnout</button>
+    </div>
+    {% else %}
+    <div class="napoveda">{{ '✓ provedeno' if n.stav == 'provedeno' else '✕ zamítnuto' }}{% if n.kdo %} · {{ n.kdo | jmeno }}{% endif %}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% if zpravy and muze_mazat %}<div class="chat-smazat"><button type="button" class="odkaz napoveda" data-claude-smazat>Smazat konverzaci</button></div>{% endif %}

@@ -185,7 +185,7 @@ header{box-shadow:0 1px 0 var(--line),0 2px 8px rgba(29,39,51,.04);position:stic
 .menu-polozka{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:9px;color:var(--quiet);
 font:inherit;font-size:14px;font-weight:500;background:none;border:0;cursor:pointer;min-height:40px;white-space:nowrap}
 .menu-polozka:hover{background:var(--accent-soft);color:var(--accent);text-decoration:none}
-.uzivatel{display:inline-flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;color:var(--quiet);white-space:nowrap}
+.lista-vpravo .uzivatel{display:inline-flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;color:var(--quiet);white-space:nowrap}
 .inicialy{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;
 background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;font-size:12px;font-weight:700}
 .odhlasit span{display:none}
@@ -1202,3 +1202,6 @@ border-radius:10px;box-shadow:0 10px 28px rgba(20,40,60,.16);padding:8px;min-wid
 .pozadi-akce form{margin:0}
 @media(max-width:520px){details.pozadi>summary span{display:none}.pozadi-menu{position:fixed;left:8px;right:8px;top:56px;min-width:0;max-width:none}}
 @media(max-width:520px){.lista-vpravo{gap:6px}details.pozadi>summary{padding:6px 7px}.lista-vpravo:has(#pozadi:not([hidden])) .stredisko-volba select{max-width:80px}}
+.chat-smazat{text-align:center;margin:4px 0 0}
+.chat-smazat .odkaz{font-size:12px}
+.chat-zprava.claude .chat-text a{color:var(--accent);text-decoration:underline}

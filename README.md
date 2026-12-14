@@ -347,6 +347,13 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.14.0: CLAUDE NA KAŽDÉ STRÁNCE s provedením na výzvu (`app/asistent.py`, `asistent_web.py`, `_claude.html`,
+  `_claude_zpravy.html`, migrace 055 `claude_zprava`). Na detailu záznamu (souvislosti.rozpoznej) vidí údaje
+  a souvislosti, jinde nástroje `najdi`, `detail`, `moje_ukoly`. Nástroj `navrhni_akce`: úprava povolených polí
+  záznamu (`asistent.UPRAVY`), nový úkol s vazbou, poznámka do deníku – provádí člověk tlačítkem Provést s právem
+  úpravy modulu (úkoly: zápis aktivit); audit `{"claude": true}` + zápis do deníku „navrhl Claude“. Konverzace
+  k záznamu sdílená („firma:12“), jinak osobní; zprávy se načítají až po otevření panelu. Poptávka a kalkulace
+  mají dál vlastní chat (chat.py). Oprava: styl `.uzivatel` z hlavičky rozbíjel bubliny chatu.
 - 1.13.0: ÚLOHY NA POZADÍ – HODINY V HLAVIČCE (převzato ze Stavby-legal). `app/pozadi.py` (`spust`, `presmeruj`,
   `moje`, `videno`; stejná běžící úloha se nespustí dvakrát), `pozadi_web.py` (`/pozadi/stav`, `/otevrit`, `/videno`),
   `_pozadi.html` v liště (obnova à 5 s, po doběhnutí zezelená a rozbalí se), migrace 054 `uloha_pozadi`.

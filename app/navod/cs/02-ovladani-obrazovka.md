@@ -63,4 +63,22 @@ Obě části jdou rozbalit a sbalit, celý panel zavřete šipkou nahoře (zůst
 
 ## Claude
 
-Tlačítko **Claude** vpravo dole otevře chat s asistentem. U poptávky a kalkulace zná její údaje: poradí, zkontroluje, navrhne změny parametrů nebo texty. **Sám nic nemění** – navržené změny potvrzujete vy tlačítkem.
+Tlačítko **Claude** vpravo dole je na **každé stránce**. Na detailu záznamu (firma, osoba, zakázka, úkol, nabídka,
+smlouva, montáž, reklamace, servis, přeprava, objednávka, skladová karta…) vidí jeho údaje a souvislosti; jinde
+umí dohledat firmy, poptávky, zakázky, nabídky, úkoly i skladové karty a ukázat vaše úkoly.
+
+Co poradí, to umí **na vaši výzvu i provést** – jen ho o to požádejte („doplň telefon…“, „založ mi úkol na pátek…“,
+„zapiš poznámku, že klient volal“). Claude změnu jen **navrhne** a vy ji potvrdíte tlačítkem **Provést**
+(nebo **Zamítnout**). Umí:
+
+- **upravit údaje záznamu** – kontakty a poznámky firmy a osoby, místo, termín a popis poptávky, termíny a poznámku
+  zakázky, termíny, rozsah a pokyny montáže, údaje reklamace / servisu a přepravy, popisy skladové karty,
+- **založit úkol** s řešitelem a termínem, navázaný na záznam (a přes něj na firmu a obchodní případ),
+- **zapsat poznámku do historie** poptávky, zakázky, montáže, reklamace, servisu, přepravy nebo objednávky.
+
+Provést smí jen ten, kdo by změnu mohl udělat i ručně (právo úpravy v modulu, u úkolů právo zakládat úkoly).
+Každá provedená změna je v historii záznamu s poznámkou „navrhl Claude“ a jménem toho, kdo ji potvrdil.
+Konverzace k záznamu je **společná pro tým**, mimo záznam je jen vaše; smažete ji odkazem pod zprávami.
+
+U **poptávky a kalkulace** je Claude se znalostí kalkulace: navrhuje i změny parametrů, části střechy,
+korekce řádků, koeficienty a texty nabídky – také jen tlačítkem **Provést**.
