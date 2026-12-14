@@ -17,6 +17,11 @@
       <option value="auto">automaticky (podle souboru a vaší role)</option>
       {% for k, n in nazvy.items() %}<option value="{{ k }}" {% if slozka == k %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
     <div><label for="nahrat-popis">Popis <span class="napoveda pomoc">(nepovinné)</span></label><input type="text" id="nahrat-popis" name="popis" placeholder="např. zaměření 12. 12., laserový sken"></div>
+    <div id="nahrat-cil-pole" hidden><label for="nahrat-cil">Do složky</label>
+      <select id="nahrat-cil" name="cil" data-vychozi="{{ cil }}"><option value="">přímo do podsložky</option></select></div>
+    <div id="nahrat-nova-pole" hidden><label for="nahrat-nova">Nová složka <span class="napoveda pomoc">(nepovinné)</span></label>
+      <input type="text" id="nahrat-nova" name="nova" maxlength="100" placeholder="např. Varianta B">
+      <div class="napoveda pomoc">Vyplníte-li název, složka se založí ve vybrané složce a soubory se nahrají do ní.</div></div>
   </div>
   <label class="nahrat-zona" id="nahrat-zona" for="nahrat-soubory">
     <strong>Přetáhněte soubory sem</strong><br><span class="napoveda">nebo klikněte a vyberte – můžete víc najednou</span>

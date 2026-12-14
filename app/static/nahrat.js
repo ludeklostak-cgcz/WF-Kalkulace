@@ -14,8 +14,28 @@
     for (const x of slozka.options) if (x.value !== 'auto') x.hidden = povolene.indexOf(x.value) < 0;
     if (slozka.selectedOptions[0] && slozka.selectedOptions[0].hidden) slozka.value = 'auto';
   }
-  pripad.addEventListener('change', filtrujSlozky);
+  const cil = document.getElementById('nahrat-cil');
+  const cilPole = document.getElementById('nahrat-cil-pole');
+  const nova = document.getElementById('nahrat-nova');
+  const novaPole = document.getElementById('nahrat-nova-pole');
+  let vychoziCil = cil ? cil.dataset.vychozi : '';
+
+  async function nactiSlozky() {                   // vlastní složky pod vybranou podsložkou
+    if (!cil) return;
+    const vlastni = pripad.value && slozka.value !== 'auto';
+    cilPole.hidden = novaPole.hidden = !vlastni;
+    if (!vlastni) { cil.value = ''; nova.value = ''; return; }
+    cil.length = 1;
+    try {
+      const r = await (await fetch('/data/' + encodeURIComponent(pripad.value) + '/slozky?klic=' + encodeURIComponent(slozka.value))).json();
+      for (const s of (r.slozky || [])) { const o = new Option(s.cesta, s.id); cil.add(o); }
+      if (vychoziCil) { cil.value = vychoziCil; vychoziCil = ''; }
+    } catch (e) { /* bez seznamu – nahraje se přímo do podsložky */ }
+  }
+  pripad.addEventListener('change', () => { filtrujSlozky(); nactiSlozky(); });
+  slozka.addEventListener('change', nactiSlozky);
   filtrujSlozky();
+  nactiSlozky();
 
   async function nahraj(soubor) {
     const li = document.createElement('li');
@@ -30,6 +50,11 @@
       const r = await (await fetch('/nahrat/start', {method: 'POST', body: d})).json();
       if (!r.ok) { stav.textContent = r.zprava; li.classList.add('chyba'); return; }
       stav.textContent = '→ ' + r.slozka;
+      if (nova && nova.value.trim() && r.cil) {     // nová složka je založená – další soubory a výběr už do ní
+        let o = [...cil.options].find(x => x.value === r.cil);
+        if (!o) { o = new Option(r.slozka.split(' / ').slice(1).join(' / '), r.cil); cil.add(o); }
+        cil.value = r.cil; nova.value = '';
+      }
       let od = 0;
       while (od < soubor.size) {
         const kus = soubor.slice(od, Math.min(od + r.kus, soubor.size));

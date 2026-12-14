@@ -47,7 +47,8 @@ class FalesnyDisk:
             m = re.search(r"name = '(.*)' and '(.*)' in parents", p["q"])
             jmeno, rodic = m.group(1).replace("\\'", "'"), m.group(2)
             return Odpoved({"files": [{"id": i} for i, f in self.soubory.items()
-                                      if f["name"] == jmeno and f["parent"] == rodic and f["slozka"]]})
+                                      if f["name"] == jmeno and f["parent"] == rodic and f["slozka"]
+                                      and not f.get("trashed")]})
         if metoda == "POST" and url.endswith("drive/v3/files"):
             i = "s-" + uuid.uuid4().hex[:8]
             self.soubory[i] = {"name": kw["json"]["name"], "parent": kw["json"]["parents"][0], "slozka": True}

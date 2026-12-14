@@ -3,7 +3,11 @@
 {% block drobky %}<a href="/data">Data</a>{% endblock %}
 {% block obsah %}
 <div class="nadpis-radek"><h1>{{ p.klient }} – {{ p.kod_op or p.cislo }}</h1>
-  {% if muze_nahrat %}<a class="btn" href="/nahrat?pripad={{ p.cislo }}{% if klic and ps[klic].zapis %}&slozka={{ klic }}{% endif %}">{{ ikona('plus') }} Nahrát soubory</a>{% endif %}</div>
+  <div class="tlacitka">
+  {% if muze_nahrat %}<a class="btn" href="/nahrat?pripad={{ p.cislo }}{% if klic and ps[klic].zapis %}&slozka={{ klic }}{% if slozka and slozka != d[klic] %}&cil={{ slozka }}{% endif %}{% endif %}">{{ ikona('plus') }} Nahrát {{ 'sem' if klic and ps[klic].zapis else 'soubory' }}</a>{% endif %}
+  {% if zapnuto and d.op %}<a class="btn sedy" href="/data/{{ p.cislo }}/zip{% if slozka %}?slozka={{ slozka }}{% endif %}"
+     title="Všechny soubory {{ 'této složky i podsložek' if slozka else 'zakázky, ke kterým máte přístup' }} v jednom ZIP">⬇ Stáhnout {{ 'celou složku' if slozka else 'vše' }} (ZIP)</a>{% endif %}
+  </div></div>
 <p class="podnadpis">{{ PRODUKTY[p.produkt] }} · poptávka <a href="/poptavky/{{ p.cislo }}">{{ p.cislo }}</a>
   {% if p.zakazka_cislo %} · zakázka <a href="/zakazky/{{ p.zakazka_cislo }}">{{ p.zakazka_cislo }}</a>{% endif %}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
@@ -12,21 +16,46 @@
 {% if not zapnuto %}<p class="hlaska warn">Ukládání na Google Disk není zapnuté.</p>
 {% elif not d.op %}<p class="napoveda">Zakázka zatím nemá složku na Disku – vznikne s prvním nahraným souborem.</p>
 {% else %}
+{% if klic and ps[klic].zapis and hloubka < MAX_HLOUBKA %}
+<details class="akce-vysuv" style="margin-bottom:10px"><summary class="btn sedy">{{ ikona('plus') }} Nová složka</summary>
+  <form method="post" action="/data/{{ p.cislo }}/slozka" class="radek" style="gap:8px;align-items:flex-end;padding:10px">
+    <input type="hidden" name="rodic" value="{{ slozka }}">
+    <div style="flex:1 1 260px"><label for="nova-slozka">Název složky</label>
+      <input type="text" id="nova-slozka" name="nazev" required maxlength="100" placeholder="např. Varianta B, Revize 2, Zaměření 12. 12.">
+      <div class="napoveda pomoc">Založí se v „{{ umisteni[-1][1] }}“. Bez znaků \ / : * ? " &lt; &gt; |</div></div>
+    <button class="btn ulozit">Založit</button>
+  </form></details>
+{% endif %}
+<form id="zip-vyber" method="post" action="/data/{{ p.cislo }}/zip"><input type="hidden" name="slozka" value="{{ slozka }}"></form>
 <div class="karta tabulka" style="max-width:1000px">
 <table class="seznam" data-mrizka="ne">
-  <tr><th>Název</th><th>Velikost</th><th>Změněno</th><th></th></tr>
+  <tr><th style="width:28px">{% if polozky %}<input type="checkbox" data-akce="vybrat-vse" title="Vybrat vše" aria-label="Vybrat vše">{% endif %}</th>
+    <th>Název</th><th>Velikost</th><th>Změněno</th><th></th></tr>
   {% for x in polozky %}
-  <tr>{% if x.mimeType == SLOZKA %}
-    <td><a href="/data/{{ p.cislo }}?slozka={{ x.id }}"><strong>📁 {{ x.name }}</strong></a></td><td></td><td class="napoveda">{{ (x.modifiedTime or '')[:10] }}</td><td></td>
+  <tr><td><input type="checkbox" name="f" value="{{ x.id }}" form="zip-vyber" aria-label="Vybrat {{ x.name }}"></td>
+    {% if x.mimeType == SLOZKA %}
+    <td><a href="/data/{{ p.cislo }}?slozka={{ x.id }}"><strong>📁 {{ x.name }}</strong></a></td><td></td><td class="napoveda">{{ (x.modifiedTime or '')[:10] }}</td>
+    <td>{% if klic and ps[klic].mazani %}<form method="post" action="/data/{{ p.cislo }}/soubor/{{ x.id }}/smazat"
+        onsubmit="return confirm('Přesunout složku {{ x.name | e }} i s celým obsahem do koše Disku? Obnovit ji půjde 30 dní (správce Disku).')">
+        <input type="hidden" name="slozka" value="{{ slozka }}"><button class="btn maly smazat jemne">Smazat</button></form>{% endif %}</td>
     {% else %}
     <td><a href="/data/{{ p.cislo }}/soubor/{{ x.id }}" target="_blank" rel="noopener">{{ x.name }}</a></td>
     <td class="napoveda">{{ x.size | velikost }}</td><td class="napoveda">{{ (x.modifiedTime or '')[:10] }}</td>
     <td>{% if klic and ps[klic].mazani %}<form method="post" action="/data/{{ p.cislo }}/soubor/{{ x.id }}/smazat"
         onsubmit="return confirm('Přesunout {{ x.name | e }} do koše Disku? Obnovit ho půjde 30 dní (správce Disku).')">
         <input type="hidden" name="slozka" value="{{ slozka }}"><button class="btn maly smazat jemne">Smazat</button></form>{% endif %}</td>{% endif %}</tr>
-  {% else %}<tr><td colspan="4" class="napoveda">{% if slozka %}Složka je prázdná.{% else %}K žádné podsložce této zakázky nemáte přístup.{% endif %}</td></tr>{% endfor %}
-</table></div>
+  {% else %}<tr><td colspan="5" class="napoveda">{% if slozka %}Složka je prázdná.{% else %}K žádné podsložce této zakázky nemáte přístup.{% endif %}</td></tr>{% endfor %}
+</table>
+{% if polozky %}<div class="tlacitka-formulare"><button class="btn sedy" form="zip-vyber">⬇ Stáhnout vybrané (ZIP)</button>
+  <span class="napoveda pomoc">Zaškrtnuté složky se stáhnou i s obsahem.</span></div>{% endif %}
+</div>
 {% endif %}
 <p class="napoveda pomoc">Soubory zakázek jsou na sdíleném disku firmy a otevírají se jen přes aplikaci, podle vašich práv
   k jednotlivým složkám.</p>
+<script>
+document.addEventListener('change', function (e) {
+  if (!e.target.matches('[data-akce="vybrat-vse"]')) return;
+  document.querySelectorAll('input[form="zip-vyber"][name="f"]').forEach(function (x) { x.checked = e.target.checked; });
+});
+</script>
 {% endblock %}

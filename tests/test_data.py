@@ -100,3 +100,91 @@ def test_vychozi_slozka_a_vypnuty_disk(klient, admin, technik, prijem_zapnuty): 
     assert data.vychozi_slozka(u, p, "mracno.las") == "zamereni" and data.vychozi_slozka(u, p, "rez.dwg") == "projekt"
     assert data.vychozi_slozka({"email": "x", "role": ["vyroba"]}, p, "foto.jpg") == "montaz"
     assert "07 Data ze zaměření" in json.dumps(disk.PODSLOZKY_OP, ensure_ascii=False)
+
+
+def _nahraj_do(k, pripad, nazev, obsah, slozka, cil="", nova=""):
+    r = k.post("/nahrat/start", data={"pripad": pripad, "slozka": slozka, "cil": cil, "nova": nova, "nazev": nazev,
+                                      "velikost": str(len(obsah)), "mime": "application/octet-stream"}).json()
+    if not r["ok"]:
+        return r
+    x = k.post(f"/nahrat/{r['id']}/kus?od=0", content=obsah, headers={"content-type": "application/octet-stream"}).json()
+    return {**r, **x}
+
+
+def _zip(r):
+    import io
+    import zipfile
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip", r.text[:300]
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    assert z.testzip() is None
+    return {n: z.read(n) for n in z.namelist()}
+
+
+def test_vlastni_slozky_a_hromadne_stazeni(klient, admin, technik, prijem_zapnuty, gdisk, novy_klient):  # noqa: F811
+    cislo_z, _ = _zakazka(klient, technik)
+    with db.spojeni() as conn:
+        p = conn.execute("SELECT p.* FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id WHERE z.cislo = %s",
+                         (cislo_z,)).fetchone()
+    c = p["cislo"]
+    # nová složka při nahrávání – dva soubory do stejné složky, v historii jen jedno založení
+    v = _nahraj_do(technik, cislo_z, "rez.dwg", b"rez-A", "projekt", nova="Varianta B")
+    assert v["hotovo"] and v["slozka"] == "02 Projektová dokumentace / Varianta B"
+    v2 = _nahraj_do(technik, cislo_z, "pudorys.dwg", b"pud", "projekt", nova="Varianta B")
+    assert v2["cil"] == v["cil"] and gdisk.slozky("Varianta B") == [v["cil"]]
+    # výběr složky pod podsložkou + vnořená nová složka
+    s = technik.get(f"/data/{c}/slozky?klic=projekt").json()["slozky"]
+    assert s == [{"id": v["cil"], "cesta": "Varianta B"}]
+    v3 = _nahraj_do(technik, cislo_z, "rez.pdf", b"%PDF-rev1", "projekt", cil=v["cil"], nova="Revize 1")
+    assert v3["slozka"] == "02 Projektová dokumentace / Varianta B / Revize 1"
+    assert [x["cesta"] for x in technik.get(f"/data/{c}/slozky?klic=projekt").json()["slozky"]] == \
+        ["Varianta B", "Varianta B / Revize 1"]
+    # cizí složka (jiná podsložka) i automatická podsložka s vlastní složkou neprojdou
+    assert not _nahraj_do(technik, cislo_z, "x.jpg", b"x", "montaz", cil=v["cil"])["ok"]
+    assert not _nahraj_do(technik, cislo_z, "x.jpg", b"x", "auto", nova="Nová")["ok"]
+    # složka v prohlížeči; zakázané znaky
+    r = technik.post(f"/data/{c}/slozka", data={"rodic": p["disk"]["zamereni"], "nazev": "Zaměření 12. 12."},
+                     follow_redirects=False)
+    assert r.status_code == 303 and gdisk.slozky("Zaměření 12. 12")
+    assert technik.post(f"/data/{c}/slozka", data={"rodic": p["disk"]["zamereni"], "nazev": "a/b"}).status_code == 400
+    assert technik.post(f"/data/{c}/slozka", data={"rodic": p["disk"]["zamereni"], "nazev": " .. "}).status_code == 400
+    assert technik.post(f"/data/{c}/slozka", data={"rodic": p["disk"]["nabidka"], "nazev": "x"}).status_code == 403
+    t = technik.get(f"/data/{c}?slozka={v['cil']}").text
+    assert "Nová složka" in t and "Revize 1" in t and "Stáhnout celou složku (ZIP)" in t and f"cil={v['cil']}" in t
+    with db.spojeni() as conn:
+        h = [x["text"] for x in conn.execute("SELECT text FROM poptavka_udalost WHERE poptavka_id = %s", (p["id"],))]
+    assert h.count("Založena složka 02 Projektová dokumentace / Varianta B") == 1
+    assert "Nahrán soubor rez.pdf → 02 Projektová dokumentace / Varianta B / Revize 1" in h
+
+    # ZIP celé složky – cesty i obsah
+    z = _zip(technik.get(f"/data/{c}/zip?slozka={p['disk']['projekt']}"))
+    assert z == {"Varianta B/rez.dwg": b"rez-A", "Varianta B/pudorys.dwg": b"pud", "Varianta B/Revize 1/rez.pdf": b"%PDF-rev1"}
+    # vybrané: soubor + složka; stejná jména → (2)
+    _nahraj_do(technik, cislo_z, "rez.dwg", b"rez-druhy", "projekt", cil=v["cil"])
+    soubory = [i for i, f in gdisk.soubory.items() if f["name"] == "rez.dwg"]
+    z = _zip(technik.post(f"/data/{c}/zip", data={"f": soubory + [v3["cil"]], "slozka": v["cil"]}))
+    assert sorted(z) == ["Revize 1/rez.pdf", "rez (2).dwg", "rez.dwg"] and sorted(z.values())[1:] == [b"rez-A", b"rez-druhy"]
+    assert technik.post(f"/data/{c}/zip", data={"slozka": v["cil"]}, follow_redirects=False).status_code == 303
+
+    # projektant: celá zakázka jen z podsložek, které smí číst; nabídky ne
+    admin.post("/uzivatele/pozvat", data={"email": "projektant@comfort-group.cz", "jmeno": "Jana Projektantka",
+                                          "role": ["projektant"]})
+    pk = novy_klient()
+    prihlas(pk, "projektant@comfort-group.cz")
+    z = _zip(pk.get(f"/data/{c}/zip"))
+    assert all(n.split("/")[0] in ("02 Projektová dokumentace", "07 Data ze zaměření", "01 Poptávka a podklady klienta")
+               for n in z) and "02 Projektová dokumentace/Varianta B/Revize 1/rez.pdf" in z
+    assert pk.get(f"/data/{c}/zip?slozka={p['disk']['nabidka']}").status_code == 403
+    pdf_nabidky = next(i for i, f in gdisk.soubory.items() if f["name"].endswith(".pdf") and not f["slozka"]
+                       and "Nabídky" in gdisk.cesta(f["parent"]))
+    assert pk.post(f"/data/{c}/zip", data={"f": [pdf_nabidky]}).status_code == 403
+
+    # smazání složky i s obsahem (projektant smí mazat projekt); znovu založená složka je nová, ne ta v koši
+    r = pk.post(f"/data/{c}/soubor/{v['cil']}/smazat", data={"slozka": p["disk"]["projekt"]}, follow_redirects=False)
+    assert r.status_code == 303 and gdisk.soubory[v["cil"]]["trashed"]
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM priloha WHERE nazev IN ('rez.dwg', 'pudorys.dwg', 'rez.pdf') "
+                            "AND smazano IS NULL").fetchone()["n"] == 0
+    v4 = _nahraj_do(pk, cislo_z, "nova.pln", b"pln", "projekt", nova="Varianta B")
+    assert v4["cil"] != v["cil"] and not gdisk.soubory[v4["cil"]].get("trashed")
+    # podsložku samotnou smazat nejde
+    assert pk.post(f"/data/{c}/soubor/{p['disk']['projekt']}/smazat").status_code == 403

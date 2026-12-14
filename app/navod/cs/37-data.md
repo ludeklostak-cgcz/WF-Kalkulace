@@ -13,16 +13,34 @@ přes aplikaci**. Do složek na Disku uživatelé přímo nechodí – tak je ja
 2. Vyberte **zakázku** a **složku** – nabízí se jen složky, kam máte právo nahrávat. Při volbě *automaticky* jdou
    CAD soubory do projektové dokumentace, mračna bodů do dat ze zaměření a ostatní do vaší hlavní složky
    (technik zaměření, výroba montáž…).
-3. Přetáhněte soubory (víc najednou). Velké soubory se nahrávají po částech, vidíte průběh.
+3. Chcete-li soubory do **vlastní složky** (např. *Varianta B*, *Revize 2*), zvolte konkrétní podsložku (ne
+   *automaticky*) a pak buď vyberte existující složku v poli **Do složky**, nebo napište název do pole **Nová
+   složka** – založí se s prvním souborem a další soubory půjdou do ní.
+4. Přetáhněte soubory (víc najednou). Velké soubory se nahrávají po částech, vidíte průběh.
 
 !!! auto "Aplikace udělá sama"
     Uloží soubor do složky obchodního případu (*007_WOOD_FORTE / výrobek / Klient – OWF-…*), zapíše ho k přílohám
-    poptávky a do historie („Nahrán soubor … → 07 Data ze zaměření“).
+    poptávky a do historie („Nahrán soubor … → 02 Projektová dokumentace / Varianta B“). Založení nové složky
+    se zapíše do historie jednou.
 
 ## Data zakázek
 
 Menu **Data → Data zakázek** ukáže zakázky a podsložky, ke kterým máte přístup. Kliknutím otevřete složku, soubor se
-otevře nebo stáhne přes aplikaci. Kdo má právo mazat, přesune soubor do koše Disku (správce ho 30 dní obnoví).
+otevře nebo stáhne přes aplikaci. Kdo má právo mazat, přesune soubor nebo vlastní složku (i s obsahem) do koše Disku
+(správce je 30 dní obnoví). Samotné podsložky 01–07 smazat nejde.
+
+- **Nová složka** – uvnitř podsložky (kam smíte nahrávat) založíte vlastní složku; jde vnořit až 6 úrovní. Název bez
+  znaků \ / : * ? " < > |.
+- **Nahrát sem** – nahrávání rovnou do složky, kterou máte otevřenou.
+
+## Hromadné stažení (ZIP)
+
+- **Stáhnout vše (ZIP)** na hlavní stránce zakázky – všechny podsložky, ke kterým máte přístup.
+- **Stáhnout celou složku (ZIP)** – otevřená složka i se všemi složkami pod ní.
+- **Stáhnout vybrané (ZIP)** – zaškrtněte soubory a složky (zaškrtávátko v hlavičce vybere vše).
+
+ZIP zachová strukturu složek. Najednou jde stáhnout nejvýš 3 000 souborů a 8 GB; u větších zakázek stahujte po
+složkách. Stažení se zapíše do historie poptávky.
 
 | Podsložka | Co do ní patří |
 |---|---|

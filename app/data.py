@@ -8,8 +8,15 @@ zaměření a podklady. Uživatelé do sdíleného disku přímý přístup nema
 
 Nahrávání po kusech 8 MB (limit požadavku Cloud Run 32 MB): /nahrat/start → resumable relace Drive, /nahrat/{id}/kus.
 Po posledním kusu vznikne záznam přílohy poptávky (bez obsahu, s disk_id a podsložkou) a zápis do historie poptávky.
+
+Uvnitř podsložek si uživatelé s právem zápisu zakládají vlastní složky (Varianta B, Revize 2…) – při nahrávání nebo
+v prohlížeči; s právem mazání je mažou do koše Disku. Hromadné stažení: vybrané soubory a složky, celá složka nebo celá
+zakázka (jen podsložky, které uživatel smí číst) jako ZIP, streamovaný z Disku bez dočasného souboru.
 """
 import os
+import re
+import time
+import zipfile
 
 from fastapi import HTTPException
 
@@ -100,6 +107,81 @@ def vychozi_slozka(u, p, nazev):
     return None
 
 
+ZAKAZANE_ZNAKY = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+MAX_HLOUBKA = 6                       # vlastní složky pod podsložkou
+MAX_ZIP_SOUBORU = 3000
+MAX_ZIP_VELIKOST = 8 * 1024 ** 3      # 8 GB
+
+
+def nazev_slozky(t):
+    """Kontrola názvu nové složky – zakázané znaky se nenahrazují tiše, uživatel je musí opravit."""
+    t = re.sub(r"\s+", " ", str(t or "")).strip(" .")         # tečky na konci Windows ani Disk nechtějí
+    if not t:
+        raise HTTPException(status_code=400, detail="Zadejte název složky.")
+    if len(t) > 100:
+        raise HTTPException(status_code=400, detail="Název složky může mít nejvýš 100 znaků.")
+    if ZAKAZANE_ZNAKY.search(t):
+        raise HTTPException(status_code=400, detail='Název složky nesmí obsahovat znaky \\ / : * ? " < > | ani být jen tečky.')
+    return t
+
+
+def cil_slozky(conn, u, p, cil, akce="zapis"):
+    """Ověří složku na Disku (podsložka případu nebo složka pod ní) a právo k ní. → (klíč podsložky, cesta pod ní)"""
+    d = p["disk"] or {}
+    k = podslozka_souboru(d, cil, je_slozka=True)
+    if not k or not muze(u, p, k, akce):
+        raise HTTPException(status_code=403, detail="Do této složky nemáte právo nahrávat." if akce == "zapis"
+                            else "K této složce nemáte přístup.")
+    return k, cesta_pod(d, k, cil)
+
+
+def cesta_pod(d, k, cil):
+    """„Varianta B / Revize 1“ – cesta složky pod podsložkou (prázdná, je-li to podsložka sama)."""
+    casti, x = [], cil
+    while x and x != d.get(k) and len(casti) < 10:
+        m = disk.metadata(x)
+        casti.insert(0, m.get("name") or "")
+        x = (m.get("parents") or [None])[0]
+    return " / ".join(casti)
+
+
+def nova_slozka(conn, u, p, rodic, nazev):
+    """Založí složku v podsložce případu (nebo ve složce pod ní). → (id, klíč podsložky, cesta)"""
+    nazev = nazev_slozky(nazev)
+    k, cesta = cil_slozky(conn, u, p, rodic)
+    if cesta.count(" / ") + (1 if cesta else 0) >= MAX_HLOUBKA:
+        raise HTTPException(status_code=400, detail=f"Složky jdou vnořit nejvýš {MAX_HLOUBKA} úrovní pod podsložku.")
+    byla = conn.execute("SELECT 1 FROM disk_slozka WHERE klic = %s",
+                        (f"{rodic}/{disk.bezpecny_nazev(nazev)}",)).fetchone()
+    fid = disk.slozka(nazev, rodic, conn)
+    cela = (cesta + " / " if cesta else "") + nazev
+    if not byla:                                         # při nahrávání více souborů se zapíše jen jednou
+        from . import poptavky as pp
+        pp.udalost(conn, p["id"], u["email"], "zmena", f"Založena složka {podslozky(conn)[k]} / {cela}")
+        audit.zapis(conn, u["email"], "data", p["id"], "zalozeni", None, {"slozka": k, "nova_slozka": cela})
+    return fid, k, cela
+
+
+def strom(conn, u, p, k, hloubka=4, limit=300):
+    """Složky pod podsložkou případu pro výběr při nahrávání: [(id, „Varianta B / Revize 1“)]."""
+    if k not in disk.PODSLOZKY_OP or not muze(u, p, k, "zapis"):
+        raise HTTPException(status_code=403, detail="Do této složky nemáte právo nahrávat.")
+    koren = (p["disk"] or {}).get(k)
+    if not koren:
+        return []
+    vysledek, fronta = [], [(koren, "", 0)]
+    while fronta and len(vysledek) < limit:
+        fid, cesta, uroven = fronta.pop(0)
+        if uroven >= hloubka:
+            continue
+        for x in disk.seznam(fid):
+            if x.get("mimeType") == disk.SLOZKA:
+                c = (cesta + " / " if cesta else "") + x["name"]
+                vysledek.append((x["id"], c))
+                fronta.append((x["id"], c, uroven + 1))
+    return sorted(vysledek, key=lambda x: x[1].lower())
+
+
 def start(conn, u, f):
     """Založí nahrávání: ověří práva a cíl, připraví složku na Disku a relaci. → {id, kus, slozka}"""
     if not disk.zapnuto():
@@ -115,21 +197,34 @@ def start(conn, u, f):
         raise HTTPException(status_code=400, detail="Vyberte zakázku (obchodní případ).")
     p = pripad(conn, str(f.get("pripad")).strip().upper())
     k = str(f.get("slozka") or "auto")
+    cil = str(f.get("cil") or "").strip()
+    nova = str(f.get("nova") or "").strip()
     if k == "auto":
+        if cil or nova:
+            raise HTTPException(status_code=400, detail="Pro vlastní složku vyberte konkrétní podsložku (ne automaticky).")
         k = vychozi_slozka(u, p, nazev)
     if k not in disk.PODSLOZKY_OP or not muze(u, p, k, "zapis"):
         raise HTTPException(status_code=403, detail="Do této složky nemáte právo nahrávat.")
     slozky = disk_zapis.slozka_op(p["id"])
     if not slozky:
         raise HTTPException(status_code=500, detail="Složku zakázky na Google Disku se nepodařilo připravit.")
+    p = pripad(conn, p["cislo"])                         # s id složek
+    rodic, cesta = slozky[k], ""
+    if cil:                                              # vybraná složka pod podsložkou
+        kc, cesta = cil_slozky(conn, u, p, cil)
+        if kc != k:
+            raise HTTPException(status_code=400, detail="Vybraná složka nepatří do zvolené podsložky.")
+        rodic = cil
+    if nova:                                             # nová složka (find-or-create – další soubory ji najdou)
+        rodic, _, cesta = nova_slozka(conn, u, p, rodic, nova)
     mime = str(f.get("mime") or "") or "application/octet-stream"
-    adresa = disk.relace(slozky[k], nazev, mime, velikost)
+    adresa = disk.relace(rodic, nazev, mime, velikost)
     nid = conn.execute(
         "INSERT INTO nahravani (kdo, nazev, mime, velikost, poptavka_id, slozka, slozka_id, popis, relace) "
         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-        (u["email"], nazev, mime, velikost, p["id"], k, slozky[k], str(f.get("popis") or "").strip()[:500], adresa)
+        (u["email"], nazev, mime, velikost, p["id"], k, rodic, str(f.get("popis") or "").strip()[:500], adresa)
     ).fetchone()["id"]
-    return {"id": nid, "kus": KUS, "slozka": podslozky(conn)[k]}
+    return {"id": nid, "kus": KUS, "slozka": podslozky(conn)[k] + (f" / {cesta}" if cesta else ""), "cil": rodic}
 
 
 def kus(conn, u, nid, od, data):
@@ -166,6 +261,13 @@ def _dokonci(conn, u, n, f):
     conn.execute("UPDATE nahravani SET stav = 'hotovo', disk_id = %s, priloha_id = %s, konec = now() WHERE id = %s",
                  (f["id"], pid, n["id"]))
     nazev_slozky = podslozky(conn).get(n["slozka"], n["slozka"])
+    p = conn.execute("SELECT disk FROM poptavka WHERE id = %s", (n["poptavka_id"],)).fetchone()
+    d = (p["disk"] if p else None) or {}
+    if n["slozka_id"] and n["slozka_id"] != d.get(n["slozka"]):
+        try:
+            nazev_slozky += " / " + cesta_pod(d, n["slozka"], n["slozka_id"])
+        except disk.ChybaDisku:
+            pass
     pp.udalost(conn, n["poptavka_id"], u["email"], "zmena",
                f"Nahrán soubor {n['nazev']} → {nazev_slozky}" + (f" – {n['popis']}" if n["popis"] else ""))
     audit.zapis(conn, u["email"], "data", n["poptavka_id"], "zalozeni", None, {"soubor": n["nazev"], "slozka": n["slozka"]})
@@ -207,14 +309,136 @@ def podslozka_souboru(d, fid, je_slozka=False):
 
 
 def smaz(conn, u, p, fid):
+    """Soubor nebo vlastní složku (s obsahem) do koše Disku. Podsložky případu smazat nejde."""
     d = p["disk"] or {}
     k = podslozka_souboru(d, fid)
     if not k or not muze(u, p, k, "mazani"):
         raise HTTPException(status_code=403, detail="Tento soubor nemáte právo smazat.")
     m = disk.metadata(fid)
+    je_slozka = m.get("mimeType") == disk.SLOZKA
+    ids = [fid] + ([x[1] for x in _obsah(fid, "")] if je_slozka else [])
     disk.do_kose(fid)
-    conn.execute("UPDATE priloha SET smazano = now(), smazal = %s WHERE disk_id = %s AND smazano IS NULL", (u["email"], fid))
+    conn.execute("UPDATE priloha SET smazano = now(), smazal = %s WHERE disk_id = ANY(%s) AND smazano IS NULL",
+                 (u["email"], ids))
+    if je_slozka:                                        # zapamatovaná id složek – jinak by se nahrávalo do koše
+        conn.execute("DELETE FROM disk_slozka WHERE id = ANY(%s)",
+                     (ids + [x["id"] for x in _slozky_pod(fid)],))
     from . import poptavky as pp
-    pp.udalost(conn, p["id"], u["email"], "zmena", f"Smazán soubor {m.get('name')} ({podslozky(conn)[k]}) – v koši Disku 30 dní")
-    audit.zapis(conn, u["email"], "data", p["id"], "smazani", {"soubor": m.get("name"), "slozka": k}, None)
+    co = f"složka {m.get('name')} i s obsahem ({len(ids) - 1} souborů)" if je_slozka else f"soubor {m.get('name')}"
+    pp.udalost(conn, p["id"], u["email"], "zmena", f"Smazán(a) {co} ({podslozky(conn)[k]}) – v koši Disku 30 dní")
+    audit.zapis(conn, u["email"], "data", p["id"], "smazani", {"soubor": m.get("name"), "slozka": k,
+                                                               "slozka_s_obsahem": je_slozka}, None)
     return k
+
+
+def _slozky_pod(fid, hloubka=0):
+    if hloubka > 10:
+        return []
+    v = []
+    for x in disk.seznam(fid):
+        if x.get("mimeType") == disk.SLOZKA:
+            v += [x] + _slozky_pod(x["id"], hloubka + 1)
+    return v
+
+
+# --- hromadné stažení (ZIP) -----------------------------------------------------------------------------------
+
+def _obsah(fid, cesta, hloubka=0):
+    """Soubory ve složce a pod ní: [(cesta v ZIPu, id, velikost)]. Dokumenty Google (bez obsahu) se vynechají."""
+    if hloubka > 10:
+        return []
+    v = []
+    for x in disk.seznam(fid):
+        c = f"{cesta}/{x['name']}" if cesta else x["name"]
+        if x.get("mimeType") == disk.SLOZKA:
+            v += _obsah(x["id"], c, hloubka + 1)
+        elif not (x.get("mimeType") or "").startswith("application/vnd.google-apps."):
+            v.append((c, x["id"], int(x.get("size") or 0)))
+        if len(v) > MAX_ZIP_SOUBORU:
+            break
+    return v
+
+
+def k_zipu(conn, u, p, slozka="", vybrane=()):
+    """Co se zabalí: celá zakázka (podsložky ke čtení), celá složka nebo vybrané soubory/složky jedné složky.
+    Kontroluje právo čtení ke každé podsložce. → (název ZIPu, [(cesta, id, velikost)])"""
+    d = p["disk"] or {}
+    if not d.get("op"):
+        raise HTTPException(status_code=404, detail="Zakázka zatím nemá složku na Disku.")
+    nazvy = podslozky(conn)
+    zaklad = d.get("nazev") or f"{p['klient']} – {p['kod_op'] or p['cislo']}"
+    polozky = []
+    if vybrane:
+        for fid in vybrane:
+            m = disk.metadata(fid)
+            k = podslozka_souboru(d, fid, je_slozka=False)
+            if m.get("mimeType") == disk.SLOZKA and fid in [d.get(x) for x in nazvy]:
+                k = next(x for x in nazvy if d.get(x) == fid)
+            if not k or not muze(u, p, k, "cteni"):
+                raise HTTPException(status_code=403, detail=f"K souboru {m.get('name')} nemáte přístup.")
+            if m.get("mimeType") == disk.SLOZKA:
+                polozky += _obsah(fid, m["name"])
+            elif not (m.get("mimeType") or "").startswith("application/vnd.google-apps."):
+                polozky.append((m["name"], fid, int(m.get("size") or 0)))
+        nazev = f"{zaklad} – výběr"
+    elif slozka:
+        k, cesta = cil_slozky(conn, u, p, slozka, "cteni")
+        polozky = _obsah(slozka, "")
+        nazev = f"{zaklad} – {nazvy[k]}" + (f" – {cesta.split(' / ')[-1]}" if cesta else "")
+    else:
+        for k in nazvy:
+            if d.get(k) and muze(u, p, k, "cteni"):
+                polozky += _obsah(d[k], nazvy[k])
+        nazev = zaklad
+    if not polozky:
+        raise HTTPException(status_code=404, detail="Ve výběru nejsou žádné soubory ke stažení.")
+    if len(polozky) > MAX_ZIP_SOUBORU or sum(x[2] for x in polozky) > MAX_ZIP_VELIKOST:
+        raise HTTPException(status_code=413, detail=f"Najednou jde stáhnout nejvýš {MAX_ZIP_SOUBORU} souborů a 8 GB – "
+                                                    "vyberte menší část (jednotlivé složky).")
+    # stejná jména v jedné cestě (Disk je dovoluje) → „název (2).pdf“
+    videne, vysledek = {}, []
+    for cesta, fid, vel in polozky:
+        n = videne.get(cesta.lower(), 0)
+        videne[cesta.lower()] = n + 1
+        if n:
+            koren, tecka, pripona = cesta.rpartition(".")
+            cesta = f"{koren} ({n + 1}).{pripona}" if tecka and "/" not in pripona else f"{cesta} ({n + 1})"
+        vysledek.append((cesta, fid, vel))
+    return disk.bezpecny_nazev(nazev, 150) + ".zip", vysledek
+
+
+class _Proud:
+    """Výstup pro zipfile bez možnosti seek – ZIP se posílá klientovi průběžně (datové deskriptory)."""
+    def __init__(self):
+        self.kusy, self.pozice = [], 0
+
+    def write(self, b):
+        self.kusy.append(bytes(b))
+        self.pozice += len(b)
+        return len(b)
+
+    def tell(self):
+        return self.pozice
+
+    def flush(self):
+        pass
+
+    def vydej(self):
+        k, self.kusy = self.kusy, []
+        return b"".join(k)
+
+
+def zip_proud(polozky):
+    """Generátor bajtů ZIPu: soubory se čtou z Disku po 1 MB a hned odcházejí (paměť ani /tmp nerostou).
+    Bez komprese – výkresy, PDF i fotky jsou většinou už komprimované a CPU Cloud Run se šetří."""
+    out = _Proud()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED, allowZip64=True) as z:
+        for cesta, fid, _ in polozky:
+            info = zipfile.ZipInfo(cesta, date_time=time.localtime()[:6])
+            with z.open(info, "w", force_zip64=True) as w:
+                for kus in disk.proud(fid):
+                    w.write(kus)
+                    if out.pozice and len(out.kusy) > 4:
+                        yield out.vydej()
+            yield out.vydej()
+    yield out.vydej()

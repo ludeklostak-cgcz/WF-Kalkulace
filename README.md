@@ -323,6 +323,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`brany.email_velky`, limit sendMail 4 MB). Podpis z profilu uživatele; zápis do `email_zprava` (směr out, `prirazeno =
   'aplikace'`) s vazbou na firmu / osobu / poptávku / zakázku; stav po odeslání v savepointu (chyba stavu nezruší záznam).
   Návod: kapitola „Odesílání e-mailů z aplikace“ (`38-email.md`). Tlačítka „Odesláno jinak“ / „Označit jako odeslanou“ zůstávají.
+- 1.11.0: DATA – VLASTNÍ SLOŽKY A HROMADNÉ STAŽENÍ (`app/data.py`, `data_web.py`, `data_slozka.html`, `nahrat.html/js`;
+  bez migrace). Uvnitř podsložek 01–07 složky podle práva zápisu (prohlížeč „Nová složka“, při nahrávání „Do složky“ /
+  „Nová složka“, find-or-create, max. 6 úrovní, název bez \\ / : * ? " < > |, tečky na konci pryč; `POST /data/{c}/slozka`,
+  `GET /data/{c}/slozky?klic=` JSON). Mazání složky i s obsahem do koše Disku podle práva mazání (přílohy uvnitř →
+  smazano, `disk_slozka` cache vyčištěna); podsložky 01–07 smazat nejde. ZIP: `GET /data/{c}/zip[?slozka=]` (celá
+  složka / celá zakázka jen z čitelných podsložek) a `POST /data/{c}/zip` (vybrané soubory a složky), ZIP_STORED
+  streamovaný z Disku bez dočasného souboru (`zip_proud`, zip64), duplicitní jména „(2)“, limit 3 000 souborů / 8 GB,
+  zápis do historie a auditu.
 
 ## Vzhled (v0.43.0)
 
