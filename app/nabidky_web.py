@@ -59,6 +59,33 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
                     muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), ai_zapnuto=ai.zapnuto())
 
 
+def _kalkulace_nabidky(u, cislo):
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+    _over(u, n["poptavka_cislo"])
+    if n["stav"] in ("zrusena", "odmitnuta"):
+        raise HTTPException(status_code=409, detail="Zrušenou nebo odmítnutou nabídku už nejde posílat ani přijmout.")
+    return n
+
+
+@router.post("/nabidky/{cislo}/odeslano")
+def nabidka_odeslano(cislo: str, u=Depends(auth.zvlastni("odeslani_nabidky"))):
+    """Nabídka předaná jinak než e-mailem z aplikace – stejné kroky jako u kalkulace (PDF k přílohám, uzamčení)."""
+    from .kalkulace_web import kalkulace_odeslano
+    n = _kalkulace_nabidky(u, cislo)
+    kalkulace_odeslano(n["poptavka_cislo"], n["verze"], u)
+    return _zpet(f"/nabidky/{cislo}", "Nabídka označena jako odeslaná klientovi, PDF uloženo k přílohám")
+
+
+@router.post("/nabidky/{cislo}/prijato")
+def nabidka_prijato(cislo: str, u=Depends(auth.zvlastni("odeslani_nabidky"))):
+    """Klient přijal nabídku – poptávka vyhraná, vznikne zakázka."""
+    from .kalkulace_web import kalkulace_prijato
+    n = _kalkulace_nabidky(u, cislo)
+    kalkulace_prijato(n["poptavka_cislo"], n["verze"], u)
+    return _zpet(f"/nabidky/{cislo}", "Klient nabídku přijal – poptávka je vyhraná, vznikla zakázka")
+
+
 @router.post("/nabidky/{cislo}/jazyk")
 async def nabidka_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
     f = await _form(request)

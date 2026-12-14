@@ -106,6 +106,10 @@
       onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Připravuji nabídku… (Claude píše úvod)'">
       <button class="btn s-ikonou">{{ ikona('faktura', 16) }} Připravit nabídku</button></form>{% endif %}
   {% endif %}
+  {% if ma_sablonu and muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
+  <span class="napoveda pomoc">Nabídku klientovi pošlete a jeho přijetí označíte na nabídce.</span>
+  {% endif %}
+  {% if not ma_sablonu %}{# výrobek bez šablony nabídky (RD, Jiné): nabídkou je PDF z kalkulace #}
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
   <a class="btn {{ 'ulozit' if k.stav == 'schvaleno' else 'sedy' }} s-ikonou" href="/email/napsat?ucel=nabidka&id={{ (p.cislo ~ '/' ~ k.verze) | urlencode }}">{{ ikona('email', 16) }} {{ 'Poslat klientovi e-mailem' if k.stav == 'schvaleno' else 'Poslat nabídku znovu' }}</a>
   {% endif %}
@@ -116,6 +120,7 @@
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
   <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
     <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }} ulozit">Klient přijal</button></form>
+  {% endif %}
   {% endif %}
 {% endset %}{% if _g1 | trim %}
   <div class="akce-skupina"><div class="akce-nadpis">Postup</div><div class="akce-tlacitka">{{ _g1 }}</div></div>{% endif %}

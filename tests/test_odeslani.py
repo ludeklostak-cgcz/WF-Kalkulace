@@ -121,7 +121,11 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
     cislo = _poptavka_z_formulare(klient)
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
     t = admin.get(f"/poptavky/{cislo}/kalkulace/1").text
-    assert "Poslat klientovi e-mailem" in t
+    assert "Poslat klientovi e-mailem" not in t and "Klient přijal" not in t      # posílá se z nabídky
+    r = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False)
+    nab = r.headers["location"].split("/")[2].split("?")[0]
+    t = admin.get(f"/nabidky/{nab}").text
+    assert "Poslat klientovi" in t and "Odesláno jinak" in t and ">Klient přijal</button>" not in t
     t = admin.get(f"/email/napsat?ucel=nabidka&id={cislo}/1").text
     assert "Cenová nabídka" in t and ".pdf" in t
     with db.spojeni() as conn:
@@ -130,7 +134,7 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
     komu = p["zemail"] or "klient@example.cz"
     r = admin.post("/email/napsat", data={"ucel": "nabidka", "id": f"{cislo}/1", "komu": komu,
                                           "predmet": "Cenová nabídka", "text": "Dobrý den"}, follow_redirects=False)
-    assert r.headers["location"].startswith(f"/poptavky/{cislo}/kalkulace/1?zprava=")
+    assert r.headers["location"].startswith(f"/nabidky/{nab}?zprava=")
     od, z = posta["odeslane"][-1]
     assert od == "admin@comfort-group.cz" and any(n.endswith(".pdf") for n in _prilohy(z))
     with db.spojeni() as conn:
@@ -142,8 +146,12 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
         assert e["poptavka_id"] == p["id"] and e["firma_id"] == p["zakaznik_id"]
 
     # smlouva o dílo k podpisu
-    technik.post(f"/poptavky/{cislo}/kalkulace/1/prijato")
+    t = admin.get(f"/nabidky/{nab}").text
+    assert ">Klient přijal</button>" in t and "Odesláno jinak</button>" not in t and "Poslat znovu" in t
+    r = admin.post(f"/nabidky/{nab}/prijato", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/nabidky/{nab}?zprava=")
     with db.spojeni() as conn:
+        assert conn.execute("SELECT stav FROM nabidka WHERE cislo = %s", (nab,)).fetchone()["stav"] == "prijata"
         cislo_z = conn.execute("SELECT cislo FROM zakazka").fetchone()["cislo"]
     r = admin.post("/smlouvy/nova", data={"druh": "sod", "zakazka": cislo_z}, follow_redirects=False)
     sml = r.headers["location"].split("/")[2].split("?")[0]
@@ -217,3 +225,22 @@ def test_velka_zprava_koncept_prilohy_po_castech(monkeypatch):
     assert kusy == [(f"bytes 0-{brany.KUS_PRILOHY - 1}/{n}", brany.KUS_PRILOHY),
                     (f"bytes {brany.KUS_PRILOHY}-{2 * brany.KUS_PRILOHY - 1}/{n}", brany.KUS_PRILOHY),
                     (f"bytes {2 * brany.KUS_PRILOHY}-{n - 1}/{n}", 5)]
+
+
+def test_nabidka_odeslano_jinak(klient, admin, technik, prijem_zapnuty, monkeypatch):  # noqa: F811
+    import shutil
+
+    from app import nabidky
+    if not shutil.which("soffice"):
+        monkeypatch.setattr(nabidky, "na_pdf", lambda data: b"%PDF-1.4 test")
+    from test_obchodni_pripad import _poptavka_z_formulare
+    cislo = _poptavka_z_formulare(klient)
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    r = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False)
+    nab = r.headers["location"].split("/")[2].split("?")[0]
+    r = admin.post(f"/nabidky/{nab}/odeslano", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/nabidky/{nab}?zprava=")
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT stav FROM nabidka WHERE cislo = %s", (nab,)).fetchone()["stav"] == "odeslana"
+        assert conn.execute("SELECT k.stav FROM kalkulace k JOIN poptavka p ON p.id = k.poptavka_id "
+                            "WHERE p.cislo = %s AND k.verze = 1", (cislo,)).fetchone()["stav"] == "odeslano"

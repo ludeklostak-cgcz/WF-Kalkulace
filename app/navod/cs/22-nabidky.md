@@ -14,9 +14,13 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
    - **Dopis klientovi** – oslovení, úvod, řešení;
    - **Technické parametry**, **Rozsah dodávky** (v ceně / není v ceně, stavební připravenost), **Termín a podmínky** (platby).
    Červené číslo u záložky = nevyplněná pole.
-3. V kalkulaci (nebo na nabídce) dejte **Poslat klientovi e-mailem** – otevře se okno s předvyplněným příjemcem, předmětem
-   a textem, PDF nabídky je v příloze. Zkontrolujte a **Odeslat**. Viz [Odesílání e-mailů z aplikace](/navod/k/email).
-4. Když jste nabídku předali jinak (osobně, poštou), označte ji tlačítkem **Odesláno jinak**.
+3. Na nabídce dejte **Poslat klientovi** – otevře se okno s předvyplněným příjemcem, předmětem a textem, PDF nabídky je
+   v příloze. Zkontrolujte a **Odeslat**. Viz [Odesílání e-mailů z aplikace](/navod/k/email).
+4. Když jste nabídku předali jinak (osobně, poštou), označte ji na nabídce tlačítkem **Odesláno jinak**.
+5. Až klient nabídku přijme, dejte na nabídce **Klient přijal** – poptávka je vyhraná a vznikne zakázka.
+
+Kalkulace slouží jen k výpočtu a schválení – odesílání a přijetí nabídky se dělá na nabídce. (Výjimka: výrobky bez
+šablony nabídky, např. Rodinný dům a Jiné, kde je nabídkou PDF z kalkulace – tam jsou tato tlačítka u kalkulace.)
 
 !!! auto "Aplikace udělá sama"
     Po odeslání uloží PDF nabídky k přílohám poptávky, nabídku **uzamkne** (už nejde měnit) a e-mail zapíše do komunikace

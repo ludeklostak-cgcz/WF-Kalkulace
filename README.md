@@ -331,6 +331,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   složka / celá zakázka jen z čitelných podsložek) a `POST /data/{c}/zip` (vybrané soubory a složky), ZIP_STORED
   streamovaný z Disku bez dočasného souboru (`zip_proud`, zip64), duplicitní jména „(2)“, limit 3 000 souborů / 8 GB,
   zápis do historie a auditu.
+- 1.11.1: Odeslání nabídky klientovi („Poslat klientovi“, „Odesláno jinak“) a „Klient přijal“ jen na nabídce
+  (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
+  nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
+  Okno e-mailu nabídky se vrací na nabídku.
 
 ## Vzhled (v0.43.0)
 

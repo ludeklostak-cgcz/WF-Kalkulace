@@ -246,7 +246,7 @@ def priprav(conn, u, ucel, p, jazyk=""):
             from . import preklady
             produkt = preklady.t(produkt, "sk")
         n.update(nadpis=f"Poslat nabídku {cislo_nab} klientovi {z['nazev']}",
-                 zpet=f"/poptavky/{cislo}/kalkulace/{k['verze']}", jazyk=j,
+                 zpet=f"/nabidky/{w['cislo']}" if w else f"/poptavky/{cislo}/kalkulace/{k['verze']}", jazyk=j,
                  komu=(kontakt["email"] if kontakt and kontakt["email"] else z["email"]) or "",
                  predmet=t["nabidka_predmet"].format(cislo=cislo_nab, produkt=produkt),
                  text=t["nabidka_text"].format(cislo=cislo_nab, produkt=produkt),

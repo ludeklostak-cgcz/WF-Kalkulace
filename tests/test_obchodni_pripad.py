@@ -45,7 +45,7 @@ def test_schvaleni_prideli_kod_op_a_ukol(klient, admin, technik, prijem_zapnuty)
         # další poptávka navazuje
         conn.execute("UPDATE poptavka SET kod_op = 'OWF-26-0062' WHERE id = %s", (p["id"],))
     t = admin.get(f"/poptavky/{cislo}/kalkulace/1").text
-    assert "Raynet" not in t and "Poslat klientovi e-mailem" in t
+    assert "Raynet" not in t and "Připravit nabídku" in t and "Poslat klientovi e-mailem" not in t
     technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")                       # už schválená – nic
     from app import obchodni_pripad, poptavky as pp
     with db.spojeni() as conn:
