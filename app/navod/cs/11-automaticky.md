@@ -17,6 +17,7 @@ Přehled všech automatických kroků. Když se vám zdá, že „se něco stalo
 | **schválíte kalkulaci** | přidělí kód obchodního případu **OWF-RR-NNNN**, založí úkol obchodníkovi „odeslat nabídku V… klientovi“, připraví složku obchodního případu na Google Disku (*007_WOOD_FORTE / výrobek / Klient – OWF-…* s podsložkami 01–07), PDF nabídky do *03 Nabídky a kalkulace* |
 | kliknete **Připravit nabídku** | založí nabídku NWF-RR-NNNN, Claude napíše oslovení a úvod, doplní parametry, rozsah, termín, platby a DPH |
 | **pošlete nabídku e-mailem** z aplikace (nebo označíte *Odesláno jinak*) | uloží PDF nabídky k přílohám, nabídku uzamkne, poptávka → *Nabídka odeslána*, e-mail zapíše do komunikace firmy |
+| nabídka **odejde klientovi** | založí vlastníkovi poptávky úkol **ozvat se klientovi k nabídce** (spokojenost, zájem o spolupráci) s termínem za 5 pracovních dnů, navázaný na nabídku, firmu a osobu (pravidlo *Úkol ozvat se klientovi po odeslání nabídky*, lze vypnout nebo změnit lhůtu ve Správa → Pravidla) |
 | **pošlete smlouvu k podpisu** | přiloží PDF smlouvy (s cenovou nabídkou), smlouva → *Odeslaná k podpisu* (uzamčená) |
 | označíte **Klient přijal** | poptávka → *Vyhráno*, nabídka → *Přijatá*, vznikne **zakázka Z-RR-NNNN** ve stavu *Čeká na zálohu* |
 | přesunete poptávku **do koše** | zruší její otevřené úkoly a události (obnovení je vrátí) |

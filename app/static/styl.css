@@ -1106,3 +1106,22 @@ tr.soucet td{border-top:2px solid var(--line)}
 .data-slozky{display:flex;flex-wrap:wrap;gap:4px}
 .data-slozky a{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;text-decoration:none;white-space:nowrap}
 .data-slozky a:hover{border-color:var(--modra, #1f5fa8)}
+
+/* Časová osa zákazníka (karta firmy → Komunikace → Vše u klienta) */
+.osa{max-width:1000px}
+.osa-den{font-size:12px;font-weight:700;color:var(--quiet);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.osa-polozka{border-bottom:1px solid var(--line)}
+.osa-polozka>summary{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;list-style:none}
+.osa-polozka>summary::-webkit-details-marker{display:none}
+.osa-polozka>summary:hover,.osa-polozka[open]>summary{background:var(--accent-soft)}
+.osa-cas{font-variant-numeric:tabular-nums;color:var(--quiet);font-size:13px;flex:0 0 40px}
+.osa-polozka>summary .ikona{flex:0 0 auto;color:var(--quiet)}
+.osa-nadpis{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.osa-polozka[open] .osa-nadpis{white-space:normal}
+.osa-kdo{flex:0 0 auto;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.osa-polozka>summary .stitek{flex:0 0 auto}
+.osa-detail{padding:6px 4px 12px 56px}
+.osa-detail pre{white-space:pre-wrap;font-family:inherit;margin:0 0 6px;max-height:420px;overflow:auto}
+.osa-filtr{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;font-size:13px;cursor:pointer;background:var(--card);white-space:nowrap}
+.osa-filtr input{margin:0;width:auto;height:auto}
+@media (max-width:700px){.osa-kdo,.osa-polozka>summary .stitek{display:none}.osa-detail{padding-left:8px}}

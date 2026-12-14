@@ -178,6 +178,25 @@ _hledej_zakazky = _hledej_sql(
     "SELECT z.cislo AS id, z.cislo AS nazev, concat_ws(' · ', f.nazev, p.cislo, p.kod_op) AS popis "
     "FROM zakazka z JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id WHERE true",
     ["z.cislo", "p.cislo", "p.kod_op", "f.nazev"], "z.id DESC")
+_hledej_nabidky = _hledej_sql(
+    "SELECT n.cislo AS id, n.cislo AS nazev, concat_ws(' · ', f.nazev, p.kod_op, n.nazev) AS popis FROM nabidka n "
+    "JOIN poptavka p ON p.id = n.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id WHERE n.stav <> 'zrusena'",
+    ["n.cislo", "p.cislo", "p.kod_op", "f.nazev"], "n.id DESC")
+_hledej_smlouvy = _hledej_sql(
+    "SELECT s.cislo AS id, s.cislo AS nazev, concat_ws(' · ', f.nazev, s.nazev) AS popis FROM smlouva s "
+    "JOIN zakaznik f ON f.id = s.zakaznik_id WHERE s.stav <> 'zrusena'", ["s.cislo", "s.nazev", "f.nazev"], "s.id DESC")
+_hledej_montaze = _hledej_sql(
+    "SELECT m.cislo AS id, m.cislo AS nazev, concat_ws(' · ', f.nazev, z.cislo, m.misto) AS popis FROM montaz m "
+    "JOIN zakazka z ON z.id = m.zakazka_id JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id "
+    "WHERE true", ["m.cislo", "z.cislo", "f.nazev"], "m.id DESC")
+
+
+def _hledej_servis(druh):
+    return _hledej_sql(
+        "SELECT s.cislo AS id, s.cislo AS nazev, concat_ws(' · ', f.nazev, s.nazev) AS popis FROM servisni_pripad s "
+        f"LEFT JOIN zakaznik f ON f.id = s.firma_id WHERE s.druh = '{druh}'", ["s.cislo", "s.nazev", "f.nazev"], "s.id DESC")
+
+
 _hledej_objednavky = _hledej_sql(
     "SELECT o.cislo AS id, o.cislo AS nazev, concat_ws(' · ', d.nazev, o.stav) AS popis "
     "FROM objednavka o JOIN dodavatel d ON d.id = o.dodavatel_id WHERE true",
@@ -202,6 +221,11 @@ VYBERY = {
     "poptavka": _jen_cteni("Vyberte poptávku", "poptavky", _hledej_poptavky),
     "zakazka": _jen_cteni("Vyberte zakázku", "zakazky", _hledej_zakazky),
     "objednavka": _jen_cteni("Vyberte objednávku", "nakup", _hledej_objednavky),
+    "nabidka": _jen_cteni("Vyberte nabídku", "kalkulace", _hledej_nabidky),
+    "smlouva": _jen_cteni("Vyberte smlouvu", "smlouvy", _hledej_smlouvy),
+    "montaz": _jen_cteni("Vyberte montáž", "montaze", _hledej_montaze),
+    "reklamace": _jen_cteni("Vyberte reklamaci", "reklamace", _hledej_servis("reklamace")),
+    "servis": _jen_cteni("Vyberte servisní případ", "servis", _hledej_servis("servis")),
     "kampan": _jen_cteni("Vyberte marketingovou akci", "marketing", _hledej_kampane),
     "cenik_prodej": _jen_cteni("Vyberte prodejní ceník", "produkty", _hledej_ceniky),
     "zdroj": _jen_cteni("Vyberte zdroj výroby", "zdroje", _hledej_zdroje),

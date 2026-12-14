@@ -29,6 +29,22 @@ VAZBY = {
     "zakazka": ("Zakázka", "zakazka", "/zakazky/{}",
                 "SELECT z.cislo AS id, concat_ws(' · ', z.cislo, f.nazev) AS nazev FROM zakazka z JOIN poptavka p "
                 "ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id WHERE z.cislo = %s"),
+    "nabidka": ("Nabídka", "nabidka", "/nabidky/{}",
+                "SELECT n.cislo AS id, concat_ws(' · ', n.cislo, z.nazev) AS nazev FROM nabidka n JOIN poptavka p "
+                "ON p.id = n.poptavka_id JOIN zakaznik z ON z.id = p.zakaznik_id WHERE n.cislo = %s"),
+    "smlouva": ("Smlouva", "smlouva", "/smlouvy/{}",
+                "SELECT s.cislo AS id, concat_ws(' · ', s.cislo, z.nazev) AS nazev FROM smlouva s "
+                "JOIN zakaznik z ON z.id = s.zakaznik_id WHERE s.cislo = %s"),
+    "montaz": ("Montáž", "montaz", "/montaze/{}",
+               "SELECT m.cislo AS id, concat_ws(' · ', m.cislo, f.nazev) AS nazev FROM montaz m JOIN zakazka z "
+               "ON z.id = m.zakazka_id JOIN poptavka p ON p.id = z.poptavka_id JOIN zakaznik f ON f.id = p.zakaznik_id "
+               "WHERE m.cislo = %s"),
+    "reklamace": ("Reklamace", "reklamace", "/reklamace/{}",
+                  "SELECT s.cislo AS id, concat_ws(' · ', s.cislo, z.nazev) AS nazev FROM servisni_pripad s "
+                  "LEFT JOIN zakaznik z ON z.id = s.firma_id WHERE s.cislo = %s AND s.druh = 'reklamace'"),
+    "servis": ("Servis", "servis", "/servis/{}",
+               "SELECT s.cislo AS id, concat_ws(' · ', s.cislo, z.nazev) AS nazev FROM servisni_pripad s "
+               "LEFT JOIN zakaznik z ON z.id = s.firma_id WHERE s.cislo = %s AND s.druh = 'servis'"),
     "objednavka": ("Objednávka", "objednavka", "/nakup/objednavky/{}",
                    "SELECT o.cislo AS id, concat_ws(' · ', o.cislo, d.nazev) AS nazev FROM objednavka o "
                    "JOIN dodavatel d ON d.id = o.dodavatel_id WHERE o.cislo = %s"),
@@ -85,6 +101,30 @@ def vazby_z_formulare(conn, f):
         if (typ, r["id"]) not in [(a, b) for a, b, _ in vysledek]:
             vysledek.append((typ, r["id"], r["nazev"]))
     return vysledek[:30]
+
+
+def pripad_vazby(conn, typ, zid):
+    """Obchodní případ záznamu z vazby: {'poptavka': číslo, 'zakazka': číslo, 'firma_id': id} (co jde zjistit)."""
+    sql = {
+        "nabidka": "SELECT p.cislo AS poptavka, z.cislo AS zakazka, p.zakaznik_id AS firma_id FROM nabidka n "
+                   "JOIN poptavka p ON p.id = n.poptavka_id LEFT JOIN zakazka z ON z.kalkulace_id = n.kalkulace_id "
+                   "WHERE n.cislo = %s",
+        "smlouva": "SELECT coalesce(pz.cislo, pn.cislo) AS poptavka, z.cislo AS zakazka, s.zakaznik_id AS firma_id "
+                   "FROM smlouva s LEFT JOIN zakazka z ON z.id = s.zakazka_id LEFT JOIN poptavka pz ON pz.id = z.poptavka_id "
+                   "LEFT JOIN nabidka n ON n.id = s.nabidka_id LEFT JOIN poptavka pn ON pn.id = n.poptavka_id "
+                   "WHERE s.cislo = %s",
+        "montaz": "SELECT p.cislo AS poptavka, z.cislo AS zakazka, p.zakaznik_id AS firma_id FROM montaz m "
+                  "JOIN zakazka z ON z.id = m.zakazka_id JOIN poptavka p ON p.id = z.poptavka_id WHERE m.cislo = %s",
+        "reklamace": "SELECT p.cislo AS poptavka, z.cislo AS zakazka, s.firma_id FROM servisni_pripad s "
+                     "LEFT JOIN zakazka z ON z.id = s.zakazka_id LEFT JOIN poptavka p ON p.id = z.poptavka_id "
+                     "WHERE s.cislo = %s",
+        "poptavka": "SELECT p.cislo AS poptavka, NULL AS zakazka, p.zakaznik_id AS firma_id FROM poptavka p "
+                    "WHERE p.cislo = %s",
+        "zakazka": "SELECT p.cislo AS poptavka, z.cislo AS zakazka, p.zakaznik_id AS firma_id FROM zakazka z "
+                   "JOIN poptavka p ON p.id = z.poptavka_id WHERE z.cislo = %s",
+    }.get("reklamace" if typ == "servis" else typ)
+    r = conn.execute(sql, (zid,)).fetchone() if sql else None
+    return dict(r) if r else {}
 
 
 def uloz_vazby(conn, aid, vazby):
@@ -192,6 +232,15 @@ def data(conn, f, kdo):
     vazby = vazby_z_formulare(conn, f)
     pop = next((v[1] for v in vazby if v[0] == "poptavka"), None) or _t(f.get("poptavka"), 50)
     zak = next((v[1] for v in vazby if v[0] == "zakazka"), None) or _t(f.get("zakazka"), 50)
+    if not pop and not zak:                              # úkol k nabídce, smlouvě, montáži… patří i k obchodnímu případu
+        for v in vazby:
+            pr = pripad_vazby(conn, v[0], v[1])
+            if pr.get("zakazka"):
+                zak = pr["zakazka"]
+            if pr.get("poptavka"):
+                pop = pr["poptavka"]
+            if pop or zak:
+                break
     d = {"druh": druh, "typ_id": typ_id, "nazev": _t(f.get("nazev"), 300), "popis": cisty_html(f.get("popis")),
          "soukroma": bool(f.get("soukroma")),
          "misto_lat": lat if druh == "udalost" else None, "misto_lon": lon if druh == "udalost" else None,

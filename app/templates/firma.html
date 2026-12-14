@@ -352,6 +352,57 @@
 </section>
 
 {# ---------- Připravované moduly ---------- #}
+<section class="panel" id="p-prehled" {% if tab != 'prehled' %}hidden{% endif %}>
+<p class="podnadpis pomoc">Všechno, co se u klienta stalo, ze všech modulů na jednom místě – e-maily (přijaté i odeslané
+  z aplikace), SMS, chaty, úkoly, poptávky a nabídky, zakázky, smlouvy, montáže, reklamace, faktury a změny karty.
+  Kliknutím na řádek rozbalíte podrobnosti.</p>
+<div class="osa-filtry radek" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+  <input type="search" id="osa-hledat" placeholder="Hledat v historii…" style="max-width:260px" aria-label="Hledat v historii">
+  {% for k, n in OSA_KAT.items() %}{% set pocet = osa | selectattr('kat', 'equalto', k) | list | length %}{% if pocet %}
+  <label class="osa-filtr"><input type="checkbox" value="{{ k }}" checked> {{ ikona(OSA_IKONY[k], 14) }} {{ n }} <span class="napoveda">{{ pocet }}</span></label>
+  {% endif %}{% endfor %}
+</div>
+<div class="osa" id="osa">
+{% set ns = namespace(den=none) %}
+{% for x in osa %}
+  {% if x.den != ns.den %}{% set ns.den = x.den %}<div class="osa-den">{{ x.den.strftime('%d. %m. %Y') }}</div>{% endif %}
+  <details class="osa-polozka" data-kat="{{ x.kat }}">
+    <summary><span class="osa-cas">{{ x.kdy_text[-5:] }}</span> {{ ikona(x.ikona, 15) }}
+      <span class="osa-nadpis">{{ x.nadpis }}</span>
+      {% if x.ref %}<span class="stitek sedy">{{ x.ref }}</span>{% endif %}
+      <span class="osa-kdo napoveda">{{ x.kdo }}</span></summary>
+    <div class="osa-detail">
+      {% if x.detail %}<pre>{{ x.detail }}</pre>{% endif %}
+      <p class="napoveda">{{ x.kdy_text }}{% if x.kdo %} · {{ x.kdo }}{% endif %}
+        {% if x.url %} · <a href="{{ x.url }}">Otevřít záznam</a>{% endif %}
+        {% if x.ref_url and x.ref_url != x.url %} · <a href="{{ x.ref_url }}">{{ x.ref }}</a>{% endif %}</p>
+    </div>
+  </details>
+{% else %}<p class="napoveda">U klienta zatím nic není.</p>{% endfor %}
+</div>
+{% if osa | length >= 400 and request.query_params.get('osa') != 'vse' %}<p><a class="btn sedy" href="/firmy/{{ z.id }}?tab=prehled&osa=vse">Zobrazit starší</a></p>{% endif %}
+<script>
+(function () {
+  const osa = document.getElementById('osa'), hledat = document.getElementById('osa-hledat');
+  if (!osa) return;
+  function filtruj() {
+    const kat = [...document.querySelectorAll('.osa-filtr input:checked')].map(x => x.value);
+    const q = (hledat.value || '').trim().toLowerCase();
+    osa.querySelectorAll('.osa-polozka').forEach(p => {
+      p.hidden = !kat.includes(p.dataset.kat) || (q && !p.textContent.toLowerCase().includes(q));
+    });
+    osa.querySelectorAll('.osa-den').forEach(d => {
+      let x = d.nextElementSibling, vidim = false;
+      while (x && !x.classList.contains('osa-den')) { if (!x.hidden) vidim = true; x = x.nextElementSibling; }
+      d.hidden = !vidim;
+    });
+  }
+  document.querySelectorAll('.osa-filtr input').forEach(x => x.addEventListener('change', filtruj));
+  hledat.addEventListener('input', filtruj);
+})();
+</script>
+</section>
+
 <section class="panel" id="p-komunikace" {% if tab != 'komunikace' %}hidden{% endif %}>
 {% if smi(u, "aktivity", "cteni") %}
 <h2>Úkoly a události</h2>

@@ -21,7 +21,7 @@ stranky: /firmy, /firmy/:id, /osoby, /osoby/:id, /zakaznici*, /chaty, /posta*
 |---|---|
 | **Základ** | údaje, vztahy (zákazník, dodavatel, B2B partner, projektant, dopravce…), vlastník firmy; **Osoby** (funkce, hlavní kontakt); **Adresy** (sídlo, fakturační, doručovací, provozovna, stavba…) |
 | **Obchod** | poptávky, kalkulace, zakázky; **Nákup** (u dodavatele: dodací lhůta, e-mail pro objednávky, zástupce, materiál v ceníku od této firmy); **Kredit a platby** (limit, splatnost, záloha %, blokace, CRIBIS – zvláštní právo); **Ceník** (cenová hladina a sleva) |
-| **Komunikace** | e-maily ze schránek M365 i odeslané z aplikace, SMS, chaty z webu, úkoly a události, historie změn. Klikem na e-mail firmy nebo osoby napíšete e-mail přímo z aplikace ([Odesílání e-mailů](/navod/k/email)). |
+| **Komunikace** | **Vše u klienta** – časová osa všeho, co se u klienta stalo, ze všech modulů: e-maily (přijaté i odeslané z aplikace, i s textem), SMS, chaty, úkoly (založení i splnění s výsledkem), poptávky, kalkulace a nabídky, zakázky, smlouvy, protokoly, montáže, reklamace a servis, faktury a změny karty. Řádek rozkliknete na podrobnosti a odkaz na záznam; nahoře filtr podle oblasti a hledání. Dál podzáložky Komunikace a úkoly (e-maily, SMS, chaty, úkoly) a Historie změn karty. Klikem na e-mail firmy nebo osoby napíšete e-mail přímo z aplikace ([Odesílání e-mailů](/navod/k/email)). |
 | **Reklamace, Servis** | připravuje se |
 | **Dokumenty** | smlouvy, výpisy, doklady (do 25 MB) + přílohy poptávek |
 

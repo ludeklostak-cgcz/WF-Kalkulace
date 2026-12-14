@@ -479,6 +479,36 @@ def oznac_odeslanou(conn, kdo, p, k):
                 {"stav": "odeslano"})
     if p["stav"] in ("nova", "v_reseni"):
         pp.poptavka_stav(conn, kdo, p["cislo"], "nabidka", f"odeslána nabídka V{k['verze']}")
+    ukol_ozvat_se(conn, kdo, p, k)
+
+
+def ukol_ozvat_se(conn, kdo, p, k):
+    """Úkol pro vlastníka poptávky: ozvat se klientovi k odeslané nabídce (pravidlo „ozvat_se_po_nabidce“)."""
+    from . import pravidla
+    if not pravidla.plati("ozvat_se_po_nabidce"):
+        return None
+    import datetime as dt
+    from . import aktivity as ak
+    from .montaze import lhuta
+    from .nabidky import posledni_k_verzi
+    n = posledni_k_verzi(conn, k["id"])
+    oznaceni = n["cislo"] if n else f"V{k['verze']} ({p['kod_op'] or p['cislo']})"
+    resitel = conn.execute("SELECT email FROM uzivatel WHERE email = %s AND aktivni",
+                           (p.get("vlastnik") or p.get("obchodnik") or kdo,)).fetchone()
+    osoba = conn.execute("SELECT osoba_id FROM kontakt WHERE id = %s", (p["kontakt_id"],)).fetchone() \
+        if p.get("kontakt_id") else None
+    firma = conn.execute("SELECT nazev FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+    termin = lhuta(dt.datetime.now(ak.PRAHA).replace(hour=9, minute=0, second=0, microsecond=0),
+                   pravidla.hodnota("ozvat_se_po_nabidce", "pracovnich_dnu"))
+    vazby = [("nabidka", n["cislo"], f"{n['cislo']} · {firma['nazev']}")] if n else []
+    vazby.append(("poptavka", p["cislo"], f"{p['cislo']} · {firma['nazev']}"))
+    return ak.zaloz(conn, kdo, {
+        "druh": "ukol", "nazev": f"Ozvat se klientovi k nabídce {oznaceni} – {firma['nazev']}",
+        "popis": "<p>Zeptat se klienta, zda nabídku obdržel, je s ní spokojen a má zájem o spolupráci. "
+                 "Výsledek zapište do úkolu; při zájmu domluvte další krok (úprava nabídky, zaměření, smlouva).</p>",
+        "resitel": resitel["email"] if resitel else kdo, "priorita": "normalni", "zacatek": termin,
+        "firma_id": p["zakaznik_id"], "osoba_id": osoba["osoba_id"] if osoba else None, "poptavka_id": p["id"],
+        "_vazby": vazby})
 
 
 def oznac_prijatou(conn, kdo, p, k):

@@ -93,7 +93,7 @@
     {% endfor %}
   </div>
   {% if VAZBY %}<p><button type="button" class="btn sedy maly" id="vazba-pridat">+ Přidat vazbu</button>
-    <span class="napoveda pomoc">poptávka, zakázka, objednávka, produkt, skladová karta, dodavatel, marketingová akce, ceník, zdroj…</span></p>
+    <span class="napoveda pomoc">poptávka, nabídka, zakázka, smlouva, montáž, reklamace, servis, objednávka, produkt, skladová karta, dodavatel…</span></p>
   <template id="vazba-sablona"><div class="vazba-radek">
     <select name="vazba_typ" aria-label="Typ vazby">{% for k, x in VAZBY.items() %}<option value="{{ k }}" data-vyber="{{ x.vyber }}">{{ x.nazev }}</option>{% endfor %}</select>
     {{ vyber_zaznam('vazba_id', (VAZBY.values() | list)[0].vyber, none, '') }}

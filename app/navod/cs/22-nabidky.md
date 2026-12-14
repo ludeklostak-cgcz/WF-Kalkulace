@@ -24,7 +24,8 @@ Kalkulace slouží jen k výpočtu a schválení – odesílání a přijetí na
 
 !!! auto "Aplikace udělá sama"
     Po odeslání uloží PDF nabídky k přílohám poptávky, nabídku **uzamkne** (už nejde měnit) a e-mail zapíše do komunikace
-    firmy. Poptávka přejde do stavu *Nabídka odeslána*.
+    firmy (Komunikace → Vše u klienta). Poptávka přejde do stavu *Nabídka odeslána* a vlastník poptávky dostane úkol
+    **ozvat se klientovi** k nabídce (za 5 pracovních dnů).
 
 ## Změna po odeslání
 

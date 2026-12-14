@@ -117,6 +117,9 @@ def aktivita_nova(request: Request, druh: str = "ukol", firma: str = "", poptavk
             r = conn.execute(ak.VAZBY[typ][3], (zid,)).fetchone()
             if r:
                 predvyplneno["vazby"].append({"typ": typ, "id": r["id"], "nazev": r["nazev"]})
+                pr = ak.pripad_vazby(conn, typ, r["id"])
+                if pr.get("firma_id") and not firma:
+                    firma = str(pr["firma_id"])
         if firma.isdigit():
             r = conn.execute("SELECT id, nazev FROM zakaznik WHERE id = %s", (int(firma),)).fetchone()
             if r:

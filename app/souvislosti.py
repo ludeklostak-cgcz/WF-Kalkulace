@@ -36,7 +36,8 @@ STRANKY = [
 MODUL = {"poptavka": "poptavky", "kalkulace": "kalkulace", "firma": "zakaznici", "osoba": "zakaznici",
          "zakazka": "zakazky", "aktivita": "aktivity", "nabidka": "kalkulace", "smlouva": "smlouvy",
          "protokol": "protokoly", "objednavka": "nakup", "preprava": "logistika", "karta": "sklad",
-         "produkt": "produkty", "faktura": "faktury", "montaz": "montaze", "reklamace": "reklamace", "servis": "servis"}
+         "produkt": "produkty", "faktura": "faktury", "montaz": "montaze", "reklamace": "reklamace", "servis": "servis",
+         "email": "zakaznici"}
 
 VYCHOZI_STAV = {"skryt": False, "historie": True, "souvislosti": True}
 
@@ -137,7 +138,8 @@ def _hodnota(v):
         return f"{v:,.0f}".replace(",", "\u00a0") if float(v).is_integer() else f"{v:,.2f}".replace(",", "\u00a0").replace(".", ",")
     if isinstance(v, (dict, list)):
         return "…"
-    t = str(v)
+    t = re.sub(r"<[^>]+>", " ", str(v)).strip()             # formátovaný popis (HTML) jako prostý text
+    t = re.sub(r"\s+", " ", t)
     return t if len(t) <= 40 else t[:38] + "…"
 
 
@@ -379,58 +381,108 @@ def _vazby_aktivity(conn, aid):
     return sk
 
 
+def _sk_emaily(conn, kde, arg, nazev="E-maily"):
+    radky = conn.execute(f"SELECT e.id, e.smer, e.predmet, e.kdy, e.od, e.komu FROM email_zprava e WHERE {kde} "
+                         "ORDER BY e.kdy DESC LIMIT 15", arg).fetchall()
+    return _skupina(nazev, "email", "email", radky, lambda x: x["predmet"] or "(bez předmětu)",
+                    lambda x: f"/posta/{x['id']}",
+                    lambda x: ("odesláno → " + ", ".join(x["komu"] or [])[:60] if x["smer"] == "out" else "přijato ← "
+                               + (x["od"] or "")) + " · " + x["kdy"].astimezone(PRAHA).strftime("%d. %m. %Y"))
+
+
+def pripad(conn, druh, r):
+    """Id poptávky = obchodního případu, do kterého záznam patří (None, když do žádného)."""
+    if druh == "poptavka":
+        return r["id"]
+    if druh in ("kalkulace", "nabidka", "zakazka", "montaz"):
+        return r.get("poptavka_id")
+    zid = None
+    if druh == "aktivita":
+        if r["poptavka_id"]:
+            return r["poptavka_id"]
+        zid = r["zakazka_id"]
+        if not zid:
+            from .aktivity import pripad_vazby
+            for v in conn.execute("SELECT typ, zaznam_id FROM aktivita_vazba WHERE aktivita_id = %s ORDER BY id",
+                                  (r["id"],)):
+                c = pripad_vazby(conn, v["typ"], v["zaznam_id"]).get("poptavka")
+                if c:
+                    x = conn.execute("SELECT id FROM poptavka WHERE cislo = %s", (c,)).fetchone()
+                    return x["id"] if x else None
+            return None
+    elif druh == "smlouva":
+        if r["nabidka_id"] and not r["zakazka_id"]:
+            x = conn.execute("SELECT poptavka_id FROM nabidka WHERE id = %s", (r["nabidka_id"],)).fetchone()
+            return x["poptavka_id"] if x else None
+        zid = r["zakazka_id"]
+    elif druh in ("protokol", "reklamace", "servis", "preprava"):
+        zid = r.get("zakazka_id")
+    if zid:
+        x = conn.execute("SELECT poptavka_id FROM zakazka WHERE id = %s", (zid,)).fetchone()
+        return x["poptavka_id"] if x else None
+    return None
+
+
+def _retez(conn, pid, druh, r):
+    """Celý obchodní případ v pořadí od nejdál pokročilého kroku: zakázka → nabídky → kalkulace → poptávka,
+    pak smlouvy, protokoly, montáže, reklamace, servis, faktury, přepravy, úkoly a e-maily."""
+    c = conn.execute("SELECT cislo FROM poptavka WHERE id = %s", (pid,)).fetchone()
+    if not c:
+        return []
+    cislo = c["cislo"]
+    zak = "SELECT id FROM zakazka WHERE poptavka_id = %(p)s"
+    a = {"p": pid, "c": cislo}
+    s = [_sk_zakazky(conn, "z.poptavka_id = %s", (pid,)),
+         _sk_nabidky(conn, "poptavka_id = %s AND stav <> 'zrusena'", (pid,)),
+         _sk_kalkulace(conn, pid, cislo),
+         _sk_poptavky(conn, "id = %s", (pid,), "Poptávka"),
+         _sk_smlouvy(conn, f"s.zakazka_id IN ({zak}) OR s.nabidka_id IN (SELECT id FROM nabidka WHERE poptavka_id = %(p)s)", a),
+         _sk_protokoly(conn, f"zakazka_id IN ({zak})", a),
+         _sk_montaze(conn, f"m.zakazka_id IN ({zak})", a),
+         _sk_servis(conn, f"s.zakazka_id IN ({zak})", a, "reklamace"),
+         _sk_servis(conn, f"s.zakazka_id IN ({zak})", a, "servis"),
+         _sk_faktury(conn, f"poptavka_id = %(p)s OR zakazka_id IN ({zak})", a),
+         _sk_prepravy(conn, f"zakazka_id IN ({zak})", a),
+         _sk_aktivity(conn, f"a.poptavka_id = %(p)s OR a.zakazka_id IN ({zak}) OR EXISTS (SELECT 1 FROM aktivita_vazba v "
+                            "WHERE v.aktivita_id = a.id AND ((v.typ = 'poptavka' AND v.zaznam_id = %(c)s) OR "
+                            "(v.typ = 'nabidka' AND v.zaznam_id IN (SELECT cislo FROM nabidka WHERE poptavka_id = %(p)s))))",
+                      a),
+         _sk_emaily(conn, f"e.poptavka_id = %(p)s OR e.zakazka_id IN ({zak})", a)]
+    if druh == "aktivita":
+        s[11] = dict(s[11], nazev="Další úkoly a události případu")
+    return s
+
+
 def souvislosti(conn, druh, r):
+    """Skupiny pravého panelu. U záznamů obchodního případu vždy firma, kontaktní osoba a celý řetězec případu
+    (nejpokročilejší krok nahoře), aby šlo z každého kroku – i z úkolu – prokliknout na nabídku, zakázku atd."""
     s = []
-    if druh in ("poptavka", "kalkulace"):
-        pid = r["id"] if druh == "poptavka" else r["poptavka_id"]
-        cislo = r["cislo"]
-        s += [_sk_firma(conn, r["zakaznik_id"]), _sk_osoba(conn, r.get("kontakt_id"))]
-        if druh == "kalkulace":
-            s.append(_sk_poptavky(conn, "id = %s", (pid,), "Poptávka"))
-            s.append(_sk_kalkulace(conn, pid, cislo, krome=r["verze"]))
-            s.append(_sk_nabidky(conn, "kalkulace_id = %s", (r["id"],)))
-            s.append(_sk_zakazky(conn, "z.kalkulace_id = %s", (r["id"],)))
+    pid = pripad(conn, druh, r)
+    if druh == "aktivita":
+        vazby = _vazby_aktivity(conn, r["id"])                # přímo navázané záznamy – nejdůležitější
+        s.append(dict(vazby, nazev="Navázáno na"))
+        s.append(_sk_firma(conn, r["firma_id"]))
+        osoba = conn.execute("SELECT id, jmeno FROM osoba WHERE id = %s", (r["osoba_id"],)).fetchall() if r["osoba_id"] else []
+        s.append(_skupina("Kontaktní osoba", "zakaznici", "osoba", osoba, lambda x: x["jmeno"], lambda x: f"/osoby/{x['id']}"))
+        if pid:
+            s += _retez(conn, pid, druh, r)
         else:
-            s.append(_sk_kalkulace(conn, pid, cislo))
-            s.append(_sk_nabidky(conn, "poptavka_id = %s", (pid,)))
-            s.append(_sk_zakazky(conn, "z.poptavka_id = %s", (pid,)))
-            s.append(_sk_smlouvy(conn, "s.zakazka_id IN (SELECT id FROM zakazka WHERE poptavka_id = %(p)s) OR "
-                                       "s.nabidka_id IN (SELECT id FROM nabidka WHERE poptavka_id = %(p)s)", {"p": pid}))
-            s.append(_sk_protokoly(conn, "zakazka_id IN (SELECT id FROM zakazka WHERE poptavka_id = %s)", (pid,)))
-            s.append(_sk_faktury(conn, "poptavka_id = %(p)s OR zakazka_id IN (SELECT id FROM zakazka WHERE poptavka_id = %(p)s)",
-                                 {"p": pid}))
-            s.append(_sk_aktivity(conn, "a.poptavka_id = %(p)s OR EXISTS (SELECT 1 FROM aktivita_vazba v WHERE "
-                                        "v.aktivita_id = a.id AND v.typ = 'poptavka' AND v.zaznam_id = %(c)s)",
-                                  {"p": pid, "c": cislo}))
-    elif druh == "zakazka":
-        zid = r["id"]
-        s += [_sk_firma(conn, r["zakaznik_id"]), _sk_poptavky(conn, "id = %s", (r["poptavka_id"],), "Poptávka")]
-        k = conn.execute("SELECT verze, varianta, stav, cena FROM kalkulace WHERE id = %s", (r["kalkulace_id"],)).fetchall()
-        from .kalkulace import STAVY as SK
-        s.append(_skupina("Kalkulace", "kalkulace", "kalkulace", k,
-                          lambda x: f"V{x['verze']}" + (f" – {x['varianta']}" if x["varianta"] else ""),
-                          lambda x: f"/poptavky/{r['poptavka_cislo']}/kalkulace/{x['verze']}",
-                          lambda x: f"{SK.get(x['stav'], x['stav'])} · {_kc(x['cena'])}"))
-        s.append(_sk_nabidky(conn, "kalkulace_id = %s", (r["kalkulace_id"],)))
-        s.append(_sk_smlouvy(conn, "s.zakazka_id = %s", (zid,)))
-        s.append(_sk_protokoly(conn, "zakazka_id = %s", (zid,)))
-        s.append(_sk_faktury(conn, "zakazka_id = %s", (zid,)))
-        s.append(_sk_prepravy(conn, "zakazka_id = %s", (zid,)))
-        s.append(_sk_montaze(conn, "m.zakazka_id = %s", (zid,)))
-        s.append(_sk_servis(conn, "s.zakazka_id = %(z)s", {"z": zid}, "reklamace"))
-        s.append(_sk_servis(conn, "s.zakazka_id = %(z)s", {"z": zid}, "servis"))
-        s.append(_sk_karty(conn, "k.id IN (SELECT karta_id FROM rezervace WHERE zakazka_id = %s)", (zid,),
-                           "Materiál v rezervaci"))
-        s.append(_sk_aktivity(conn, "a.zakazka_id = %(z)s OR EXISTS (SELECT 1 FROM aktivita_vazba v WHERE "
-                                    "v.aktivita_id = a.id AND v.typ = 'zakazka' AND v.zaznam_id = %(c)s)",
-                              {"z": zid, "c": r["cislo"]}))
+            if r["zakazka_id"]:
+                s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
+    elif druh in ("poptavka", "kalkulace", "nabidka", "zakazka"):
+        p = conn.execute("SELECT zakaznik_id, kontakt_id FROM poptavka WHERE id = %s", (pid,)).fetchone()
+        s += [_sk_firma(conn, p["zakaznik_id"]), _sk_osoba(conn, p["kontakt_id"])]
+        s += _retez(conn, pid, druh, r)
+        if druh == "zakazka":
+            s.append(_sk_karty(conn, "k.id IN (SELECT karta_id FROM rezervace WHERE zakazka_id = %s)", (r["id"],),
+                               "Materiál v rezervaci"))
     elif druh == "firma":
         fid = r["id"]
         s.append(_sk_osoby_firmy(conn, fid))
-        s.append(_sk_poptavky(conn, "zakaznik_id = %s AND smazano IS NULL", (fid,)))
         s.append(_sk_zakazky(conn, "p.zakaznik_id = %s", (fid,)))
         s.append(_sk_nabidky(conn, "poptavka_id IN (SELECT id FROM poptavka WHERE zakaznik_id = %s AND smazano IS NULL)",
                              (fid,)))
+        s.append(_sk_poptavky(conn, "zakaznik_id = %s AND smazano IS NULL", (fid,)))
         s.append(_sk_smlouvy(conn, "s.zakaznik_id = %s", (fid,)))
         s.append(_sk_protokoly(conn, "zakaznik_id = %s", (fid,)))
         s.append(_sk_faktury(conn, "firma_id = %s", (fid,)))
@@ -442,6 +494,7 @@ def souvislosti(conn, druh, r):
         s.append(_sk_servis(conn, "s.firma_id = %(f)s", {"f": fid}, "reklamace"))
         s.append(_sk_servis(conn, "s.firma_id = %(f)s", {"f": fid}, "servis"))
         s.append(_sk_aktivity(conn, "a.firma_id = %s", (fid,)))
+        s.append(_sk_emaily(conn, "e.firma_id = %s", (fid,), "Poslední e-maily"))
     elif druh == "osoba":
         oid = r["id"]
         firmy = conn.execute("SELECT z.id, z.nazev, k.funkce FROM kontakt k JOIN zakaznik z ON z.id = k.zakaznik_id "
@@ -450,42 +503,18 @@ def souvislosti(conn, druh, r):
                           lambda x: x["funkce"] or ""))
         s.append(_sk_poptavky(conn, "kontakt_id IN (SELECT id FROM kontakt WHERE osoba_id = %s) AND smazano IS NULL", (oid,)))
         s.append(_sk_aktivity(conn, "a.osoba_id = %s", (oid,)))
-    elif druh == "aktivita":
-        s.append(_sk_firma(conn, r["firma_id"]))
-        osoba = conn.execute("SELECT id, jmeno FROM osoba WHERE id = %s", (r["osoba_id"],)).fetchall() if r["osoba_id"] else []
-        s.append(_skupina("Osoba", "zakaznici", "osoba", osoba, lambda x: x["jmeno"], lambda x: f"/osoby/{x['id']}"))
-        if r["poptavka_id"]:
-            s.append(_sk_poptavky(conn, "id = %s", (r["poptavka_id"],), "Poptávka"))
-        if r["zakazka_id"]:
-            s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-        s.append(_vazby_aktivity(conn, r["id"]))
-    elif druh == "nabidka":
-        s.append(_sk_firma(conn, r["zakaznik_id"]))
-        s.append(_sk_poptavky(conn, "id = %s", (r["poptavka_id"],), "Poptávka"))
-        if r["kalkulace_id"]:
-            k = conn.execute("SELECT verze, varianta, stav, cena FROM kalkulace WHERE id = %s", (r["kalkulace_id"],)).fetchall()
-            from .kalkulace import STAVY as SK
-            s.append(_skupina("Kalkulace", "kalkulace", "kalkulace", k,
-                              lambda x: f"V{x['verze']}" + (f" – {x['varianta']}" if x["varianta"] else ""),
-                              lambda x: f"/poptavky/{r['poptavka_cislo']}/kalkulace/{x['verze']}",
-                              lambda x: f"{SK.get(x['stav'], x['stav'])} · {_kc(x['cena'])}"))
-            s.append(_sk_zakazky(conn, "z.kalkulace_id = %s", (r["kalkulace_id"],)))
-        s.append(_sk_smlouvy(conn, "s.nabidka_id = %s", (r["id"],)))
+        s.append(_sk_emaily(conn, "e.osoba_id = %s", (oid,)))
     elif druh == "smlouva":
         s.append(_sk_firma(conn, r["zakaznik_id"]))
-        if r["zakazka_id"]:
-            s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-        if r["nabidka_id"]:
-            s.append(_sk_nabidky(conn, "id = %s", (r["nabidka_id"],)))
         if r["nadrazena_id"]:
             s.append(dict(_sk_smlouvy(conn, "s.id = %s", (r["nadrazena_id"],)), nazev="Hlavní smlouva"))
         s.append(dict(_sk_smlouvy(conn, "s.nadrazena_id = %s", (r["id"],)), nazev="Dodatky"))
+        if pid:
+            s += _retez(conn, pid, druh, r)
     elif druh == "protokol":
         s.append(_sk_firma(conn, r["zakaznik_id"]))
-        s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-        s.append(_sk_poptavky(conn, "id = (SELECT poptavka_id FROM zakazka WHERE id = %s)", (r["zakazka_id"],), "Poptávka"))
-        s.append(dict(_sk_protokoly(conn, "zakazka_id = %s AND id <> %s", (r["zakazka_id"], r["id"])),
-                      nazev="Další protokoly zakázky"))
+        if pid:
+            s += _retez(conn, pid, druh, r)
     elif druh == "objednavka":
         s.append(_sk_firma(conn, r["dodavatel_firma_id"], "Dodavatel"))
         s.append(_sk_karty(conn, "k.id IN (SELECT karta_id FROM objednavka_polozka WHERE objednavka_id = %s)", (r["id"],),
@@ -493,11 +522,10 @@ def souvislosti(conn, druh, r):
         s.append(_sk_prepravy(conn, "objednavka_id = %s", (r["id"],)))
     elif druh == "preprava":
         s.append(_sk_firma(conn, r["dopravce_id"], "Dopravce"))
-        if r["zakazka_id"]:
-            s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-            s.append(_sk_poptavky(conn, "id = (SELECT poptavka_id FROM zakazka WHERE id = %s)", (r["zakazka_id"],), "Poptávka"))
         if r["objednavka_id"]:
             s.append(_sk_objednavky(conn, "o.id = %s", (r["objednavka_id"],)))
+        if pid:
+            s += _retez(conn, pid, druh, r)
     elif druh in ("karta", "produkt"):
         kid = r["id"]
         firma = conn.execute("SELECT firma_id FROM dodavatel WHERE id = %s", (r["dodavatel_id"],)).fetchone() \
@@ -511,32 +539,31 @@ def souvislosti(conn, druh, r):
         s.append(_sk_objednavky(conn, "o.id IN (SELECT objednavka_id FROM objednavka_polozka WHERE karta_id = %s)", (kid,)))
     elif druh == "montaz":
         s.append(_sk_firma(conn, r["zakaznik_id"], "Zákazník"))
-        s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-        s.append(_sk_poptavky(conn, "id = %s", (r["poptavka_id"],), "Poptávka"))
         ceta = conn.execute("SELECT id, nazev, firma_id FROM zdroj WHERE id = %s", (r["ceta_id"],)).fetchall() if r["ceta_id"] else []
         s.append(_skupina("Četa", "montaz", "", ceta, lambda x: x["nazev"], lambda x: f"/zdroje/{x['id']}"))
         if ceta and ceta[0]["firma_id"]:
             s.append(_sk_firma(conn, ceta[0]["firma_id"], "Firma čety"))
-        s.append(_sk_prepravy(conn, "zakazka_id = %s", (r["zakazka_id"],)))
-        s.append(dict(_sk_montaze(conn, "m.zakazka_id = %s AND m.id <> %s", (r["zakazka_id"], r["id"])),
-                      nazev="Další montáže zakázky"))
-        s.append(_sk_aktivity(conn, "a.id = %(a)s OR (a.zakazka_id = %(z)s AND a.typ_id IN (SELECT id FROM ciselnik_hodnota "
-                                    "WHERE ciselnik = 'typ_udalosti' AND kod = 'montaz'))",
-                              {"a": r["aktivita_id"] or 0, "z": r["zakazka_id"]}))
+        s += _retez(conn, pid, druh, r)
     elif druh in ("reklamace", "servis"):
         s.append(_sk_firma(conn, r["firma_id"], "Zákazník"))
-        if r["zakazka_id"]:
-            s.append(_sk_zakazky(conn, "z.id = %s", (r["zakazka_id"],)))
-            s.append(_sk_montaze(conn, "m.zakazka_id = %s", (r["zakazka_id"],)))
-            s.append(_sk_protokoly(conn, "zakazka_id = %s", (r["zakazka_id"],)))
-            jiny = "servis" if druh == "reklamace" else "reklamace"
-            s.append(_sk_servis(conn, "s.zakazka_id = %(z)s", {"z": r["zakazka_id"]}, jiny))
         if r["ceta_id"]:
             ceta = conn.execute("SELECT id, nazev FROM zdroj WHERE id = %s", (r["ceta_id"],)).fetchall()
             s.append(_skupina("Četa", "montaz", "", ceta, lambda x: x["nazev"], lambda x: f"/zdroje/{x['id']}"))
         if r["aktivita_id"]:
             s.append(_sk_aktivity(conn, "a.id = %s", (r["aktivita_id"],)))
+        if pid:
+            s += _retez(conn, pid, druh, r)
     return s
+
+
+def bez_opakovani(skupiny, cesta):
+    """Každý záznam jen jednou (v první skupině) a bez odkazu na sebe sama."""
+    videno, out = {cesta}, []
+    for g in skupiny:
+        pol = [p for p in g["polozky"] if p["url"] not in videno]
+        videno.update(p["url"] for p in pol)
+        out.append(dict(g, polozky=pol))
+    return out
 
 
 def pro_uzivatele(u, skupiny):
@@ -566,4 +593,18 @@ def panel(conn, u, cesta):
         return None
     if not z:
         return None
-    return {"druh": druh, "historie": historie(conn, druh, z), "souvislosti": pro_uzivatele(u, souvislosti(conn, druh, z))}
+    return {"druh": druh, "historie": historie(conn, druh, z),
+            "souvislosti": pro_uzivatele(u, bez_opakovani(souvislosti(conn, druh, z), cesta.split("?")[0])),
+            "novy_ukol": novy_ukol(u, druh, klice[0], cesta.split("?")[0])}
+
+
+def novy_ukol(u, druh, klic, cesta):
+    """Odkaz „+ Úkol k tomuto záznamu“ – úkol se rovnou naváže (a přes vazbu i na firmu a obchodní případ)."""
+    if not prava.smi(u, "aktivity", "zapis"):
+        return ""
+    from urllib.parse import quote
+    par = {"poptavka": f"poptavka={klic}", "kalkulace": f"poptavka={klic}", "zakazka": f"zakazka={klic}",
+           "firma": f"firma={klic}", "osoba": f"osoba={klic}", "nabidka": f"vazba=nabidka:{klic}",
+           "smlouva": f"vazba=smlouva:{klic}", "montaz": f"vazba=montaz:{klic}", "reklamace": f"vazba=reklamace:{klic}",
+           "servis": f"vazba=servis:{klic}", "objednavka": f"vazba=objednavka:{klic}"}.get(druh)
+    return f"/aktivity/nova?druh=ukol&{par}&zpet={quote(cesta)}" if par else ""

@@ -97,6 +97,14 @@ PRAVIDLA = [
      "popis": "Změna schválené kalkulace = nová verze; ruční korekce se do nové verze přenáší. Do nabídky a "
               "obchodního případu jde vždy poslední schválená verze.",
      "kde": "Kalkulace.", "vypinatelne": False, "parametry": []},
+    {"kod": "ozvat_se_po_nabidce", "oblast": "obchod", "stav": "plati",
+     "nazev": "Úkol ozvat se klientovi po odeslání nabídky",
+     "popis": "Když nabídka odejde klientovi (e-mailem z aplikace nebo „Odesláno jinak“), založí se vlastníkovi "
+              "poptávky úkol zeptat se klienta, zda je s nabídkou spokojen a má zájem o spolupráci. Úkol je navázaný "
+              "na nabídku, firmu a kontaktní osobu. Vypnutím pravidla se úkol nezakládá.",
+     "kde": "Nabídky – po odeslání klientovi.", "vypinatelne": True,
+     "parametry": [{"klic": "pracovnich_dnu", "nazev": "Termín úkolu", "typ": "cislo", "vychozi": 5, "min": 1,
+                    "max": 30, "jednotka": "prac. dny"}]},
     {"kod": "brana_zalohy", "oblast": "zakazky", "stav": "plati",
      "nazev": "Brána zálohy",
      "popis": "Dokud není uhrazená zálohová faktura (z iDokladu přes Make nebo ručně), nejde zakázku posunout "

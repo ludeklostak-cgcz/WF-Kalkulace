@@ -14,12 +14,12 @@ router = APIRouter()
 
 ZALOZKY = [("zaklad", "Základ", "zakaznik"), ("osoby", "Osoby", "zakaznici"), ("adresy", "Adresy", "mapa"),
            ("obchod", "Obchod", "poptavky"), ("nakup", "Nákup", "nakup"), ("kredit", "Kredit a platby", "kredit"),
-           ("cenik", "Ceník", "cenik"), ("komunikace", "Komunikace a úkoly", "email"), ("reklamace", "Reklamace", "reklamace"),
+           ("cenik", "Ceník", "cenik"), ("prehled", "Vše u klienta", "historie"), ("komunikace", "Komunikace a úkoly", "email"), ("reklamace", "Reklamace", "reklamace"),
            ("servis", "Servis", "servis"), ("historie", "Historie", "historie"), ("dokumenty", "Dokumenty", "dokumenty")]
 # hlavní záložky karty firmy a jejich podzáložky (Luděk 11. 12. 2026)
 SKUPINY = [("zakladni", "Základ", "zakaznik", ("zaklad", "osoby", "adresy")),
            ("obchodni", "Obchod", "poptavky", ("obchod", "nakup", "kredit", "cenik")),
-           ("komunikacni", "Komunikace", "email", ("komunikace", "historie")),
+           ("komunikacni", "Komunikace", "email", ("prehled", "komunikace", "historie")),
            ("reklamace", "Reklamace", "reklamace", ("reklamace",)),
            ("servis", "Servis", "servis", ("servis",)),
            ("dokumenty", "Dokumenty", "dokumenty", ("dokumenty",))]
@@ -74,6 +74,9 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
             "WHERE dodavatel_firma_id = %s AND do_verze IS NULL ORDER BY id", (fid,)).fetchall() \
             if prava.smi(u, "cenik", "cteni") else None
         ctx["dokumenty"], ctx["dokumenty_poptavek"] = firmy.dokumenty(conn, fid)
+        from . import casova_osa
+        ctx["osa"] = casova_osa.osa(conn, u, fid, limit=3000 if request.query_params.get("osa") == "vse" else 400)
+        ctx["OSA_KAT"], ctx["OSA_IKONY"] = casova_osa.KATEGORIE, casova_osa.IKONY
         from . import aktivity
         ctx["aktivity"] = aktivity.seznam(conn, stav="", firma_id=fid, vlastnik=prava.jen_moje(u, "aktivity"),
                                           limit=200) if prava.smi(u, "aktivity", "cteni") else []

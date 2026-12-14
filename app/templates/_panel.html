@@ -36,6 +36,7 @@
 </details>
 <details class="panel-sekce" data-sekce="souvislosti" {% if stav.souvislosti %}open{% endif %}>
   <summary>{{ ikona('dokumenty', 16) }} Souvislosti <span class="pocet">{{ souvislosti | sum(attribute='polozky', start=[]) | length }}</span></summary>
+  {% if novy_ukol %}<p style="margin:4px 2px 8px"><a class="btn maly sedy" href="{{ novy_ukol }}">{{ ikona('plus', 14) }} Úkol k tomuto záznamu</a></p>{% endif %}
   {% for g in souvislosti %}
   <div class="panel-skupina">
     <div class="ps-nadpis">{{ ikona(g.ikona, 14) }} {{ g.nazev }} <span class="napoveda">{{ g.polozky | length }}</span></div>

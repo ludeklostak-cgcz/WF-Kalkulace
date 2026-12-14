@@ -335,6 +335,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   (`POST /nabidky/{c}/odeslano`, `/nabidky/{c}/prijato` → stejná logika jako u kalkulace); u kalkulace výrobku se šablonou
   nabídky zůstává jen Připravit nabídku / odkaz na ni. U výrobků bez šablony (RD, Jiné) tlačítka u kalkulace zůstávají.
   Okno e-mailu nabídky se vrací na nabídku.
+- 1.12.0: KLIENT A OBCHODNÍ PŘÍPAD V SOUVISLOSTECH. Karta firmy → Komunikace → „Vše u klienta“ (`app/casova_osa.py`):
+  časová osa ze všech modulů (e-maily vč. textu, SMS, chaty, úkoly založené/splněné, události poptávek, nabídky, události
+  zakázek, smlouvy, protokoly, montáže, reklamace/servis, faktury, audit karty), každý zdroj podle práva čtení, filtr
+  kategorií a hledání, rozbalení s podrobnostmi a odkazem; 400 položek, „Zobrazit starší“ (`?osa=vse`). Pravý panel
+  (`souvislosti.py`): `pripad()` najde obchodní případ záznamu (i úkolu přes vazby), `_retez()` = zakázka → nabídky →
+  kalkulace → poptávka → smlouvy, protokoly, montáže, reklamace, servis, faktury, přepravy, úkoly, e-maily; u úkolu
+  nahoře „Navázáno na“; `bez_opakovani` (každý odkaz jednou, ne na sebe); „Úkol k tomuto záznamu“ (`novy_ukol`).
+  Vazby úkolů nově i na nabídku, smlouvu, montáž, reklamaci, servis (`aktivity.VAZBY`, výběry, `pripad_vazby` doplní
+  poptávku/zakázku/firmu). Pravidlo `ozvat_se_po_nabidce` (Platí, 5 prac. dnů): po odeslání nabídky úkol vlastníkovi
+  poptávky navázaný na nabídku, firmu a osobu (`kalkulace.ukol_ozvat_se`).
 
 ## Vzhled (v0.43.0)
 

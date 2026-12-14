@@ -34,7 +34,14 @@ Na každé **kartě záznamu** (poptávka, kalkulace, firma, osoba, zakázka, ú
 
 - **Vlastník** – kdo má kartu na starosti; kdo má právo, může ho tu změnit (viz [Práva, vlastník karty a koš](/navod/k/ovladani-prava)).
 - **Historie** – kdo, kdy a co se záznamem udělal (založení, změny polí, stavy, schválení…). Ukazuje 12 posledních, pod nimi **Zobrazit vše**.
-- **Souvislosti** – přímé odkazy na navázané záznamy v jiných modulech (firma, kontaktní osoba, kalkulace, nabídky, zakázka, smlouvy, protokoly, faktury, úkoly, objednávky, přepravy, materiál). Nemusíte chodit přes menu a seznam – kliknete a jste tam.
+- **Souvislosti** – přímé odkazy na navázané záznamy v jiných modulech. U všeho, co patří k obchodnímu případu
+  (poptávka, kalkulace, nabídka, zakázka, smlouva, montáž, reklamace i úkol k nim), vidíte vždy **celý případ**:
+  firmu a kontaktní osobu a pak kroky od nejdál pokročilého – zakázka, nabídky, kalkulace, poptávka – a dál smlouvy,
+  protokoly, montáže, reklamace, faktury, přepravy, úkoly a e-maily. Každý záznam je v panelu jen jednou.
+- U úkolu je nahoře skupina **Navázáno na** – záznam, ke kterému úkol patří (např. nabídka, ke které se máte klientovi
+  ozvat).
+- Tlačítkem **Úkol k tomuto záznamu** v panelu založíte úkol rovnou navázaný na otevřený záznam (a tím i na firmu
+  a obchodní případ).
 
 Obě části jdou rozbalit a sbalit, celý panel zavřete šipkou nahoře (zůstane úzký pruh). **Aplikace si stav pamatuje pro váš účet.** Na menší obrazovce je panel jen pruh u okraje – kliknutím se vysune.
 
