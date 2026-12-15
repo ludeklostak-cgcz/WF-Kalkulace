@@ -354,6 +354,7 @@ def nastaveni_cribis(request: Request, overit: str = "", u=Depends(auth.pravo("s
                             "AND stav <> 'chyba') AS a FROM cribis_lustrace WHERE kdy > now() - interval '30 days'").fetchone()
     return _stranka(request, "nastaveni_cribis.html", u, zapnuto=cribis.zapnuto(), stav=stav, chyba=chyba,
                     posledni=posledni, za30=dnes, uzivatel=os.environ.get("CRIBIS_UZIVATEL", ""),
+                    dnes=__import__("datetime").date.today().isoformat(),
                     automaticky=pravidla.plati("cribis_kontrola") and pravidla.hodnota("cribis_kontrola", "automaticky"))
 
 

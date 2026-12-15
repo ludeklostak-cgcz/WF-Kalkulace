@@ -158,7 +158,8 @@ def over_uzivatele():
     for a in (data.iter("Account") if data is not None else []):
         ucty.append({"typ": _t(a, "AccountType"), "zbyva": _pocet(_t(a, "Remaining")),
                      "cerpano": _pocet(_t(a, "Obtained")), "jednotka": {"PCS": "ks"}.get(_t(a, "Unit"), _t(a, "Unit")),
-                     "platnost": _datum(_t(a, "Expiration"))})
+                     "platnost": _datum(_t(a, "Expiration")), "od": _datum(_t(a, "ValidFrom")),
+                     "od_iso": _t(a, "ValidFrom")[:10]})
     metody = [m.text for m in data.iter("Method")] if data is not None else []
     return {"ucty": ucty, "metody": metody}
 

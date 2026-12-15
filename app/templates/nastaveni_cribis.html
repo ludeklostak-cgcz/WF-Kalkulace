@@ -16,9 +16,10 @@
   {% if chyba %}<p class="chyba">{{ chyba }}</p>{% endif %}
   {% if stav %}
   <table class="seznam" data-mrizka="ne">
-    <thead><tr><th>Účet</th><th class="cislo">Zbývá</th><th class="cislo">Vyčerpáno</th><th>Jednotka</th><th>Platnost do</th></tr></thead>
-    <tbody>{% for a in stav.ucty %}<tr><td>{{ a.typ }}</td><td class="cislo">{{ a.zbyva }}</td><td class="cislo">{{ a.cerpano }}</td><td>{{ a.jednotka }}</td><td>{{ a.platnost or '–' }}</td></tr>
-    {% else %}<tr><td colspan="5" class="napoveda">Spojení funguje, CRIBIS nevrátil žádný účet s kreditem.</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Účet</th><th class="cislo">Zbývá</th><th class="cislo">Vyčerpáno</th><th>Jednotka</th><th>Platnost od</th><th>Platnost do</th></tr></thead>
+    <tbody>{% for a in stav.ucty %}<tr><td>{{ a.typ }}</td><td class="cislo">{{ a.zbyva }}</td><td class="cislo">{{ a.cerpano }}</td><td>{{ a.jednotka }}</td>
+      <td>{{ a.od or '–' }}{% if a.od_iso and a.od_iso > dnes %} <strong style="color:var(--warn)">– kredit začne platit až tento den</strong>{% endif %}</td><td>{{ a.platnost or '–' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="napoveda">Spojení funguje, CRIBIS nevrátil žádný účet s kreditem.</td></tr>{% endfor %}</tbody>
   </table>
   <p class="napoveda">Povolené metody: {{ stav.metody | join(', ') if stav.metody else '–' }}
     {% if stav.metody and 'CribisGetGlobalReport' not in stav.metody and 'GetGlobalReport' not in stav.metody %}<br><strong style="color:var(--warn)">Pozor: mezi povolenými metodami není GetGlobalReport, kterou aplikace pro lustraci používá – požádejte CRIF o její povolení.</strong>{% endif %}</p>
