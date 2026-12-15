@@ -1227,4 +1227,5 @@ display:flex;align-items:center;justify-content:center;border:1px solid var(--li
 
 /* řádek formuláře: pole s nadpisem začínají nahoře (nápověda pod jedním polem nerozhodí sousední), tlačítka
    a zaškrtávátka bez nadpisu zůstávají zarovnaná k dolní hraně polí */
-.radek>div:has(>label:first-child:not(.zaskrt):not(:has(input,select,textarea))){align-self:flex-start}
+.radek>div:has(>label:first-child:not(.zaskrt)){align-self:flex-start}
+.radek>div:has(>label:first-child>input){align-self:auto}
