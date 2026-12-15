@@ -22,7 +22,7 @@ def posta(monkeypatch):
             raise brany.ChybaBrany("HTTP 404: ErrorInvalidUser")
         stav["odeslane"].append((od, email.message_from_bytes(zprava.as_bytes())))
 
-    def velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None):
+    def velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None, vlozene=None):
         if od in stav["odmitne"]:
             raise brany.ChybaBrany("HTTP 404: ErrorInvalidUser")
         stav["velke"].append({"od": od, "komu": komu, "predmet": predmet, "prilohy": [p[0] for p in prilohy],

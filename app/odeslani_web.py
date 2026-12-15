@@ -24,8 +24,10 @@ def napsat(request: Request, ucel: str = "obecny", jazyk: str = "", u=Depends(au
     with db.spojeni() as conn:
         n = odeslani.priprav(conn, u, ucel, p, jazyk)
         podpis = odeslani.podpis(conn, u)
+        from . import podpis as podpis_html
+        sig = podpis_html.nacti(conn, u["email"])
     od = odeslani.odesilatele(u)
-    return _stranka(request, "email_napsat.html", u, n=n, p=p, podpis=podpis, graph=brany.graph_zapnuto(),
+    return _stranka(request, "email_napsat.html", u, n=n, p=p, podpis=podpis, podpis_html=sig, graph=brany.graph_zapnuto(),
                     od=od[0][0] if od else "", spolecna=brany.schranka(), NAZVY=odeslani.NAZVY)
 
 

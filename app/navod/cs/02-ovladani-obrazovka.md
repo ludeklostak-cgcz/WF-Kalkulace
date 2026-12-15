@@ -20,7 +20,7 @@ Vidíte jen moduly, ke kterým máte práva (viz [Práva, vlastník karty a koš
 | **Středisko** (Všechna střediska / Rýmařov / Snina) | Filtruje sklad, zakázky, výrobu a nákup podle provozu. Obchod (firmy, poptávky, kalkulace) je společný. |
 | **Hodiny** (jen když něco běží nebo doběhlo) | Úlohy na pozadí – viz níže. |
 | **? Popisky** | Návod (<kbd>F1</kbd>), zapnutí/vypnutí šedých vysvětlivek, znovuzobrazení zavřených upozornění. |
-| **Kolečko se jménem** | Váš účet. |
+| **Kolečko se jménem** | Váš účet: **Můj profil a podpis** (jméno, funkce, mobil a fotka do nabídek, podpis v e-mailech) a jazyk aplikace. |
 | **Odhlásit** | Ikona vpravo. |
 
 ## Úlohy na pozadí (hodiny v hlavičce)

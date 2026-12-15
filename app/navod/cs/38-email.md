@@ -18,7 +18,9 @@ i běžný e-mail z karty firmy – odchází **přímo z aplikace** přes Micro
 4. **Odeslat**.
 
 !!! auto "Aplikace udělá sama"
-    - Na konec textu doplní váš **podpis** (jméno, telefon z profilu, e-mail, firma).
+    - Na konec textu doplní váš **podpis** – vlastní podpis z editoru (s logem nebo fotkou), jinak textový podpis
+      ze jména, mobilu, e-mailu a firmy. Obrázky podpisu se vkládají přímo do e-mailu, klient je vidí i bez přístupu
+      do aplikace.
     - E-mail odejde z **vaší schránky** (najdete ho v Outlooku v Odeslané poště). Když vaši schránku Microsoft 365
       nepřijme, odejde ze společné schránky s vaším jménem a odpovědi přijdou vám.
     - Zapíše ho do komunikace firmy (**Firmy → E-maily**, karta firmy, zakázka).
@@ -31,3 +33,15 @@ i běžný e-mail z karty firmy – odchází **přímo z aplikace** přes Micro
 
 !!! warning "Pozor"
     Když v aplikaci není nastavený Microsoft 365, okno ukáže upozornění a odeslat nejde – obraťte se na správce.
+
+## Podpis v e-mailech
+
+Podpis si nastavíte v **Můj profil a podpis** (menu pod vaším jménem vpravo nahoře); správce ho může upravit i na kartě
+uživatele (Správa → Uživatelé).
+
+1. Klikněte **Navrhnout podpis z údajů** – aplikace ho sestaví ze jména, funkce, mobilu, údajů firmy a barevného loga.
+2. Upravte ho v editoru: tučné, barva, velikost písma, odkazy (www, e-mail, telefon), obrázek tlačítkem 🖼
+   (logo, fotka; kliknutím na obrázek změníte velikost).
+3. **Uložit podpis**. Při psaní e-mailu uvidíte jeho náhled pod textem.
+
+**Smazat podpis** vrátí textový podpis.

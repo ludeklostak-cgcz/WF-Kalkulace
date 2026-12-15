@@ -271,3 +271,96 @@ def znacky_sablony(docx_bytes):
 
 def kopie(x):
     return copy.deepcopy(x)
+
+
+# --- obrázky: logo firmy a fotka zpracovatele -------------------------------------------------------------------
+# Obrázek se pozná podle alternativního textu (descr / title) „logo“ nebo „foto“ – ve Wordu Upravit alternativní text –
+# nebo podle obsahu (původní logo WOOD FORTE a fotka ve výchozích šablonách nabídek).
+ZNAME_OBRAZKY = {"175b9b8e9cc70d67d8459b1621b65c15f6319939": "logo",
+                 "88af4d2604f2b148dbd1a1a369ef1e3dd55fb544": "foto"}
+_NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+       "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+       "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+
+
+def _pripravit_obrazek(data, pripona, pomer=None):
+    """Bajty v formátu souboru šablony (PNG / JPG); pomer = oříznout na střed na poměr stran (fotka)."""
+    from PIL import Image, ImageOps
+    with Image.open(io.BytesIO(data)) as im:
+        im = ImageOps.exif_transpose(im)
+        if pomer:
+            w, h = im.size
+            if w / h > pomer:
+                nw = int(h * pomer)
+                im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+            else:
+                nh = int(w / pomer)
+                im = im.crop((0, (h - nh) // 4, w, (h - nh) // 4 + nh))      # u portrétu víc nahoře (obličej)
+        b = io.BytesIO()
+        if pripona == "png":
+            im.convert("RGBA").save(b, "PNG")
+        else:
+            im.convert("RGB").save(b, "JPEG", quality=90)
+        return b.getvalue(), im.size
+
+
+def nahrad_obrazky(docx_bytes, obrazky):
+    """obrazky = {"logo": bajty | None, "foto": bajty | False | None}: bajty = nahradit (logo se vejde do původního
+    rámečku se zachováním poměru stran, fotka se ořízne na poměr rámečku), False = obrázek odebrat, None = nechat."""
+    import hashlib
+
+    from lxml import etree
+    if not any(v is not None for v in obrazky.values()):
+        return docx_bytes
+    vstup = zipfile.ZipFile(io.BytesIO(docx_bytes))
+    soubory = {i.filename: vstup.read(i.filename) for i in vstup.infolist()}
+    nove_media = {}
+    for cast in [n for n in soubory if re.fullmatch(r"word/(document|header\d*|footer\d*)\.xml", n)]:
+        rels = soubory.get(cast.replace("word/", "word/_rels/") + ".rels", b"").decode("utf-8", "replace")
+        cile = {m.group(1): "word/" + m.group(2) for m in re.finditer(r'Id="([^"]+)"[^>]*Target="(media/[^"]+)"', rels)}
+        koren = etree.fromstring(soubory[cast])
+        zmena = False
+        for kresba in list(koren.iter(f"{{{_NS['w']}}}drawing")):
+            blip = next(kresba.iter(f"{{{_NS['a']}}}blip"), None)
+            dp = next(kresba.iter(f"{{{_NS['wp']}}}docPr"), None)
+            if blip is None or dp is None:
+                continue
+            media = cile.get(blip.get(f"{{{_NS['r']}}}embed"))
+            popis = ((dp.get("descr") or "") + " " + (dp.get("title") or "")).strip().lower()
+            role = popis if popis in ("logo", "foto") else (
+                ZNAME_OBRAZKY.get(hashlib.sha1(soubory[media]).hexdigest()) if media in soubory else None)
+            nahrada = obrazky.get(role) if role else None
+            if nahrada is None:
+                continue
+            if nahrada is False:                              # odebrat celý běh s obrázkem
+                beh = kresba.getparent()
+                if beh is not None and beh.getparent() is not None:
+                    beh.getparent().remove(beh)
+                    zmena = True
+                continue
+            ext = next(kresba.iter(f"{{{_NS['wp']}}}extent"), None)
+            cx, cy = int(ext.get("cx")), int(ext.get("cy"))
+            pripona = media.rsplit(".", 1)[-1].lower()
+            pripona = "png" if pripona == "png" else "jpg"
+            if media not in nove_media:
+                data, (w, h) = _pripravit_obrazek(nahrada, pripona, pomer=cx / cy if role == "foto" else None)
+                nove_media[media] = (data, w, h)
+            _, w, h = nove_media[media]
+            if role == "logo":                                # vejít se do rámečku, poměr stran loga
+                k = min(cx / w, cy / h)
+                ncx, ncy = int(w * k), int(h * k)
+                for el in list(kresba.iter(f"{{{_NS['wp']}}}extent")) + list(kresba.iter(f"{{{_NS['a']}}}ext")):
+                    if el.get("cx") and int(el.get("cx")) == cx:
+                        el.set("cx", str(ncx))
+                        el.set("cy", str(ncy))
+                zmena = True
+        if zmena:
+            soubory[cast] = etree.tostring(koren, xml_declaration=True, encoding="UTF-8", standalone=True)
+    for media, (data, _, _) in nove_media.items():
+        soubory[media] = data
+    vystup = io.BytesIO()
+    with zipfile.ZipFile(vystup, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in vstup.infolist():
+            z.writestr(info, soubory[info.filename])
+    return vystup.getvalue()

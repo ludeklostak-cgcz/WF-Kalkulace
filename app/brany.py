@@ -156,7 +156,7 @@ def graph(metoda, cesta, telo=None, prefer=None, timeout=40):
 
 
 def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_url=None, odhlaseni_mailto=None,
-                 hlavicky=None, prilohy=None, od=None):
+                 hlavicky=None, prilohy=None, od=None, vlozene=None):
     """MIME zpráva (multipart/alternative: text + HTML) s hlavičkami pro hromadnou poštu.
     od = adresa odesílající schránky (výchozí společná MARKETING_SCHRANKA)."""
     z = EmailMessage()
@@ -177,6 +177,12 @@ def sestav_email(komu, predmet, html, text, odesilatel="WOOD FORTE", odhlaseni_u
     # zalomení „=“ spolkne další znak („=ájem“, „NWF-2=-0002“), proto texty vždy v base64
     z.set_content(text or "", cte="base64")
     z.add_alternative(html, subtype="html", cte="base64")
+    if vlozene:                                             # obrázky podpisu (cid:) → multipart/related u HTML
+        h = z.get_body(("html",))
+        for cid, data, mime in vlozene:
+            hlavni, _, pod = (mime or "image/png").partition("/")
+            h.add_related(data, maintype=hlavni, subtype=pod or "png", cid=f"<{cid}>", disposition="inline",
+                          filename=cid.split("@")[0] + (".png" if pod == "png" else ".jpg"))
     for nazev, mime, data in prilohy or []:                 # (název, MIME, bajty) – např. PDF protokolu
         hlavni, _, pod = (mime or "application/octet-stream").partition("/")
         z.add_attachment(data, maintype=hlavni, subtype=pod or "octet-stream", filename=nazev)
@@ -203,7 +209,7 @@ def email_odesli(zprava, od=None):
 KUS_PRILOHY = 320 * 1024 * 10          # nahrávací relace Graph: násobky 320 KiB
 
 
-def email_velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None):
+def email_velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None, vlozene=None):
     """Zpráva s přílohami nad limit sendMail: koncept → přílohy (velké přes nahrávací relaci) → odeslání.
     Vrací internetMessageId konceptu (stejný má odeslaná zpráva)."""
     if not graph_zapnuto():
@@ -218,6 +224,10 @@ def email_velky(od, komu, kopie, predmet, html, prilohy, odpovedet=None):
     mid = d.get("id")
     if not mid:
         raise ChybaBrany("Microsoft 365 nevytvořil koncept zprávy.")
+    for cid, data, mime in vlozene or []:                     # obrázky podpisu (cid:) jako vložené přílohy
+        graph("POST", f"{u}/{mid}/attachments", {"@odata.type": "#microsoft.graph.fileAttachment",
+                                                 "name": cid.split("@")[0], "contentType": mime, "isInline": True,
+                                                 "contentId": cid, "contentBytes": base64.b64encode(data).decode()})
     for nazev, mime, data in prilohy or []:
         if len(data) < 3 * 1024 * 1024:
             graph("POST", f"{u}/{mid}/attachments", {"@odata.type": "#microsoft.graph.fileAttachment", "name": nazev,

@@ -108,6 +108,7 @@
         <div class="napoveda-menu" role="menu">
           <div class="napoveda-nadpis">{{ u.jmeno or u.email }}</div>
           <div class="napoveda-pata" style="border:0;margin-top:0;padding-top:0">{{ u.email }}</div>
+          <a class="menu-odkaz" href="/muj-profil" role="menuitem">Můj profil a podpis</a>
           <div class="napoveda-nadpis">Jazyk aplikace</div>
           {% for kl, n in JAZYKY.items() %}
           <button type="button" role="menuitemradio" aria-checked="{{ 'true' if (u.jazyk or 'cs') == kl else 'false' }}" onclick="wfJazyk('{{ kl }}')">

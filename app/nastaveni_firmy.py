@@ -6,11 +6,12 @@ from . import audit
 FIRMA_POLE = [
     ("nazev", "Název firmy", "WOOD FORTE"),
     ("adresa", "Adresa", ""),
-    ("ico", "IČO", ""),
-    ("dic", "DIČ", ""),
-    ("telefon", "Telefon", ""),
-    ("email", "E-mail", ""),
-    ("web", "Web", ""),
+    ("ico", "IČO", "28575903"),
+    ("dic", "DIČ", "CZ28575903"),
+    ("telefon", "Telefon", "+420 734 255 225"),
+    ("email", "E-mail", "obchod@comfort-group.cz"),
+    ("email_reklamace", "E-mail pro reklamace", "reklamace@wood-forte.eu"),
+    ("web", "Web", "www.wood-forte.cz"),
     ("pravni_nazev", "Obchodní firma (do smluv)", "Comfort group, s.r.o. – divize WOOD FORTE"),
     ("sidlo", "Sídlo (do smluv)", "Argentinská 1027/20, Holešovice, 170 00 Praha 7"),
     ("zapis", "Zápis v OR (do smluv)", "vedeném Městským soudem v Praze, oddíl C, vložka 155503"),
@@ -26,7 +27,9 @@ FIRMA_POLE = [
 
 # Vysvětlivky pod poli Nastavení → Firma (dají se skrýt tlačítkem Popisky).
 FIRMA_NAPOVEDA = {
-    "pravni_nazev": "Smluvní strana ve smlouvách.",
+    "pravni_nazev": "Smluvní strana ve smlouvách; první část (před „–“) je v patičce a kartě firmy v nabídkách.",
+    "ico": "Údaje firmy se tisknou do Word nabídek (patička, kontakty na konci) a do podpisu v e-mailech.",
+    "email_reklamace": "V nabídkách v části o záruce a reklamacích.",
     "zapis": "Zápis v obchodním rejstříku.",
     "provozovny": "Pro výpočet vzdálenosti, oddělené středníkem.",
     "vychozi_obchodnik": "Dostane úkol odeslat nabídku, když poptávka nemá obchodníka.",
@@ -148,8 +151,12 @@ def uloz(conn, kdo, klic, hodnota):
 # --- obrázky pro grafickou nabídku (logo, úvodní fotografie)
 
 OBRAZKY = {
-    "logo": ("Logo firmy", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na modrém pruhu – "
-                           "nejlépe světlá / bílá verze loga.", 2 * 1024 * 1024),
+    "logo": ("Logo firmy – světlé", "PNG s průhledným pozadím nebo JPG; v grafické nabídce leží na modrém pruhu – "
+                                    "nejlépe světlá / bílá verze loga.", 2 * 1024 * 1024),
+    "logo_dokument": ("Logo firmy – barevné (Word nabídky, podpis)", "Barevná verze loga na bílé pozadí: nahradí logo "
+                                                                     "v hlavičce Word nabídek a nabídne se do podpisu "
+                                                                     "v e-mailech. PNG s průhledným pozadím.",
+                      2 * 1024 * 1024),
     "foto_nabidky": ("Výchozí fotografie grafické nabídky", "Použije se u výrobku, který nemá vlastní fotku. "
                                                           "JPG/PNG; ořízne se na široký pruh pod hlavičkou.",
                      8 * 1024 * 1024),
@@ -187,8 +194,8 @@ def uloz_obrazek(conn, kdo, klic, obsah):
     except Exception:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=f"{nazev}: soubor není obrázek (PNG nebo JPG).")
     buf = io.BytesIO()
-    if klic == "logo":
-        img.thumbnail((1200, 600))
+    if klic in ("logo", "logo_dokument"):
+        img.thumbnail((1600, 800))
         img.save(buf, "PNG")
         mime = "image/png"
     else:
@@ -213,3 +220,24 @@ def obrazek(conn, klic):
 def smaz_obrazek(conn, kdo, klic):
     conn.execute("DELETE FROM nastaveni WHERE klic = %s", (f"obrazek_{klic}",))
     audit.zapis(conn, kdo, "nastaveni", f"obrazek_{klic}", "smazani", None, None)
+
+
+def logo_dokumentu(conn):
+    """Barevné logo pro Word nabídky a podpis: nahrané v Nastavení, jinak výchozí logo WOOD FORTE ze šablon nabídek."""
+    data = obrazek(conn, "logo_dokument")
+    if data:
+        return data
+    import zipfile
+    from pathlib import Path
+    try:
+        with zipfile.ZipFile(Path(__file__).parent / "sablony_nabidek" / "krov.docx") as z:
+            return z.read("word/media/image1.png")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+
+
+def firma_dokumentu(conn):
+    """Údaje firmy pro dokumenty (nabídky, podpis): prázdná pole nahradí výchozí hodnoty z FIRMA_POLE."""
+    vychozi = {k: v for k, _, v in FIRMA_POLE}
+    f = nacti(conn, "firma") or {}
+    return {k: (f.get(k) or "").strip() or vychozi.get(k, "") for k in vychozi}

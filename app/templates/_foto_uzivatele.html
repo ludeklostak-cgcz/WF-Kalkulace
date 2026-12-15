@@ -1,0 +1,20 @@
+{# Fotka uživatele do nabídek. Proměnné: x (uživatel), smi (může upravit), zpet #}
+<div class="karta" id="foto">
+  <h2>Fotka do nabídek</h2>
+  <div class="radek" style="gap:18px;align-items:center;flex-wrap:nowrap">
+    <div class="foto-uzivatele">{% if x.foto %}<img src="/uzivatele/foto?email={{ x.email | urlencode }}" alt="Fotka {{ x.jmeno }}">{% else %}<span class="napoveda">bez fotky</span>{% endif %}</div>
+    <div style="flex:1 1 auto">
+      <p class="napoveda pomoc" style="margin-top:0">Fotka, jméno, funkce, mobil a e-mail se tisknou do Word nabídek, které uživatel zpracuje
+        (podpis v úvodu nabídky). Portrét, ideálně s neutrálním pozadím – v nabídce se ořízne na čtverec.</p>
+      {% if smi %}
+      <form method="post" action="/uzivatele/foto" enctype="multipart/form-data" class="radek" style="gap:8px;align-items:end">
+        <input type="hidden" name="email" value="{{ x.email }}"><input type="hidden" name="zpet" value="{{ zpet }}#foto">
+        <div><label>Nahrát fotku (JPG / PNG)</label><input type="file" name="soubor" accept="image/png,image/jpeg" required></div>
+        <div><button class="btn sedy">Nahrát fotku</button></div></form>
+      {% if x.foto %}<form method="post" action="/uzivatele/foto" onsubmit="return confirm('Odebrat fotku?')" style="margin-top:4px">
+        <input type="hidden" name="email" value="{{ x.email }}"><input type="hidden" name="zpet" value="{{ zpet }}#foto">
+        <input type="hidden" name="smazat" value="1"><button class="odkaz napoveda">Odebrat fotku</button></form>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>

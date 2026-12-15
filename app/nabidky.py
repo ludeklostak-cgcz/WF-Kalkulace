@@ -334,7 +334,10 @@ def data_sablony(conn, n):
     if kontakt is None and z["typ"] == "firma":
         kontakt = next(iter(pp.kontakty(conn, z["id"])), None)
     ulice, psc, mesto = pole_op.rozdel_adresu(z.get("adresa"))
-    ob = conn.execute("SELECT jmeno, email, telefon FROM uzivatel WHERE email = %s", (n["zpracoval"],)).fetchone() or {}
+    ob = conn.execute("SELECT jmeno, email, telefon, funkce FROM uzivatel WHERE email = %s",
+                      (n["zpracoval"],)).fetchone() or {}
+    from . import nastaveni_firmy, odeslani
+    f = nastaveni_firmy.firma_dokumentu(conn)
     t = n["texty"] or {}
     polozky = n["polozky"] or []
     sazby = {}
@@ -361,7 +364,13 @@ def data_sablony(conn, n):
         "totalAmount": _kc(n["bez_dph"]), "totalAmountWithTax": _kc(n["s_dph"]),
         "hasDescription": bool((t.get("informace") or "").strip()), "description": t.get("informace") or "",
         "createdByFullName": ob.get("jmeno") or n["zpracoval"] or "", "createdByEmail": ob.get("email") or n["zpracoval"] or "",
-        "createdByTel1": ob.get("telefon") or "",
+        "createdByTel1": odeslani.hezky_telefon(ob.get("telefon") or ""), "createdByPosition": ob.get("funkce") or "",
+        # údaje firmy z Nastavení → Firma (prázdné pole = výchozí hodnota)
+        "firmaNazev": f["nazev"], "firmaObchodniFirma": f["pravni_nazev"],
+        "firmaSpolecnost": f["pravni_nazev"].split(" – ")[0].strip(), "firmaSidlo": f["sidlo"],
+        "firmaAdresa": f["adresa"] or f["sidlo"], "firmaIco": f["ico"], "firmaDic": f["dic"],
+        "firmaTelefon": f["telefon"], "firmaEmail": f["email"], "firmaReklamace": f["email_reklamace"],
+        "firmaWeb": f["web"], "firmaZapis": f["zapis"], "firmaUcet": f["ucet"],
     }
     for kl, (znacka, _, _) in POLE.items():
         if znacka != "description":
@@ -375,8 +384,18 @@ def docx(conn, n, jazyk=None):
     if not s:
         raise HTTPException(status_code=409, detail="Výrobek nemá Word šablonu nabídky.")
     obsah = docx_sablona.vypln(s, data_sablony(conn, n))
+    obsah = docx_sablona.nahrad_obrazky(obsah, obrazky_nabidky(conn, n))
     from . import preklady_dok
     return preklady_dok.prelozit_docx(obsah, jazyk or n.get("jazyk") or "cs")
+
+
+def obrazky_nabidky(conn, n):
+    """Logo (barevné z Nastavení; bez něj zůstane logo šablony) a fotka zpracovatele (bez fotky se obrázek odebere,
+    aby u nabídky nebyla cizí fotka)."""
+    from . import nastaveni_firmy
+    ob = conn.execute("SELECT foto FROM uzivatel WHERE email = %s", (n["zpracoval"],)).fetchone()
+    return {"logo": nastaveni_firmy.obrazek(conn, "logo_dokument"),
+            "foto": bytes(ob["foto"]) if ob and ob["foto"] else False}
 
 
 def nastav_jazyk(conn, kdo, cislo, jazyk):

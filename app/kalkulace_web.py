@@ -517,7 +517,7 @@ def nastaveni_obrazek_nahled(klic: str, u=Depends(auth.pravo("sprava", "cteni"))
         data = nastaveni_firmy.obrazek(conn, klic)
     if data is None:
         raise HTTPException(status_code=404, detail="Obrázek není nahraný.")
-    return Response(data, media_type="image/png" if klic == "logo" else "image/jpeg")
+    return Response(data, media_type="image/png" if klic in ("logo", "logo_dokument") else "image/jpeg")
 
 
 @router.post("/nastaveni")

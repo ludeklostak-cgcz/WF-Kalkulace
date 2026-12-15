@@ -37,8 +37,12 @@
       <input type="text" id="em-predmet" name="predmet" value="{{ n.predmet }}" required maxlength="250"></div>
     <div class="cela"><label for="em-text">Text</label>
       <textarea id="em-text" name="text" rows="12">{{ n.text }}</textarea>
-      <div class="napoveda pomoc">Podpis, který se doplní na konec:</div>
-      <pre class="napoveda" style="margin:2px 0 0;font-family:inherit;white-space:pre-wrap">{{ podpis }}</pre></div>
+      {% if podpis_html %}
+      <div class="email-podpis"><span class="napoveda">Na konec se doplní váš podpis (<a href="/muj-profil#podpis" target="_blank" rel="noopener">upravit</a>):</span>
+        <div class="podpis-nahled">{{ podpis_html | safe }}</div></div>
+      {% else %}
+      <div class="napoveda pomoc">Podpis, který se doplní na konec (vlastní podpis s logem a fotkou si nastavíte v <a href="/muj-profil#podpis" target="_blank" rel="noopener">Můj profil a podpis</a>):</div>
+      <pre class="napoveda" style="margin:2px 0 0;font-family:inherit;white-space:pre-wrap">{{ podpis }}</pre>{% endif %}</div>
     <div class="cela"><label>Přílohy</label>
       {% if n.prilohy %}<ul style="margin:4px 0 8px;padding-left:18px">
         {% for x in n.prilohy %}<li><strong>{{ x }}</strong>

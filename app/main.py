@@ -165,7 +165,8 @@ from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
 app.include_router(vyhodnoceni_web.router)
 from . import servis_web  # noqa: E402
 app.include_router(servis_web.router)
-from . import disk_web, data_web, pozadi_web, asistent_web  # noqa: E402
+from . import disk_web, data_web, pozadi_web, asistent_web, profil_web  # noqa: E402
+app.include_router(profil_web.router)
 app.include_router(pozadi_web.router)
 app.include_router(asistent_web.router)
 app.include_router(disk_web.router)
@@ -543,9 +544,13 @@ def uzivatele_pozvat(request: Request, email: str = Form(...), jmeno: str = Form
 @app.post("/uzivatele/upravit")
 def uzivatele_upravit(email: str = Form(...), role: list[str] = Form(default=[]), aktivni: str = Form(""),
                       telefon: str = Form(""), stredisko: list[int] = Form(default=[]), jazyk: str = Form(""),
-                      strediska_pole: str = Form(""), u=Depends(auth.pravo("sprava", "uprava"))):
+                      strediska_pole: str = Form(""), jmeno: str = Form(""), funkce: str = Form(""),
+                      u=Depends(auth.pravo("sprava", "uprava"))):
+    from . import profil
     with db.spojeni() as conn:
         uzivatele.uprav(conn, u["email"], email, role, aktivni == "1")
+        profil.jmeno(conn, u["email"], email.strip().lower(), jmeno)
+        profil.funkce(conn, u["email"], email.strip().lower(), funkce)
         if jazyk in preklady.JAZYKY:
             conn.execute("UPDATE uzivatel SET jazyk = %s WHERE email = %s", (jazyk, email.strip().lower()))
         if strediska_pole:

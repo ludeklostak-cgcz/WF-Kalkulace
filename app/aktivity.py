@@ -82,7 +82,7 @@ def cisty_html(v):
         return "<br>".join(html.escape(r) for r in v.splitlines())
     return nh3.clean(v, tags=_ZNACKY, attributes={"a": {"href", "target"}, "span": {"style"}, "div": {"style"},
                                                   "p": {"style"}, "li": {"style"}, "h3": {"style"}, "h4": {"style"}},
-                     filter_style_properties={"color", "background-color", "text-align", "font-weight"},
+                     filter_style_properties={"color", "background-color", "text-align", "font-weight", "font-size"},
                      url_schemes={"http", "https", "mailto", "tel"}, link_rel="noopener noreferrer")
 
 

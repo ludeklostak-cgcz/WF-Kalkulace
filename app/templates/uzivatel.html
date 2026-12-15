@@ -30,8 +30,12 @@
 
   <h2>Kontakt a propojení</h2>
   <div class="radek">
+    <div><label for="jmeno">Jméno a příjmení</label><input type="text" id="jmeno" name="jmeno" value="{{ x.jmeno or '' }}" maxlength="120" {% if not muze_upravit %}disabled{% endif %}></div>
+    <div><label for="funkce">Funkce / pozice</label><input type="text" id="funkce" name="funkce" value="{{ x.funkce or '' }}" maxlength="120" placeholder="např. obchodní zástupce" {% if not muze_upravit %}disabled{% endif %}></div>
+  </div>
+  <div class="radek">
     <div><label for="telefon">Mobil</label><input type="tel" id="telefon" name="telefon" value="{{ x.telefon or '' }}" placeholder="+420 777 123 456" {% if not muze_upravit %}disabled{% endif %}>
-      <span class="napoveda">Pro SMS připomínky úkolů.</span></div>
+      <span class="napoveda">Pro SMS připomínky úkolů, do nabídek a podpisu.</span></div>
     <div><label for="jazyk">Jazyk aplikace (národní prostředí)</label><select id="jazyk" name="jazyk" {% if not muze_upravit %}disabled{% endif %}>
       {% for kl, n in JAZYKY.items() %}<option value="{{ kl }}" {% if (x.jazyk or 'cs') == kl %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
       <span class="napoveda pomoc">Uživatel si jazyk může změnit i sám v menu pod svým jménem.</span></div>
@@ -43,6 +47,10 @@
 
   {% if muze_upravit %}<p><button class="btn ulozit">Uložit</button> <a class="btn sedy" href="/uzivatele">Zpět</a></p>{% endif %}
 </form>
+
+{% set smi = muze_upravit or x.email == u.email %}{% set zpet = '/uzivatele/detail?email=' ~ (x.email | urlencode) %}
+{% include "_foto_uzivatele.html" %}
+{% include "_podpis_editor.html" %}
 
 <div class="karta">
   <h2>Přihlášení e-mailem a heslem</h2>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulek %}Můj profil a podpis{% endblock %}
+{% block obsah %}
+<h1>Můj profil a podpis</h1>
+<p class="podnadpis pomoc">Údaje do nabídek, které zpracujete, a podpis e-mailů odesílaných z aplikace
+  {% if odesilaci %}(odcházejí {% if vlastni_schranka %}z vaší schránky <strong>{{ odesilaci }}</strong>{% else %}ze společné schránky <strong>{{ odesilaci }}</strong>, odpovědi chodí vám{% endif %}){% endif %}.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<form method="post" action="/muj-profil" class="karta">
+  <h2>Kontaktní údaje</h2>
+  <div class="mrizka">
+    <div><label for="p-jmeno">Jméno a příjmení</label><input type="text" id="p-jmeno" name="jmeno" value="{{ x.jmeno or '' }}" required maxlength="120"></div>
+    <div><label for="p-funkce">Funkce / pozice</label><input type="text" id="p-funkce" name="funkce" value="{{ x.funkce or '' }}" maxlength="120" placeholder="např. obchodní zástupce"></div>
+    <div><label for="p-telefon">Mobil</label><input type="tel" id="p-telefon" name="telefon" value="{{ x.telefon or '' }}" placeholder="+420 777 123 456"></div>
+    <div><label>E-mail</label><input type="text" value="{{ x.email }}" disabled></div>
+    <div class="cela"><button class="btn ulozit">Uložit údaje</button></div>
+  </div>
+  <p class="napoveda pomoc">Jméno se v aplikaci zobrazuje místo e-mailu; jméno, funkce, mobil a e-mail se tisknou do nabídek a do podpisu. Mobil slouží i pro SMS připomínky úkolů.</p>
+</form>
+{% set smi = true %}{% set zpet = '/muj-profil' %}
+{% include "_foto_uzivatele.html" %}
+{% include "_podpis_editor.html" %}
+{% endblock %}

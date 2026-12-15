@@ -19,6 +19,12 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
 4. Když jste nabídku předali jinak (osobně, poštou), označte ji na nabídce tlačítkem **Odesláno jinak**.
 5. Až klient nabídku přijme, dejte na nabídce **Klient přijal** – poptávka je vyhraná a vznikne zakázka.
 
+!!! auto "Aplikace udělá sama"
+    - Do Word nabídky doplní **údaje firmy** z Nastavení → Firma (patička, kontakty, e-mail pro reklamace)
+      a **barevné logo** (Nastavení → Logo firmy – barevné).
+    - V úvodu nabídky je podpis toho, **kdo nabídku zpracoval** – jméno, funkce a fotka z jeho profilu
+      (Můj profil a podpis), dole jeho e-mail a mobil. Kdo fotku nemá, má podpis bez fotky.
+
 Kalkulace slouží jen k výpočtu a schválení – odesílání a přijetí nabídky se dělá na nabídce. (Výjimka: výrobky bez
 šablony nabídky, např. Rodinný dům a Jiné, kde je nabídkou PDF z kalkulace – tam jsou tato tlačítka u kalkulace.)
 

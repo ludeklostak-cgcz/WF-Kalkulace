@@ -1,0 +1,22 @@
+{# Podpis v e-mailech – editor (karta uživatele i Můj profil a podpis). Proměnné: x (uživatel), smi (může upravit), zpet #}
+<div class="karta" id="podpis">
+  <h2>Podpis v e-mailech</h2>
+  <p class="napoveda pomoc">Připojí se ke všem e-mailům, které z aplikace odešlete klientům a dodavatelům (nabídka, smlouva,
+    objednávka, přeprava…), místo textového podpisu. Obrázek (logo, fotku) vložíte tlačítkem 🖼 v liště; kliknutím na obrázek
+    změníte jeho velikost. „Navrhnout podpis z údajů“ ho sestaví ze jména, funkce, mobilu, údajů firmy a barevného loga.</p>
+  {% if smi %}
+  <form method="post" action="/uzivatele/podpis">
+    <input type="hidden" name="email" value="{{ x.email }}"><input type="hidden" name="zpet" value="{{ zpet }}#podpis">
+    <textarea name="podpis" rows="8" data-editor data-editor-obrazky="/podpis/obrazek?email={{ x.email | urlencode }}"
+              placeholder="Např. jméno, funkce, telefon, e-mail, firma, web a logo">{{ x.podpis_email or '' }}</textarea>
+    <div class="radek" style="margin-top:10px;gap:8px">
+      <button class="btn ulozit" name="akce" value="ulozit">Uložit podpis</button>
+      <button class="btn sedy" name="akce" value="vychozi"
+        {% if x.podpis_email %}onclick="return confirm('Nahradit současný podpis návrhem z údajů uživatele a firmy?')"{% endif %}>Navrhnout podpis z údajů</button>
+      {% if x.podpis_email %}<button class="btn sedy" name="akce" value="smazat" onclick="return confirm('Smazat podpis? E-maily pak budou končit textovým podpisem.')">Smazat podpis</button>{% endif %}
+    </div>
+  </form>
+  {% elif x.podpis_email %}
+  <div class="podpis-nahled">{{ x.podpis_email | safe }}</div>
+  {% else %}<p class="napoveda">Podpis není nastavený.</p>{% endif %}
+</div>

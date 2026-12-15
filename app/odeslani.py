@@ -141,8 +141,17 @@ def posli(conn, u, komu, predmet, text, prilohy=(), kopie=(), vazby=None):
     if sum(len(p[2]) for p in prilohy) > LIMIT_PRILOH:
         raise HTTPException(status_code=400, detail="Přílohy mají dohromady víc než 25 MB.")
     jmeno, _ = _uzivatel(conn, u)
-    telo = (text or "").strip() + "\n\n" + podpis(conn, u)
-    html = _html(telo)
+    from . import podpis as podpis_html
+    sig = podpis_html.do_emailu(conn, u["email"])          # HTML podpis z editoru (s logem / fotkou), jinak textový
+    if sig:
+        sig_html, sig_text, vlozene = sig
+        telo = (text or "").strip() + "\n\n" + sig_text
+        html = _html((text or "").strip()) + ('<div style="margin-top:10px;font-family:Segoe UI,Arial,sans-serif;'
+                                               'font-size:14px;line-height:1.45;color:#1d2733">' + sig_html + "</div>")
+    else:
+        vlozene = []
+        telo = (text or "").strip() + "\n\n" + podpis(conn, u)
+        html = _html(telo)
     chyba = None
     for adresa, vlastni in odesilatele(u):
         odpovedet = None if vlastni else u["email"]
@@ -153,11 +162,11 @@ def posli(conn, u, komu, predmet, text, prilohy=(), kopie=(), vazby=None):
                 if odpovedet:
                     hl["Reply-To"] = odpovedet
                 z = brany.sestav_email(", ".join(komu), predmet, html, telo, nazev, hlavicky=hl, prilohy=prilohy,
-                                       od=adresa)
+                                       od=adresa, vlozene=vlozene)
                 brany.email_odesli(z, od=adresa)
                 mid = z["Message-ID"]
             else:
-                mid = brany.email_velky(adresa, komu, kopie, predmet, html, prilohy, odpovedet)
+                mid = brany.email_velky(adresa, komu, kopie, predmet, html, prilohy, odpovedet, vlozene=vlozene)
             break
         except brany.ChybaBrany as e:
             chyba = e

@@ -6,6 +6,14 @@
 <p class="podnadpis">Word šablona cenové nabídky pro každý výrobek a pravidla, podle kterých Claude píše oslovení, úvod a popis řešení.
   Šablona používá značky ({{ '{code}, {companyName}, {NAB_…}, {#items}…{/items}' }}).</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+<details class="karta pomoc" style="padding:12px 16px">
+  <summary><strong>Údaje firmy, zpracovatel, logo a fotka v šabloně</strong></summary>
+  <p class="napoveda">Firma (Nastavení → Firma): {{ '{firmaNazev} {firmaSpolecnost} {firmaObchodniFirma} {firmaSidlo} {firmaAdresa} {firmaIco} {firmaDic} {firmaTelefon} {firmaEmail} {firmaReklamace} {firmaWeb} {firmaZapis} {firmaUcet}' }}</p>
+  <p class="napoveda">Kdo nabídku zpracoval (karta uživatele / Můj profil a podpis): {{ '{createdByFullName} {createdByPosition} {createdByTel1} {createdByEmail}' }}</p>
+  <p class="napoveda">Obrázky: logo s alternativním textem <strong>logo</strong> se nahradí barevným logem z Nastavení (Logo firmy – barevné),
+    obrázek s alternativním textem <strong>foto</strong> fotkou zpracovatele (bez fotky se vynechá). Alternativní text nastavíte ve Wordu
+    pravým tlačítkem na obrázek → Zobrazit alternativní text. Výchozí šablony to mají nastavené.</p>
+</details>
 {% from "_ikony.html" import ikona %}
 <div class="svisle">
 <nav class="zalozky" aria-label="Výrobky">
