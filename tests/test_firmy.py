@@ -145,7 +145,7 @@ def test_kredit_pravo_a_kontrola_cribis(admin, obchod):  # noqa: F811
     t = admin.get(f"/firmy/{zid}?tab=kredit").text
     assert "kontrola po termínu" in t and "blokace" in t                                   # 10. 1. + 90 dní
     assert admin.post(f"/firmy/{zid}/kredit", data={**data, "splatnost_dni": "999"}).status_code == 400
-    admin.post("/nastaveni/pravidla/cribis_kontrola", data={"aktivni": "1", "interval_dni": "730"})
+    admin.post("/nastaveni/pravidla/cribis_kontrola", data={"aktivni": "1", "interval_dni": "730", "max_denne": "20"})
     assert "kontrola po termínu" not in admin.get(f"/firmy/{zid}").text
     assert "Pravidelná kontrola firem" in admin.get("/nastaveni/pravidla").text
     admin.post(f"/firmy/{zid}/cenik", data={"cenova_hladina": "B2B A", "sleva_procent": "12,5"})

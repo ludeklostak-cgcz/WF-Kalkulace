@@ -1,4 +1,5 @@
 """CRM: /firmy (seznam s filtrem vztahů), /firmy/{id} karta v záložkách, /osoby a karta osoby."""
+import os
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -105,6 +106,9 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         interval = pravidla.hodnota("cribis_kontrola", "interval_dni")
         ctx["kontrola"] = firmy.kontrola_cribis(z, interval) if pravidla.plati("cribis_kontrola") else None
         ctx["interval_kontroly"] = interval
+        from . import cribis
+        ctx["cribis_zapnuto"] = cribis.zapnuto()
+        ctx["cribis_historie"] = cribis.historie(conn, fid) if _muze_kredit(u) or prava.smi(u, "zakaznici", "cteni") else []
         if prava.smi(u, "faktury", "cteni"):
             from . import faktury
             ctx["faktury_firmy"] = faktury.seznam(conn, firma_id=fid, limit=200)
@@ -212,6 +216,36 @@ async def firma_kredit(request: Request, fid: int, u=Depends(auth.prihlaseny)):
     return _url(fid, "kredit", "Kredit a platební podmínky uloženy")
 
 
+@router.post("/firmy/{fid}/cribis")
+def firma_cribis(fid: int, u=Depends(auth.prihlaseny)):
+    """Lustrace firmy v CRIBIS (stojí kredit) – běží na pozadí, výsledek se zapíše do Kredit a platby."""
+    from . import cribis, pozadi
+    if not _muze_kredit(u):
+        raise HTTPException(status_code=403, detail="Lustraci CRIBIS spouští jen uživatel se zvláštním právem kreditu.")
+    if not cribis.zapnuto():
+        raise HTTPException(status_code=503, detail="Napojení na CRIBIS není nastavené.")
+    with db.spojeni() as conn:
+        z = conn.execute("SELECT nazev, ico FROM zakaznik WHERE id = %s", (fid,)).fetchone()
+    if not z:
+        raise HTTPException(status_code=404, detail="Firma neexistuje.")
+    if not "".join(c for c in (z["ico"] or "") if c.isdigit()):
+        raise HTTPException(status_code=400, detail="Firma nemá IČO – CRIBIS hledá podle IČO.")
+
+    def uloha(_uid):
+        try:
+            with db.spojeni() as conn:
+                v = cribis.lustruj_firmu(conn, u["email"], fid)
+        except cribis.ChybaCribis as e:
+            with db.spojeni() as conn:
+                conn.execute("INSERT INTO cribis_lustrace (zakaznik_id, ico, kdo, stav, chyba) VALUES (%s, %s, %s, "
+                             "'chyba', %s)", (fid, z["ico"] or "", u["email"], str(e)))
+            raise HTTPException(status_code=502, detail=str(e))
+        return f"/firmy/{fid}?tab=kredit", cribis.shrnuti(v).removeprefix("CRIBIS: ")
+    uid = pozadi.spust(u["email"], "cribis", f"Lustrace CRIBIS – {z['nazev']}", uloha)
+    return pozadi.presmeruj(uid, u["email"], f"/firmy/{fid}?tab=kredit",
+                            "Lustrace v CRIBIS běží na pozadí – výsledek ukážou hodiny nahoře.")
+
+
 @router.post("/firmy/{fid}/cenik")
 async def firma_cenik(request: Request, fid: int, u=Depends(auth.prihlaseny)):
     if not _muze_kredit(u):
@@ -297,3 +331,23 @@ def chaty(request: Request, q: str = "", u=Depends(auth.pravo("zakaznici", "cten
     with db.spojeni() as conn:
         x = chat_z_webu.seznam(conn, q.strip())
     return _stranka(request, "chaty.html", u, chaty=x, q=q)
+
+
+@router.get("/nastaveni/cribis")
+def nastaveni_cribis(request: Request, overit: str = "", u=Depends(auth.pravo("sprava", "cteni"))):
+    """Stav napojení CRIBIS, ověření spojení a zbývajícího kreditu, poslední lustrace."""
+    from . import cribis
+    stav, chyba = None, ""
+    if overit and cribis.zapnuto():
+        try:
+            stav = cribis.over_uzivatele()
+        except cribis.ChybaCribis as e:
+            chyba = str(e)
+    with db.spojeni() as conn:
+        posledni = conn.execute("SELECT l.*, z.nazev FROM cribis_lustrace l JOIN zakaznik z ON z.id = l.zakaznik_id "
+                                "ORDER BY l.id DESC LIMIT 30").fetchall()
+        dnes = conn.execute("SELECT count(*) FILTER (WHERE stav <> 'chyba') AS n, count(*) FILTER (WHERE automaticky "
+                            "AND stav <> 'chyba') AS a FROM cribis_lustrace WHERE kdy > now() - interval '30 days'").fetchone()
+    return _stranka(request, "nastaveni_cribis.html", u, zapnuto=cribis.zapnuto(), stav=stav, chyba=chyba,
+                    posledni=posledni, za30=dnes, uzivatel=os.environ.get("CRIBIS_UZIVATEL", ""),
+                    automaticky=pravidla.plati("cribis_kontrola") and pravidla.hodnota("cribis_kontrola", "automaticky"))

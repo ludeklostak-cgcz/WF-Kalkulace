@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulek %}CRIBIS – lustrace firem{% endblock %}
+{% block obsah %}
+<h1>CRIBIS – lustrace firem</h1>
+<p class="podnadpis pomoc">Napojení na CRIBIS Connected (CRIF, webová služba WS 2.1). Lustrace načte Index CRIBIS, finanční situaci,
+  pravděpodobnost selhání, úvěrovou kapacitu a negativní informace firmy a zapíše je do karty firmy (Kredit a platby).
+  Každá lustrace čerpá kredit podle smlouvy s CRIF.</p>
+<div class="karta">
+  <h2>Stav napojení</h2>
+  {% if zapnuto %}
+  <p><span class="stitek ok">zapnuto</span> uživatel CRIBIS <strong>{{ uzivatel }}</strong>
+    · automatická lustrace firem po termínu kontroly: <strong>{{ 'zapnutá' if automaticky else 'vypnutá' }}</strong>
+    (<a href="/nastaveni/pravidla#cribis_kontrola">Pravidla → Pravidelná kontrola firem</a>)</p>
+  <p><a class="btn sedy" href="/nastaveni/cribis?overit=1">Ověřit spojení a kredit</a></p>
+  {% if chyba %}<p class="chyba">{{ chyba }}</p>{% endif %}
+  {% if stav %}
+  <table class="seznam" data-mrizka="ne">
+    <thead><tr><th>Účet</th><th class="cislo">Zbývá</th><th class="cislo">Vyčerpáno</th><th>Jednotka</th><th>Platnost do</th></tr></thead>
+    <tbody>{% for a in stav.ucty %}<tr><td>{{ a.typ }}</td><td class="cislo">{{ a.zbyva }}</td><td class="cislo">{{ a.cerpano }}</td><td>{{ a.jednotka }}</td><td>{{ a.platnost or '–' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="napoveda">Spojení funguje, CRIBIS nevrátil žádný účet s kreditem.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="napoveda">Povolené metody: {{ stav.metody | join(', ') if stav.metody else '–' }}
+    {% if stav.metody and 'GetGlobalMicroReport' not in stav.metody and 'CribisGetGlobalMicroReport' not in stav.metody %}<br><strong style="color:var(--warn)">Pozor: mezi povolenými metodami není GetGlobalMicroReport, kterou aplikace pro lustraci používá – požádejte CRIF o její povolení.</strong>{% endif %}</p>
+  {% endif %}
+  {% else %}
+  <p><span class="stitek">vypnuto</span> Chybí přihlašovací údaje k webové službě CRIBIS.</p>
+  <p class="napoveda">Uložte je do Google Secret Manageru jako <code>wfk-cribis-uzivatel</code> (uživatelské jméno) a
+    <code>wfk-cribis-heslo</code> (heslo). Při dalším nasazení aplikace se napojení zapne samo. Přihlašovací údaje
+    vydává CRIF (partners.cz@crif.com) zvlášť pro webovou službu.</p>
+  {% endif %}
+  <p class="napoveda">Za posledních 30 dní lustrací: {{ za30.n }} (z toho automaticky {{ za30.a }}).</p>
+</div>
+<div class="karta tabulka"><h2>Poslední lustrace</h2>
+  <table class="seznam">
+    <thead><tr><th>Kdy</th><th>Firma</th><th>IČO</th><th>Výsledek</th><th>Kdo</th></tr></thead>
+    <tbody>{% for l in posledni %}<tr>
+      <td>{{ l.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
+      <td><a href="/firmy/{{ l.zakaznik_id }}?tab=kredit">{{ l.nazev }}</a></td><td>{{ l.ico }}</td>
+      <td>{% if l.stav == 'ok' %}<span class="cribis-index riziko-{{ l.riziko or 'nic' }}" style="font-size:inherit;font-weight:600">{{ l.rating or 'bez hodnocení' }}</span>{% elif l.stav == 'nenalezeno' %}nenalezeno{% else %}<span style="color:var(--bad)">chyba: {{ l.chyba }}</span>{% endif %}</td>
+      <td>{{ 'automaticky' if l.automaticky else l.kdo | jmeno }}</td></tr>
+    {% else %}<tr><td colspan="5" class="napoveda">Zatím žádná lustrace.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

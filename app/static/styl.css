@@ -1229,3 +1229,5 @@ display:flex;align-items:center;justify-content:center;border:1px solid var(--li
    a zaškrtávátka bez nadpisu zůstávají zarovnaná k dolní hraně polí */
 .radek>div:has(>label:first-child:not(.zaskrt)){align-self:flex-start}
 .radek>div:has(>label:first-child>input){align-self:auto}
+/* CRIBIS: index podle rizika */
+.cribis-index{font-size:22px}.cribis-index.riziko-nizke{color:var(--ok)}.cribis-index.riziko-stredni{color:var(--warn)}.cribis-index.riziko-vysoke{color:var(--bad)}

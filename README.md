@@ -347,6 +347,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.16.0: CRIBIS CONNECTED – lustrace firem (WS 2.1 SOAP, https://ws.cribis.sk/v2.1/CribisSKWS.asmx, dokumentace
+  CRIF 12/2026). `app/cribis.py`: obálka s credentials (Secret Manager `wfk-cribis-uzivatel`, `wfk-cribis-heslo` →
+  CRIBIS_UZIVATEL / CRIBIS_HESLO, deploy je přidá sám), `CribisGetGlobalMicroReport` (Index CRIBIS 10 → rating A1…E
+  a riziko, finanční situace, PD, úvěrová kapacita, KeyResultsWarning), `CribisGlobalValidateUser` (kredit), stavy
+  101–401, volné čtení odpovědi. Migrace 057 `cribis_lustrace` (historie + XML). Karta firmy → Kredit a platby:
+  „Lustrovat v CRIBIS“ (na pozadí, zvláštní právo kreditu), poslední výsledek s negativními informacemi.
+  Správa → CRIBIS: stav, ověření spojení a kreditu, posledních 30 lustrací. Pravidla: automatická lustrace firem
+  po termínu (výchozí vypnuto, denní strop) ve frontě (`automaticka_kontrola`, 3 za běh).
 - 1.15.2: Oprava zarovnání polí v řádcích: pravidlo z 1.15.1 mělo vnořené `:has()`, které prohlížeče zahodí
   (pravidlo neplatilo). Teď `.radek>div:has(>label:first-child:not(.zaskrt))` + výjimka pro label se zaškrtávátkem;
   ověřeno měřením poloh polí na 93 stránkách s popisky i bez nich.

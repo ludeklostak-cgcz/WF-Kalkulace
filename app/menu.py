@@ -175,6 +175,7 @@ MENU = [
          ("Google Disk", "/nastaveni/disk", ("sprava", "cteni")),
          ("Překlady (jazyky)", "/nastaveni/preklady", ("sprava", "cteni")),
          ("Pošta a kalendář (M365)", "/schranky", ("sprava", "cteni")),
+         ("CRIBIS (lustrace firem)", "/nastaveni/cribis", ("sprava", "cteni")),
          ("Auditní záznam", "/audit", ("sprava", "cteni")),
      ]},
 ]

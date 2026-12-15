@@ -1,0 +1,289 @@
+"""CRIBIS Connected (CRIF) – lustrace firem webovou službou WS 2.1 (SOAP, https://ws.cribis.sk/v2.1/CribisSKWS.asmx).
+
+Podle dokumentace „CribisCZSK WS2.1 UserManual_core“ (12/2026) a WSDL CribisSKWS21:
+- každý dotaz nese <credentials> (UserName, Password) – v Secret Manageru wfk-cribis-uzivatel a wfk-cribis-heslo
+  (proměnné CRIBIS_UZIVATEL, CRIBIS_HESLO); bez nich je napojení vypnuté a lustrace se zapisuje ručně,
+- lustrace = CribisGetGlobalMicroReport (jednotná struktura CZ + SK): identifikace, Index CRIBIS (10stupňový),
+  finanční situace, pravděpodobnost selhání, úvěrová kapacita a negativní informace (KeyResultsWarning),
+- spojení a zbývající kredit = CribisGlobalValidateUser.
+Odpověď má <Status><Code>: 101/102 OK, 103 bez dat, 201/202/203 oprávnění / přihlášení / kredit, 3xx chyba CRIF,
+401 špatný vstup. Odpověď čteme volně (bez striktní validace – CRIF přidává prvky bez změny verze).
+Každá lustrace stojí kredit podle smlouvy s CRIF – spouští se tlačítkem na kartě firmy, automaticky jen když je to
+zapnuté v Pravidlech (kontrola firem CRIBIS) a jen u firem po termínu kontroly.
+"""
+import logging
+import os
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+from fastapi import HTTPException
+from psycopg.types.json import Jsonb
+
+from . import audit
+
+ADRESA = "https://ws.cribis.sk/v2.1/CribisSKWS.asmx"
+NS = "https://ws.urplus.sk"
+SOAP = "http://schemas.xmlsoap.org/soap/envelope/"
+TIMEOUT = 60
+log = logging.getLogger(__name__)
+
+STAVY = {101: "OK", 102: "OK – další data", 103: "Bez dat – subjekt nenalezen", 104: "Zpracovává se – zkuste znovu",
+         201: "Uživatel CRIBIS nemá oprávnění k této službě", 202: "Špatné přihlašovací údaje CRIBIS",
+         203: "Došel kredit CRIBIS", 301: "Časový limit u CRIBIS", 302: "Interní chyba CRIBIS",
+         303: "Chyba zdroje dat u CRIBIS – zkuste znovu", 401: "Špatný vstup (IČO)"}
+# Index CRIBIS 10 (číselník „codes“ ve WS2_1 functions): stupeň → (rating, popis, riziko na kartě firmy)
+INDEX10 = {10: ("A1", "minimální riziko", "nizke"), 9: ("A2", "velmi nízké riziko", "nizke"),
+           8: ("B1", "nízké riziko", "nizke"), 7: ("B2", "nižší riziko", "nizke"),
+           6: ("C1", "mírné riziko", "stredni"), 5: ("C2", "mírně zvýšené riziko", "stredni"),
+           4: ("C3", "zvýšené riziko", "stredni"), 3: ("D1", "vyšší riziko", "vysoke"),
+           2: ("D2", "vysoké riziko", "vysoke"), 1: ("E", "velmi vysoké riziko", "vysoke"),
+           0: ("–", "bez hodnocení (nedostatek informací, likvidace, zánik)", "")}
+FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "nejistá", "5": "kritická"}
+
+
+class ChybaCribis(Exception):
+    pass
+
+
+def zapnuto():
+    return bool(os.environ.get("CRIBIS_UZIVATEL") and os.environ.get("CRIBIS_HESLO"))
+
+
+# --- SOAP -----------------------------------------------------------------------------------------------------------
+
+def _obalka(zprava, parametry):
+    """SOAP obálka: <zprava xmlns=urplus><credentials/><parametry…/></zprava>; None = xsi:nil (povinné nillable)."""
+    ET.register_namespace("soap", SOAP)
+    env = ET.Element(f"{{{SOAP}}}Envelope")
+    body = ET.SubElement(env, f"{{{SOAP}}}Body")
+    z = ET.SubElement(body, f"{{{NS}}}{zprava}")
+    cred = ET.SubElement(z, f"{{{NS}}}credentials")
+    ET.SubElement(cred, f"{{{NS}}}UserName").text = os.environ.get("CRIBIS_UZIVATEL", "")
+    ET.SubElement(cred, f"{{{NS}}}Password").text = os.environ.get("CRIBIS_HESLO", "")
+    for k, v in parametry:
+        el = ET.SubElement(z, f"{{{NS}}}{k}")
+        if v is None:
+            el.set("{http://www.w3.org/2001/XMLSchema-instance}nil", "true")
+        else:
+            el.text = ("true" if v else "false") if isinstance(v, bool) else str(v)
+    return b'<?xml version="1.0" encoding="utf-8"?>' + ET.tostring(env, encoding="utf-8")
+
+
+def _post(zprava, telo):
+    """HTTP POST na službu – samostatně, aby šel v testech nahradit."""
+    req = urllib.request.Request(ADRESA, data=telo, method="POST", headers={
+        "Content-Type": "text/xml; charset=utf-8", "SOAPAction": f'"{NS}/{zprava}"'})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        obsah = e.read()
+        if b"Envelope" in obsah:                          # SOAP Fault – vrátíme ke čtení
+            return obsah
+        raise ChybaCribis(f"CRIBIS odpověděl chybou HTTP {e.code}.")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise ChybaCribis(f"CRIBIS není dostupný ({getattr(e, 'reason', e)}).")
+
+
+def _bez_ns(el):
+    for x in el.iter():
+        if isinstance(x.tag, str) and "}" in x.tag:
+            x.tag = x.tag.split("}", 1)[1]
+    return el
+
+
+def volej(zprava, parametry):
+    """Zavolá metodu, vrátí (kód stavu, element <Data> bez jmenných prostorů, surové XML)."""
+    if not zapnuto():
+        raise ChybaCribis("Napojení na CRIBIS není nastavené (chybí přihlašovací údaje v Secret Manageru).")
+    surove = _post(zprava, _obalka(zprava, parametry))
+    try:
+        koren = _bez_ns(ET.fromstring(surove))
+    except ET.ParseError:
+        raise ChybaCribis("CRIBIS vrátil nečitelnou odpověď.")
+    fault = koren.find(".//Fault")
+    if fault is not None:
+        raise ChybaCribis(f"CRIBIS: {(fault.findtext('faultstring') or 'chyba služby').strip()[:300]}")
+    vysledek = koren.find(f".//{zprava}Result")
+    if vysledek is None:
+        vysledek = koren.find(".//Status/..")
+    if vysledek is None:
+        raise ChybaCribis("CRIBIS vrátil odpověď bez výsledku.")
+    try:
+        kod = int(vysledek.findtext("Status/Code") or 0)
+    except ValueError:
+        kod = 0
+    return kod, vysledek.find("Data"), surove.decode("utf-8", "replace")
+
+
+def _t(el, cesta):
+    if el is None:
+        return ""
+    return (el.findtext(cesta) or "").strip()
+
+
+def _hlaseni(kod, popis=""):
+    return STAVY.get(kod, f"CRIBIS vrátil stav {kod}{' – ' + popis if popis else ''}")
+
+
+# --- metody ---------------------------------------------------------------------------------------------------------
+
+def over_uzivatele():
+    """Spojení a kredit: {"ucty": [{typ, zbyva, cerpano, jednotka, platnost}], "metody": [...]}."""
+    kod, data, _ = volej("CribisGlobalValidateUser", [])
+    if kod not in (101, 102):
+        raise ChybaCribis(_hlaseni(kod))
+    ucty = []
+    for a in (data.iter("Account") if data is not None else []):
+        ucty.append({"typ": _t(a, "AccountType"), "zbyva": _t(a, "Remaining"), "cerpano": _t(a, "Obtained"),
+                     "jednotka": _t(a, "Unit"), "platnost": _t(a, "Expiration")})
+    metody = [m.text for m in data.iter("Method")] if data is not None else []
+    return {"ucty": ucty, "metody": metody}
+
+
+def _cislo(t):
+    try:
+        return float(str(t).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def lustrace(ico, zeme="CZ"):
+    """CribisGetGlobalMicroReport podle IČO → čitelný výsledek (dict) a surové XML."""
+    ico = "".join(c for c in (ico or "") if c.isdigit())
+    if not 6 <= len(ico) <= 10:
+        raise ChybaCribis("Firma nemá platné IČO – lustrace v CRIBIS hledá podle IČO.")
+    kod, data, surove = volej("CribisGetGlobalMicroReport", [
+        ("language", "CZ"), ("country", zeme or "CZ"), ("ico", ico), ("entId", None), ("currency", "CZK"),
+        ("pdf", False), ("geoLocation", False), ("iTradeConsent", None)])
+    if kod == 103:
+        return {"stav": "nenalezeno", "ico": ico, "hlaseni": _hlaseni(kod)}, surove
+    if kod not in (101, 102) or data is None:
+        raise ChybaCribis(_hlaseni(kod))
+    rep = data.find(".//CompanyGlobalMicroReport")
+    rep = rep if rep is not None else data
+    ident = rep.find("CompanyIdentification")
+    rating = rep.find("CompanyRatingCalculationResponse")
+    adresa = None if ident is None else ident.find("Address")
+    try:
+        index10 = int(_t(rating, "IndexCribis10Level")) if _t(rating, "IndexCribis10Level") else None
+    except ValueError:
+        index10 = None
+    stupen = INDEX10.get(index10) if index10 is not None else None
+    varovani = []
+    for w in rep.iter("Warning"):
+        varovani.append({"kod": _t(w, "Code"), "text": _t(w, "Text"), "datum": _t(w, "Date"),
+                         "konec": _t(w, "EndDate"), "castka": _t(w, "Amount"), "mena": _t(w, "Currency"),
+                         "historicke": _t(w, "Historical").lower() == "true", "zdroj": _t(w, "Source"),
+                         "spis": _t(w, "FileNumber"), "poznamka": _t(w, "Note")})
+    aktualni = [w for w in varovani if not w["historicke"]]
+    pd = _cislo(_t(rating, "ProbabilityOfDefault"))
+    vysledek = {
+        "stav": "ok", "ico": ico, "zeme": zeme or "CZ",
+        "nazev": _t(ident, "Name") or _t(rep, ".//Name"),
+        "dic": _t(ident, "VATID") or _t(rep, ".//VATID"),
+        "adresa": _t(adresa, "FullAddress") or ", ".join(x for x in (
+            " ".join(y for y in (_t(adresa, "Street"), _t(adresa, "StreetNumber")) if y),
+            " ".join(y for y in (_t(adresa, "Zip"), _t(adresa, "City")) if y)) if x),
+        "pravni_forma": _t(ident, "LegalForm") or _t(rep, ".//LegalForm"),
+        "vznik": _t(ident, "DateOfCreation") or _t(rep, ".//DateOfCreation"),
+        "zanik": _t(ident, "DateOfDissolution") or _t(rep, ".//DateOfDissolution"),
+        "index10": index10, "rating": stupen[0] if stupen else "",
+        "index_popis": stupen[1] if stupen else "", "riziko": stupen[2] if stupen else "",
+        "index_hvezdy": _t(rating, "IndexCribisLevel"),
+        "financni_situace": FINANCNI.get(_t(rating, "FinancialSituation"), _t(rating, "FinancialSituation")),
+        "pd": pd, "pd_jednotka": _t(rating, "ProbabilityUnit"),
+        "uverova_kapacita": _cislo(_t(rating, "CreditCapacity")), "kapacita_mena": _t(rating, "CreditCurrency"),
+        "hodnoceno": _t(rating, "DateOfLastRequest"),
+        "varovani": varovani, "aktualnich_varovani": len(aktualni),
+    }
+    if vysledek["zanik"] and vysledek["riziko"] != "vysoke":
+        vysledek["riziko"] = "vysoke"                       # zaniklá firma = vysoké riziko
+    if aktualni and vysledek["riziko"] in ("", "nizke"):
+        vysledek["riziko"] = "stredni"                      # aktuální negativní informace = aspoň střední
+    return vysledek, surove
+
+
+# --- zápis do firmy -------------------------------------------------------------------------------------------------
+
+def shrnuti(v):
+    """Krátký text do „Výsledek / poznámka“ na kartě firmy."""
+    if v.get("stav") == "nenalezeno":
+        return f"CRIBIS: subjekt s IČO {v['ico']} nenalezen."
+    casti = [f"Index CRIBIS {v['rating']} ({v['index_popis']})" if v.get("rating") else "Index CRIBIS bez hodnocení"]
+    if v.get("financni_situace"):
+        casti.append(f"finanční situace {v['financni_situace']}")
+    if v.get("pd") is not None:
+        casti.append(f"pravděpodobnost selhání {v['pd']:g} {v.get('pd_jednotka') or '%'}".strip())
+    if v.get("zanik"):
+        casti.append(f"ZANIKLÁ ({v['zanik']})")
+    casti.append(f"negativní informace: {v['aktualnich_varovani']}" if v.get("aktualnich_varovani")
+                 else "bez aktuálních negativních informací")
+    return "CRIBIS: " + "; ".join(casti) + "."
+
+
+def lustruj_firmu(conn, kdo, firma_id, automaticky=False):
+    """Lustrace firmy: zavolá CRIBIS, uloží výsledek do historie a do polí firmy (index, rating, riziko, ověřeno)."""
+    z = conn.execute("SELECT * FROM zakaznik WHERE id = %s AND smazano IS NULL", (firma_id,)).fetchone()
+    if z is None:
+        raise HTTPException(status_code=404, detail="Firma neexistuje.")
+    zeme = "SK" if (z.get("dic") or "").upper().startswith("SK") else "CZ"
+    v, surove = lustrace(z["ico"], zeme)
+    conn.execute("INSERT INTO cribis_lustrace (zakaznik_id, ico, kdo, automaticky, stav, index10, rating, riziko, "
+                 "vysledek, xml) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                 (firma_id, v["ico"], kdo, automaticky, v["stav"], v.get("index10"), v.get("rating") or "",
+                  v.get("riziko") or "", Jsonb(v), surove[:2_000_000]))
+    stare = {k: z[k] for k in ("cribis_index", "cribis_rating", "cribis_riziko", "cribis_poznamka")}
+    nove = {"cribis_index": str(v["index10"]) if v.get("index10") is not None else "",
+            "cribis_rating": v.get("rating") or "", "cribis_riziko": v.get("riziko") or "",
+            "cribis_poznamka": shrnuti(v)}
+    conn.execute("UPDATE zakaznik SET cribis_index = %s, cribis_rating = %s, cribis_riziko = %s, cribis_poznamka = %s, "
+                 "cribis_overeno = now() WHERE id = %s",
+                 (nove["cribis_index"], nove["cribis_rating"], nove["cribis_riziko"], nove["cribis_poznamka"], firma_id))
+    audit.zapis(conn, kdo, "zakaznik", firma_id, "zmena", stare, {**nove, "cribis": "automatická lustrace"
+                                                                   if automaticky else "lustrace"})
+    return v
+
+
+def historie(conn, firma_id, limit=10):
+    return conn.execute("SELECT id, kdy, kdo, automaticky, stav, index10, rating, riziko, chyba, vysledek "
+                        "FROM cribis_lustrace WHERE zakaznik_id = %s ORDER BY id DESC LIMIT %s",
+                        (firma_id, limit)).fetchall()
+
+
+def automaticka_kontrola(conn, limit=3):
+    """Z fronty: firmy s IČO po termínu kontroly (Pravidla → kontrola firem CRIBIS, volba automaticky).
+    Nanejvýš `limit` za běh a `max_denne` za den; firmu s chybou zkusí znovu nejdřív za den."""
+    from . import pravidla
+    if not zapnuto() or not pravidla.plati("cribis_kontrola") or not pravidla.hodnota("cribis_kontrola", "automaticky"):
+        return 0
+    denne = int(pravidla.hodnota("cribis_kontrola", "max_denne") or 0)
+    dnes = conn.execute("SELECT count(*) AS n FROM cribis_lustrace WHERE automaticky AND kdy > now() - interval '1 day'"
+                        ).fetchone()["n"]
+    zbyva = min(limit, max(0, denne - dnes))
+    if not zbyva:
+        return 0
+    interval = int(pravidla.hodnota("cribis_kontrola", "interval_dni") or 90)
+    firmy = conn.execute(
+        "SELECT z.id FROM zakaznik z WHERE z.smazano IS NULL AND z.aktivni AND z.anonymizovano IS NULL "
+        "AND coalesce(z.ico, '') ~ '^[0-9]{6,10}$' "
+        "AND (z.cribis_overeno IS NULL OR z.cribis_overeno < now() - make_interval(days => %s)) "
+        "AND EXISTS (SELECT 1 FROM firma_vztah fv JOIN ciselnik_hodnota h ON h.id = fv.vztah_id "
+        "WHERE fv.firma_id = z.id AND h.kod IN ('zakaznik', 'dodavatel', 'b2b')) "
+        "AND NOT EXISTS (SELECT 1 FROM cribis_lustrace l WHERE l.zakaznik_id = z.id AND l.kdy > now() - interval '1 day') "
+        "ORDER BY z.cribis_overeno NULLS FIRST, z.id LIMIT %s", (interval, zbyva)).fetchall()
+    n = 0
+    for f in firmy:
+        try:
+            with conn.transaction():
+                lustruj_firmu(conn, "system", f["id"], automaticky=True)
+            n += 1
+        except ChybaCribis as e:
+            with conn.transaction():
+                conn.execute("INSERT INTO cribis_lustrace (zakaznik_id, ico, kdo, automaticky, stav, chyba) "
+                             "SELECT id, coalesce(ico, ''), 'system', true, 'chyba', %s FROM zakaznik WHERE id = %s",
+                             (str(e), f["id"]))
+            if "kredit" in str(e).lower() or "přihlašovací" in str(e).lower():
+                break                                       # došel kredit / špatné heslo – nezkoušet další
+    return n

@@ -28,3 +28,17 @@ stranky: /firmy, /firmy/:id, /osoby, /osoby/:id, /zakaznici*, /chaty, /posta*
 ## GDPR
 
 Administrátor může osobu nebo firmu **anonymizovat** (hromadná akce *GDPR*). Je to nevratné: jméno, e-mail, telefon, adresy a poznámky se přepíšou; doklady a částky zůstanou kvůli účetnictví.
+
+## Lustrace v CRIBIS
+
+Na kartě firmy v záložce **Kredit a platby** je tlačítko **Lustrovat v CRIBIS** (jen se zvláštním právem kreditu
+a jen u firmy s IČO). Lustrace běží na pozadí (hodiny nahoře) a zapíše do karty:
+
+- **Index CRIBIS** (A1 = minimální riziko … E = velmi vysoké riziko) a z něj **riziko** nízké / střední / vysoké,
+- finanční situaci, pravděpodobnost selhání a úvěrovou kapacitu,
+- **negativní informace** – exekuce, insolvence, nespolehlivý plátce DPH, dluhy… (aktuální i historické),
+- datum ověření; poslední výsledek je pod formulářem, předchozí lustrace v rozbalovacím seznamu.
+
+Aktuální negativní informace zvedne riziko aspoň na střední, zaniklá firma má riziko vysoké. Každá lustrace čerpá
+kredit CRIBIS. Automatickou lustraci firem po termínu kontroly zapnete v **Správa → Pravidla → Pravidelná kontrola
+firem (CRIBIS)** (s denním stropem); stav napojení a zbývající kredit ukazuje **Správa → CRIBIS (lustrace firem)**.

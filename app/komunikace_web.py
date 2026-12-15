@@ -24,6 +24,14 @@ def zpracuj_vse(conn):
     vysledek["kampane_odeslano"], vysledek["kampane_chyb"] = marketing.zpracuj(conn)
     vysledek["sms_doruceno"], vysledek["sms_prijato"] = smsm.aktualizuj_stavy(conn)
     vysledek["pripominek"] = pripominky(conn)
+    from . import cribis
+    try:
+        with conn.transaction():
+            vysledek["cribis"] = cribis.automaticka_kontrola(conn)
+    except Exception:                                    # noqa: BLE001 – lustrace nesmí shodit frontu
+        import logging
+        logging.exception("Automatická lustrace CRIBIS selhala")
+        vysledek["cribis"] = 0
     return vysledek
 
 

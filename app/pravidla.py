@@ -74,12 +74,18 @@ PRAVIDLA = [
     {"kod": "cribis_kontrola", "oblast": "crm", "stav": "plati",
      "nazev": "Pravidelná kontrola firem (CRIBIS)",
      "popis": "Zákazníci, dodavatelé a B2B partneři (firmy s IČO) se mají znovu prověřit, když od poslední lustrace "
-              "uplynul nastavený počet dní. Karta firmy to ukáže jako „kontrola po termínu“. Po napojení API CRIBIS "
-              "proběhne lustrace automaticky ve stejném intervalu.",
-     "kde": "Karta firmy → Kredit a platby; seznam firem (příznak). Automatická lustrace – po napojení CRIBIS.",
+              "uplynul nastavený počet dní. Karta firmy to ukáže jako „kontrola po termínu“ a nabídne tlačítko "
+              "„Lustrovat v CRIBIS“. Automatická lustrace (volba níže) prověří firmy po termínu sama – každá lustrace "
+              "čerpá kredit CRIBIS, proto je denní strop.",
+     "kde": "Karta firmy → Kredit a platby (tlačítko Lustrovat v CRIBIS, poslední výsledek); seznam firem (příznak); "
+            "automatická lustrace ve frontě (každých 5 minut, nejvýš 3 firmy najednou).",
      "vypinatelne": True,
      "parametry": [{"klic": "interval_dni", "nazev": "Kontrolovat každých", "typ": "cislo", "vychozi": 90,
-                    "min": 7, "max": 730, "jednotka": "dní"}]},
+                    "min": 7, "max": 730, "jednotka": "dní"},
+                   {"klic": "automaticky", "nazev": "Automatická lustrace firem po termínu (čerpá kredit)",
+                    "typ": "bool", "vychozi": False},
+                   {"klic": "max_denne", "nazev": "Nejvýš automatických lustrací za den", "typ": "cislo",
+                    "vychozi": 20, "min": 0, "max": 500, "jednotka": "firem"}]},
     {"kod": "cenik_expirace", "oblast": "obchod", "stav": "plati",
      "nazev": "Upozornění na konec platnosti ceníku",
      "popis": "Prodejní ceník, kterému brzy končí platnost, se v seznamu ceníků a na kartě ceníku označí „brzy končí“ "
