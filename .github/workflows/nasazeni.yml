@@ -107,8 +107,9 @@ jobs:
           if gcloud secrets describe wfk-statika-api-key >/dev/null 2>&1 && gcloud secrets describe wfk-statika-podpis >/dev/null 2>&1; then
             TAJEMSTVI="$TAJEMSTVI,STATIKA_API_KEY=wfk-statika-api-key:latest,STATIKA_PODPIS=wfk-statika-podpis:latest"; fi
           # CRIBIS Connected (lustrace firem): wfk-cribis-uzivatel + wfk-cribis-heslo – zapne se samo, jakmile obě tajemství existují
-          if gcloud secrets describe wfk-cribis-uzivatel >/dev/null 2>&1 && gcloud secrets describe wfk-cribis-heslo >/dev/null 2>&1; then
-            TAJEMSTVI="$TAJEMSTVI,CRIBIS_UZIVATEL=wfk-cribis-uzivatel:latest,CRIBIS_HESLO=wfk-cribis-heslo:latest"; fi
+          if gcloud secrets describe wfk-cribis-uzivatel --format="value(name)" && gcloud secrets describe wfk-cribis-heslo --format="value(name)"; then
+            TAJEMSTVI="$TAJEMSTVI,CRIBIS_UZIVATEL=wfk-cribis-uzivatel:latest,CRIBIS_HESLO=wfk-cribis-heslo:latest"; echo "CRIBIS: tajemství nalezena, napojení zapnuto"
+          else echo "CRIBIS: tajemství nenalezena nebo nejsou čitelná (výpis chyby výše) – napojení vypnuto"; fi
           # oddělovač ";" (^;^), protože hodnoty mohou obsahovat čárky.
           # --no-cpu-throttling: úlohy na pozadí (hodiny v liště, nahrávání na Disk) běží ve vláknech po odpovědi.
           # --no-invoker-iam-check: adresa je dostupná bez IAM (přihlášení řeší aplikace sama). Udělit roli
