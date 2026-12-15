@@ -37,7 +37,7 @@
       <td>{{ l.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}</td>
       <td><a href="/firmy/{{ l.zakaznik_id }}?tab=kredit">{{ l.nazev }}</a></td><td>{{ l.ico }}</td>
       <td>{% if l.stav == 'ok' %}<span class="cribis-index riziko-{{ l.riziko or 'nic' }}" style="font-size:inherit;font-weight:600">{{ l.rating or 'bez hodnocení' }}</span>{% elif l.stav == 'nenalezeno' %}nenalezeno{% else %}<span style="color:var(--bad)">chyba: {{ l.chyba }}</span>{% endif %}</td>
-      <td>{{ 'automaticky' if l.automaticky else l.kdo | jmeno }}</td></tr>
+      <td>{{ 'automaticky' if l.automaticky else l.kdo | jmeno }}{% if l.xml %} · <a href="/nastaveni/cribis/{{ l.id }}/odpoved" target="_blank" rel="noopener">odpověď CRIF</a>{% endif %}</td></tr>
     {% else %}<tr><td colspan="5" class="napoveda">Zatím žádná lustrace.</td></tr>{% endfor %}</tbody>
   </table>
 </div>

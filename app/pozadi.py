@@ -53,12 +53,18 @@ def spust(kdo, druh, popis, funkce, url_prubehu=None):
 def presmeruj(uid, kdo, zpet, hlaska):
     """Odpověď po spuštění: hotová úloha (testy, rychlý doběh) rovnou na výsledek, jinak zpět s hláškou."""
     with db.spojeni() as conn:
-        r = conn.execute("SELECT stav, url, zprava FROM uloha_pozadi WHERE id = %s", (uid,)).fetchone()
+        r = conn.execute("SELECT stav, url, zprava, zacatek, zacatek < now() - interval '5 seconds' AS starsi "
+                         "FROM uloha_pozadi WHERE id = %s", (uid,)).fetchone()
         if r and r["stav"] == "hotovo" and r["url"]:
             videno(conn, kdo, uid)
             return RedirectResponse(r["url"], status_code=303)
     if r and r["stav"] == "chyba":
         hlaska = f"Nepovedlo se: {r['zprava']}"
+    elif r and r["stav"] == "bezi" and r["starsi"]:            # stejná úloha už běží (dvojklik, opakování)
+        from zoneinfo import ZoneInfo
+        od = r["zacatek"].astimezone(ZoneInfo("Europe/Prague")).strftime("%H:%M")
+        hlaska = (f"Stejná úloha už běží od {od} – výsledek ukážou hodiny nahoře. Pokud ji přerušil restart "
+                  f"serveru, uvolní se do {PRERUSENO} minut od spuštění.")
     oddel = "&" if "?" in zpet else "?"
     return RedirectResponse(f"{zpet}{oddel}zprava={quote(hlaska)}", status_code=303)
 

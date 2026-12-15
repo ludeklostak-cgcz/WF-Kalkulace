@@ -46,7 +46,10 @@ FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "
 
 
 class ChybaCribis(Exception):
-    pass
+    """Chyba služby; .xml = surové odpovědi CRIF (k dohledání v Správa → CRIBIS)."""
+    def __init__(self, zprava, xml=""):
+        super().__init__(zprava)
+        self.xml = xml or POSLEDNI_XML
 
 
 def zapnuto():
@@ -101,6 +104,8 @@ def volej(zprava, parametry):
     if not zapnuto():
         raise ChybaCribis("Napojení na CRIBIS není nastavené (chybí přihlašovací údaje v Secret Manageru).")
     surove = _post(zprava, _obalka(zprava, parametry))
+    global POSLEDNI_XML
+    POSLEDNI_XML = surove.decode("utf-8", "replace")[:500_000]
     try:
         koren = _bez_ns(ET.fromstring(surove))
     except ET.ParseError:
@@ -123,6 +128,7 @@ def volej(zprava, parametry):
 
 
 POSLEDNI_POPIS = ""                                         # Status/Description posledního volání (do hlášení)
+POSLEDNI_XML = ""                                           # surová odpověď posledního volání (k chybě)
 
 
 def _t(el, cesta):
@@ -184,7 +190,7 @@ def lustrace(ico, zeme="CZ"):
     # Zkrácený report (rating + negativní informace); když na něj účet nemá kredit (203), plný Global report
     # (obsahuje totéž), nakonec základní report (jen identifikace, bez ratingu). iTrade (platební morálka, zvlášť
     # placený zdroj) nežádáme.
-    pokusy, data, surove, metoda = [], None, "", ""
+    pokusy, odpovedi, data, surove, metoda = [], [], None, "", ""
     for metoda in METODY_LUSTRACE:
         par = [("language", "CZ"), ("country", zeme or "CZ"), ("ico", ico), ("entId", None), ("currency", "CZK"),
                ("pdf", False), ("geoLocation", False)]
@@ -196,15 +202,18 @@ def lustrace(ico, zeme="CZ"):
         if kod in (101, 102) and data is not None:
             break
         pokusy.append(f"{NAZVY_METOD[metoda]}: {_hlaseni(kod)}")
+        odpovedi.append(f"<!-- {metoda} -->\n{surove}")
         if kod not in (201, 203):                           # jen při chybějícím kreditu / oprávnění zkusit další
-            raise ChybaCribis(_hlaseni(kod))
+            raise ChybaCribis(_hlaseni(kod), "\n".join(odpovedi))
     else:
-        raise ChybaCribis("; ".join(pokusy))
+        raise ChybaCribis("; ".join(pokusy), "\n".join(odpovedi))
     rep = None
     for jmeno in ("CompanyGlobalMicroReport", "CompanyGlobalReport", "CompanyGlobalSimpleReport"):
         rep = data.find(f".//{jmeno}")
         if rep is not None:
             break
+    if rep is None:                                         # neznámý obal – čteme z celého <Data>
+        rep = data
     rep = rep if rep is not None else data
     ident = rep.find("CompanyIdentification")
     rating = rep.find("CompanyRatingCalculationResponse")

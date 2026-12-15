@@ -235,11 +235,15 @@ def firma_cribis(fid: int, u=Depends(auth.prihlaseny)):
         try:
             with db.spojeni() as conn:
                 v = cribis.lustruj_firmu(conn, u["email"], fid)
-        except cribis.ChybaCribis as e:
+        except Exception as e:                             # noqa: BLE001 – každá chyba do historie lustrací
+            import logging
+            logging.exception("Lustrace CRIBIS firmy %s selhala", fid)
+            text = str(e) if isinstance(e, cribis.ChybaCribis) else f"{type(e).__name__}: {str(e)[:300]}"
             with db.spojeni() as conn:
-                conn.execute("INSERT INTO cribis_lustrace (zakaznik_id, ico, kdo, stav, chyba) VALUES (%s, %s, %s, "
-                             "'chyba', %s)", (fid, z["ico"] or "", u["email"], str(e)))
-            raise HTTPException(status_code=502, detail=str(e))
+                conn.execute("INSERT INTO cribis_lustrace (zakaznik_id, ico, kdo, stav, chyba, xml) VALUES (%s, %s, %s, "
+                             "'chyba', %s, %s)", (fid, z["ico"] or "", u["email"], text,
+                                                  getattr(e, "xml", "") or cribis.POSLEDNI_XML or None))
+            raise HTTPException(status_code=502, detail=text)
         return f"/firmy/{fid}?tab=kredit", cribis.shrnuti(v).removeprefix("CRIBIS: ")
     uid = pozadi.spust(u["email"], "cribis", f"Lustrace CRIBIS – {z['nazev']}", uloha)
     return pozadi.presmeruj(uid, u["email"], f"/firmy/{fid}?tab=kredit",
@@ -351,3 +355,13 @@ def nastaveni_cribis(request: Request, overit: str = "", u=Depends(auth.pravo("s
     return _stranka(request, "nastaveni_cribis.html", u, zapnuto=cribis.zapnuto(), stav=stav, chyba=chyba,
                     posledni=posledni, za30=dnes, uzivatel=os.environ.get("CRIBIS_UZIVATEL", ""),
                     automaticky=pravidla.plati("cribis_kontrola") and pravidla.hodnota("cribis_kontrola", "automaticky"))
+
+
+@router.get("/nastaveni/cribis/{lid}/odpoved")
+def nastaveni_cribis_odpoved(lid: int, u=Depends(auth.pravo("sprava", "cteni"))):
+    """Surová odpověď CRIF k lustraci (k dohledání chyb; neobsahuje přihlašovací údaje)."""
+    with db.spojeni() as conn:
+        r = conn.execute("SELECT xml FROM cribis_lustrace WHERE id = %s", (lid,)).fetchone()
+    if not r or not r["xml"]:
+        raise HTTPException(status_code=404, detail="K této lustraci není uložená odpověď.")
+    return Response(r["xml"], media_type="text/plain; charset=utf-8")
