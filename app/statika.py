@@ -1,7 +1,8 @@
 """Napojení na aplikaci Statika (statika.comfort-group.cz) – statický posudek k poptávce / obchodnímu případu.
 
-* Objednání: z poptávky a poslední kalkulace se složí zakázka pro Statiku (klient, místo, sněhová oblast,
-  prvky z předběžné statiky kalkulace – krokve, vaznice, sloupky s rozpětím, sklonem a průřezem) a pošle se
+* Objednání: z poptávky a poslední kalkulace se složí zakázka pro Statiku (klient, místo, sněhová oblast;
+  u carportu a pergoly s pultovou střechou celá sestava krokve → trám → sloupy → patky z rozměrů kalkulace,
+  jinak prvky z předběžné statiky – krokve, vaznice, sloupky s rozpětím, sklonem a průřezem) a pošle se
   na POST {STATIKA_URL}/api/v1/projekty s klíčem API firmy (Secret Manager wfk-statika-api-key).
   Opakované objednání projekt jen aktualizuje (podle kódu OP), prvky se nezdvojí.
 * Zpět: Statika posílá události na POST /api/statika/udalost s podpisem X-Statika-Podpis (HMAC-SHA256,
@@ -97,6 +98,30 @@ def prvky_z_kalkulace(produkt, vstupy, vypocet):
     return prvky
 
 
+def sestava_z_kalkulace(produkt, vstupy, vypocet):
+    """Sestava pro Statiku (krokve → trám → sloupy → patky) z rozměrů kalkulace carportu nebo pergoly.
+
+    Jen pultová / plochá střecha (krokve přes celou hloubku); sedlová a valbová jde jako jednotlivé prvky.
+    Vrací {"druh", "parametry"} nebo None.
+    """
+    v, x = vstupy or {}, vypocet or {}
+    if produkt not in ("carport", "pergola") or not _cislo(x.get("L")) or not _cislo(x.get("W")):
+        return None
+    if (v.get("tvar_strechy") or "") in ("Sedlová", "Valbová"):
+        return None
+    kryt = _krytina(v.get("krytina"), "krokev")
+    kotveni = v.get("kotveni") or ""
+    par = {"delka": _cislo(x.get("L")), "hloubka": _cislo(x.get("W")), "vyska": _cislo(x.get("H")) or 2.4,
+           "pocet_sloupu": int(_cislo(x.get("n_L")) or 2), "sklon": _cislo(x.get("sklon")) or 5,
+           "u_domu": bool(x.get("prist")), "ulozeni": "kloub" if (_cislo(x.get("pasky_ks")) or 0) > 0 else "vetknuti",
+           "bez_zakladu": bool(kotveni) and not kotveni.startswith("Betonové patky"),
+           "material": MATERIALY.get(v.get("material") or "") or "C24",
+           "trida_provozu": "2"}
+    if kryt:
+        par["krytina"] = kryt
+    return {"druh": produkt, "parametry": {k: val for k, val in par.items() if val is not None}}
+
+
 def zadani(conn, p, kdo_email=None):
     """Tělo POST /api/v1/projekty pro Statiku."""
     z = pp.zakaznik(conn, p["zakaznik_id"])
@@ -121,9 +146,17 @@ def zadani(conn, p, kdo_email=None):
                    "telefon": (kontakt or {}).get("telefon") or z.get("telefon") or ""},
         "lokalita": lokalita, "celky": ["krov"],
         "poznamka": f"Poptávka {p['cislo']} ({produkt}). " + (p["popis"] or "")[:1500],
-        "prvky": prvky_z_kalkulace(p["produkt"], vstupy, vypocet) if p["produkt"] in PRODUKTY else [],
+        **_prvky_nebo_sestava(p["produkt"], vstupy, vypocet),
         **({"vlastnik": kdo_email} if kdo_email else {}),
     }
+
+
+def _prvky_nebo_sestava(produkt, vstupy, vypocet):
+    """Carport / pergola s pultovou střechou jako provázaná sestava, jinak jednotlivé prvky z předběžné statiky."""
+    sestava = sestava_z_kalkulace(produkt, vstupy, vypocet)
+    if sestava:
+        return {"sestava": sestava, "prvky": []}
+    return {"prvky": prvky_z_kalkulace(produkt, vstupy, vypocet) if produkt in PRODUKTY else []}
 
 
 def _volej(metoda, cesta, telo=None):
@@ -163,7 +196,7 @@ def objednej(conn, kdo, p):
     telo = zadani(conn, p, kdo if _je_clen(kdo) else None)
     d = _volej("POST", "/projekty", telo).json()
     _uloz_stav(conn, p["id"], d, kdo)
-    novych = len(d.get("zalozene_prvky") or [])
+    novych = len(d.get("zalozene_prvky") or []) + len((d.get("sestava") or {}).get("prvky") or [])
     pp.udalost(conn, p["id"], kdo, "zmena", ("Objednán statický posudek ve Statice" if d.get("novy")
                                              else "Aktualizována zakázka ve Statice")
                + (f" ({novych} prvků z kalkulace)" if novych else ""))
@@ -237,6 +270,16 @@ def _uloz_zpravu(conn, pid, projekt):
         pp.udalost(conn, pid, "statika", "zmena", f"Statický výpočet se nepodařilo stáhnout: {e.detail}")
         return None
     nazev = f"Staticky vypocet {projekt.get('externi_id') or projekt['id']}.docx"
-    return prilohy.uloz(conn, "statika", pid, nazev,
+    vysl = prilohy.uloz(conn, "statika", pid, nazev,
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document", r.content,
                         "statika", druh="statika", popis="Statický výpočet ověřený autorizovanou osobou (ze Statiky)")
+    # výkresy sestav (DXF – schéma s pozicemi a průřezy pro výrobu)
+    for s in projekt.get("sestavy") or []:
+        try:
+            r = _volej("GET", f"/projekty/{projekt['id']}/sestavy/{s['skupina']}.dxf")
+        except HTTPException:
+            continue
+        prilohy.uloz(conn, "statika", pid, f"Sestava {s['skupina']} {projekt.get('externi_id') or ''}.dxf".replace(" .", "."),
+                     "application/dxf", r.content, "statika", druh="statika",
+                     popis="Schéma sestavy s pozicemi a průřezy ze Statiky (DXF)")
+    return vysl

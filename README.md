@@ -7,6 +7,14 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 **číselníky s verzemi (v0.2.0)** – materiál, práce a sazby, parametry a koeficienty produktů, import z Google Sheets;
 **zákazníci a poptávky (v0.3.0)**; **kalkulační engine krovu (v0.4.0)**.
 
+## Statika – sestavy (v1.15.0)
+
+- `statika.sestava_z_kalkulace`: carport / pergola s pultovou nebo plochou střechou → `sestava` pro Statiku
+  (délka, hloubka, výška, počet sloupů v řadě, sklon, krytina, u domu, pásky → kloubové sloupy, kotvení jinak
+  než betonovými patkami → bez základů, materiál); sedlová / valbová a krov dál jako `prvky`.
+- Po ověření se kromě statického výpočtu ukládají k přílohám i výkresy sestav (DXF) ze Statiky; na záložce
+  Statika stav sestavy (vyhovuje x z y) s odkazem na souhrn.
+
 ## Kalkulace krovu
 
 - **Engine** (`app/engine/krov.py`) je přepis matice „WF_Sablona_Kalkulace_Krov (v2)“: listy Výpočet (geometrie a výkaz),

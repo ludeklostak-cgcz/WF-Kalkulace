@@ -26,6 +26,8 @@ def statika_api(monkeypatch):
         volani.append((metoda, url, json, headers))
         if url.endswith("/zprava.docx"):
             return Odpoved(status=200, content=b"PK\x03\x04docx")
+        if url.endswith(".dxf"):
+            return Odpoved(status=200, content=b"0\nSECTION\n")
         projekt = {"id": "abcdef123456", "externi_id": (json or {}).get("externi_id", "P-26-0001"), "stav": "rozpracovano",
                    "stav_nazev": "Rozpracováno", "url": "https://statika.comfort-group.cz/projekty/abcdef123456",
                    "cena_bez_dph": 4500, "overeno": False, "prvky": [
@@ -56,6 +58,22 @@ def test_prvky_z_kalkulace_carport():
     assert statika.prvky_z_kalkulace("pergola", {"krytina": "Trapézový plech"}, {"sklon": 8})[0]["vstupy"] == {"sklon": 8.0}
 
 
+def test_sestava_z_kalkulace():
+    x = {"L": 6.0, "W": 3.5, "H": 2.4, "n_L": 3, "sklon": 5, "prist": 0, "pasky_ks": 0}
+    s = statika.sestava_z_kalkulace("carport", {"krytina": "Plech falcovaný", "material": "BSH lepený",
+                                                "kotveni": "Betonové patky – zajistíme my"}, x)
+    assert s == {"druh": "carport", "parametry": {
+        "delka": 6.0, "hloubka": 3.5, "vyska": 2.4, "pocet_sloupu": 3, "sklon": 5.0, "u_domu": False,
+        "ulozeni": "vetknuti", "bez_zakladu": False, "material": "GL24h", "trida_provozu": "2", "krytina": "plech_falc"}}
+    # pergola u domu s pásky na zemních vrutech
+    p = statika.sestava_z_kalkulace("pergola", {"kotveni": "Zemní vruty"}, {**x, "prist": 1, "pasky_ks": 4})
+    assert p["parametry"]["u_domu"] and p["parametry"]["ulozeni"] == "kloub" and p["parametry"]["bez_zakladu"]
+    # sedlová střecha a krov jdou jako jednotlivé prvky
+    assert statika.sestava_z_kalkulace("carport", {"tvar_strechy": "Sedlová"}, x) is None
+    assert statika.sestava_z_kalkulace("krov", {}, x) is None
+    assert statika._prvky_nebo_sestava("carport", {}, x)["prvky"] == []
+
+
 def test_objednani_udalosti_a_zprava(admin, statika_api):
     from test_poptavky import zaloz_zakaznika, zid_z
     zid = zid_z(zaloz_zakaznika(admin, nazev="Novák Jan", email="jan@example.cz"))
@@ -75,7 +93,9 @@ def test_objednani_udalosti_a_zprava(admin, statika_api):
     zprava = {"udalost": "projekt.stav", "data": {"projekt": {
         "id": "abcdef123456", "externi_id": cislo, "stav": "overeno", "stav_nazev": "Ověřeno statikem", "overeno": True,
         "cena_bez_dph": 4500, "prvky": [{"pozice": "K1", "typ_nazev": "Krokev", "stav_nazev": "Ověřeno statikem",
-                                          "oznaceni": "C24 100/200 mm", "vyhovuje": True}]}}}
+                                          "oznaceni": "C24 100/200 mm", "vyhovuje": True}],
+        "sestavy": [{"skupina": "PK1", "druh": "pergola", "pocet": 4, "vyhovuje": 4,
+                     "url": "https://statika.comfort-group.cz/projekty/abcdef123456/sestavy/PK1"}]}}}
     telo = json.dumps(zprava).encode()
     assert admin.post("/api/statika/udalost", content=telo).status_code == 401
     assert admin.post("/api/statika/udalost", content=telo, headers={"X-Statika-Podpis": "sha256=00"}).status_code == 401
@@ -86,6 +106,8 @@ def test_objednani_udalosti_a_zprava(admin, statika_api):
         prilohy = conn.execute("SELECT nazev, druh, zdroj FROM priloha").fetchall()
     assert s["overeno"] and s["stav"] == "overeno"
     assert prilohy and prilohy[0]["druh"] == "statika" and prilohy[0]["zdroj"] == "statika"
+    assert any(x["nazev"].endswith(".dxf") and x["nazev"].startswith("Sestava PK1") for x in prilohy), prilohy
+    assert "sestava pergola: vyhovuje 4 z 4" in admin.get(f"/poptavky/{cislo}").text
     assert "Ověřeno statikem" in admin.get(f"/poptavky/{cislo}").text
     # neznámý projekt se jen zapíše
     cizi = json.dumps({"udalost": "test", "data": {"zprava": "x"}}).encode()

@@ -40,11 +40,16 @@ U poptávky Claude zná zadání, parametry a kalkulaci. Zeptejte se třeba „c
 ## Statický posudek (Statika)
 
 Záložka **Statika** na poptávce objedná statický posudek v aplikaci **Statika** (statika.comfort-group.cz).
-Tlačítko **Objednat statický posudek** pošle údaje o klientovi, místo stavby, sněhovou oblast a prvky z předběžné
-statiky kalkulace (rozpětí, sklon, průřezy). Statik posudek dopočítá a ověří.
+Tlačítko **Objednat statický posudek** pošle údaje o klientovi, místo stavby a sněhovou oblast. U **carportu a
+pergoly s pultovou nebo plochou střechou** pošle celou sestavu z rozměrů kalkulace – Statika založí a provázaně
+spočte krokve, nosný trám, sloupy a patky (u pásků kloubové sloupy, u zemních vrutů bez patek). U sedlové a valbové
+střechy a u krovu pošle prvky z předběžné statiky kalkulace (rozpětí, sklon, průřezy). Statik posudek dopočítá
+a ověří.
 
 - Stav posudku a prvků se sem vrací sám (případně tlačítko **Načíst stav ze Statiky**).
-- Po ověření statikem se **statický výpočet** uloží k přílohám poptávky (druh Statika) a na Disk do složky
-  02 Projektová dokumentace.
-- Když se kalkulace změní, **Poslat aktualizované údaje** projekt ve Statice aktualizuje (nové prvky přidá,
-  existující nemění).
+- U sestavy se ukáže, kolik jejích prvků vyhovuje, a odkaz na její souhrn ve Statice (cesta zatížení od
+  střechy po patky).
+- Po ověření statikem se **statický výpočet** a **výkres sestavy (DXF)** uloží k přílohám poptávky (druh
+  Statika) a na Disk do složky 02 Projektová dokumentace.
+- Když se kalkulace změní, **Poslat aktualizované údaje** projekt ve Statice aktualizuje – sestavu přepočte
+  s novými rozměry (průřez zadaný statikem zůstane), u jednotlivých prvků nové přidá a existující nemění.
