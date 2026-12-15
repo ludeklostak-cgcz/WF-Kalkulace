@@ -1215,7 +1215,16 @@ border-radius:10px;box-shadow:0 10px 28px rgba(20,40,60,.16);padding:8px;min-wid
 .podpis-nahled img{max-width:100%;height:auto}
 .email-podpis{margin-top:6px}.editor-odkaz button[hidden]{display:none}
 .editor-velikost{height:30px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:13px;max-width:150px;margin:0 2px}
-.foto-uzivatele{width:120px;height:120px;border-radius:12px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:0 0 auto;border:1px solid var(--line)}
-.foto-uzivatele img{width:100%;height:100%;object-fit:cover}
+/* fotka uživatele: pevný čtverec jako v nabídce (ořez na střed, obličej nahoře) */
+.foto-blok{display:flex;gap:20px;align-items:flex-start}
+.foto-blok>.foto-uzivatele{flex:0 0 132px;width:132px;height:132px;border-radius:12px;overflow:hidden;background:var(--bg);
+display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.foto-blok>.foto-uzivatele img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.foto-blok>.foto-ovladani{flex:1 1 auto;min-width:0}
+@media(max-width:600px){.foto-blok{flex-direction:column}}
 .napoveda-menu .menu-odkaz{display:block;padding:7px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13px}
 .napoveda-menu .menu-odkaz:hover{background:var(--bg)}
+
+/* řádek formuláře: pole s nadpisem začínají nahoře (nápověda pod jedním polem nerozhodí sousední), tlačítka
+   a zaškrtávátka bez nadpisu zůstávají zarovnaná k dolní hraně polí */
+.radek>div:has(>label:first-child:not(.zaskrt):not(:has(input,select,textarea))){align-self:flex-start}

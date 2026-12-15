@@ -347,6 +347,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.15.1: Fotka uživatele jako pevný čtverec 132 px (ořez na obličej, `.foto-blok`), řádky formulářů: pole s nadpisem
+  začínají nahoře (`.radek>div:has(>label…){align-self:flex-start}`) – nápověda pod jedním polem nerozhodí sousední.
 - 1.15.0: PROFIL UŽIVATELE, PODPIS V E-MAILECH A WORD NABÍDKY Z PROFILU FIRMY (převzato ze Stavby-legal 0.47–0.48).
   Migrace 056: `uzivatel.funkce/foto/foto_mime/podpis_email`, `podpis_obrazek`. `app/profil.py` (jméno, funkce, fotka),
   `app/podpis.py` (čištění nh3, návrh z údajů s barevným logem, obrázky → cid: přílohy), `profil_web.py`
