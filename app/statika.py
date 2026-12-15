@@ -261,11 +261,25 @@ def prijmi(conn, telo):
     return udalost
 
 
+def _url_zpravy(projekt):
+    """Projekt tvořený jedinou sestavou (carport, pergola) → statický výpočet sestavy (popis, výkres, cesta
+    zatížení, výpočty prvků); jinak celková zpráva projektu."""
+    sestavy = projekt.get("sestavy") or []
+    if len(sestavy) == 1 and sestavy[0].get("pocet") == len(projekt.get("prvky") or []):
+        return f"/projekty/{projekt['id']}/sestavy/{sestavy[0]['skupina']}/vypocet.docx"
+    return f"/projekty/{projekt['id']}/zprava.docx"
+
+
 def _uloz_zpravu(conn, pid, projekt):
     """Ověřený posudek: statický výpočet (Word) k přílohám poptávky – druh statika (na Disku 02 Projektová dokumentace)."""
     from . import prilohy
     try:
-        r = _volej("GET", f"/projekty/{projekt['id']}/zprava.docx")
+        try:
+            r = _volej("GET", _url_zpravy(projekt))
+        except HTTPException:
+            if _url_zpravy(projekt).endswith("/zprava.docx"):
+                raise
+            r = _volej("GET", f"/projekty/{projekt['id']}/zprava.docx")          # starší Statika bez výpočtu sestavy
     except HTTPException as e:
         pp.udalost(conn, pid, "statika", "zmena", f"Statický výpočet se nepodařilo stáhnout: {e.detail}")
         return None

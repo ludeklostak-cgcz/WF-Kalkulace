@@ -12,6 +12,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
 - `statika.sestava_z_kalkulace`: carport / pergola s pultovou nebo plochou střechou → `sestava` pro Statiku
   (délka, hloubka, výška, počet sloupů v řadě, sklon, krytina, u domu, pásky → kloubové sloupy, kotvení jinak
   než betonovými patkami → bez základů, materiál); sedlová / valbová a krov dál jako `prvky`.
+- Projekt tvořený jedinou sestavou dostane jako statický výpočet dokument sestavy (`_url_zpravy`: popis, výkres,
+  cesta zatížení, výpočty prvků; jinak celková zpráva).
 - Po ověření se kromě statického výpočtu ukládají k přílohám i výkresy sestav (DXF) ze Statiky; na záložce
   Statika stav sestavy (vyhovuje x z y) s odkazem na souhrn.
 

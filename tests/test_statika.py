@@ -74,6 +74,13 @@ def test_sestava_z_kalkulace():
     assert statika._prvky_nebo_sestava("carport", {}, x)["prvky"] == []
 
 
+def test_url_zpravy_sestavy():
+    p = {"id": "abc", "prvky": [{"pozice": "PK1"}, {"pozice": "PT1"}], "sestavy": [{"skupina": "PK1", "pocet": 2}]}
+    assert statika._url_zpravy(p) == "/projekty/abc/sestavy/PK1/vypocet.docx"
+    assert statika._url_zpravy({**p, "prvky": p["prvky"] + [{"pozice": "K9"}]}) == "/projekty/abc/zprava.docx"
+    assert statika._url_zpravy({"id": "abc", "prvky": []}) == "/projekty/abc/zprava.docx"
+
+
 def test_objednani_udalosti_a_zprava(admin, statika_api):
     from test_poptavky import zaloz_zakaznika, zid_z
     zid = zid_z(zaloz_zakaznika(admin, nazev="Novák Jan", email="jan@example.cz"))
