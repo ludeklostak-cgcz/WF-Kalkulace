@@ -70,7 +70,7 @@ def _firma(ico="27835511", dic="CZ27835511"):
 def test_obalka_a_cteni_odpovedi(sluzba):
     v, xml = cribis.lustrace("278 355 11")
     zprava, telo = sluzba["dotazy"][0]
-    assert zprava == "CribisGetGlobalMicroReport"
+    assert zprava == "CribisGetGlobalReport"
     assert "<ns0:UserName>CPP-TEST</ns0:UserName>" in telo or "UserName>CPP-TEST<" in telo
     assert "tajne&lt;&amp;&gt;" in telo                              # heslo správně escapované
     assert ">27835511<" in telo and 'nil="true"' in telo and ">false<" in telo
@@ -125,7 +125,7 @@ def test_lustrace_z_karty_firmy(admin, sluzba):
     assert "Nepovedlo" in r.headers["location"]
     with db.spojeni() as conn:
         assert conn.execute("SELECT chyba FROM cribis_lustrace WHERE zakaznik_id = %s ORDER BY id DESC LIMIT 1",
-                            (fid,)).fetchone()["chyba"].startswith("zkrácený report: Došel kredit CRIBIS")
+                            (fid,)).fetchone()["chyba"].startswith("plný report: Došel kredit CRIBIS")
 
 
 def test_bez_napojeni_a_bez_prava(admin, monkeypatch):
@@ -155,18 +155,14 @@ def test_automaticka_lustrace(admin, sluzba):
     assert z["cribis_rating"] == "B2"
 
 
-def test_bez_kreditu_na_zkraceny_report_zkusi_plny(sluzba):
-    sluzba["podle_metody"] = {"CribisGetGlobalMicroReport": MIKRO.format(kod=203, index=0).replace(
-        "<Description>OK</Description>", "<Description>No credit for this report</Description>")}
+def test_lustruje_se_global_reportem_podle_smlouvy(sluzba):
     v, _ = cribis.lustrace("27835511")
-    assert [d[0] for d in sluzba["dotazy"]] == ["CribisGetGlobalMicroReport", "CribisGetGlobalReport"]
+    assert [d[0] for d in sluzba["dotazy"]] == ["CribisGetGlobalReport"]
     assert v["metoda"] == "CribisGetGlobalReport" and v["rating"] == "B2" and v["report"] == "plný report"
-    assert "<ns0:iTradeConsent>false" in sluzba["dotazy"][0][1] or "iTradeConsent>false<" in sluzba["dotazy"][0][1]
-    # bez kreditu na všechno → hlášení s popisem od CRIF
+    assert "iTradeConsent>false<" in sluzba["dotazy"][0][1]
     sluzba["dotazy"].clear()
-    sluzba["podle_metody"] = {m: MIKRO.format(kod=203, index=0).replace("<Description>OK</Description>",
-                                                                        "<Description>No credit</Description>")
-                              for m in cribis.METODY_LUSTRACE}
-    with pytest.raises(cribis.ChybaCribis, match="zkrácený report: Došel kredit CRIBIS.*plný report.*základní"):
+    sluzba["podle_metody"] = {"CribisGetGlobalReport": MIKRO.format(kod=203, index=0).replace(
+        "<Description>OK</Description>", "<Description>No credit</Description>")}
+    with pytest.raises(cribis.ChybaCribis, match="plný report: Došel kredit CRIBIS \\(CRIF: No credit\\)") as e:
         cribis.lustrace("27835511")
-    assert len(sluzba["dotazy"]) == 3
+    assert "No credit" in e.value.xml

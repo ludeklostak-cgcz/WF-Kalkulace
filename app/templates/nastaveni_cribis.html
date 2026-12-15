@@ -4,7 +4,8 @@
 <h1>CRIBIS – lustrace firem</h1>
 <p class="podnadpis pomoc">Napojení na CRIBIS Connected (CRIF, webová služba WS 2.1). Lustrace načte Index CRIBIS, finanční situaci,
   pravděpodobnost selhání, úvěrovou kapacitu a negativní informace firmy a zapíše je do karty firmy (Kredit a platby).
-  Každá lustrace čerpá kredit podle smlouvy s CRIF.</p>
+  Lustruje se plným Global reportem (podle smlouvy: roční limit 3 000 unikátních IČO; opakovaná lustrace stejné firmy
+  v ročním období se do limitu nepočítá).</p>
 <div class="karta">
   <h2>Stav napojení</h2>
   {% if zapnuto %}
@@ -20,7 +21,7 @@
     {% else %}<tr><td colspan="5" class="napoveda">Spojení funguje, CRIBIS nevrátil žádný účet s kreditem.</td></tr>{% endfor %}</tbody>
   </table>
   <p class="napoveda">Povolené metody: {{ stav.metody | join(', ') if stav.metody else '–' }}
-    {% if stav.metody and 'GetGlobalMicroReport' not in stav.metody and 'CribisGetGlobalMicroReport' not in stav.metody %}<br><strong style="color:var(--warn)">Pozor: mezi povolenými metodami není GetGlobalMicroReport, kterou aplikace pro lustraci používá – požádejte CRIF o její povolení.</strong>{% endif %}</p>
+    {% if stav.metody and 'CribisGetGlobalReport' not in stav.metody and 'GetGlobalReport' not in stav.metody %}<br><strong style="color:var(--warn)">Pozor: mezi povolenými metodami není GetGlobalReport, kterou aplikace pro lustraci používá – požádejte CRIF o její povolení.</strong>{% endif %}</p>
   {% endif %}
   {% else %}
   <p><span class="stitek">vypnuto</span> Chybí přihlašovací údaje k webové službě CRIBIS.</p>

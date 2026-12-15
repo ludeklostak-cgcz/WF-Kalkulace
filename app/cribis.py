@@ -39,7 +39,10 @@ INDEX10 = {10: ("A1", "minimální riziko", "nizke"), 9: ("A2", "velmi nízké r
            4: ("C3", "zvýšené riziko", "stredni"), 3: ("D1", "vyšší riziko", "vysoke"),
            2: ("D2", "vysoké riziko", "vysoke"), 1: ("E", "velmi vysoké riziko", "vysoke"),
            0: ("–", "bez hodnocení (nedostatek informací, likvidace, zánik)", "")}
-METODY_LUSTRACE = ("CribisGetGlobalMicroReport", "CribisGetGlobalReport", "CribisGetGlobalSimpleReport")
+# Smlouva CRIBIS Individual (příloha 1, WS – API): typy volání Global Report a Diagram vazeb, roční limit 3 000
+# unikátních IČ (opakovaný dotaz na stejné IČ v ročním období se nepočítá). Zkrácený (Micro) report smlouva
+# nezahrnuje – vrací 203 „došel kredit“, proto se lustruje plným Global reportem.
+METODY_LUSTRACE = ("CribisGetGlobalReport",)
 NAZVY_METOD = {"CribisGetGlobalMicroReport": "zkrácený report", "CribisGetGlobalReport": "plný report",
                "CribisGetGlobalSimpleReport": "základní report (bez ratingu)"}
 FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "nejistá", "5": "kritická"}
@@ -187,8 +190,7 @@ def lustrace(ico, zeme="CZ"):
     ico = "".join(c for c in (ico or "") if c.isdigit())
     if not 6 <= len(ico) <= 10:
         raise ChybaCribis("Firma nemá platné IČO – lustrace v CRIBIS hledá podle IČO.")
-    # Zkrácený report (rating + negativní informace); když na něj účet nemá kredit (203), plný Global report
-    # (obsahuje totéž), nakonec základní report (jen identifikace, bez ratingu). iTrade (platební morálka, zvlášť
+    # Metody podle smlouvy (METODY_LUSTRACE); při 201/203 zkusí další v pořadí. iTrade (platební morálka, zvlášť
     # placený zdroj) nežádáme.
     pokusy, odpovedi, data, surove, metoda = [], [], None, "", ""
     for metoda in METODY_LUSTRACE:
