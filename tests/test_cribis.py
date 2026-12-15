@@ -48,7 +48,11 @@ def sluzba(monkeypatch):
 
     def post(zprava, telo):
         stav["dotazy"].append((zprava, telo.decode()))
-        return (UZIVATEL if zprava == "CribisGlobalValidateUser" else stav["odpoved"]).encode()
+        if zprava == "CribisGlobalValidateUser":
+            return UZIVATEL.encode()
+        odp = stav.get("podle_metody", {}).get(zprava, stav["odpoved"])
+        return odp.replace("CribisGetGlobalMicroReport", zprava).replace("CompanyGlobalMicroReport",
+                                                                         "Company" + zprava[9:]).encode()
     monkeypatch.setattr(cribis, "_post", post)
     return stav
 
@@ -121,7 +125,7 @@ def test_lustrace_z_karty_firmy(admin, sluzba):
     assert "Nepovedlo" in r.headers["location"]
     with db.spojeni() as conn:
         assert conn.execute("SELECT chyba FROM cribis_lustrace WHERE zakaznik_id = %s ORDER BY id DESC LIMIT 1",
-                            (fid,)).fetchone()["chyba"] == "Došel kredit CRIBIS"
+                            (fid,)).fetchone()["chyba"].startswith("zkrácený report: Došel kredit CRIBIS")
 
 
 def test_bez_napojeni_a_bez_prava(admin, monkeypatch):
@@ -149,3 +153,20 @@ def test_automaticka_lustrace(admin, sluzba):
         assert cribis.automaticka_kontrola(conn) == 0                 # právě ověřená firma se znovu nelustruje
         z = conn.execute("SELECT cribis_rating FROM zakaznik WHERE id = %s", (fid,)).fetchone()
     assert z["cribis_rating"] == "B2"
+
+
+def test_bez_kreditu_na_zkraceny_report_zkusi_plny(sluzba):
+    sluzba["podle_metody"] = {"CribisGetGlobalMicroReport": MIKRO.format(kod=203, index=0).replace(
+        "<Description>OK</Description>", "<Description>No credit for this report</Description>")}
+    v, _ = cribis.lustrace("27835511")
+    assert [d[0] for d in sluzba["dotazy"]] == ["CribisGetGlobalMicroReport", "CribisGetGlobalReport"]
+    assert v["metoda"] == "CribisGetGlobalReport" and v["rating"] == "B2" and v["report"] == "plný report"
+    assert "<ns0:iTradeConsent>false" in sluzba["dotazy"][0][1] or "iTradeConsent>false<" in sluzba["dotazy"][0][1]
+    # bez kreditu na všechno → hlášení s popisem od CRIF
+    sluzba["dotazy"].clear()
+    sluzba["podle_metody"] = {m: MIKRO.format(kod=203, index=0).replace("<Description>OK</Description>",
+                                                                        "<Description>No credit</Description>")
+                              for m in cribis.METODY_LUSTRACE}
+    with pytest.raises(cribis.ChybaCribis, match="zkrácený report: Došel kredit CRIBIS.*plný report.*základní"):
+        cribis.lustrace("27835511")
+    assert len(sluzba["dotazy"]) == 3

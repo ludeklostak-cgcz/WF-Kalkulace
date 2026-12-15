@@ -347,6 +347,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.16.1: CRIBIS: `iTradeConsent=false` (iTrade = zvlášť placený zdroj), při 203 (bez kreditu) / 201 postupně plný
+  Global report a základní report (bez ratingu – firma se pak nepočítá jako prověřená), v hlášení popis stavu od CRIF,
+  použitý report u výsledku; kredit a platnost čitelně. Nasazení vypisuje, zda našlo tajemství CRIBIS (deployer
+  potřebuje roles/secretmanager.viewer na `wfk-cribis-*`).
 - 1.16.0: CRIBIS CONNECTED – lustrace firem (WS 2.1 SOAP, https://ws.cribis.sk/v2.1/CribisSKWS.asmx, dokumentace
   CRIF 12/2026). `app/cribis.py`: obálka s credentials (Secret Manager `wfk-cribis-uzivatel`, `wfk-cribis-heslo` →
   CRIBIS_UZIVATEL / CRIBIS_HESLO, deploy je přidá sám), `CribisGetGlobalMicroReport` (Index CRIBIS 10 → rating A1…E

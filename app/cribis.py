@@ -39,6 +39,9 @@ INDEX10 = {10: ("A1", "minimální riziko", "nizke"), 9: ("A2", "velmi nízké r
            4: ("C3", "zvýšené riziko", "stredni"), 3: ("D1", "vyšší riziko", "vysoke"),
            2: ("D2", "vysoké riziko", "vysoke"), 1: ("E", "velmi vysoké riziko", "vysoke"),
            0: ("–", "bez hodnocení (nedostatek informací, likvidace, zánik)", "")}
+METODY_LUSTRACE = ("CribisGetGlobalMicroReport", "CribisGetGlobalReport", "CribisGetGlobalSimpleReport")
+NAZVY_METOD = {"CribisGetGlobalMicroReport": "zkrácený report", "CribisGetGlobalReport": "plný report",
+               "CribisGetGlobalSimpleReport": "základní report (bez ratingu)"}
 FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "nejistá", "5": "kritická"}
 
 
@@ -114,7 +117,12 @@ def volej(zprava, parametry):
         kod = int(vysledek.findtext("Status/Code") or 0)
     except ValueError:
         kod = 0
+    global POSLEDNI_POPIS
+    POSLEDNI_POPIS = (vysledek.findtext("Status/Description") or "").strip()[:300]
     return kod, vysledek.find("Data"), surove.decode("utf-8", "replace")
+
+
+POSLEDNI_POPIS = ""                                         # Status/Description posledního volání (do hlášení)
 
 
 def _t(el, cesta):
@@ -123,8 +131,11 @@ def _t(el, cesta):
     return (el.findtext(cesta) or "").strip()
 
 
-def _hlaseni(kod, popis=""):
-    return STAVY.get(kod, f"CRIBIS vrátil stav {kod}{' – ' + popis if popis else ''}")
+def _hlaseni(kod, popis=None):
+    popis = POSLEDNI_POPIS if popis is None else popis
+    zaklad = STAVY.get(kod, f"CRIBIS vrátil stav {kod}")
+    return zaklad + (f" (CRIF: {popis})" if popis and popis.upper() != "OK" and popis.lower() not in zaklad.lower()
+                     else "")
 
 
 # --- metody ---------------------------------------------------------------------------------------------------------
@@ -136,10 +147,26 @@ def over_uzivatele():
         raise ChybaCribis(_hlaseni(kod))
     ucty = []
     for a in (data.iter("Account") if data is not None else []):
-        ucty.append({"typ": _t(a, "AccountType"), "zbyva": _t(a, "Remaining"), "cerpano": _t(a, "Obtained"),
-                     "jednotka": _t(a, "Unit"), "platnost": _t(a, "Expiration")})
+        ucty.append({"typ": _t(a, "AccountType"), "zbyva": _pocet(_t(a, "Remaining")),
+                     "cerpano": _pocet(_t(a, "Obtained")), "jednotka": {"PCS": "ks"}.get(_t(a, "Unit"), _t(a, "Unit")),
+                     "platnost": _datum(_t(a, "Expiration"))})
     metody = [m.text for m in data.iter("Method")] if data is not None else []
     return {"ucty": ucty, "metody": metody}
+
+
+def _pocet(t):
+    n = _cislo(t)
+    if n is None:
+        return t
+    return f"{n:,.0f}".replace(",", " ") if n == int(n) else f"{n:,.2f}".replace(",", " ").replace(".", ",")
+
+
+def _datum(t):
+    import datetime as dt
+    try:
+        return dt.date.fromisoformat(t[:10]).strftime("%d. %m. %Y")
+    except ValueError:
+        return t
 
 
 def _cislo(t):
@@ -154,14 +181,30 @@ def lustrace(ico, zeme="CZ"):
     ico = "".join(c for c in (ico or "") if c.isdigit())
     if not 6 <= len(ico) <= 10:
         raise ChybaCribis("Firma nemá platné IČO – lustrace v CRIBIS hledá podle IČO.")
-    kod, data, surove = volej("CribisGetGlobalMicroReport", [
-        ("language", "CZ"), ("country", zeme or "CZ"), ("ico", ico), ("entId", None), ("currency", "CZK"),
-        ("pdf", False), ("geoLocation", False), ("iTradeConsent", None)])
-    if kod == 103:
-        return {"stav": "nenalezeno", "ico": ico, "hlaseni": _hlaseni(kod)}, surove
-    if kod not in (101, 102) or data is None:
-        raise ChybaCribis(_hlaseni(kod))
-    rep = data.find(".//CompanyGlobalMicroReport")
+    # Zkrácený report (rating + negativní informace); když na něj účet nemá kredit (203), plný Global report
+    # (obsahuje totéž), nakonec základní report (jen identifikace, bez ratingu). iTrade (platební morálka, zvlášť
+    # placený zdroj) nežádáme.
+    pokusy, data, surove, metoda = [], None, "", ""
+    for metoda in METODY_LUSTRACE:
+        par = [("language", "CZ"), ("country", zeme or "CZ"), ("ico", ico), ("entId", None), ("currency", "CZK"),
+               ("pdf", False), ("geoLocation", False)]
+        if metoda != "CribisGetGlobalSimpleReport":
+            par.append(("iTradeConsent", False))
+        kod, data, surove = volej(metoda, par)
+        if kod == 103:
+            return {"stav": "nenalezeno", "ico": ico, "hlaseni": _hlaseni(kod), "metoda": metoda}, surove
+        if kod in (101, 102) and data is not None:
+            break
+        pokusy.append(f"{NAZVY_METOD[metoda]}: {_hlaseni(kod)}")
+        if kod not in (201, 203):                           # jen při chybějícím kreditu / oprávnění zkusit další
+            raise ChybaCribis(_hlaseni(kod))
+    else:
+        raise ChybaCribis("; ".join(pokusy))
+    rep = None
+    for jmeno in ("CompanyGlobalMicroReport", "CompanyGlobalReport", "CompanyGlobalSimpleReport"):
+        rep = data.find(f".//{jmeno}")
+        if rep is not None:
+            break
     rep = rep if rep is not None else data
     ident = rep.find("CompanyIdentification")
     rating = rep.find("CompanyRatingCalculationResponse")
@@ -197,6 +240,8 @@ def lustrace(ico, zeme="CZ"):
         "uverova_kapacita": _cislo(_t(rating, "CreditCapacity")), "kapacita_mena": _t(rating, "CreditCurrency"),
         "hodnoceno": _t(rating, "DateOfLastRequest"),
         "varovani": varovani, "aktualnich_varovani": len(aktualni),
+        "metoda": metoda, "report": NAZVY_METOD[metoda],
+        "bez_ratingu": metoda == "CribisGetGlobalSimpleReport",
     }
     if vysledek["zanik"] and vysledek["riziko"] != "vysoke":
         vysledek["riziko"] = "vysoke"                       # zaniklá firma = vysoké riziko
@@ -211,7 +256,10 @@ def shrnuti(v):
     """Krátký text do „Výsledek / poznámka“ na kartě firmy."""
     if v.get("stav") == "nenalezeno":
         return f"CRIBIS: subjekt s IČO {v['ico']} nenalezen."
-    casti = [f"Index CRIBIS {v['rating']} ({v['index_popis']})" if v.get("rating") else "Index CRIBIS bez hodnocení"]
+    if v.get("bez_ratingu"):
+        casti = ["základní údaje bez ratingu (účet nemá kredit na report s Indexem CRIBIS)"]
+    else:
+        casti = [f"Index CRIBIS {v['rating']} ({v['index_popis']})" if v.get("rating") else "Index CRIBIS bez hodnocení"]
     if v.get("financni_situace"):
         casti.append(f"finanční situace {v['financni_situace']}")
     if v.get("pd") is not None:
@@ -234,6 +282,9 @@ def lustruj_firmu(conn, kdo, firma_id, automaticky=False):
                  "vysledek, xml) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                  (firma_id, v["ico"], kdo, automaticky, v["stav"], v.get("index10"), v.get("rating") or "",
                   v.get("riziko") or "", Jsonb(v), surove[:2_000_000]))
+    if v.get("bez_ratingu"):                                # bez Indexu CRIBIS firmu nepovažujeme za prověřenou
+        conn.execute("UPDATE zakaznik SET cribis_poznamka = %s WHERE id = %s", (shrnuti(v), firma_id))
+        return v
     stare = {k: z[k] for k in ("cribis_index", "cribis_rating", "cribis_riziko", "cribis_poznamka")}
     nove = {"cribis_index": str(v["index10"]) if v.get("index10") is not None else "",
             "cribis_rating": v.get("rating") or "", "cribis_riziko": v.get("riziko") or "",

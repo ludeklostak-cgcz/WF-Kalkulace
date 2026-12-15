@@ -322,7 +322,8 @@
 {% set posl = (cribis_historie | selectattr('stav', 'equalto', 'ok') | first) if cribis_historie else none %}
 {% if posl %}{% set v = posl.vysledek %}
 <div class="karta">
-  <h2>Poslední lustrace CRIBIS <span class="napoveda">· {{ posl.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ 'automaticky' if posl.automaticky else posl.kdo | jmeno }}</span></h2>
+  <h2>Poslední lustrace CRIBIS <span class="napoveda">· {{ posl.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ 'automaticky' if posl.automaticky else posl.kdo | jmeno }}{% if v.report %} · {{ v.report }}{% endif %}</span></h2>
+  {% if v.bez_ratingu %}<p class="napoveda" style="color:var(--warn)">CRIBIS vrátil jen základní údaje bez Indexu CRIBIS a negativních informací – účet nemá kredit na zkrácený ani plný report. Firma se proto nepočítá jako prověřená.</p>{% endif %}
   <div class="moduly cisla">
     <div class="modul"><div class="napoveda">Index CRIBIS</div><strong class="cribis-index riziko-{{ v.riziko or 'nic' }}">{{ v.rating or '–' }}</strong><div class="napoveda">{{ v.index_popis }}</div></div>
     <div class="modul"><div class="napoveda">Finanční situace</div><strong>{{ v.financni_situace or '–' }}</strong></div>
