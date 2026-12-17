@@ -39,14 +39,15 @@ def _muze_kredit(u):
 
 @router.get("/firmy")
 def firmy_seznam(request: Request, q: str = "", vztah: str = "", neaktivni: str = "", kos: str = "", zprava: str = "",
-                 u=Depends(auth.pravo("zakaznici", "cteni"))):
+                 nezajimavi: str = "", u=Depends(auth.pravo("zakaznici", "cteni"))):
     kos = bool(kos) and hromadne.je_admin(u)
     with db.spojeni() as conn:
-        seznam = firmy.seznam(conn, q, vztah, jen_aktivni=not neaktivni, kos=kos)
+        seznam = firmy.seznam(conn, q, vztah, jen_aktivni=not neaktivni, kos=kos, nezajimavi=bool(nezajimavi))
         vztahy = kategorie.hodnoty(conn, "vztah_firmy")
         v_kosi = conn.execute("SELECT count(*) AS n FROM zakaznik WHERE smazano IS NOT NULL").fetchone()["n"]
     nazev_vztahu = next((h["nazev"] for h in vztahy if h["kod"] == vztah or str(h["id"]) == vztah), "")
     return _stranka(request, "firmy.html", u, seznam=seznam, q=q, vztah=vztah, vztahy=vztahy, neaktivni=neaktivni,
+                    nezajimavi=nezajimavi,
                     nazev_vztahu=nazev_vztahu, kos=kos, v_kosi=v_kosi, zprava=zprava,
                     slozka="kos" if kos else ("vse" if neaktivni else ""))
 
@@ -263,6 +264,19 @@ def firma_cribis(fid: int, u=Depends(auth.prihlaseny)):
     uid = pozadi.spust(u["email"], "cribis", f"Lustrace CRIBIS – {z['nazev']}", uloha)
     return pozadi.presmeruj(uid, u["email"], f"/firmy/{fid}?tab=kredit",
                             "Lustrace v CRIBIS běží na pozadí – výsledek ukážou hodiny nahoře.")
+
+
+@router.post("/firmy/{fid}/nezajimavy")
+async def firma_nezajimavy(request: Request, fid: int, u=Depends(auth.pravo("zakaznici", "uprava"))):
+    """Ruční označení / zrušení „nezajímavý klient“ (štítek, firma neaktivní, upozornění u nové poptávky)."""
+    from . import prohra
+    f = await _form(request)
+    with db.spojeni() as conn:
+        if f.get("zrusit"):
+            prohra.zrus_nezajimavy(conn, u["email"], fid)
+            return _url(fid, "zaklad", "Označení „nezajímavý klient“ zrušeno – firma je zase aktivní")
+        prohra.oznac_nezajimavy(conn, u["email"], fid, str(f.get("duvod") or "").strip() or "označeno ručně")
+    return _url(fid, "zaklad", "Klient označen jako nezajímavý – firma je neaktivní")
 
 
 @router.post("/firmy/{fid}/cribis/vazby")

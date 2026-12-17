@@ -115,6 +115,8 @@ sablony.env.filters["jmeno"] = _jmeno
 sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, str(t))
 from . import prilohy as _prilohy  # noqa: E402
 from . import data as _data  # noqa: E402
+from . import prohra as _prohra  # noqa: E402
+sablony.env.globals["DUVODY_PROHRY"] = _prohra.DUVODY
 sablony.env.globals["DATA_PRISTUP"] = lambda u, akce="cteni": bool(u and u.get("role")) and _data.ma_pristup(u, akce)
 def _datum_iso(t):
     """'2025-05-26' (i s časem) → '26. 05. 2025'; jiný text beze změny."""

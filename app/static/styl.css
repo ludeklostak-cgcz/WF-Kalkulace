@@ -1289,3 +1289,14 @@ details.negativni-info td.nezalomit{white-space:nowrap}
 .mena-nabidky .nadpis-maly{margin-top:0;padding-top:0;border-top:0}
 .mena-form select,.mena-form input,.mena-form .btn{height:38px;box-sizing:border-box;margin:0}
 .mena-form input{padding:6px 10px;font-size:inherit}
+/* Výhra / Prohra: okno prohry pod sebou (důvod, poznámka, nezajímavý, tlačítko) */
+details.prohra-vysuv .vysuv{width:360px;left:auto;right:0;max-width:calc(100vw - 32px)}
+details.prohra-vysuv .vysuv form{flex-direction:column;align-items:stretch;gap:4px}
+details.prohra-vysuv .vysuv form label:not(.zaskrt){margin:4px 0 0;font-weight:600}
+details.prohra-vysuv .vysuv select,details.prohra-vysuv .vysuv textarea{width:100%;margin:0;box-sizing:border-box}
+details.prohra-vysuv .vysuv .zaskrt{margin:6px 0 2px}
+details.prohra-vysuv .vysuv form .btn{align-self:flex-start;margin-top:6px}
+details.prohra-vysuv[open]>summary{background:var(--bad);color:#fff}
+@media (max-width:700px){details.prohra-vysuv .vysuv{left:0;right:auto}}
+details.prohra-vysuv .vysuv .zaskrt{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-weight:400}
+details.prohra-vysuv .vysuv input[type=checkbox]{flex:0 0 auto;width:auto}

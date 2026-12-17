@@ -12,6 +12,7 @@
     {% for h in vztahy %}<option value="{{ h.kod or h.id }}" {% if vztah in (h.kod, h.id|string) %}selected{% endif %}>{{ h.nazev }}</option>{% endfor %}
   </select></div>
   <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %} onchange="this.form.submit()">i neaktivní</label></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><label class="zaskrt"><input type="checkbox" name="nezajimavi" value="1" {% if nezajimavi %}checked{% endif %} onchange="this.form.submit()">jen nezajímaví</label></div>
   <div style="flex:0 0 auto"><button class="btn sedy">Hledat</button></div>
 </form>
 {% from "_kos.html" import kos_lista %}{{ kos_lista('/firmy', kos, v_kosi, u, 'firma') }}
@@ -27,6 +28,7 @@
       <br><span class="napoveda">{{ [('IČO ' ~ z.ico) if z.ico else ('soukromá osoba' if z.typ == 'osoba' else ''), z.email or ''] | select | join(' · ') }}</span></td>
     <td data-hodnota="{{ (z.vztahy or []) | join(', ') }}">{% for v in z.vztahy or [] %}<span class="stitek {{ 'modra' if z.vztahy_kody[loop.index0] == 'zakaznik' else ('ok' if z.vztahy_kody[loop.index0] == 'dodavatel' else 'sedy') }}">{{ v }}</span> {% endfor %}
       {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}
+      {% if z.nezajimavy %}<span class="stitek bad" title="{{ z.nezajimavy_duvod }}">nezajímavý</span>{% endif %}
       {% if z.anonymizovano %}<span class="stitek sedy">anonymizováno</span>{% endif %}</td>
     <td>{{ z.mesto or '' }}</td>
     <td>{{ z.kontakt or '' }}{% if z.telefon %}<br><span class="napoveda tel">{{ z.telefon }}</span>{% endif %}</td>

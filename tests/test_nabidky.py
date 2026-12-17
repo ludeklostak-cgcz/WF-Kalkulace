@@ -194,7 +194,9 @@ def test_preklad_davky_soubezne(admin):
     vlakna = set()
 
     def claude(zadani):
+        import time
         vlakna.add(threading.get_ident())
+        time.sleep(0.1)                                   # dávky se musí překrývat
         import json, re
         texty = json.loads(re.search(r"\[.*\]", zadani, re.S).group(0))
         return json.dumps([f"SK {t}" for t in texty], ensure_ascii=False)
@@ -202,3 +204,38 @@ def test_preklad_davky_soubezne(admin):
     with db.spojeni() as conn:
         sl = pd.dopln(conn, "sk", texty, claude)
     assert all(sl[t] == f"SK {t}".strip() for t in texty) and len(vlakna) > 1
+
+
+def test_vyhra_prohra_tlacitka_a_prohra(klient, admin, technik, prijem_zapnuty):  # noqa: F811
+    cislo = _poptavka_z_formulare(klient)
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    c = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False).headers["location"].split("/")[2].split("?")[0]
+    t = admin.get(f"/nabidky/{c}").text
+    assert "Zapsat prohru" in t and "/prijato" not in t              # koncept: Výhra až po odeslání
+    with db.spojeni() as conn:
+        p = conn.execute("SELECT * FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()
+        conn.execute("UPDATE nabidka SET stav = 'odeslana' WHERE cislo = %s", (c,))
+        a = conn.execute("INSERT INTO aktivita (druh, nazev, resitel, vytvoril) VALUES ('ukol', 'Ozvat se klientovi', "
+                         "'admin@comfort-group.cz', 'test') RETURNING id").fetchone()["id"]
+        conn.execute("INSERT INTO aktivita_vazba (aktivita_id, typ, zaznam_id, nazev) VALUES (%s, 'nabidka', %s, %s)",
+                     (a, c, c))
+    t = admin.get(f"/nabidky/{c}").text
+    assert f"/nabidky/{c}/prijato" in t and "Zapsat prohru" in t and 'name="nezajimavy" value="1" checked' in t
+    r = admin.post(f"/poptavky/{cislo}/prohra", data={"duvod": "cena", "poznamka": "levnější konkurence",
+                                                       "nezajimavy": "1", "zpet": f"/nabidky/{c}"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/nabidky/{c}?zprava=Prohra")
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT stav FROM poptavka WHERE id = %s", (p["id"],)).fetchone()["stav"] == "prohrano"
+        assert conn.execute("SELECT stav FROM nabidka WHERE cislo = %s", (c,)).fetchone()["stav"] == "odmitnuta"
+        assert conn.execute("SELECT stav FROM aktivita WHERE id = %s", (a,)).fetchone()["stav"] == "zruseno"
+        z = conn.execute("SELECT * FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+    assert z["nezajimavy"] and not z["aktivni"] and "Cena – levnější konkurence" in z["nezajimavy_duvod"]
+    t = admin.get(f"/poptavky/{cislo}").text
+    assert "Klient je označený jako nezajímavý" in t and "Prohra" in t and "levnější konkurence" in t
+    assert "nezajímavý" in admin.get(f"/firmy/{z['id']}").text
+    assert z["nazev"] in admin.get("/firmy?nezajimavi=1").text and z["nazev"] not in admin.get("/firmy").text
+    assert admin.post(f"/poptavky/{cislo}/prohra", data={"duvod": "cena"}).status_code == 409   # podruhé ne
+    admin.post(f"/firmy/{z['id']}/nezajimavy", data={"zrusit": "1"})
+    with db.spojeni() as conn:
+        z = conn.execute("SELECT * FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+    assert not z["nezajimavy"] and z["aktivni"]

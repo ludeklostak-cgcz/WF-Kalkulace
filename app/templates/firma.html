@@ -9,6 +9,7 @@
 <div class="nadpis-radek">
   <h1>{{ z.nazev }}
     {% for v in z.vztahy %}<span class="stitek {{ 'modra' if v.kod == 'zakaznik' else ('ok' if v.kod == 'dodavatel' else 'sedy') }}">{{ v.nazev }}</span>{% endfor %}
+    {% if z.nezajimavy %}<span class="stitek bad" title="{{ z.nezajimavy_duvod }} · {{ z.nezajimavy | datum }} · {{ z.nezajimavy_kdo | jmeno }}">{{ ikona('palec_dolu', 13) }} nezajímavý</span>{% endif %}
     {% if z.smazano %}<span class="stitek bad">v koši</span>{% elif not z.aktivni %}<span class="stitek sedy">neaktivní</span>{% endif %}
     {% if z.anonymizovano %}<span class="stitek sedy">anonymizováno (GDPR)</span>{% endif %}
     {% if z.kredit_blokace %}<span class="stitek bad">blokace</span>{% endif %}
@@ -24,6 +25,8 @@
   {% if z.email %} · <a href="/email/napsat?firma={{ z.id }}&komu={{ z.email | urlencode }}" title="Napsat e-mail z aplikace">✉ {{ z.email }}</a>{% endif %}{% if z.telefon %} · <a href="tel:{{ z.telefon|replace(' ', '') }}">{{ z.telefon }}</a>{% endif %}
   {% if z.web %} · <a href="{{ z.web }}" target="_blank" rel="noopener">web</a>{% endif %}
   {% if z.vlastnik_jmeno %} · vlastník {{ z.vlastnik_jmeno }}{% endif %}</p>
+{% if z.nezajimavy %}<div class="hlaska pozor nezajimavy-hlaska">{{ ikona('palec_dolu', 16) }} <strong>Nezajímavý klient</strong> od {{ z.nezajimavy | datum }}{% if z.nezajimavy_kdo %} ({{ z.nezajimavy_kdo | jmeno }}){% endif %}{% if z.nezajimavy_duvod %} – {{ z.nezajimavy_duvod }}{% endif %}.
+  {% if muze_upravit %}<form method="post" action="/firmy/{{ z.id }}/nezajimavy" style="display:inline"><input type="hidden" name="zrusit" value="1"><button class="btn maly sedy">Zrušit označení</button></form>{% endif %}</div>{% endif %}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 <div class="karta karta-zalozky">

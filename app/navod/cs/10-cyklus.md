@@ -15,8 +15,9 @@ Celá cesta zakázky na jednom obrázku. Vlevo, co děláte vy; vpravo, co za v�
 | **Nová** | právě přišla | aplikace při založení |
 | **V řešení** | pracujete na ní | vy (tlačítko stavu) |
 | **Nabídka odeslána** | klient má nabídku | aplikace po odeslání nabídky e-mailem z aplikace (nebo po „Odesláno jinak“) |
-| **Vyhráno** | klient přijal | aplikace po „Klient přijal“ |
-| **Prohráno** / **Zrušeno** | klient nechce / poptávka padla | vy (s poznámkou proč) |
+| **Vyhráno** | klient přijal | aplikace po tlačítku „Výhra“ 👍 |
+| **Prohráno** | klient nabídku nepřijal | aplikace po tlačítku „Prohra“ 👎 u nabídky (s důvodem) |
+| **Zrušeno** | poptávka padla | vy (s poznámkou proč) |
 
 ## Stavy kalkulace
 

@@ -81,6 +81,8 @@
   {% endif %}
 </div>
 
+{% if z.nezajimavy %}<p class="hlaska pozor">{{ ikona('palec_dolu', 16) }} <strong>Klient je označený jako nezajímavý</strong> od {{ z.nezajimavy | datum }}{% if z.nezajimavy_duvod %} – {{ z.nezajimavy_duvod }}{% endif %}. Označení zrušíte na <a href="/firmy/{{ z.id }}">kartě firmy</a>.</p>{% endif %}
+{% if p.stav == 'prohrano' and (p.prohra_duvod or p.prohra_poznamka) %}<p class="hlaska">{{ ikona('palec_dolu', 16) }} Prohra{% if p.prohra_kdy %} {{ p.prohra_kdy | datum }}{% endif %}: {{ DUVODY_PROHRY.get(p.prohra_duvod, '') }}{% if p.prohra_duvod and p.prohra_poznamka %} – {% endif %}{{ p.prohra_poznamka }}</p>{% endif %}
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 
 {% include "_poptavka_kalkulace.html" %}

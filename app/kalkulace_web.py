@@ -164,8 +164,11 @@ def kalkulace_detail(request: Request, cislo: str, verze: int, zprava: str = "",
         ma_sablonu = p["produkt"] in nabidka_texty.GENERATORY and bool(nb.sablona(conn, p["produkt"]))
         upravitelna = k["stav"] in kk.UPRAVITELNE
         zmenene = _popisy_parametru(p["produkt"], kk.parametry_zmeneny(conn, p, k)) if upravitelna else []
+        from . import prohra
+        jine_obchody = prohra.ma_jine_obchody(conn, p["zakaznik_id"], p["id"])
     v = k["vysledek"]
     return stranka(request, "kalkulace.html", u, p=p, z=z, k=k, v=v, verze_vse=verze_vse, jmena=jmena, zprava=zprava,
+                   jine_obchody=jine_obchody,
                    **chat_k, veliciny=produkty.veliciny(p["produkt"]),
                    poradi_sekci=produkty.poradi_sekci(p["produkt"]),
                    texty=texty, nabidka_w=nabidka_w, ma_sablonu=ma_sablonu, zmenene_parametry=zmenene,

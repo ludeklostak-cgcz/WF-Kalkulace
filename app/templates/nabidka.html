@@ -10,8 +10,11 @@
     {% if muze_odeslat and n.stav in ('koncept', 'odeslana') %}<a class="btn {{ 'ulozit' if n.stav == 'koncept' else 'sedy' }} s-ikonou" href="/email/napsat?ucel=nabidka&id={{ (n.poptavka_cislo ~ '/' ~ n.verze) | urlencode }}">{{ ikona('email', 16) }} {{ 'Poslat klientovi' if n.stav == 'koncept' else 'Poslat znovu' }}</a>{% endif %}
     {% if muze_odeslat and n.stav == 'koncept' %}<form method="post" action="/nabidky/{{ n.cislo }}/odeslano" onsubmit="return confirm('Označit nabídku {{ n.cislo }} jako odeslanou klientovi? Nabídka se uzamkne.')">
       <button class="btn sedy" title="Nabídku jste předali jinak (osobně, poštou) – jen označit">Odesláno jinak</button></form>{% endif %}
-    {% if muze_odeslat and n.stav == 'odeslana' %}<form method="post" action="/nabidky/{{ n.cislo }}/prijato" onsubmit="return confirm('Klient přijal nabídku {{ n.cislo }}? Poptávka se označí jako vyhraná a vznikne zakázka.')">
-      <button class="btn ulozit">Klient přijal</button></form>{% endif %}</div>{% endif %}</div>
+    {% if muze_odeslat and n.stav in ('koncept', 'odeslana') and poptavka_stav in ('nova', 'v_reseni', 'nabidka') %}
+    {% from "_prohra.html" import vyhra_prohra with context %}
+    {{ vyhra_prohra('/nabidky/' ~ n.cislo ~ '/prijato' if n.stav == 'odeslana' else none,
+                    'Výhra – klient přijal nabídku ' ~ n.cislo ~ '? Poptávka se označí jako vyhraná a vznikne zakázka.',
+                    n.poptavka_cislo, '/nabidky/' ~ n.cislo, jine_obchody) }}{% endif %}</div>{% endif %}</div>
 <p class="podnadpis">{{ n.nazev }} · {{ PRODUKTY.get(n.produkt, n.produkt) }} · platnost {{ n.platnost_od | datum }} – {{ n.platnost_do | datum }}
   {% set mena = MENY.get(n.mena or 'CZK', 'Kč') %}
   · {{ KC(n.bez_dph) }} {{ mena }} bez DPH / {{ KC(n.s_dph) }} {{ mena }} s DPH{% if n.mena == 'EUR' %} · DPH Slovensko{% endif %} · zpracoval {{ n.zpracoval | jmeno }}</p>
@@ -20,7 +23,7 @@
 {% if n.stav == 'koncept' %}<p class="napoveda pomoc">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,
   platby, DPH) a Claude napsal oslovení, úvod a popis řešení. Zkontrolujte je, uložte a stáhněte PDF. Pak ji tlačítkem
   „Poslat klientovi“ pošlete e-mailem z aplikace (nebo označte „Odesláno jinak“) – nabídka se uzamkne a PDF uloží k přílohám
-  poptávky. Až klient nabídku přijme, označte to tady tlačítkem „Klient přijal“.</p>{% endif %}
+  poptávky. Až se klient rozhodne, označte to tady tlačítkem „Výhra“ (přijal – vznikne zakázka) nebo „Prohra“ (nepřijal).</p>{% endif %}
 
 <form method="post" action="/nabidky/{{ n.cislo }}" class="karta karta-zalozky" id="nabidka-form">
   <div class="karta-taby" role="tablist" aria-label="Části nabídky">

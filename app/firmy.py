@@ -42,11 +42,13 @@ def _hodnota_id(conn, ciselnik, v, povinne=False, nazev="Hodnota"):
 
 # --- seznam a karta
 
-def seznam(conn, q="", vztah="", jen_aktivni=True, limit=300, kos=False):
+def seznam(conn, q="", vztah="", jen_aktivni=True, limit=300, kos=False, nezajimavi=False):
     """Firmy s vztahy, městem sídla, hlavním kontaktem a počtem poptávek; vztah = kód nebo id hodnoty.
     kos = jen firmy v koši (jinak se smazané nezobrazují)."""
     podm, arg = ["z.smazano IS NOT NULL" if kos else "z.smazano IS NULL"], {"l": limit}
-    if jen_aktivni and not kos:
+    if nezajimavi:
+        podm.append("z.nezajimavy IS NOT NULL")
+    elif jen_aktivni and not kos:
         podm.append("z.aktivni")
     if vztah:
         podm.append("EXISTS (SELECT 1 FROM firma_vztah fv JOIN ciselnik_hodnota h ON h.id = fv.vztah_id "

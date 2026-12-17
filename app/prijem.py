@@ -467,13 +467,15 @@ def zpracuj(data, zaklad_url=""):
         vysledek["claude"] = _krok("Rozbor příloh Claudem", cislo, lambda: _prilohy_claude(cislo))
         vysledek["kalkulace"] = _krok("Výpočet kalkulace", cislo, lambda: _kalkulace(cislo))
     hodnoty = parametry_z_odpovedi(o, produkt)
-    zakaznik = None
+    zakaznik = nezajimavy = None
     try:                                    # parametry po doplnění Claudem (a technikem) – úplnost podle nich
         from . import kalkulace as kk
         with db.spojeni() as conn:
             p = pp.poptavka(conn, cislo)
             hodnoty.update({k: r["hodnota"] for k, r in kk.parametry(conn, p["id"]).items() if r["hodnota"]})
             zakaznik = conn.execute("SELECT nazev, ico FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+            nezajimavy = conn.execute("SELECT nezajimavy, nezajimavy_duvod FROM zakaznik WHERE id = %s",
+                                      (p["zakaznik_id"],)).fetchone()
     except Exception as e:                  # noqa: BLE001 – úplnost se pak určí jen z formuláře
         log.warning("Příjem %s – parametry pro úplnost: %s", cislo, e)
     znalost, kontakt_zpusob = o.hodnota("Znáte technické parametry své poptávky?"), o.hodnota("Jak se máme spojit?")
@@ -493,7 +495,8 @@ def zpracuj(data, zaklad_url=""):
     vysledek["varovani"] = [x for x in (
         (vysledek.get("vzdalenost") or {}).get("varovani"),
         f"IČO {ico} z formuláře je neplatné – firma nebyla dohledána, ověřte zákazníka."
-        if ico and not pp.ico_platne(ico.zfill(8)) else "") if x]
+        if ico and not pp.ico_platne(ico.zfill(8)) else "",
+        _nezajimavy(nezajimavy)) if x]
     vysledek["oznameni_predmet"], vysledek["oznameni_html"] = oznameni(vysledek, o, produkt)
     if nova:
         vysledek["ukol"] = _krok("Úkol pro řešitele poptávek", cislo, lambda: _ukol(cislo, vysledek))
@@ -530,6 +533,15 @@ def _e(t):
 
 def _pocet(n, jeden, dva, pet):
     return f"{n} {jeden if n == 1 else dva if 2 <= n <= 4 else pet}"
+
+
+def _nezajimavy(zakaznik):
+    """Upozornění, když poptávka přišla od klienta označeného jako nezajímavý (prohra)."""
+    if not zakaznik or not zakaznik.get("nezajimavy"):
+        return ""
+    d = zakaznik["nezajimavy"]
+    return (f"Klient je od {d.day}. {d.month}. {d.year} označený jako nezajímavý"
+            + (f" ({zakaznik.get('nezajimavy_duvod')})" if zakaznik.get("nezajimavy_duvod") else "") + ".")
 
 
 def oznameni(v, o, produkt):

@@ -118,8 +118,11 @@
     <button class="btn sedy" title="Nabídku jste poslali jinak (osobně, poštou) – jen označit">Odesláno jinak</button></form>
   {% endif %}
   {% if muze_odeslat and k.stav in ('schvaleno', 'odeslano') %}
-  <form method="post" action="/poptavky/{{ p.cislo }}/kalkulace/{{ k.verze }}/prijato" onsubmit="return confirm('Klient přijal nabídku V{{ k.verze }}? Poptávka se označí jako vyhraná.')">
-    <button class="btn {{ 'sedy' if k.stav == 'schvaleno' else '' }} ulozit">Klient přijal</button></form>
+  {% from "_prohra.html" import vyhra_prohra with context %}
+  {{ vyhra_prohra('/poptavky/' ~ p.cislo ~ '/kalkulace/' ~ k.verze ~ '/prijato',
+                  'Výhra – klient přijal nabídku V' ~ k.verze ~ '? Poptávka se označí jako vyhraná a vznikne zakázka.',
+                  p.cislo, '/poptavky/' ~ p.cislo ~ '/kalkulace/' ~ k.verze, jine_obchody,
+                  p.stav in ('nova', 'v_reseni', 'nabidka')) }}
   {% endif %}
   {% endif %}
 {% endset %}{% if _g1 | trim %}

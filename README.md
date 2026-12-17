@@ -347,6 +347,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.19.0: VÝHRA 👍 / PROHRA 👎 u nabídky (i u kalkulace výrobku bez šablony; makro `_prohra.html`). Prohra
+  (`POST /poptavky/{č}/prohra`, `app/prohra.py`, migrace 062): důvod z výběru + poznámka (nepovinné), poptávka →
+  Prohráno, nabídky → odmítnuté / koncepty zrušené, otevřené úkoly a události poptávky a nabídek → zrušené
+  (`zruseno_s = prohra:<id>`); volba „nezajímavý klient“ (předvyplněná bez jiných otevřených obchodů) = štítek,
+  firma neaktivní, upozornění u poptávky a v oznámení z formuláře; zrušení na kartě firmy, filtr „jen nezajímaví“.
 - 1.18.1: RYCHLEJŠÍ PDF NABÍDKY – hotové PDF/Word v mezipaměti `nabidka_soubor` (migrace 061; otisk = data šablony,
   šablona, obrázky, jazyk, slovník překladů, verze), po připravení / uložení / změně jazyka či měny se PDF připraví
   na pozadí (`nabidky.predgeneruj`), stejně ho použije e-mail, „Odesláno“ i smlouva; překlad dokumentu po menších

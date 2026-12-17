@@ -125,7 +125,7 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
     r = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False)
     nab = r.headers["location"].split("/")[2].split("?")[0]
     t = admin.get(f"/nabidky/{nab}").text
-    assert "Poslat klientovi" in t and "Odesláno jinak" in t and ">Klient přijal</button>" not in t
+    assert "Poslat klientovi" in t and "Odesláno jinak" in t and "/prijato" not in t
     t = admin.get(f"/email/napsat?ucel=nabidka&id={cislo}/1").text
     assert "Cenová nabídka" in t and ".pdf" in t
     with db.spojeni() as conn:
@@ -147,7 +147,7 @@ def test_nabidka_klientovi_a_smlouva_k_podpisu(klient, admin, technik, prijem_za
 
     # smlouva o dílo k podpisu
     t = admin.get(f"/nabidky/{nab}").text
-    assert ">Klient přijal</button>" in t and "Odesláno jinak</button>" not in t and "Poslat znovu" in t
+    assert "/prijato" in t and "Výhra" in t and "Odesláno jinak</button>" not in t and "Poslat znovu" in t
     r = admin.post(f"/nabidky/{nab}/prijato", follow_redirects=False)
     assert r.headers["location"].startswith(f"/nabidky/{nab}?zprava=")
     with db.spojeni() as conn:

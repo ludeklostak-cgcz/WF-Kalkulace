@@ -17,7 +17,12 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
 3. Na nabídce dejte **Poslat klientovi** – otevře se okno s předvyplněným příjemcem, předmětem a textem, PDF nabídky je
    v příloze. Zkontrolujte a **Odeslat**. Viz [Odesílání e-mailů z aplikace](/navod/k/email).
 4. Když jste nabídku předali jinak (osobně, poštou), označte ji na nabídce tlačítkem **Odesláno jinak**.
-5. Až klient nabídku přijme, dejte na nabídce **Klient přijal** – poptávka je vyhraná a vznikne zakázka.
+5. Až se klient rozhodne, dejte na nabídce **Výhra** 👍 (zeleně – poptávka je vyhraná a vznikne zakázka; jde až
+   u odeslané nabídky) nebo **Prohra** 👎 (červeně). U prohry vyberte důvod (cena, termín, konkurence, klient
+   nereaguje, odložil záměr, technicky nevyhovuje, jiný) a připište poznámku; zaškrtnutím **Označit klienta jako
+   nezajímavého** dostane firma štítek „nezajímavý“, přepne se na neaktivní a u jeho další poptávky se ukáže
+   upozornění. Volba je předvyplněná, jen když klient nemá jinou otevřenou poptávku ani zakázku. Označení zrušíte
+   na kartě firmy tlačítkem **Zrušit označení**; nezajímavé firmy najdete v seznamu firem volbou *jen nezajímaví*.
 
 !!! auto "Aplikace udělá sama"
     - Do Word nabídky doplní **údaje firmy** z Nastavení → Firma (patička, kontakty, e-mail pro reklamace)

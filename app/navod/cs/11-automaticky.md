@@ -19,7 +19,8 @@ Přehled všech automatických kroků. Když se vám zdá, že „se něco stalo
 | **pošlete nabídku e-mailem** z aplikace (nebo označíte *Odesláno jinak*) | uloží PDF nabídky k přílohám, nabídku uzamkne, poptávka → *Nabídka odeslána*, e-mail zapíše do komunikace firmy |
 | nabídka **odejde klientovi** | založí vlastníkovi poptávky úkol **ozvat se klientovi k nabídce** (spokojenost, zájem o spolupráci) s termínem za 5 pracovních dnů, navázaný na nabídku, firmu a osobu (pravidlo *Úkol ozvat se klientovi po odeslání nabídky*, lze vypnout nebo změnit lhůtu ve Správa → Pravidla) |
 | **pošlete smlouvu k podpisu** | přiloží PDF smlouvy (s cenovou nabídkou), smlouva → *Odeslaná k podpisu* (uzamčená) |
-| označíte **Klient přijal** | poptávka → *Vyhráno*, nabídka → *Přijatá*, vznikne **zakázka Z-RR-NNNN** ve stavu *Čeká na zálohu* |
+| označíte **Výhra** 👍 | poptávka → *Vyhráno*, nabídka → *Přijatá*, vznikne **zakázka Z-RR-NNNN** ve stavu *Čeká na zálohu* |
+| označíte **Prohra** 👎 | poptávka → *Prohráno* s důvodem, nabídky → *Odmítnuté* (koncepty *Zrušené*), otevřené úkoly a události k poptávce a nabídkám se zruší; zaškrtnutý klient → **nezajímavý** (štítek, firma neaktivní, upozornění u nové poptávky) |
 | přesunete poptávku **do koše** | zruší její otevřené úkoly a události (obnovení je vrátí) |
 | karta nemá **vlastníka** | doplní zakladatele / výchozího obchodníka / administrátora |
 

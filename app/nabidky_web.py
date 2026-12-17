@@ -1,4 +1,5 @@
 """Nabídky ze šablon výrobků: příprava u kalkulace, úprava textů, PDF a Word, seznam, nastavení šablon a pravidel AI."""
+import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
@@ -64,8 +65,12 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
         n = nb.nabidka(conn, cislo)
         _over(u, n["poptavka_cislo"])
         jine = [x for x in nb.k_poptavce(conn, n["poptavka_id"]) if x["id"] != n["id"]]
+        from . import prohra
+        pz = conn.execute("SELECT zakaznik_id, stav FROM poptavka WHERE id = %s", (n["poptavka_id"],)).fetchone()
+        jine_obchody, poptavka_stav = prohra.ma_jine_obchody(conn, pz["zakaznik_id"], n["poptavka_id"]), pz["stav"]
     from . import ai
     return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, ZALOZKY_NAB=nb.ZALOZKY, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY, MENY=nb.MENY,
+                    jine_obchody=jine_obchody, poptavka_stav=poptavka_stav,
                     zprava=zprava, muze=prava.smi(u, "kalkulace", "zapis"), muze_tisk=prava.zvlastni(u, "tisk"),
                     muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), ai_zapnuto=ai.zapnuto())
 
@@ -95,6 +100,23 @@ def nabidka_prijato(cislo: str, u=Depends(auth.zvlastni("odeslani_nabidky"))):
     n = _kalkulace_nabidky(u, cislo)
     kalkulace_prijato(n["poptavka_cislo"], n["verze"], u)
     return _zpet(f"/nabidky/{cislo}", "Klient nabídku přijal – poptávka je vyhraná, vznikla zakázka")
+
+
+@router.post("/poptavky/{cislo}/prohra")
+async def poptavka_prohra(request: Request, cislo: str, u=Depends(auth.zvlastni("odeslani_nabidky"))):
+    """Prohra – poptávka prohraná, nabídky odmítnuté, úkoly zrušené, volitelně klient nezajímavý."""
+    from . import prohra
+    _over(u, cislo)
+    f = await _form(request)
+    with db.spojeni() as conn:
+        v = prohra.prohra(conn, u["email"], cislo, str(f.get("duvod") or ""), str(f.get("poznamka") or ""),
+                          bool(f.get("nezajimavy")))
+    zpet = str(f.get("zpet") or "")
+    cil = zpet if re.fullmatch(r"/(nabidky|poptavky)/[A-Za-z0-9/-]+", zpet) else f"/poptavky/{cislo}"
+    casti = [f"nabídky uzavřeny: {v['nabidky']}", f"zrušené úkoly: {v['ukoly']}"]
+    if v["nezajimavy"]:
+        casti.append("klient označen jako nezajímavý")
+    return _zpet(cil, "Prohra zapsána – poptávka prohraná (" + ", ".join(casti) + ")")
 
 
 @router.post("/nabidky/{cislo}/jazyk")

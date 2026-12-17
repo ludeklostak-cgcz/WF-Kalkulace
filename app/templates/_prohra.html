@@ -1,0 +1,23 @@
+{# Tlačítka Výhra / Prohra (nabídka, kalkulace výrobku bez šablony).
+   vyhra_akce = URL „Klient přijal“ (None = bez tlačítka Výhra), poptavka = číslo, zpet = kam se vrátit. #}
+{% macro vyhra_prohra(vyhra_akce, vyhra_potvrzeni, poptavka, zpet, jine_obchody, prohra_lze=True) -%}
+{% if vyhra_akce %}<form method="post" action="{{ vyhra_akce }}" onsubmit="return confirm('{{ vyhra_potvrzeni }}')">
+  <button class="btn ulozit s-ikonou" title="Klient nabídku přijal – poptávka vyhraná, vznikne zakázka">{{ ikona('palec_nahoru', 16) }} Výhra</button></form>{% endif %}
+{% if prohra_lze %}<details class="akce-vysuv prohra-vysuv"><summary class="btn smazat s-ikonou" title="Klient nabídku nepřijal – uzavřít obchod">{{ ikona('palec_dolu', 16) }} Prohra</summary>
+  <div class="vysuv">
+    <form method="post" action="/poptavky/{{ poptavka }}/prohra" onsubmit="return confirm('Označit poptávku {{ poptavka }} jako prohranou? Nabídky se uzavřou a otevřené úkoly zruší.')">
+      <input type="hidden" name="zpet" value="{{ zpet }}">
+      <label for="prohra-duvod">Důvod prohry</label>
+      <select id="prohra-duvod" name="duvod"><option value="">– neuvedeno –</option>
+        {% for k, n in DUVODY_PROHRY.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+      <label for="prohra-pozn">Poznámka</label>
+      <textarea id="prohra-pozn" name="poznamka" rows="2" maxlength="2000" placeholder="např. vybrali levnější nabídku firmy X"></textarea>
+      <label class="zaskrt"><input type="checkbox" name="nezajimavy" value="1" {% if not jine_obchody %}checked{% endif %}>Označit klienta jako nezajímavého</label>
+      {% if jine_obchody %}<p class="napoveda" style="color:var(--warn)">Klient má jinou otevřenou poptávku nebo zakázku.</p>{% endif %}
+      <button class="btn maly smazat">{{ ikona('palec_dolu', 14) }} Zapsat prohru</button>
+    </form>
+    <p class="napoveda pomoc">Poptávka bude Prohraná, nabídky odmítnuté (koncepty zrušené) a otevřené úkoly a události
+      k poptávce a nabídkám se zruší. Nezajímavý klient = štítek na kartě, firma neaktivní a upozornění u jeho nové poptávky.</p>
+  </div>
+</details>{% endif %}
+{%- endmacro %}
