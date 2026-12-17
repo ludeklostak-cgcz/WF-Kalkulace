@@ -515,6 +515,66 @@ def docx(conn, n, jazyk=None):
     return preklady_dok.prelozit_docx(obsah, jazyk or n.get("jazyk") or "cs")
 
 
+def _otisk_souboru(conn, n, jazyk, obr):
+    """Otisk všeho, co ovlivní dokument: data šablony, šablona, obrázky, jazyk, slovník překladů, verze programu."""
+    import hashlib
+    import json
+    from . import VERZE
+    h = hashlib.sha256()
+    h.update(json.dumps(data_sablony(conn, n), sort_keys=True, default=str, ensure_ascii=False).encode())
+    h.update(hashlib.sha256(sablona(conn, n["produkt"]) or b"").digest())
+    for kl in sorted(obr):
+        h.update(kl.encode() + hashlib.sha256(obr[kl] or b"").digest())
+    h.update(f"{jazyk}|{VERZE}".encode())
+    if jazyk != "cs":
+        r = conn.execute("SELECT (SELECT max(zmeneno) FROM preklad WHERE jazyk = %s) AS a, "
+                         "(SELECT max(zmeneno) FROM preklad_dokument WHERE jazyk = %s) AS b", (jazyk, jazyk)).fetchone()
+        h.update(f"{r['a']}|{r['b']}".encode())
+    return h.hexdigest()
+
+
+def soubor_nabidky(conn, n, fmt="pdf", jazyk=None):
+    """Hotové PDF / Word nabídky z mezipaměti; když se nabídka od posledně změnila, vytvoří se znovu (Word → překlad
+    → LibreOffice trvá i desítky sekund) a uloží."""
+    jazyk = jazyk or n.get("jazyk") or "cs"
+    obr = obrazky_nabidky(conn, n)
+    otisk = _otisk_souboru(conn, n, jazyk, {k: (v if isinstance(v, bytes) else b"") for k, v in obr.items()})
+    r = conn.execute("SELECT obsah FROM nabidka_soubor WHERE nabidka_id = %s AND format = %s AND jazyk = %s "
+                     "AND otisk = %s", (n["id"], fmt, jazyk, otisk)).fetchone()
+    if r:
+        return bytes(r["obsah"])
+    dx = docx(conn, n, jazyk)
+    obsah = na_pdf(dx) if fmt == "pdf" else dx
+    for f_, o_ in ((("docx", dx),) if fmt == "pdf" else ()) + ((fmt, obsah),):
+        conn.execute("INSERT INTO nabidka_soubor (nabidka_id, format, jazyk, otisk, obsah) VALUES (%s, %s, %s, %s, %s) "
+                     "ON CONFLICT (nabidka_id, format, jazyk) DO UPDATE SET otisk = EXCLUDED.otisk, "
+                     "obsah = EXCLUDED.obsah, vytvoreno = now()", (n["id"], f_, jazyk, otisk, o_))
+    return obsah
+
+
+PREDGENEROVAT = True                                       # testy vypínají (conftest)
+
+
+def predgeneruj(cislo):
+    """Po uložení / připravení nabídky připraví PDF na pozadí, aby se tlačítko PDF otevřelo hned."""
+    import shutil
+    import threading
+    if not PREDGENEROVAT or not shutil.which("soffice"):
+        return
+
+    def bez():
+        from . import db
+        try:
+            with db.spojeni() as conn:
+                n = nabidka(conn, cislo)
+                if n["stav"] not in ("zrusena",):
+                    soubor_nabidky(conn, n, "pdf")
+        except Exception:                                   # noqa: BLE001 – jen předpříprava, PDF vznikne i na požádání
+            import logging
+            logging.getLogger(__name__).warning("Předpříprava PDF nabídky %s selhala", cislo, exc_info=True)
+    threading.Thread(target=bez, daemon=True).start()
+
+
 def obrazky_nabidky(conn, n):
     """Logo (barevné z Nastavení; bez něj zůstane logo šablony) a fotka zpracovatele (bez fotky se obrázek odebere,
     aby u nabídky nebyla cizí fotka)."""
@@ -533,13 +593,27 @@ def nastav_jazyk(conn, kdo, cislo, jazyk):
     audit.zapis(conn, kdo, "nabidka", cislo, "zmena", {"jazyk": n.get("jazyk")}, {"jazyk": jazyk})
 
 
+_LO_ZAMEK = __import__("threading").Lock()
+_LO_PROFIL = "/tmp/wfk-libreoffice-profil"
+
+
 def na_pdf(docx_bytes):
-    """Word → PDF přes LibreOffice (v kontejneru; písmo Arial nahrazuje metricky shodné Liberation Sans)."""
+    """Word → PDF přes LibreOffice (v kontejneru; písmo Arial nahrazuje metricky shodné Liberation Sans).
+    Profil LibreOffice se drží mezi převody (založení profilu je pomalé); souběžný převod dostane dočasný."""
+    trvaly = _LO_ZAMEK.acquire(blocking=False)
+    try:
+        return _na_pdf(docx_bytes, _LO_PROFIL if trvaly else None)
+    finally:
+        if trvaly:
+            _LO_ZAMEK.release()
+
+
+def _na_pdf(docx_bytes, profil):
     with tempfile.TemporaryDirectory() as d:
         vstup = Path(d) / "nabidka.docx"
         vstup.write_bytes(docx_bytes)
         try:
-            subprocess.run(["soffice", "--headless", "--norestore", f"-env:UserInstallation=file://{d}/lo",
+            subprocess.run(["soffice", "--headless", "--norestore", f"-env:UserInstallation=file://{profil or d + '/lo'}",
                             "--convert-to", "pdf", "--outdir", d, str(vstup)], check=True, timeout=180,
                            capture_output=True, env={**os.environ, "HOME": d})
         except (OSError, subprocess.SubprocessError) as e:

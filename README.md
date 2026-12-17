@@ -347,6 +347,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.18.1: RYCHLEJŠÍ PDF NABÍDKY – hotové PDF/Word v mezipaměti `nabidka_soubor` (migrace 061; otisk = data šablony,
+  šablona, obrázky, jazyk, slovník překladů, verze), po připravení / uložení / změně jazyka či měny se PDF připraví
+  na pozadí (`nabidky.predgeneruj`), stejně ho použije e-mail, „Odesláno“ i smlouva; překlad dokumentu po menších
+  dávkách souběžně (až 4); profil LibreOffice se drží mezi převody.
 - 1.18.0: NABÍDKY PRO SLOVENSKO V EUR (migrace 060, pravidlo `nabidky_sk`): země podle místa stavby (PSČ 0xx/8xx/9xx,
   „Slovensko“), bez něj podle sídla / DIČ SK → nabídka EUR, DPH 23 % (parametr), jazyk sk; kurz ČNB ke dni přípravy
   + přirážka (výchozí 2 %) zafixovaný v nabídce (`kurz`, `kurz_cnb`, `kurz_den`, `kurz_prirazka`), ceny položek na celá

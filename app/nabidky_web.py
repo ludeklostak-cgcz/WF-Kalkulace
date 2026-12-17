@@ -27,7 +27,9 @@ async def priprav(cislo: str, verze: int, u=Depends(auth.pravo("kalkulace", "zap
     def proved():
         with db.spojeni() as conn:
             p = pp.poptavka(conn, cislo)
-            return nb.priprav(conn, u, p, kk.kalkulace(conn, p, verze))
+            c = nb.priprav(conn, u, p, kk.kalkulace(conn, p, verze))
+        nb.predgeneruj(c)                             # PDF se připraví hned, ne až po kliknutí
+        return c
     if not ai.zapnuto():                              # bez Clauda je nabídka hned
         c = await run_in_threadpool(proved)
         return _zpet(f"/nabidky/{c}", "Nabídka připravena – zkontrolujte texty a stáhněte PDF")
@@ -104,6 +106,7 @@ async def nabidka_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("kalk
         if n["stav"] != "koncept":
             raise HTTPException(status_code=409, detail="Odeslanou nabídku už nejde měnit.")
         nb.nastav_jazyk(conn, u["email"], cislo, str(f.get("jazyk") or ""))
+    nb.predgeneruj(cislo)
     return _zpet(f"/nabidky/{cislo}", "Jazyk dokumentu změněn")
 
 
@@ -115,6 +118,7 @@ async def nabidka_mena(request: Request, cislo: str, u=Depends(auth.pravo("kalku
         n = nb.nabidka(conn, cislo)
         _over(u, n["poptavka_cislo"])
         m = nb.zmen_menu(conn, u["email"], cislo, str(f.get("mena") or "CZK"), f.get("kurz"))
+    nb.predgeneruj(cislo)
     if m["mena"] == "EUR":
         return _zpet(f"/nabidky/{cislo}", f"Ceny přepočteny na eura kurzem {str(m['kurz']).replace('.', ',')} Kč/€")
     return _zpet(f"/nabidky/{cislo}", "Ceny vráceny do korun s českou DPH")
@@ -126,8 +130,9 @@ async def uloz(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "
     with db.spojeni() as conn:
         _over(u, nb.nabidka(conn, cislo)["poptavka_cislo"])
         nb.uloz(conn, u["email"], cislo, f)
-    if f.get("akce") == "pdf":
+    if f.get("akce") == "pdf":                        # PDF se vytvoří v požadavku, který prohlížeč hned otevře
         return RedirectResponse(f"/nabidky/{cislo}/soubor.pdf", status_code=303)
+    nb.predgeneruj(cislo)
     return _zpet(f"/nabidky/{cislo}", "Texty uloženy")
 
 
@@ -142,6 +147,7 @@ async def prepis_ai(cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
     def uloha(_uid):
         with db.spojeni() as conn:
             stav = nb.prepis_ai(conn, u["email"], cislo)
+        nb.predgeneruj(cislo)
         if stav != "hotovo":
             raise HTTPException(status_code=502, detail=f"Claude texty nenapsal ({stav})")
         return f"/nabidky/{cislo}", "oslovení, úvod a řešení jsou napsané znovu"
@@ -168,8 +174,8 @@ async def soubor(cislo: str, fmt: str, u=Depends(auth.zvlastni("tisk"))):
         with db.spojeni() as conn:
             n = nb.nabidka(conn, cislo)
             _over(u, n["poptavka_cislo"])
-            obsah = nb.docx(conn, n)
-        return n, (nb.na_pdf(obsah) if fmt == "pdf" else obsah)
+            obsah = nb.soubor_nabidky(conn, n, fmt)
+        return n, obsah
     n, obsah = await run_in_threadpool(proved)
     jmeno = nb.soubor(n, fmt)
     return Response(obsah, media_type="application/pdf" if fmt == "pdf" else DOCX,

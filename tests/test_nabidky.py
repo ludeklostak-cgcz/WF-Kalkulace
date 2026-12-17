@@ -171,3 +171,34 @@ def test_smlouva_v_eurech():
     t = sm.vypln("Cena díla {cena_bez_dph} Kč bez DPH, DPH {sazba_dph} % ({dph} Kč), celkem {cena_s_dph} Kč.", u)
     assert t == "Cena díla 6 165,00 € bez DPH, DPH 23 % (1 417,95 €), celkem 7 582,95 €."
     assert "Kč" in sm.vypln("Cena {cena_bez_dph} Kč", {"cena_bez_dph": "1 000"})
+
+
+def test_pdf_nabidky_z_mezipameti(klient, admin, technik, prijem_zapnuty, monkeypatch):  # noqa: F811
+    from app import nabidky as nb
+    volani = []
+    monkeypatch.setattr(nb, "na_pdf", lambda dx: volani.append(1) or b"%PDF-test " + str(len(volani)).encode())
+    cislo = _poptavka_z_formulare(klient)
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    c = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False).headers["location"].split("/")[2].split("?")[0]
+    assert admin.get(f"/nabidky/{c}/soubor.pdf").content == b"%PDF-test 1"
+    assert admin.get(f"/nabidky/{c}/soubor.pdf").content == b"%PDF-test 1" and len(volani) == 1   # podruhé hned
+    admin.post(f"/nabidky/{c}", data={"uvod": "Jiný úvod."})
+    assert admin.get(f"/nabidky/{c}/soubor.pdf").content == b"%PDF-test 2"                      # po změně znovu
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM nabidka_soubor").fetchone()["n"] == 2    # pdf + docx
+
+
+def test_preklad_davky_soubezne(admin):
+    from app import preklady_dok as pd
+    import threading
+    vlakna = set()
+
+    def claude(zadani):
+        vlakna.add(threading.get_ident())
+        import json, re
+        texty = json.loads(re.search(r"\[.*\]", zadani, re.S).group(0))
+        return json.dumps([f"SK {t}" for t in texty], ensure_ascii=False)
+    texty = {f"Věta číslo {i} " + "slovo " * 80 for i in range(12)}
+    with db.spojeni() as conn:
+        sl = pd.dopln(conn, "sk", texty, claude)
+    assert all(sl[t] == f"SK {t}".strip() for t in texty) and len(vlakna) > 1

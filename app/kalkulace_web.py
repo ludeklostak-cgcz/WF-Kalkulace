@@ -559,7 +559,7 @@ def kalkulace_odeslano(cislo: str, verze: int, u=Depends(auth.zvlastni("odeslani
         from . import nabidky as nb
         n = nb.posledni_k_verzi(conn, k["id"])
         if n:                                            # nabídka ze šablony výrobku (Word → PDF)
-            pdf, nazev = nb.na_pdf(nb.docx(conn, n)), nb.soubor(n, "pdf")
+            pdf, nazev = nb.soubor_nabidky(conn, n, "pdf"), nb.soubor(n, "pdf")
             nb.zmen_stav(conn, u["email"], k["id"], "odeslana")
         else:
             pdf, nazev = pdf_nabidky(conn, p, k)          # přesně to, co klient dostal

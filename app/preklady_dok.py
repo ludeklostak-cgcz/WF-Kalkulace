@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 _KONTEXT = contextvars.ContextVar("preklad_dokumentu", default=None)
 _PISMENO = re.compile(r"[A-Za-zÀ-ž]{2,}")
 _ZNACKA = re.compile(r"(<[^>]+>)")
-MAX_DAVKA = 9000
+MAX_DAVKA = 2500                                       # menší dávky běží souběžně (do 4 najednou)
 
 
 def platny(jazyk):
@@ -110,26 +110,33 @@ def dopln(conn, jazyk, texty, claude=None):
     chybi = [t for t in texty if t not in sl]
     if chybi and (claude or ai.zapnuto()):
         fn = claude or preklady._claude
-        davka, znaku = [], 0
-        for t in chybi + [None]:
-            if t is not None and (not davka or znaku + len(t) <= MAX_DAVKA):
-                davka.append(t)
-                znaku += len(t)
-                continue
-            if davka:
-                try:
-                    vysl = preklady._preloz_seznam(jazyk, davka, fn, zadani=_zadani)
-                except Exception as e:                  # noqa: BLE001 – dokument vznikne, nepřeložené zůstanou česky
-                    log.warning("Překlad dokumentu: %s", e)
-                    vysl = []
-                for z, p in zip(davka, vysl):
-                    p = str(p or "").strip()
-                    if p:
-                        sl[z] = p
-                        conn.execute("INSERT INTO preklad_dokument (jazyk, otisk, zdroj, preklad) VALUES (%s, %s, %s, %s) "
-                                     "ON CONFLICT (jazyk, otisk) DO UPDATE SET preklad = EXCLUDED.preklad, zmeneno = now()",
-                                     (jazyk, _otisk(z), z, p))
-            davka, znaku = ([t], len(t)) if t is not None else ([], 0)
+        davky, davka, znaku = [], [], 0
+        for t in chybi:
+            if davka and znaku + len(t) > MAX_DAVKA:
+                davky.append(davka)
+                davka, znaku = [], 0
+            davka.append(t)
+            znaku += len(t)
+        if davka:
+            davky.append(davka)
+
+        def preloz(d):
+            try:
+                return d, preklady._preloz_seznam(jazyk, d, fn, zadani=_zadani)
+            except Exception as e:                      # noqa: BLE001 – dokument vznikne, nepřeložené zůstanou česky
+                log.warning("Překlad dokumentu: %s", e)
+                return d, []
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(4, len(davky))) as ex:      # dávky souběžně – kratší čekání
+            vysledky = list(ex.map(preloz, davky))
+        for davka, vysl in vysledky:
+            for z, p in zip(davka, vysl):
+                p = str(p or "").strip()
+                if p:
+                    sl[z] = p
+                    conn.execute("INSERT INTO preklad_dokument (jazyk, otisk, zdroj, preklad) VALUES (%s, %s, %s, %s) "
+                                 "ON CONFLICT (jazyk, otisk) DO UPDATE SET preklad = EXCLUDED.preklad, zmeneno = now()",
+                                 (jazyk, _otisk(z), z, p))
     return sl
 
 

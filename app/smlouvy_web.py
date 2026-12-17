@@ -356,8 +356,8 @@ def _s_nabidkou(pdf, nabidka_id, jazyk="cs"):
     try:
         with db.spojeni() as conn:
             n = conn.execute("SELECT * FROM nabidka WHERE id = %s", (nabidka_id,)).fetchone()
-            dx = nabidky.docx(conn, n, jazyk=jazyk)
-        return sm.vloz_nabidku_do_pdf(pdf, nabidky.na_pdf(dx))
+            pdf_nab = nabidky.soubor_nabidky(conn, n, "pdf", jazyk=jazyk)
+        return sm.vloz_nabidku_do_pdf(pdf, pdf_nab)
     except Exception:                                            # noqa: BLE001 – smlouva se vydá i bez vložené nabídky
         return pdf
 

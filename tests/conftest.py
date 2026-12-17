@@ -36,6 +36,8 @@ def cista_databaze(monkeypatch):
     with psycopg.connect(URL, autocommit=True) as c:
         c.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
     monkeypatch.setattr(auth, "over_google_token", _falesne_overeni)
+    from app import nabidky as _nb
+    monkeypatch.setattr(_nb, "PREDGENEROVAT", False)            # PDF nabídek jen na požádání (LibreOffice ve vlákně)
     monkeypatch.setattr(pozadi, "SYNCHRONNE", True)              # úlohy na pozadí proběhnou hned v požadavku
     pravidla.vymaz_cache()
     yield

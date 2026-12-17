@@ -445,7 +445,7 @@ def _nabidka_pdf(conn, p):
     k = kk.kalkulace(conn, pop, int(verze))
     w = nb.posledni_k_verzi(conn, k["id"])
     if w:                                                # nabídka ze šablony výrobku (Word → PDF)
-        return nb.na_pdf(nb.docx(conn, w)), nb.soubor(w, "pdf")
+        return nb.soubor_nabidky(conn, w, "pdf"), nb.soubor(w, "pdf")
     return pdf_nabidky(conn, pop, k)
 
 
