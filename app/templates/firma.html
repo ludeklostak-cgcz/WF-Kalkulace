@@ -304,7 +304,10 @@
         <span>Lustrace CRIBIS</span>
         {% if cribis_zapnuto and muze_kredit %}<button class="btn maly sedy" form="cribis-lustrace" {% if not z.ico %}disabled title="Firma nemá IČO"{% endif %}>{{ ikona('kredit', 14) }} Lustrovat v CRIBIS</button>{% endif %}
       </div>
-      <p class="napoveda pomoc">{% if cribis_zapnuto %}Tlačítko „Lustrovat v CRIBIS“ načte Index CRIBIS, finanční situaci a negativní informace (insolvence, exekuce, nespolehlivý plátce DPH…) a zapíše je sem. Každá lustrace čerpá kredit CRIBIS.{% else %}Napojení na CRIBIS zatím není nastavené (přihlašovací údaje v Secret Manageru) – výsledek lze zapsat ručně.{% endif %}</p>
+      <div class="mrizka">
+        <div class="cela"><label class="zaskrt"><input type="checkbox" name="cribis_lustrovat" value="1" {% if z.cribis_lustrovat %}checked{% endif %} {% if not muze_kredit %}disabled{% endif %}>Lustrace – automatické prověřování v CRIBIS</label></div>
+      </div>
+      <p class="napoveda pomoc">Nezaškrtnutá firma se automaticky neprověřuje ani se u ní nehlídá termín kontroly. {% if cribis_zapnuto %}Tlačítko „Lustrovat v CRIBIS“ načte Index CRIBIS, finanční situaci a negativní informace (insolvence, exekuce, nespolehlivý plátce DPH…) a zapíše je sem. Každá lustrace čerpá kredit CRIBIS.{% else %}Napojení na CRIBIS zatím není nastavené (přihlašovací údaje v Secret Manageru) – výsledek lze zapsat ručně.{% endif %}</p>
       <div class="mrizka">
         <div><label>CRIBIS index</label><input type="text" name="cribis_index" value="{{ z.cribis_index }}" {% if not muze_kredit %}disabled{% endif %}></div>
         <div><label>Rating</label><input type="text" name="cribis_rating" value="{{ z.cribis_rating }}" {% if not muze_kredit %}disabled{% endif %}></div>

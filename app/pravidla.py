@@ -73,16 +73,17 @@ PRAVIDLA = [
      ]},
     {"kod": "cribis_kontrola", "oblast": "crm", "stav": "plati",
      "nazev": "Pravidelná kontrola firem (CRIBIS)",
-     "popis": "Zákazníci, dodavatelé a B2B partneři (firmy s IČO) se mají znovu prověřit, když od poslední lustrace "
-              "uplynul nastavený počet dní. Karta firmy to ukáže jako „kontrola po termínu“ a nabídne tlačítko "
+     "popis": "Firmy, které mají na kartě (Kredit a platby) zaškrtnutou volbu „Lustrace“, se mají znovu prověřit, "
+              "když od poslední lustrace uplynul nastavený počet dní. Nezaškrtnuté firmy se automaticky neprověřují "
+              "(ručně je lze lustrovat kdykoli). Karta firmy to ukáže jako „kontrola po termínu“ a nabídne tlačítko "
               "„Lustrovat v CRIBIS“. Automatická lustrace (volba níže) prověří firmy po termínu sama – každá lustrace "
               "čerpá kredit CRIBIS, proto je denní strop.",
-     "kde": "Karta firmy → Kredit a platby (tlačítko Lustrovat v CRIBIS, poslední výsledek); seznam firem (příznak); "
+     "kde": "Karta firmy → Kredit a platby (volba Lustrace, tlačítko Lustrovat v CRIBIS, poslední výsledek); "
             "automatická lustrace ve frontě (každých 5 minut, nejvýš 3 firmy najednou).",
      "vypinatelne": True,
      "parametry": [{"klic": "interval_dni", "nazev": "Kontrolovat každých", "typ": "cislo", "vychozi": 90,
                     "min": 7, "max": 730, "jednotka": "dní"},
-                   {"klic": "automaticky", "nazev": "Automatická lustrace firem po termínu (čerpá kredit)",
+                   {"klic": "automaticky", "nazev": "Automatická lustrace firem se zaškrtnutou Lustrací po termínu (čerpá kredit)",
                     "typ": "bool", "vychozi": False},
                    {"klic": "max_denne", "nazev": "Nejvýš automatických lustrací za den", "typ": "cislo",
                     "vychozi": 20, "min": 0, "max": 500, "jednotka": "firem"}]},

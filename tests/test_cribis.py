@@ -57,11 +57,11 @@ def sluzba(monkeypatch):
     return stav
 
 
-def _firma(ico="27835511", dic="CZ27835511"):
+def _firma(ico="27835511", dic="CZ27835511", lustrovat=False):
     with db.spojeni() as conn:
-        fid = conn.execute("INSERT INTO zakaznik (typ, nazev, ico, dic, vytvoril, vlastnik) VALUES ('firma', "
-                           "'Holubec stavby s.r.o.', %s, %s, 'test', 'admin@comfort-group.cz') RETURNING id",
-                           (ico, dic)).fetchone()["id"]
+        fid = conn.execute("INSERT INTO zakaznik (typ, nazev, ico, dic, vytvoril, vlastnik, cribis_lustrovat) VALUES ('firma', "
+                           "'Holubec stavby s.r.o.', %s, %s, 'test', 'admin@comfort-group.cz', %s) RETURNING id",
+                           (ico, dic, lustrovat)).fetchone()["id"]
         conn.execute("INSERT INTO firma_vztah (firma_id, vztah_id) SELECT %s, id FROM ciselnik_hodnota "
                      "WHERE ciselnik = 'vztah_firmy' AND kod = 'zakaznik'", (fid,))
     return fid
@@ -138,8 +138,9 @@ def test_bez_napojeni_a_bez_prava(admin, monkeypatch):
 
 
 def test_automaticka_lustrace(admin, sluzba):
-    fid = _firma()
-    _firma(ico=None, dic="")                                         # bez IČO se nelustruje
+    fid = _firma(lustrovat=True)
+    _firma(ico=None, dic="", lustrovat=True)                         # bez IČO se nelustruje
+    nezarazena = _firma(ico="25596641", dic="")                      # bez zaškrtnuté Lustrace se nelustruje
     with db.spojeni() as conn:
         assert cribis.automaticka_kontrola(conn) == 0                 # výchozí: vypnuto
     with db.spojeni() as conn:
@@ -152,6 +153,7 @@ def test_automaticka_lustrace(admin, sluzba):
     with db.spojeni() as conn:
         assert cribis.automaticka_kontrola(conn) == 0                 # právě ověřená firma se znovu nelustruje
         z = conn.execute("SELECT cribis_rating FROM zakaznik WHERE id = %s", (fid,)).fetchone()
+        assert not conn.execute("SELECT 1 FROM cribis_lustrace WHERE zakaznik_id = %s", (nezarazena,)).fetchone()
     assert z["cribis_rating"] == "B2"
 
 

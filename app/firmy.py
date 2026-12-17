@@ -467,7 +467,8 @@ def kredit_data(conn, form):
             "zaloha_procent": _cislo(form.get("zaloha_procent"), "Záloha", maximum=100),
             "kredit_blokace": bool(form.get("kredit_blokace")), "kredit_poznamka": _t(form.get("kredit_poznamka"), 2000),
             "cribis_index": _t(form.get("cribis_index"), 50), "cribis_rating": _t(form.get("cribis_rating"), 50),
-            "cribis_riziko": riziko, "cribis_overeno": overeno, "cribis_poznamka": _t(form.get("cribis_poznamka"), 2000)}
+            "cribis_riziko": riziko, "cribis_overeno": overeno, "cribis_poznamka": _t(form.get("cribis_poznamka"), 2000),
+            "cribis_lustrovat": bool(form.get("cribis_lustrovat"))}
 
 
 def cenik_data(conn, form):
@@ -497,8 +498,8 @@ def uloz_pole(conn, kdo, fid, d, akce="zmena"):
 
 
 def kontrola_cribis(z, interval_dni):
-    """Stav pravidelné kontroly: None = nekontroluje se (ne zákazník / dodavatel), jinak (po_terminu, termin)."""
-    if not ({"zakaznik", "dodavatel", "b2b"} & z["vztahy_kody"]) or z["typ"] != "firma":
+    """Stav pravidelné kontroly: None = nekontroluje se (firma nemá zaškrtnutou Lustraci), jinak (po_terminu, termin)."""
+    if not z.get("cribis_lustrovat"):
         return None
     if z["cribis_overeno"] is None:
         return True, None

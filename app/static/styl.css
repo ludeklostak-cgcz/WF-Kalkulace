@@ -1231,3 +1231,5 @@ display:flex;align-items:center;justify-content:center;border:1px solid var(--li
 .radek>div:has(>label:first-child>input){align-self:auto}
 /* CRIBIS: index podle rizika */
 .cribis-index{font-size:22px}.cribis-index.riziko-nizke{color:var(--ok)}.cribis-index.riziko-stredni{color:var(--warn)}.cribis-index.riziko-vysoke{color:var(--bad)}
+/* zamčená pole vypadají všude stejně (číslo, telefon, poznámka i výběr) */
+input:disabled,textarea:disabled,select:disabled{background:#eef2f6;color:var(--quiet)}

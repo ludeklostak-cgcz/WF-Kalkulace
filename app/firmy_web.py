@@ -352,8 +352,12 @@ def nastaveni_cribis(request: Request, overit: str = "", u=Depends(auth.pravo("s
                                 "ORDER BY l.id DESC LIMIT 30").fetchall()
         dnes = conn.execute("SELECT count(*) FILTER (WHERE stav <> 'chyba') AS n, count(*) FILTER (WHERE automaticky "
                             "AND stav <> 'chyba') AS a FROM cribis_lustrace WHERE kdy > now() - interval '30 days'").fetchone()
+        interval = int(pravidla.hodnota("cribis_kontrola", "interval_dni") or 90)
+        zahrnuto = conn.execute(
+            "SELECT count(*) AS n, count(*) FILTER (WHERE cribis_overeno IS NULL OR cribis_overeno < now() - make_interval(days => %s)) AS po "
+            "FROM zakaznik WHERE cribis_lustrovat AND smazano IS NULL AND aktivni AND anonymizovano IS NULL", (interval,)).fetchone()
     return _stranka(request, "nastaveni_cribis.html", u, zapnuto=cribis.zapnuto(), stav=stav, chyba=chyba,
-                    posledni=posledni, za30=dnes, uzivatel=os.environ.get("CRIBIS_UZIVATEL", ""),
+                    posledni=posledni, za30=dnes, zahrnuto=zahrnuto, uzivatel=os.environ.get("CRIBIS_UZIVATEL", ""),
                     dnes=__import__("datetime").date.today().isoformat(),
                     automaticky=pravidla.plati("cribis_kontrola") and pravidla.hodnota("cribis_kontrola", "automaticky"))
 

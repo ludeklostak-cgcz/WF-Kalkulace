@@ -40,5 +40,10 @@ a jen u firmy s IČO). Lustrace běží na pozadí (hodiny nahoře) a zapíše d
 - datum ověření; poslední výsledek je pod formulářem, předchozí lustrace v rozbalovacím seznamu.
 
 Aktuální negativní informace zvedne riziko aspoň na střední, zaniklá firma má riziko vysoké. Každá lustrace čerpá
-kredit CRIBIS. Automatickou lustraci firem po termínu kontroly zapnete v **Správa → Pravidla → Pravidelná kontrola
+kredit CRIBIS.
+
+Pod nadpisem je volba **Lustrace – automatické prověřování v CRIBIS**. Všechny firmy ji mají
+na začátku **vypnutou**: automaticky se prověřují (a termín další kontroly se hlídá) jen firmy, u kterých ji někdo
+ručně zaškrtne a uloží tlačítkem *Uložit kredit a podmínky*. Ruční lustrace tlačítkem funguje u každé firmy.
+Automatickou lustraci zařazených firem po termínu kontroly zapnete v **Správa → Pravidla → Pravidelná kontrola
 firem (CRIBIS)** (s denním stropem); stav napojení a zbývající kredit ukazuje **Správa → CRIBIS (lustrace firem)**.

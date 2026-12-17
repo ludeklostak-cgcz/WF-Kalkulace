@@ -11,7 +11,7 @@ stranky: /uzivatele*, /role*, /strediska*, /nastaveni, /nastaveni/pravidla*, /na
 | **Střediska** | provozy (Rýmařov CZ, Snina SK) a jejich sklady |
 | **Nastavení** | údaje firmy do nabídek a smluv, **výchozí obchodník**, řešitel poptávek, provozovny pro vzdálenost; texty nabídky a závěry po výrobcích, logo a fotky |
 | **Pravidla** | čas odesílání SMS, podpis SMS, brána zálohy, kontrola firem (CRIBIS, i automatická lustrace s denním stropem), konec platnosti ceníku, mapy pro adresy… |
-| **CRIBIS (lustrace firem)** | stav napojení na CRIBIS Connected, ověření spojení a zbývajícího kreditu, posledních 30 lustrací |
+| **CRIBIS (lustrace firem)** | stav napojení na CRIBIS Connected, ověření spojení a zbývajícího kreditu, počet firem zařazených do automatického prověřování (volba Lustrace na kartě firmy), posledních 30 lustrací |
 | **Šablony sestav** | tiskové sestavy (PDF/Excel) – záhlaví, zápatí, logo, barva |
 | **Šablony nabídek** | Word šablony výrobků a pravidla pro Clauda |
 | **Návod k aplikaci** | kapitoly tohoto návodu: úpravy, obrázky, stránky pro F1, načtení aktualizovaného návodu |

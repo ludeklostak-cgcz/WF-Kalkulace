@@ -134,19 +134,27 @@ def test_osoba_u_vice_firem(admin, obchod):  # noqa: F811
 def test_kredit_pravo_a_kontrola_cribis(admin, obchod):  # noqa: F811
     zid = zid_z(zaloz_zakaznika(obchod, typ="firma", nazev="Velkoodběr s.r.o.", ico="27082440"))
     data = {"uverovy_limit": "250 000", "limit_mena": "CZK", "splatnost_dni": "14", "zaloha_procent": "30",
-            "kredit_blokace": "1", "cribis_riziko": "stredni", "cribis_index": "4", "cribis_overeno": "2026-01-10"}
+            "kredit_blokace": "1", "cribis_riziko": "stredni", "cribis_index": "4", "cribis_overeno": "2026-01-10",
+            "cribis_lustrovat": "1"}
     assert obchod.post(f"/firmy/{zid}/kredit", data=data).status_code == 403            # obchodník bez práva
     t = obchod.get(f"/firmy/{zid}?tab=kredit").text
-    assert "zvláštním právem" in t and "nebyla prověřena" in t
+    assert "zvláštním právem" in t and 'name="cribis_lustrovat"' in t
+    assert "nebyla prověřena" not in t                                  # bez zaškrtnuté Lustrace se termín nehlídá
+    with db.spojeni() as conn:
+        assert firmy.firma(conn, zid)["cribis_lustrovat"] is False      # výchozí: nezaškrtnuto
     assert admin.post(f"/firmy/{zid}/kredit", data=data).status_code == 200
     with db.spojeni() as conn:
         z = firmy.firma(conn, zid)
     assert float(z["uverovy_limit"]) == 250000 and z["splatnost_dni"] == 14 and z["kredit_blokace"]
+    assert z["cribis_lustrovat"] is True
     t = admin.get(f"/firmy/{zid}?tab=kredit").text
     assert "kontrola po termínu" in t and "blokace" in t                                   # 10. 1. + 90 dní
     assert admin.post(f"/firmy/{zid}/kredit", data={**data, "splatnost_dni": "999"}).status_code == 400
     admin.post("/nastaveni/pravidla/cribis_kontrola", data={"aktivni": "1", "interval_dni": "730", "max_denne": "20"})
     assert "kontrola po termínu" not in admin.get(f"/firmy/{zid}").text
+    admin.post(f"/firmy/{zid}/kredit", data={k: v for k, v in data.items() if k != "cribis_lustrovat"})
+    with db.spojeni() as conn:
+        assert firmy.firma(conn, zid)["cribis_lustrovat"] is False      # odškrtnutí se uloží
     assert "Pravidelná kontrola firem" in admin.get("/nastaveni/pravidla").text
     admin.post(f"/firmy/{zid}/cenik", data={"cenova_hladina": "B2B A", "sleva_procent": "12,5"})
     with db.spojeni() as conn:

@@ -316,7 +316,8 @@ def historie(conn, firma_id, limit=10):
 
 
 def automaticka_kontrola(conn, limit=3):
-    """Z fronty: firmy s IČO po termínu kontroly (Pravidla → kontrola firem CRIBIS, volba automaticky).
+    """Z fronty: firmy se zaškrtnutou Lustrací (karta firmy → Kredit a platby), s IČO a po termínu kontroly
+    (Pravidla → kontrola firem CRIBIS, volba automaticky).
     Nanejvýš `limit` za běh a `max_denne` za den; firmu s chybou zkusí znovu nejdřív za den."""
     from . import pravidla
     if not zapnuto() or not pravidla.plati("cribis_kontrola") or not pravidla.hodnota("cribis_kontrola", "automaticky"):
@@ -332,8 +333,7 @@ def automaticka_kontrola(conn, limit=3):
         "SELECT z.id FROM zakaznik z WHERE z.smazano IS NULL AND z.aktivni AND z.anonymizovano IS NULL "
         "AND coalesce(z.ico, '') ~ '^[0-9]{6,10}$' "
         "AND (z.cribis_overeno IS NULL OR z.cribis_overeno < now() - make_interval(days => %s)) "
-        "AND EXISTS (SELECT 1 FROM firma_vztah fv JOIN ciselnik_hodnota h ON h.id = fv.vztah_id "
-        "WHERE fv.firma_id = z.id AND h.kod IN ('zakaznik', 'dodavatel', 'b2b')) "
+        "AND z.cribis_lustrovat "
         "AND NOT EXISTS (SELECT 1 FROM cribis_lustrace l WHERE l.zakaznik_id = z.id AND l.kdy > now() - interval '1 day') "
         "ORDER BY z.cribis_overeno NULLS FIRST, z.id LIMIT %s", (interval, zbyva)).fetchall()
     n = 0

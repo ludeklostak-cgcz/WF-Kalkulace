@@ -12,6 +12,8 @@
   <p><span class="stitek ok">zapnuto</span> uživatel CRIBIS <strong>{{ uzivatel }}</strong>
     · automatická lustrace firem po termínu kontroly: <strong>{{ 'zapnutá' if automaticky else 'vypnutá' }}</strong>
     (<a href="/nastaveni/pravidla#cribis_kontrola">Pravidla → Pravidelná kontrola firem</a>)</p>
+  <p>Firem se zaškrtnutou volbou „Lustrace“ (zahrnuté do automatického prověřování): <strong>{{ zahrnuto.n }}</strong>{% if zahrnuto.n %}, z toho po termínu kontroly nebo dosud neprověřených: <strong>{{ zahrnuto.po }}</strong>{% endif %}</p>
+  <p class="napoveda pomoc">Volba „Lustrace“ je na kartě firmy v záložce Kredit a platby. Nové i stávající firmy ji mají vypnutou – automaticky se prověřují jen ručně zařazené firmy.</p>
   <p><a class="btn sedy" href="/nastaveni/cribis?overit=1">Ověřit spojení a kredit</a></p>
   {% if chyba %}<p class="chyba">{{ chyba }}</p>{% endif %}
   {% if stav %}
