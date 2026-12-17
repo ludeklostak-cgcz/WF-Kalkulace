@@ -333,16 +333,21 @@
     <div class="modul"><div class="napoveda">Pravděpodobnost selhání</div><strong>{{ (v.pd | cislo(2)) ~ ' ' ~ (v.pd_jednotka or '%') if v.pd is not none else '–' }}</strong></div>
     <div class="modul"><div class="napoveda">Úvěrová kapacita</div><strong>{{ ((v.uverova_kapacita * 1000) | cislo(0)) ~ ' ' ~ (v.kapacita_mena or 'Kč') if v.uverova_kapacita is not none else '–' }}</strong></div>
   </div>
-  <p class="napoveda">{{ v.nazev }}{% if v.pravni_forma %} · {{ v.pravni_forma }}{% endif %} · IČO {{ v.ico }}{% if v.dic %} · DIČ {{ v.dic }}{% endif %}{% if v.adresa %} · {{ v.adresa }}{% endif %}{% if v.vznik %} · vznik {{ v.vznik }}{% endif %}{% if v.zanik %} · <strong style="color:var(--bad)">zánik {{ v.zanik }}</strong>{% endif %}</p>
+  <p class="napoveda">{{ v.nazev }}{% if v.pravni_forma %} · {{ v.pravni_forma }}{% endif %} · IČO {{ v.ico }}{% if v.dic %} · DIČ {{ v.dic }}{% endif %}{% if v.adresa %} · {{ v.adresa }}{% endif %}{% if v.vznik %} · vznik {{ v.vznik | datum_iso }}{% endif %}{% if v.zanik %} · <strong style="color:var(--bad)">zánik {{ v.zanik | datum_iso }}</strong>{% endif %}</p>
   {% if v.varovani %}
+  {% set ns = namespace(akt=0) %}{% for w in v.varovani %}{% if not (w.historicke or (w.konec and w.konec[:10] < dnes_iso)) %}{% set ns.akt = ns.akt + 1 %}{% endif %}{% endfor %}
+  <details class="negativni-info">
+    <summary><strong>Negativní informace ({{ v.varovani | length }})</strong>
+      <span class="napoveda">· aktuální <strong {% if ns.akt %}style="color:var(--bad)"{% endif %}>{{ ns.akt }}</strong> · ukončené {{ v.varovani | length - ns.akt }}</span></summary>
   <table class="seznam" data-mrizka="ne">
-    <colgroup><col style="width:110px"><col><col style="width:150px"><col style="width:140px"></colgroup>
+    <colgroup><col style="width:110px"><col><col style="width:150px"><col style="width:150px"></colgroup>
     <thead><tr><th>Datum</th><th>Negativní informace</th><th class="cislo">Částka</th><th>Stav</th></tr></thead>
-    <tbody>{% for w in v.varovani %}<tr{% if w.historicke %} class="zamitnuta"{% endif %}>
-      <td>{{ w.datum or '–' }}</td><td>{{ w.text or w.kod }}{% if w.spis %} <span class="napoveda">· {{ w.spis }}</span>{% endif %}{% if w.zdroj %}<br><span class="napoveda">{{ w.zdroj }}</span>{% endif %}</td>
+    <tbody>{% for w in v.varovani %}{% set ukonceno = w.historicke or (w.konec and w.konec[:10] < dnes_iso) %}<tr{% if ukonceno %} class="zamitnuta"{% endif %}>
+      <td class="nezalomit">{{ w.datum | datum_iso if w.datum else '–' }}</td><td>{{ w.text or w.kod }}{% if w.spis %} <span class="napoveda">· {{ w.spis }}</span>{% endif %}{% if w.zdroj %}<br><span class="napoveda">{{ w.zdroj }}</span>{% endif %}</td>
       <td class="cislo">{{ (w.castka | float | cislo(0)) ~ ' ' ~ (w.mena or '') if w.castka else '' }}</td>
-      <td>{{ 'historické' if w.historicke else 'aktuální' }}{% if w.konec %} <span class="napoveda">do {{ w.konec }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+      <td>{{ 'ukončené' if ukonceno else 'aktuální' }}{% if w.konec %}<br><span class="napoveda">do {{ w.konec | datum_iso }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
+  </details>
   {% else %}<p class="napoveda">Bez negativních informací.</p>{% endif %}
   {% if cribis_historie | length > 1 %}
   <details style="margin-top:10px"><summary class="napoveda">Předchozí lustrace ({{ cribis_historie | length - 1 }})</summary>

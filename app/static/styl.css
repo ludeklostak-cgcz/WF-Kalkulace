@@ -1267,3 +1267,8 @@ details.napoveda-cribis table.tabulka-napoveda th{white-space:nowrap}
 .vazby-tabulka-obal{overflow-x:auto}
 .vazby-tabulka-obal table.vazby-tabulka{display:table;width:100%;min-width:760px}
 .vazby-tabulka th{white-space:nowrap}
+/* CRIBIS: negativní informace v rozbalovací roletce */
+details.negativni-info{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px}
+details.negativni-info>summary{cursor:pointer}
+details.negativni-info[open]>summary{margin-bottom:8px}
+details.negativni-info td.nezalomit{white-space:nowrap}

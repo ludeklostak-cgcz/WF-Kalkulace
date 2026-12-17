@@ -116,6 +116,13 @@ sablony.env.filters["regex_replace"] = lambda t, vzor, za="": re.sub(vzor, za, s
 from . import prilohy as _prilohy  # noqa: E402
 from . import data as _data  # noqa: E402
 sablony.env.globals["DATA_PRISTUP"] = lambda u, akce="cteni": bool(u and u.get("role")) and _data.ma_pristup(u, akce)
+def _datum_iso(t):
+    """'2025-05-26' (i s časem) → '26. 05. 2025'; jiný text beze změny."""
+    t = str(t or "")
+    return f"{t[8:10]}. {t[5:7]}. {t[:4]}" if len(t) >= 10 and t[4] == "-" and t[7] == "-" else t
+
+
+sablony.env.filters["datum_iso"] = _datum_iso
 sablony.env.filters["velikost"] = lambda v: _prilohy.velikost_text(int(v)) if v not in (None, "") else ""
 sablony.env.filters.update(cislo=formaty.cislo, hodnota=formaty.hodnota, vstup=formaty.vstup, datum=formaty.datum, penize=formaty.penize)
 sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "prihlaseni": "přihlášení", "vyrazeni": "vyřazení", "smazani": "smazání"}, KC=lambda x: formaty.cislo(round(float(x)), 0), VERZE=VERZE, ROLE=ROLE, nazev_role=nazev, PRAHA=ZoneInfo("Europe/Prague"),

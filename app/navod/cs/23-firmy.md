@@ -37,7 +37,8 @@ a jen u firmy s IČO). Lustrace běží na pozadí (hodiny nahoře) a zapíše d
 - **Index CRIBIS** (A1 = minimální riziko … E = velmi vysoké riziko) a z něj **riziko** nízké / střední / vysoké,
 - finanční situaci, pravděpodobnost selhání a úvěrovou kapacitu,
 - **negativní informace** – exekuce, insolvence, nespolehlivý plátce DPH, dluhy… (aktuální i historické),
-- datum ověření; poslední výsledek je pod formulářem, předchozí lustrace v rozbalovacím seznamu.
+- datum ověření; poslední výsledek je pod formulářem, negativní informace v rozbalovací roletce (nahoře počet
+  aktuálních a ukončených), předchozí lustrace v rozbalovacím seznamu.
 
 Aktuální negativní informace zvedne riziko aspoň na střední, zaniklá firma má riziko vysoké. Každá lustrace čerpá
 kredit CRIBIS.

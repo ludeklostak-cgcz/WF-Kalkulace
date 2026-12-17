@@ -117,6 +117,8 @@ def test_lustrace_z_karty_firmy(admin, sluzba):
     assert au["nove"]["cribis"] == "lustrace"
     t = admin.get(f"/firmy/{fid}?tab=kredit").text
     assert "Poslední lustrace CRIBIS" in t and "120 EX 1234/26" in t and "Nespolehlivý plátce DPH" in t
+    assert '<details class="negativni-info">' in t and "Negativní informace (2)" in t   # zavřená roletka
+    assert "02. 05. 2026" in t and "2026-05-02" not in t and "ukončené" in t
     t = admin.get("/nastaveni/cribis?overit=1").text
     assert "Kreditní účet" in t and ">480<" in t and "Holubec stavby" in t and "CPP-TEST" in t
     # chyba (došel kredit) se ukáže v hodinách a zapíše do historie

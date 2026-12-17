@@ -236,6 +236,11 @@ def lustrace(ico, zeme="CZ"):
                          "konec": _t(w, "EndDate"), "castka": _t(w, "Amount"), "mena": _t(w, "Currency"),
                          "historicke": _t(w, "Historical").lower() == "true", "zdroj": _t(w, "Source"),
                          "spis": _t(w, "FileNumber"), "poznamka": _t(w, "Note")})
+    import datetime as _dt
+    dnes = _dt.date.today().isoformat()
+    for w in varovani:                                      # s datem konce v minulosti = ukončené, i bez příznaku
+        if w["konec"] and w["konec"][:10] < dnes:
+            w["historicke"] = True
     aktualni = [w for w in varovani if not w["historicke"]]
     pd = _cislo(_t(rating, "ProbabilityOfDefault"))
     vysledek = {

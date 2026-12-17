@@ -109,6 +109,7 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import cribis
         ctx["cribis_zapnuto"] = cribis.zapnuto()
         ctx["cribis_stupne"] = cribis.INDEX10
+        ctx["dnes_iso"] = __import__("datetime").date.today().isoformat()
         ctx["cribis_semafor"] = cribis.SEMAFOR
         ctx["cribis_hloubky"] = cribis.HLOUBKY_VAZEB
         ctx["vazby_otevrit"] = bool(request.query_params.get("vazby"))

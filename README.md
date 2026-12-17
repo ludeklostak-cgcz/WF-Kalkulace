@@ -347,6 +347,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.17.1: CRIBIS – negativní informace u poslední lustrace v zavřené roletce (souhrn aktuální / ukončené), data česky;
+  položka s datem konce v minulosti se počítá jako ukončená i bez příznaku Historical (nezvedá riziko).
 - 1.17.0: CRIBIS – VAZBY SPOLEČNOSTÍ (Diagram vazeb, `CribisGetRelationsReport`, schéma GlobalRR2.0, migrace 059
   `cribis_vazby`): tlačítko v Kredit a platby, načtení na pozadí (`POST /firmy/{id}/cribis/vazby`, hloubka 1–3, bez
   historických vazeb, zástavních/insolvenčních věřitelů a veřejných zakázek). Diagram jako SVG ze serveru
