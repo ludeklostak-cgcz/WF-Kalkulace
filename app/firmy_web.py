@@ -109,6 +109,18 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         from . import cribis
         ctx["cribis_zapnuto"] = cribis.zapnuto()
         ctx["cribis_stupne"] = cribis.INDEX10
+        ctx["cribis_semafor"] = cribis.SEMAFOR
+        ctx["cribis_hloubky"] = cribis.HLOUBKY_VAZEB
+        ctx["vazby_otevrit"] = bool(request.query_params.get("vazby"))
+        ctx["vazby"], ctx["vazby_pokus"], ctx["vazby_rozvrh"] = None, None, None
+        if _muze_kredit(u) or prava.smi(u, "zakaznici", "cteni"):
+            ctx["vazby"], ctx["vazby_pokus"] = cribis.posledni_vazby(conn, fid)
+            if ctx["vazby"]:
+                ica = [s_["ico"] for s_ in ctx["vazby"]["vysledek"].get("subjekty", []) if s_.get("ico")]
+                crm = {r["ico"]: r["id"] for r in conn.execute(
+                    "SELECT DISTINCT ON (ico) ico, id FROM zakaznik WHERE ico = ANY(%s) AND smazano IS NULL "
+                    "ORDER BY ico, id", (ica,)).fetchall()} if ica else {}
+                ctx["vazby_rozvrh"] = cribis.rozvrh_vazeb(ctx["vazby"]["vysledek"], crm)
         ctx["cribis_financni"] = cribis.FINANCNI
         ctx["cribis_historie"] = cribis.historie(conn, fid) if _muze_kredit(u) or prava.smi(u, "zakaznici", "cteni") else []
         if prava.smi(u, "faktury", "cteni"):
@@ -250,6 +262,47 @@ def firma_cribis(fid: int, u=Depends(auth.prihlaseny)):
     uid = pozadi.spust(u["email"], "cribis", f"Lustrace CRIBIS – {z['nazev']}", uloha)
     return pozadi.presmeruj(uid, u["email"], f"/firmy/{fid}?tab=kredit",
                             "Lustrace v CRIBIS běží na pozadí – výsledek ukážou hodiny nahoře.")
+
+
+@router.post("/firmy/{fid}/cribis/vazby")
+async def firma_cribis_vazby(request: Request, fid: int, u=Depends(auth.prihlaseny)):
+    """Diagram vazeb CRIBIS (vazby společností) – běží na pozadí, výsledek v Kredit a platby → Vazby společností."""
+    from . import cribis, pozadi
+    if not _muze_kredit(u):
+        raise HTTPException(status_code=403, detail="Vazby z CRIBIS načítá jen uživatel se zvláštním právem kreditu.")
+    if not cribis.zapnuto():
+        raise HTTPException(status_code=503, detail="Napojení na CRIBIS není nastavené.")
+    f = await _form(request)
+    try:
+        hloubka = int(f.get("hloubka") or 2)
+    except ValueError:
+        hloubka = 2
+    with db.spojeni() as conn:
+        z = conn.execute("SELECT nazev, ico FROM zakaznik WHERE id = %s", (fid,)).fetchone()
+    if not z:
+        raise HTTPException(status_code=404, detail="Firma neexistuje.")
+    if not "".join(c for c in (z["ico"] or "") if c.isdigit()):
+        raise HTTPException(status_code=400, detail="Firma nemá IČO – CRIBIS hledá vazby podle IČO.")
+    cil = f"/firmy/{fid}?tab=kredit&vazby=1"
+
+    def uloha(_uid):
+        try:
+            with db.spojeni() as conn:
+                v = cribis.nacti_vazby(conn, u["email"], fid, hloubka)
+        except Exception as e:                             # noqa: BLE001 – každá chyba do historie
+            import logging
+            logging.exception("Diagram vazeb CRIBIS firmy %s selhal", fid)
+            text = str(e) if isinstance(e, cribis.ChybaCribis) else f"{type(e).__name__}: {str(e)[:300]}"
+            with db.spojeni() as conn:
+                conn.execute("INSERT INTO cribis_vazby (zakaznik_id, ico, kdo, hloubka, stav, chyba, xml) VALUES "
+                             "(%s, %s, %s, %s, 'chyba', %s, %s)", (fid, z["ico"] or "", u["email"], hloubka, text,
+                                                                  getattr(e, "xml", "") or cribis.POSLEDNI_XML or None))
+            raise HTTPException(status_code=502, detail=text)
+        if v["stav"] == "nenalezeno":
+            return cil, "CRIBIS subjekt s tímto IČO nenašel."
+        return cil, f"Vazby načteny: {len(v['subjekty'])} subjektů, {len(v['vazby'])} vazeb."
+    uid = pozadi.spust(u["email"], "cribis", f"Vazby CRIBIS – {z['nazev']}", uloha)
+    return pozadi.presmeruj(uid, u["email"], cil, "Vazby z CRIBIS se načítají na pozadí – výsledek ukážou hodiny nahoře.")
 
 
 @router.post("/firmy/{fid}/cenik")

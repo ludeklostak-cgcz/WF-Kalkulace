@@ -45,7 +45,11 @@ INDEX10 = {10: ("A1", "minimální riziko", "nizke"), 9: ("A2", "velmi nízké r
 METODY_LUSTRACE = ("CribisGetGlobalReport",)
 NAZVY_METOD = {"CribisGetGlobalMicroReport": "zkrácený report", "CribisGetGlobalReport": "plný report",
                "CribisGetGlobalSimpleReport": "základní report (bez ratingu)"}
-FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "nejistá", "5": "kritická"}
+FINANCNI = {"1": "velmi stabilní", "2": "stabilní", "3": "průměrná", "4": "nejistá", "5": "nestabilní",
+            "8": "nehodnoceno (bez finančních výkazů)"}
+# Semafor CRIBIS (číselník „codes“): 1 zelený, 2 žlutý, 3 červený
+SEMAFOR = {1: ("zelený", "ok"), 2: ("žlutý", "warn"), 3: ("červený", "bad")}
+HLOUBKY_VAZEB = (1, 2, 3)
 
 
 class ChybaCribis(Exception):
@@ -260,6 +264,206 @@ def lustrace(ico, zeme="CZ"):
     if aktualni and vysledek["riziko"] in ("", "nizke"):
         vysledek["riziko"] = "stredni"                      # aktuální negativní informace = aspoň střední
     return vysledek, surove
+
+
+# --- diagram vazeb (CribisGetRelationsReport, schéma GlobalRR2.0) ----------------------------------------------------
+
+def _int(t):
+    try:
+        return int(float(t))
+    except (TypeError, ValueError):
+        return None
+
+
+def vazby(ico, zeme="CZ", hloubka=2):
+    """Diagram vazeb: subjekty (firmy, osoby, semafor, negativní informace) a vazby mezi nimi do hloubky 1–3.
+    Bez historických vazeb, bez zástavních / insolvenčních věřitelů a veřejných zakázek (CRIF varuje, že nafukují
+    report). Vrací (výsledek, surové XML)."""
+    ico = "".join(c for c in (ico or "") if c.isdigit())
+    if not 6 <= len(ico) <= 10:
+        raise ChybaCribis("Firma nemá platné IČO – vazby v CRIBIS se hledají podle IČO.")
+    hloubka = hloubka if hloubka in HLOUBKY_VAZEB else 2
+    par = [("language", "CZ"), ("country", zeme or "CZ"), ("ico", ico), ("entId", None), ("level", hloubka),
+           ("historical", False), ("historyFrom", None), ("lienCreditor", False), ("publicProcurements", False),
+           ("insolvencyCreditor", False), ("currency", "CZK"), ("addressEntities", False), ("customRelations", False),
+           ("noNegativeInfo", False)]
+    kod, data, surove = volej("CribisGetRelationsReport", par)
+    if kod == 103:
+        return {"stav": "nenalezeno", "ico": ico, "hlaseni": _hlaseni(kod)}, surove
+    if kod not in (101, 102) or data is None:
+        raise ChybaCribis(f"diagram vazeb: {_hlaseni(kod)}", surove)
+    out = data.find(".//GetGlobalRelationsOutput")
+    out = data if out is None else out
+    err = out.find("Error")
+    if err is not None and err.get("C"):
+        raise ChybaCribis(f"diagram vazeb: CRIBIS {err.get('C')} – {err.get('D') or ''}".strip(" –"), surove)
+    subjekty = []
+    for s in out.iter("Subject"):
+        neg = [{"kod": _t(w, "Code"), "text": _t(w, "Text") or _t(w, "Code"),
+                "historicke": _t(w, "Historical").lower() == "true", "od": _t(w, "StartDate")[:10]}
+               for w in s.iter("Warning")]
+        rok = _t(s, "DateOfBirth")[:4] or _t(s, "BirthYear")
+        ico_s = _t(s, "Ico")
+        subjekty.append({"id": _int(_t(s, "EntityId")), "typ": _t(s, "Type"), "nazev": _t(s, "Name"), "ico": ico_s,
+                         "dic": _t(s, "TaxId"), "rok_narozeni": rok, "semafor": _int(_t(s, "Semafor")),
+                         "adresa": _t(s, "Address"), "zeme": _t(s, "CountryCode"),
+                         "osoba": not ico_s or _t(s, "Type").upper() in ("PP", "PPE", "FO", "FOP", "P"),
+                         "negativni": neg, "aktualnich_negativnich": sum(1 for w in neg if not w["historicke"])})
+    rel = []
+    for r in out.iter("Relation"):
+        rel.append({"id": _int(_t(r, "RelationId")), "typ": _t(r, "RelationType"),
+                    "nazev": _t(r, "RelationName") or _t(r, "RelationType"),
+                    "od": _datum(_t(r, "StartDate")) if _t(r, "StartDate") else "",
+                    "do": _datum(_t(r, "EndDate")) if _t(r, "EndDate") else "",
+                    "rodic": _int(_t(r, "ParentId")), "dite": _int(_t(r, "ChildId")), "smer": _t(r, "Direction"),
+                    "podil": _cislo(_t(r, "PercentageOfShares")) if _t(r, "PercentageOfShares") else None,
+                    "vklad": _cislo(_t(r, "Deposit")) if _t(r, "Deposit") else None, "mena": _t(r, "Currency"),
+                    "historicke": _t(r, "Historic").lower() == "true"})
+    koren = _int(_t(out, "RootSubject"))
+    if koren is None:
+        koren = next((s["id"] for s in subjekty if s["ico"] == ico), subjekty[0]["id"] if subjekty else None)
+    info = out.find("Info")
+    return {"stav": "ok", "ico": ico, "zeme": zeme or "CZ", "hloubka": hloubka, "koren": koren,
+            "subjekty": subjekty, "vazby": rel,
+            "zbyva_ico": _int(info.get("RemainingIcos")) if info is not None else None}, surove
+
+
+def nacti_vazby(conn, kdo, firma_id, hloubka=2):
+    """Načte diagram vazeb firmy z CRIBIS a uloží ho (tabulka cribis_vazby). Údaje firmy se nemění."""
+    z = conn.execute("SELECT * FROM zakaznik WHERE id = %s AND smazano IS NULL", (firma_id,)).fetchone()
+    if z is None:
+        raise HTTPException(status_code=404, detail="Firma neexistuje.")
+    zeme = "SK" if (z.get("dic") or "").upper().startswith("SK") else "CZ"
+    v, surove = vazby(z["ico"], zeme, hloubka)
+    conn.execute("INSERT INTO cribis_vazby (zakaznik_id, ico, kdo, hloubka, stav, vysledek, xml) "
+                 "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                 (firma_id, v["ico"], kdo, v.get("hloubka", hloubka), v["stav"], Jsonb(v), surove[:2_000_000]))
+    return v
+
+
+def posledni_vazby(conn, firma_id):
+    """Poslední úspěšný diagram vazeb a případný novější neúspěšný pokus."""
+    ok = conn.execute("SELECT id, kdy, kdo, hloubka, vysledek FROM cribis_vazby WHERE zakaznik_id = %s "
+                      "AND stav = 'ok' ORDER BY id DESC LIMIT 1", (firma_id,)).fetchone()
+    pokus = conn.execute("SELECT id, kdy, kdo, stav, chyba FROM cribis_vazby WHERE zakaznik_id = %s AND stav <> 'ok' "
+                         "AND id > %s ORDER BY id DESC LIMIT 1", (firma_id, ok["id"] if ok else 0)).fetchone()
+    return ok, pokus
+
+
+def _zkrat(t, n):
+    t = t or ""
+    return t if len(t) <= n else t[:n - 1].rstrip() + "…"
+
+
+def _popis_vazby(vs):
+    casti = []
+    for r in vs:
+        x = r["nazev"] or r["typ"]
+        if r.get("podil"):
+            x += f" {r['podil']:g} %".replace(".", ",")
+        if x not in casti:
+            casti.append(x)
+    return ", ".join(casti)
+
+
+def rozvrh_vazeb(v, firmy_crm=None):
+    """Rozvržení diagramu: sloupce podle vzdálenosti od lustrované firmy (vlevo), v každém sloupci subjekty pod sebou
+    seřazené podle sousedů v předchozím sloupci. Vrací {"svg": markup, "radky": tabulka, "pocet": …}."""
+    from html import escape
+    firmy_crm = firmy_crm or {}
+    subj = {s["id"]: s for s in v.get("subjekty", []) if s.get("id") is not None}
+    koren = v.get("koren")
+    if koren not in subj:
+        return {"svg": "", "radky": [], "pocet": 0}
+    sousede, hrany = {k: set() for k in subj}, {}
+    for r in v.get("vazby", []):
+        a, b = r.get("rodic"), r.get("dite")
+        if a not in subj or b not in subj or a == b or r.get("historicke"):
+            continue
+        sousede[a].add(b)
+        sousede[b].add(a)
+        hrany.setdefault(frozenset((a, b)), []).append(r)
+    uroven, fronta = {koren: 0}, [koren]
+    while fronta:
+        x = fronta.pop(0)
+        for y in sorted(sousede[x]):
+            if y not in uroven:
+                uroven[y] = uroven[x] + 1
+                fronta.append(y)
+    sloupce = {}
+    for k in subj:
+        if k in uroven:
+            sloupce.setdefault(uroven[k], []).append(k)
+    poradi = {koren: 0}
+    for u in sorted(sloupce):
+        if u == 0:
+            sloupce[0] = [koren]
+            continue
+
+        def klic(k, u=u):
+            pred = [poradi[p] for p in sousede[k] if uroven.get(p) == u - 1 and p in poradi]
+            return (min(pred) if pred else 0, subj[k]["osoba"], subj[k]["nazev"])
+        sloupce[u].sort(key=klic)
+        for i, k in enumerate(sloupce[u]):
+            poradi[k] = i
+    SIR, VYS, MEZ_X, MEZ_Y, OKRAJ = 250, 64, 90, 14, 16
+    nejvic = max(len(c) for c in sloupce.values())
+    vyska = OKRAJ * 2 + nejvic * VYS + (nejvic - 1) * MEZ_Y
+    sirka = OKRAJ * 2 + len(sloupce) * SIR + (len(sloupce) - 1) * MEZ_X
+    poz = {}
+    for u, c in sloupce.items():
+        h = len(c) * VYS + (len(c) - 1) * MEZ_Y
+        y0 = (vyska - h) / 2
+        for i, k in enumerate(c):
+            poz[k] = (OKRAJ + u * (SIR + MEZ_X), y0 + i * (VYS + MEZ_Y))
+    cary, boxy = [], []
+    for par, vs in hrany.items():
+        a, b = sorted(par, key=lambda k: (uroven[k], poradi[k]))
+        (xa, ya), (xb, yb) = poz[a], poz[b]
+        titulek = escape(f"{subj[a]['nazev']} – {subj[b]['nazev']}: {_popis_vazby(vs)}")
+        if uroven[a] == uroven[b]:                         # stejný sloupec – oblouk vpravo
+            x = xa + SIR
+            d = f"M{x},{ya + VYS / 2} C{x + 45},{ya + VYS / 2} {x + 45},{yb + VYS / 2} {x},{yb + VYS / 2}"
+        else:
+            x1, y1, x2, y2 = xa + SIR, ya + VYS / 2, xb, yb + VYS / 2
+            d = f"M{x1},{y1} C{x1 + MEZ_X / 2},{y1} {x2 - MEZ_X / 2},{y2} {x2},{y2}"
+        cary.append(f'<path class="vz-cara" d="{d}"><title>{titulek}</title></path>')
+    radky = []
+    for u in sorted(sloupce):
+        for k in sloupce[u]:
+            s = subj[k]
+            x, y = poz[k]
+            pred = [p for p in sousede[k] if uroven.get(p) == u - 1]
+            k_pred = [r for p in pred for r in hrany.get(frozenset((p, k)), [])]
+            popis = _popis_vazby(k_pred) if len(pred) == 1 else (f"{len(pred)} vazby" if pred else "")
+            sem = SEMAFOR.get(s.get("semafor"), ("", "nic"))
+            druhy = f"IČO {s['ico']}" if s["ico"] else ("osoba" + (f" · nar. {s['rok_narozeni']}" if s["rok_narozeni"]
+                                                                     else ""))
+            fid = firmy_crm.get(s["ico"]) if s["ico"] else None
+            neg = s.get("aktualnich_negativnich") or 0
+            tit = escape("\n".join(filter(None, [s["nazev"], druhy, s.get("adresa"),
+                                                 f"Semafor CRIBIS: {sem[0]}" if sem[0] else "",
+                                                 "; ".join(w["text"] for w in s["negativni"] if not w["historicke"])])))
+            g = (f'<g class="vz-uzel{" vz-koren" if k == koren else ""}{" vz-osoba" if s["osoba"] else ""}" '
+                 f'transform="translate({x:.0f},{y:.0f})"><title>{tit}</title>'
+                 f'<rect class="vz-box" width="{SIR}" height="{VYS}" rx="8"/>'
+                 f'<rect class="vz-sem vz-{sem[1]}" width="6" height="{VYS}" rx="3"/>'
+                 f'<text class="vz-nazev" x="16" y="21">{escape(_zkrat(s["nazev"], 31))}</text>'
+                 f'<text class="vz-druh" x="16" y="38">{escape(druhy)}</text>'
+                 f'<text class="vz-popis" x="16" y="54">{escape(_zkrat(popis, 38))}</text>'
+                 + (f'<text class="vz-neg" x="{SIR - 10}" y="21" text-anchor="end">⚠ {neg}</text>' if neg else "")
+                 + "</g>")
+            boxy.append(f'<a href="/firmy/{fid}">{g}</a>' if fid else g)
+            radky.append({"nazev": s["nazev"], "ico": s["ico"], "osoba": s["osoba"], "rok": s["rok_narozeni"],
+                          "uroven": u, "vazba": _popis_vazby(k_pred) if u else "lustrovaná firma",
+                          "od": ", ".join(sorted({r["od"] for r in k_pred if r.get("od")})),
+                          "semafor": sem[0], "semafor_trida": sem[1], "negativni": [w["text"] for w in s["negativni"]
+                                                                                     if not w["historicke"]],
+                          "firma_id": fid, "koren": k == koren})
+    svg = (f'<svg class="vazby-svg" xmlns="http://www.w3.org/2000/svg" width="{sirka}" height="{vyska:.0f}" '
+           f'viewBox="0 0 {sirka} {vyska:.0f}" role="img" aria-label="Diagram vazeb">'
+           + "".join(cary) + "".join(boxy) + "</svg>")
+    return {"svg": svg, "radky": radky, "pocet": len(radky), "mimo": len(subj) - len(radky)}
 
 
 # --- zápis do firmy -------------------------------------------------------------------------------------------------

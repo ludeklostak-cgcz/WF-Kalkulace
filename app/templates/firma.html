@@ -331,7 +331,7 @@
     <div class="modul"><div class="napoveda">Index CRIBIS</div><strong class="cribis-index riziko-{{ v.riziko or 'nic' }}">{{ v.rating or '–' }}</strong><div class="napoveda">{{ v.index_popis }}</div></div>
     <div class="modul"><div class="napoveda">Finanční situace</div><strong>{{ v.financni_situace or '–' }}</strong></div>
     <div class="modul"><div class="napoveda">Pravděpodobnost selhání</div><strong>{{ (v.pd | cislo(2)) ~ ' ' ~ (v.pd_jednotka or '%') if v.pd is not none else '–' }}</strong></div>
-    <div class="modul"><div class="napoveda">Úvěrová kapacita</div><strong>{{ (v.uverova_kapacita | cislo(0)) ~ ' ' ~ (v.kapacita_mena or 'Kč') if v.uverova_kapacita is not none else '–' }}</strong></div>
+    <div class="modul"><div class="napoveda">Úvěrová kapacita</div><strong>{{ ((v.uverova_kapacita * 1000) | cislo(0)) ~ ' ' ~ (v.kapacita_mena or 'Kč') if v.uverova_kapacita is not none else '–' }}</strong></div>
   </div>
   <p class="napoveda">{{ v.nazev }}{% if v.pravni_forma %} · {{ v.pravni_forma }}{% endif %} · IČO {{ v.ico }}{% if v.dic %} · DIČ {{ v.dic }}{% endif %}{% if v.adresa %} · {{ v.adresa }}{% endif %}{% if v.vznik %} · vznik {{ v.vznik }}{% endif %}{% if v.zanik %} · <strong style="color:var(--bad)">zánik {{ v.zanik }}</strong>{% endif %}</p>
   {% if v.varovani %}
@@ -354,6 +354,39 @@
 <p class="napoveda">Poslední pokus o lustraci CRIBIS {{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}: {% if h.stav == 'nenalezeno' %}subjekt nenalezen{% else %}{{ h.chyba }}{% endif %}.</p>
 {% endif %}
 {% if cribis_stupne %}
+<div class="cribis-tlacitka">
+<details class="napoveda-cribis" id="vazby" {% if vazby_otevrit %}open{% endif %}>
+  <summary class="btn sedy maly">{{ ikona('zakaznici', 14) }} Vazby společností</summary>
+  <div class="karta">
+    <h2>Vazby společností <span class="napoveda">· CRIBIS – Diagram vazeb{% if vazby %} · {{ vazby.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ vazby.kdo | jmeno }} · hloubka {{ vazby.hloubka }}{% endif %}</span></h2>
+    <p class="napoveda pomoc">Vlastnické a personální vazby firmy (společníci, jednatelé, dceřiné a sesterské firmy) podle CRIBIS.
+      Barva proužku = semafor CRIBIS subjektu, ⚠ = počet aktuálních negativních informací; firmy, které máme v CRM, jdou rozkliknout.
+      Načtení čerpá roční limit CRIBIS stejně jako lustrace (počítají se unikátní IČO, opakované načtení stejné firmy ne).</p>
+    {% if cribis_zapnuto and muze_kredit %}
+    <form method="post" action="/firmy/{{ z.id }}/cribis/vazby" class="vazby-form">
+      <label for="vazby-hloubka">Hloubka</label>
+      <select name="hloubka" id="vazby-hloubka">{% for h in cribis_hloubky %}<option value="{{ h }}" {% if (vazby.hloubka if vazby else 2) == h %}selected{% endif %}>{{ h }} – {{ {1: 'přímé vazby', 2: 'i vazby přes přímé', 3: 'tři úrovně (může být rozsáhlé)'}[h] }}</option>{% endfor %}</select>
+      <button class="btn maly" {% if not z.ico %}disabled title="Firma nemá IČO"{% endif %}>{{ 'Načíst znovu z CRIBIS' if vazby else 'Načíst vazby z CRIBIS' }}</button>
+    </form>
+    {% endif %}
+    {% if vazby_pokus %}<p class="hlaska warn">Poslední pokus {{ vazby_pokus.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}: {{ 'subjekt nenalezen' if vazby_pokus.stav == 'nenalezeno' else vazby_pokus.chyba }}</p>{% endif %}
+    {% if vazby_rozvrh and vazby_rozvrh.pocet %}
+    <div class="vazby-plocha">{{ vazby_rozvrh.svg | safe }}</div>
+    <p class="napoveda"><span class="vz-tecka vz-ok"></span> zelený <span class="vz-tecka vz-warn"></span> žlutý <span class="vz-tecka vz-bad"></span> červený semafor <span class="vz-tecka vz-nic"></span> bez semaforu · vlevo lustrovaná firma, vpravo další úrovně vazeb · podrobnosti po najetí myší{% if vazby_rozvrh.mimo %} · nezobrazeno (jen historická nebo nepřímá vazba): {{ vazby_rozvrh.mimo }}{% endif %}</p>
+    <div class="vazby-tabulka-obal"><table class="seznam vazby-tabulka" data-mrizka="ne">
+      <thead><tr><th class="cislo">Úroveň</th><th>Subjekt</th><th>IČO / narození</th><th>Vazba</th><th>Od</th><th>Semafor</th><th>Negativní informace</th></tr></thead>
+      <tbody>{% for r in vazby_rozvrh.radky %}<tr>
+        <td class="cislo">{{ r.uroven }}</td>
+        <td>{% if r.firma_id and not r.koren %}<a href="/firmy/{{ r.firma_id }}">{{ r.nazev }}</a>{% elif r.koren %}<strong>{{ r.nazev }}</strong>{% else %}{{ r.nazev }}{% endif %}</td>
+        <td>{{ r.ico or (('nar. ' ~ r.rok) if r.rok else 'osoba') }}</td>
+        <td>{{ r.vazba }}</td><td class="nezalomit">{{ r.od }}</td>
+        <td class="nezalomit">{% if r.semafor %}<span class="vz-tecka vz-{{ r.semafor_trida }}"></span> {{ r.semafor }}{% endif %}</td>
+        <td>{{ r.negativni | join(', ') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% elif vazby %}<p class="napoveda">CRIBIS k firmě nevrátil žádné vazby.</p>
+    {% elif not vazby_pokus %}<p class="napoveda">Vazby zatím nebyly načteny.</p>{% endif %}
+  </div>
+</details>
 <details class="napoveda-cribis">
   <summary class="btn sedy maly">{{ ikona('kredit', 14) }} Nápověda CRIBIS</summary>
   <div class="karta">
@@ -381,8 +414,9 @@
         </table>
         <div class="nadpis-maly" style="margin-top:14px">Další údaje</div>
         <ul class="napoveda">
-          <li><strong>Pravděpodobnost selhání</strong> – odhad CRIBIS, s jakou pravděpodobností firma přestane plnit své závazky (v&nbsp;%).</li>
-          <li><strong>Úvěrová kapacita</strong> – doporučená výše obchodního úvěru (prodeje na fakturu), kterou firmě lze bezpečně poskytnout.</li>
+          <li><strong>Pravděpodobnost selhání</strong> – pravděpodobnost, že firma do jednoho roku vyhlásí úpadek (v&nbsp;%); závisí na oboru a Indexu CRIBIS.</li>
+          <li><strong>Úvěrová kapacita</strong> – schopnost firmy splácet krátkodobé závazky (splatnost do 12 měsíců). Záporná hodnota = firma nevytváří dost prostředků na splacení stávajících krátkodobých závazků.</li>
+          <li><strong>Semafor</strong> (u vazeb společností) – <span class="vz-tecka vz-ok"></span> zelený: bez negativních informací, <span class="vz-tecka vz-warn"></span> žlutý: méně závažné (např. dluhy vůči státu nad hranicí, konkurz v posledních 3 letech), <span class="vz-tecka vz-bad"></span> červený: závažné (insolvence, exekuce, nespolehlivý plátce DPH…).</li>
           <li><strong>Negativní informace</strong> – exekuce, insolvence, nespolehlivý plátce DPH, dluhy na pojistném a daních; „aktuální“ stále trvají, „historické“ už skončily.</li>
           <li><strong>Bez hodnocení (–)</strong> – CRIBIS nemá dost údajů nebo je firma v likvidaci či zanikla; posuďte ručně.</li>
         </ul>
@@ -390,6 +424,7 @@
     </div>
   </div>
 </details>
+</div>
 {% endif %}
 {% if faktury_firmy is defined and faktury_firmy is not none %}
 <div class="karta tabulka"><h2>{{ ikona('faktura', 18) }} Faktury z iDokladu</h2>

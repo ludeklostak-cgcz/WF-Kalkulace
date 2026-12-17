@@ -347,6 +347,12 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.17.0: CRIBIS – VAZBY SPOLEČNOSTÍ (Diagram vazeb, `CribisGetRelationsReport`, schéma GlobalRR2.0, migrace 059
+  `cribis_vazby`): tlačítko v Kredit a platby, načtení na pozadí (`POST /firmy/{id}/cribis/vazby`, hloubka 1–3, bez
+  historických vazeb, zástavních/insolvenčních věřitelů a veřejných zakázek). Diagram jako SVG ze serveru
+  (`cribis.rozvrh_vazeb`: sloupce podle vzdálenosti od firmy, semafor, negativní informace, odkaz na firmu v CRM podle
+  IČO) + tabulka subjektů. Oprava: úvěrová kapacita z CRIBIS je v tisících – karta ukazuje koruny; finanční situace
+  5 = nestabilní, 8 = nehodnoceno; Nápověda CRIBIS podle číselníku CRIF (PD = úpadek do 1 roku, semafor).
 - 1.16.6: CRIBIS: tlačítko **Nápověda CRIBIS** v Kredit a platby (rozbalovací legenda Index 10…1 / rating A1…E
   a riziko z `cribis.INDEX10`, finanční situace z `cribis.FINANCNI`, PD, úvěrová kapacita, negativní informace).
 - 1.16.5: CRIBIS: volba **Lustrace** na kartě firmy (Kredit a platby, sloupec `zakaznik.cribis_lustrovat`, migrace 058,

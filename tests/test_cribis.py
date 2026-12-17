@@ -168,3 +168,73 @@ def test_lustruje_se_global_reportem_podle_smlouvy(sluzba):
     with pytest.raises(cribis.ChybaCribis, match="plný report: Došel kredit CRIBIS \\(CRIF: No credit\\)") as e:
         cribis.lustrace("27835511")
     assert "No credit" in e.value.xml
+
+
+VAZBY = """<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>
+<CribisGetRelationsReportResponse xmlns="https://ws.urplus.sk"><CribisGetRelationsReportResult>
+<Status><Code>101</Code><Description>OK</Description></Status>
+<Data><GetGlobalRelationsOutput xmlns="urn:crif-cribiscz-GetGlobalRelations:2013-11-07">
+ <RootSubject>100</RootSubject>
+ <Relations>
+  <Relation><RelationId>1</RelationId><Historic>false</Historic><RelationType>SPOL</RelationType><RelationName>společník</RelationName>
+   <StartDate>2008-03-12</StartDate><ParentId>100</ParentId><ChildId>200</ChildId><Direction>prnt</Direction><PercentageOfShares>60</PercentageOfShares></Relation>
+  <Relation><RelationId>2</RelationId><Historic>false</Historic><RelationType>JED</RelationType><RelationName>jednatel</RelationName>
+   <ParentId>100</ParentId><ChildId>200</ChildId><Direction>prnt</Direction></Relation>
+  <Relation><RelationId>3</RelationId><Historic>false</Historic><RelationType>SPOL</RelationType><RelationName>společník</RelationName>
+   <ParentId>100</ParentId><ChildId>300</ChildId><Direction>prnt</Direction><PercentageOfShares>40</PercentageOfShares></Relation>
+  <Relation><RelationId>4</RelationId><Historic>false</Historic><RelationType>SPOL</RelationType><RelationName>společník</RelationName>
+   <ParentId>200</ParentId><ChildId>400</ChildId><Direction>child</Direction><PercentageOfShares>100</PercentageOfShares></Relation>
+  <Relation><RelationId>5</RelationId><Historic>true</Historic><RelationType>JED</RelationType><RelationName>jednatel</RelationName>
+   <ParentId>100</ParentId><ChildId>500</ChildId><Direction>prnt</Direction></Relation>
+ </Relations>
+ <Subjects>
+  <Subject><EntityId>100</EntityId><Type>CB</Type><Name>Holubec stavby s.r.o.</Name><Ico>27835511</Ico><Semafor>1</Semafor></Subject>
+  <Subject><EntityId>200</EntityId><Type>PP</Type><Name>Jan Holubec</Name><BirthYear>1975</BirthYear><Semafor>1</Semafor></Subject>
+  <Subject><EntityId>300</EntityId><Type>CB</Type><Name>Holubec Invest a.s.</Name><Ico>12345678</Ico><Semafor>2</Semafor></Subject>
+  <Subject><EntityId>400</EntityId><Type>CB</Type><Name>Holubec dřevo s.r.o.</Name><Ico>87654321</Ico><Semafor>3</Semafor>
+   <NegativeInfoList><Warning><Code>INS</Code><Text>Insolvence</Text><Historical>false</Historical></Warning>
+   <Warning><Code>EX</Code><Text>Exekuce</Text><Historical>true</Historical></Warning></NegativeInfoList></Subject>
+  <Subject><EntityId>500</EntityId><Type>PP</Type><Name>Bývalý Jednatel</Name></Subject>
+ </Subjects>
+ <Info RemainingIcos="2990" ObtainedIcos="10"/>
+</GetGlobalRelationsOutput></Data>
+</CribisGetRelationsReportResult></CribisGetRelationsReportResponse></soap:Body></soap:Envelope>"""
+
+
+def test_vazby_cteni_a_rozvrh(sluzba):
+    sluzba["podle_metody"] = {"CribisGetRelationsReport": VAZBY}
+    v, _ = cribis.vazby("27835511", hloubka=2)
+    dotaz = sluzba["dotazy"][0]
+    assert dotaz[0] == "CribisGetRelationsReport" and "level>2</" in dotaz[1]
+    assert "historical>false<" in dotaz[1] and "lienCreditor>false<" in dotaz[1]
+    assert v["koren"] == 100 and len(v["subjekty"]) == 5 and len(v["vazby"]) == 5 and v["zbyva_ico"] == 2990
+    jan = next(s for s in v["subjekty"] if s["id"] == 200)
+    assert jan["osoba"] and jan["rok_narozeni"] == "1975"
+    drevo = next(s for s in v["subjekty"] if s["id"] == 400)
+    assert drevo["aktualnich_negativnich"] == 1 and drevo["semafor"] == 3
+    r = cribis.rozvrh_vazeb(v, {"87654321": 77})
+    assert r["pocet"] == 4 and r["mimo"] == 1                         # historická vazba se nekreslí
+    radky = {x["nazev"]: x for x in r["radky"]}
+    assert radky["Jan Holubec"]["uroven"] == 1 and radky["Jan Holubec"]["vazba"] == "společník 60 %, jednatel"
+    assert radky["Holubec dřevo s.r.o."]["uroven"] == 2 and radky["Holubec dřevo s.r.o."]["negativni"] == ["Insolvence"]
+    assert '<a href="/firmy/77">' in r["svg"] and "Bývalý Jednatel" not in r["svg"]
+    assert "<script" not in r["svg"]
+    with pytest.raises(cribis.ChybaCribis, match="IČO"):
+        cribis.vazby("", hloubka=2)
+
+
+def test_vazby_z_karty_firmy(admin, sluzba):
+    sluzba["podle_metody"] = {"CribisGetRelationsReport": VAZBY}
+    fid = _firma()
+    t = admin.get(f"/firmy/{fid}?tab=kredit").text
+    assert "Vazby společností" in t and "Vazby zatím nebyly načteny" in t and "Načíst vazby z CRIBIS" in t
+    r = admin.post(f"/firmy/{fid}/cribis/vazby", data={"hloubka": "3"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/firmy/{fid}?tab=kredit&vazby=1")
+    t = admin.get(f"/firmy/{fid}?tab=kredit&vazby=1").text
+    assert 'id="vazby" open' in t and "vazby-svg" in t and "Holubec Invest a.s." in t and "hloubka 3" in t
+    sluzba["podle_metody"] = {"CribisGetRelationsReport": VAZBY.replace("<Code>101</Code>", "<Code>203</Code>")}
+    r = admin.post(f"/firmy/{fid}/cribis/vazby", data={"hloubka": "2"}, follow_redirects=False)
+    assert "Nepovedlo" in r.headers["location"]
+    t = admin.get(f"/firmy/{fid}?tab=kredit").text
+    assert "diagram vazeb: Došel kredit CRIBIS" in t and "vazby-svg" in t       # starý diagram zůstává

@@ -46,7 +46,14 @@ Pod nadpisem je volba **Lustrace – automatické prověřování v CRIBIS**. V�
 na začátku **vypnutou**: automaticky se prověřují (a termín další kontroly se hlídá) jen firmy, u kterých ji někdo
 ručně zaškrtne a uloží tlačítkem *Uložit kredit a podmínky*. Ruční lustrace tlačítkem funguje u každé firmy.
 
-Pod kartou je tlačítko **Nápověda CRIBIS** – rozbalí legendu: co znamená Index CRIBIS (10 … 1) a rating (A1 … E),
+Tlačítko **Vazby společností** ukáže diagram vazeb z CRIBIS: lustrovaná firma vlevo, vpravo společníci, jednatelé,
+dceřiné a sesterské firmy po úrovních (hloubka 1–3). Barva proužku u subjektu je semafor CRIBIS (zelený / žlutý /
+červený), ⚠ s číslem = aktuální negativní informace; firmy, které máme v aplikaci, jdou rozkliknout. Pod diagramem je
+tabulka se všemi subjekty. Vazby načítá uživatel s právem kreditu tlačítkem **Načíst vazby z CRIBIS** (na pozadí);
+načtení čerpá roční limit CRIBIS jako lustrace (opakované načtení stejné firmy v roce se nepočítá). Uložený diagram
+zůstává, dokud ho někdo nenačte znovu.
+
+Vedle je tlačítko **Nápověda CRIBIS** – rozbalí legendu: co znamená Index CRIBIS (10 … 1) a rating (A1 … E),
 jak se z nich určuje riziko, stupně finanční situace a vysvětlení pravděpodobnosti selhání, úvěrové kapacity
 a negativních informací.
 Automatickou lustraci zařazených firem po termínu kontroly zapnete v **Správa → Pravidla → Pravidelná kontrola
