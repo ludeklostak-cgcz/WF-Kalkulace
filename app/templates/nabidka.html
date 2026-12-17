@@ -13,7 +13,8 @@
     {% if muze_odeslat and n.stav == 'odeslana' %}<form method="post" action="/nabidky/{{ n.cislo }}/prijato" onsubmit="return confirm('Klient přijal nabídku {{ n.cislo }}? Poptávka se označí jako vyhraná a vznikne zakázka.')">
       <button class="btn ulozit">Klient přijal</button></form>{% endif %}</div>{% endif %}</div>
 <p class="podnadpis">{{ n.nazev }} · {{ PRODUKTY.get(n.produkt, n.produkt) }} · platnost {{ n.platnost_od | datum }} – {{ n.platnost_do | datum }}
-  · {{ KC(n.bez_dph) }} Kč bez DPH / {{ KC(n.s_dph) }} Kč s DPH · zpracoval {{ n.zpracoval | jmeno }}</p>
+  {% set mena = MENY.get(n.mena or 'CZK', 'Kč') %}
+  · {{ KC(n.bez_dph) }} {{ mena }} bez DPH / {{ KC(n.s_dph) }} {{ mena }} s DPH{% if n.mena == 'EUR' %} · DPH Slovensko{% endif %} · zpracoval {{ n.zpracoval | jmeno }}</p>
 {% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
 {% if n.ai_stav.startswith('chyba') %}<p class="hlaska warn">Claude oslovení, úvod a řešení nenapsal ({{ n.ai_stav[7:] }}). Doplňte je ručně nebo zkuste znovu.</p>{% endif %}
 {% if n.stav == 'koncept' %}<p class="napoveda pomoc">Texty jsou předvyplněné podle výrobku stejně jako dřív (parametry, v ceně, není v ceně, termín,
@@ -45,9 +46,28 @@
   </fieldset>
   <section class="panel" id="n-polozky" role="tabpanel" hidden>
 <div class="tabulka">
+  <div class="mena-nabidky">
+    <div class="nadpis-maly">Měna a DPH</div>
+    {% if n.mena == 'EUR' %}
+    <p>Ceny v <strong>eurech</strong> se slovenskou DPH. Kurz <strong>{{ n.kurz | cislo(4) }} Kč/€</strong>
+      {% if n.kurz_rucne and not n.kurz_cnb %}(zadaný ručně){% else %}= ČNB {{ n.kurz_cnb | cislo(4) }} ze dne {{ n.kurz_den | datum }} + přirážka {{ n.kurz_prirazka | cislo(0) }} %{% endif %}.</p>
+    {% else %}<p>Ceny v <strong>korunách</strong> s českou DPH podle kalkulace.</p>{% endif %}
+    {% if n.stav == 'koncept' and muze %}
+    <div class="mena-form">
+      <label for="mena-nab">Měna</label>
+      <select id="mena-nab" name="mena" form="nabidka-mena"><option value="CZK" {% if n.mena != 'EUR' %}selected{% endif %}>Kč – česká DPH</option>
+        <option value="EUR" {% if n.mena == 'EUR' %}selected{% endif %}>€ – slovenská DPH</option></select>
+      <label for="kurz-nab">Kurz Kč/€</label>
+      <input id="kurz-nab" name="kurz" form="nabidka-mena" inputmode="decimal" placeholder="ČNB + přirážka" value="{{ (n.kurz | cislo(4)) if (n.kurz_rucne and n.kurz) else '' }}">
+      <button class="btn maly" form="nabidka-mena">Přepočítat ceny</button>
+    </div>
+    <p class="napoveda pomoc">Prázdný kurz = kurz ČNB ke dnešku navýšený o přirážku z pravidla „Nabídky pro Slovensko (EUR)“.
+      Ceny se přepočtou znovu z kalkulace a zaokrouhlí na celá eura. Ruční volba se drží i při novém připravení nabídky.</p>
+    {% endif %}
+  </div>
   <table class="seznam zalamovat" data-mrizka="ne"><tr><th>Položka</th><th class="cislo">Množství</th><th class="cislo">Cena / MJ bez DPH</th><th class="cislo">DPH</th></tr>
   {% for x in n.polozky %}<tr><td><strong>{{ x.name }}</strong>{% if x.description %}<br><span class="napoveda">{{ x.description }}</span>{% endif %}</td>
-    <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
+    <td class="cislo">{{ x.count | cislo(2) }} {{ x.unit }}</td><td class="cislo">{{ x.price | penize }} {{ mena }}</td><td class="cislo">{{ x.taxRate | cislo(0) }} %</td></tr>{% endfor %}
   </table>
   <p class="napoveda pomoc">Položky a ceny jsou ze schválené kalkulace V{{ n.verze }}. Vlastní položku (volný text a cena) přidáte
     v kalkulaci v části <a href="/poptavky/{{ n.poptavka_cislo }}/kalkulace/{{ n.verze }}#vlastni-polozky">Vlastní položky</a> –
@@ -61,6 +81,7 @@
   </div>
   {% endif %}
 </form>
+{% if n.stav == 'koncept' and muze %}<form id="nabidka-mena" method="post" action="/nabidky/{{ n.cislo }}/mena"></form>{% endif %}
 
 {% if n.stav == 'koncept' and muze %}
 <div class="radek" style="gap:8px;margin:8px 0 18px">

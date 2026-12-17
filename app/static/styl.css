@@ -1279,3 +1279,13 @@ details.negativni-info td.nezalomit{white-space:nowrap}
 .semafor i.s-bad{background:#e5484d}.semafor i.s-warn{background:#f5a524}.semafor i.s-ok{background:#30a46c}
 .semafor i.sviti{opacity:1;box-shadow:0 0 4px currentColor}
 .semafor i.s-bad.sviti{color:#e5484d}.semafor i.s-warn.sviti{color:#f5a524}.semafor i.s-ok.sviti{color:#30a46c}
+/* Nabídka: měna a DPH (CZK / EUR pro Slovensko) */
+.mena-nabidky{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px;background:#fbfcfe}
+.mena-nabidky p{margin:4px 0}
+.mena-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px}
+.mena-form label{margin:0;font-weight:600}
+.mena-form select{width:auto}
+.mena-form input{width:130px}
+.mena-nabidky .nadpis-maly{margin-top:0;padding-top:0;border-top:0}
+.mena-form select,.mena-form input,.mena-form .btn{height:38px;box-sizing:border-box;margin:0}
+.mena-form input{padding:6px 10px;font-size:inherit}

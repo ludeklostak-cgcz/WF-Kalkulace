@@ -9,6 +9,7 @@ from app import db, nabidka_texty as nt
 from test_kalkulace import technik  # noqa: F401  (fixture)
 from test_prijem import prijem_zapnuty  # noqa: F401  (fixture)
 from test_obchodni_pripad import _poptavka_z_formulare
+from test_sklad import kurz_cnb  # noqa: F401  (fixture)
 
 POLOZKY = [{"name": "Krov", "description": "Dodávka krovu", "count": 1, "unit": "kpl", "price": 100000, "taxRate": 12},
            {"name": "Montáž krovu", "description": "", "count": 1, "unit": "kpl", "price": 50000, "taxRate": 12}]
@@ -102,3 +103,71 @@ def test_kazda_sablona_se_vyplni(produkt):
     text = re.sub(r"<[^>]+>", "", xml)
     assert "NWF-26-0007" in text and "Položka A" in text and "Položka B" in text and "řádek 2" in text
     assert not re.findall(r"\{[^{}]{1,40}\}", text)
+
+
+def test_zeme_adresy():
+    from app import nabidky as nb
+    assert nb._zeme_adresy("Hlavná 12, 069 01 Snina") == "SK"
+    assert nb._zeme_adresy("Obchodná 5, 811 06 Bratislava") == "SK"
+    assert nb._zeme_adresy("Košice, Slovensko") == "SK"
+    assert nb._zeme_adresy("Nádražní 1234, 779 00 Olomouc") == "CZ"
+    assert nb._zeme_adresy("Hlavní 12, 79501 Rýmařov") == "CZ"
+    assert nb._zeme_adresy("") is None and nb._zeme_adresy("u lesa") is None
+    assert nb.zeme_poptavky({"misto": ""}, {"adresa": "", "dic": "SK2020123456"}) == "SK"
+    assert nb.zeme_poptavky({"misto": "Praha 9, 190 17"}, {"adresa": "Bratislava 811 06", "dic": "SK1"}) == "CZ"
+    from decimal import Decimal
+    p = nb.na_eur([{"price": 157990, "taxRate": 21}, {"price": 1500, "taxRate": 21}], Decimal("25.6275"), 23)
+    assert p[0]["price"] == 6165 and p[0]["taxRate"] == 23 and p[1]["price"] == 58.53
+
+
+def test_nabidka_pro_slovensko_v_eurech(klient, admin, technik, prijem_zapnuty, kurz_cnb):  # noqa: F811
+    cislo = _poptavka_z_formulare(klient)
+    with db.spojeni() as conn:
+        conn.execute("UPDATE poptavka SET misto = 'Hlavná 12, 069 01 Snina' WHERE cislo = %s", (cislo,))
+    technik.post(f"/poptavky/{cislo}/kalkulace/1/schvalit")
+    r = admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word", follow_redirects=False)
+    c = r.headers["location"].split("/")[2].split("?")[0]
+    with db.spojeni() as conn:
+        n = conn.execute("SELECT * FROM nabidka WHERE cislo = %s", (c,)).fetchone()
+        k = conn.execute("SELECT cena FROM kalkulace k JOIN poptavka p ON p.id = k.poptavka_id WHERE p.cislo = %s",
+                         (cislo,)).fetchone()
+    from decimal import Decimal
+    assert n["mena"] == "EUR" and n["zeme_dph"] == "SK" and n["jazyk"] == "sk"
+    assert n["kurz_cnb"] == Decimal("25.125") and n["kurz"] == Decimal("25.6275") and n["kurz_prirazka"] == 2
+    assert all(x["taxRate"] == 23 for x in n["polozky"])
+    assert abs(float(n["bez_dph"]) - float(k["cena"]) / 25.6275) < len(n["polozky"])      # zaokrouhlení na eura
+    assert "slovensk" in n["texty"]["dph"].lower() or "Slovensku" in n["texty"]["dph"]
+    t = admin.get(f"/nabidky/{c}").text
+    assert "€ bez DPH" in t and "DPH Slovensko" in t and "25,6275 Kč/€" in t
+    xml = zipfile.ZipFile(io.BytesIO(nabidka_docx(c))).read("word/document.xml").decode()
+    assert "€" in xml and " Kč" not in xml.replace("Kč/", "")
+    # ruční kurz → přepočet; ruční volba vydrží nové připravení nabídky
+    admin.post(f"/nabidky/{c}/mena", data={"mena": "EUR", "kurz": "25,00"})
+    with db.spojeni() as conn:
+        n2 = conn.execute("SELECT * FROM nabidka WHERE cislo = %s", (c,)).fetchone()
+    assert n2["kurz"] == Decimal("25") and n2["kurz_rucne"] and float(n2["bez_dph"]) > float(n["bez_dph"])
+    admin.post(f"/poptavky/{cislo}/kalkulace/1/nabidka-word")
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT kurz FROM nabidka WHERE cislo = %s", (c,)).fetchone()["kurz"] == Decimal("25")
+    # zpět do korun – česká DPH z kalkulace
+    admin.post(f"/nabidky/{c}/mena", data={"mena": "CZK"})
+    with db.spojeni() as conn:
+        n3 = conn.execute("SELECT * FROM nabidka WHERE cislo = %s", (c,)).fetchone()
+    assert n3["mena"] == "CZK" and abs(float(n3["bez_dph"]) - float(k["cena"])) < 1 and n3["polozky"][0]["taxRate"] in (12, 21)
+    assert admin.post(f"/nabidky/{c}/mena", data={"mena": "EUR", "kurz": "abc"}).status_code == 400
+
+
+def nabidka_docx(c):
+    from app import nabidky as nb
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, c)
+        from app import docx_sablona
+        return docx_sablona.vypln(nb.sablona(conn, n["produkt"]), nb.data_sablony(conn, n))
+
+
+def test_smlouva_v_eurech():
+    from app import smlouvy as sm
+    u = {"mena": "EUR", "cena_bez_dph": "6 165,00", "cena_s_dph": "7 582,95", "dph": "1 417,95", "sazba_dph": "23"}
+    t = sm.vypln("Cena díla {cena_bez_dph} Kč bez DPH, DPH {sazba_dph} % ({dph} Kč), celkem {cena_s_dph} Kč.", u)
+    assert t == "Cena díla 6 165,00 € bez DPH, DPH 23 % (1 417,95 €), celkem 7 582,95 €."
+    assert "Kč" in sm.vypln("Cena {cena_bez_dph} Kč", {"cena_bez_dph": "1 000"})

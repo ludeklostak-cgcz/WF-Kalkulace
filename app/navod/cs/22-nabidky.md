@@ -33,6 +33,20 @@ Kalkulace slouží jen k výpočtu a schválení – odesílání a přijetí na
     firmy (Komunikace → Vše u klienta). Poptávka přejde do stavu *Nabídka odeslána* a vlastník poptávky dostane úkol
     **ozvat se klientovi** k nabídce (za 5 pracovních dnů).
 
+## Nabídka pro Slovensko (v eurech)
+
+> ⚙ **Aplikace udělá sama:** když je místo stavby na Slovensku (slovenské PSČ nebo „Slovensko“ v adrese), případně
+> – bez místa stavby – sídlo klienta na Slovensku (i DIČ SK), připraví nabídku **v eurech, se slovenskou DPH a ve
+> slovenštině**. Ceny z kalkulace (v Kč) přepočte kurzem ČNB ke dni přípravy navýšeným o přirážku na kurzové riziko
+> (Správa → Pravidla → Nabídky pro Slovensko (EUR), výchozí 2 %) a zaokrouhlí na celá eura. Kurz se v nabídce zafixuje.
+
+V záložce **Položky a ceny** je rámeček **Měna a DPH**: ukazuje použitý kurz (ČNB, datum, přirážka). U konceptu tu
+můžete měnu přepnout (Kč – česká DPH / € – slovenská DPH) nebo zadat vlastní kurz a kliknout **Přepočítat ceny** –
+ceny se znovu přepočtou z kalkulace. Ruční volba platí i při novém připravení nabídky. Kalkulace a Ekonomické
+zhodnocení zůstávají v korunách; smlouva podle nabídky převezme částky v eurech.
+
+> ✋ **Musíte udělat vy:** sazbu DPH pro slovenské zakázky (výchozí 23 %) si potvrďte s účetní – mění se v pravidle.
+
 ## Změna po odeslání
 
 Uzamčenou nabídku neměníte – v kalkulaci dejte **Nová verze z této**, upravte, schvalte a připravte novou nabídku.

@@ -103,7 +103,7 @@ def osa(conn, u, fid, limit=400):
         from .nabidky import STAVY as SN
         for x in conn.execute(f"SELECT n.*, p.cislo AS pc FROM nabidka n JOIN poptavka p ON p.id = n.poptavka_id "
                               f"WHERE n.poptavka_id IN ({pop})", a):
-            kc = f"{round(float(x['bez_dph'] or 0)):,} Kč bez DPH".replace(",", " ")
+            kc = f"{round(float(x['bez_dph'] or 0)):,} {'€' if x.get('mena') == 'EUR' else 'Kč'} bez DPH".replace(",", " ")
             v.append(_pol(x["vytvoreno"], "obchod", f"Připravena nabídka {x['cislo']} – {x['nazev']}", x["vytvoril"],
                           f"{kc}\nStav: {SN.get(x['stav'], x['stav'])}", f"/nabidky/{x['cislo']}", x["pc"],
                           f"/poptavky/{x['pc']}"))

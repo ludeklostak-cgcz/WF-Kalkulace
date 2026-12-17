@@ -181,6 +181,125 @@ def _soucty(polozky):
     return bez.quantize(Decimal("0.01")), s.quantize(Decimal("0.01"))
 
 
+# --- měna a DPH (Slovensko v EUR) ---------------------------------------------------------------------------------
+
+MENY = {"CZK": "Kč", "EUR": "€"}
+_SK_SLOVA = ("slovensk", "slovakia", "slovak republic")
+
+
+def _zeme_adresy(text):
+    """'SK' / 'CZ' / None podle textu adresy: slovo Slovensko, jinak PSČ (CZ 1xx–7xx, SK 0xx, 8xx, 9xx)."""
+    import re
+    t = (text or "").lower()
+    if not t.strip():
+        return None
+    if any(x in t for x in _SK_SLOVA) or re.search(r"(^|[\s,])sk[-\s]?\d{3}\s?\d{2}\b", t):
+        return "SK"
+    if "česk" in t or "czech" in t:
+        return "CZ"
+    psc = re.findall(r"(?<!\d)(\d{3})\s?(\d{2})(?!\d)", t)
+    if psc:                                                # PSČ bývá za ulicí – rozhoduje poslední
+        return "SK" if psc[-1][0][0] in "089" else "CZ"
+    return None
+
+
+def zeme_poptavky(p, z):
+    """Země realizace: místo stavby rozhoduje, bez něj sídlo klienta (adresa, DIČ SK)."""
+    zeme = _zeme_adresy(p.get("misto"))
+    if zeme:
+        return zeme
+    zeme = _zeme_adresy(z.get("adresa"))
+    if zeme:
+        return zeme
+    return "SK" if (z.get("dic") or "").upper().startswith("SK") else "CZ"
+
+
+def kurz_eur(conn, den=None, prirazka=None):
+    """(kurz pro nabídku, kurz ČNB, přirážka %) – ČNB ke dni přípravy navýšený o přirážku z pravidla."""
+    from . import pravidla, sklad
+    den = den or dt.date.today()
+    cnb = Decimal(str(sklad.kurz(conn, den, "EUR")))
+    if prirazka is None:
+        prirazka = Decimal(str(pravidla.hodnota("nabidky_sk", "prirazka_kurzu") or 0))
+    return (cnb * (1 + Decimal(str(prirazka)) / 100)).quantize(Decimal("0.0001")), cnb, Decimal(str(prirazka))
+
+
+def na_eur(polozky, kurz, sazba):
+    """Položky v Kč → EUR: cena / kurz zaokrouhlená na celá eura (pod 100 € na centy), DPH slovenská sazba."""
+    from decimal import ROUND_HALF_UP
+    out = []
+    for x in polozky:
+        c = Decimal(str(x["price"])) / Decimal(str(kurz))
+        c = c.quantize(Decimal("1") if abs(c) >= 100 else Decimal("0.01"), ROUND_HALF_UP)
+        out.append(dict(x, price=float(c), taxRate=sazba))
+    return out
+
+
+def _dph_text_sk(sazba):
+    return (f"Ceny jsou uvedeny v eurech (EUR) se sazbou DPH {sazba} % platnou na Slovensku. Konečnou sazbu DPH "
+            "potvrdíme podle charakteru plnění a místa stavby.")
+
+
+def _mena_nabidky(conn, p, z, polozky, texty, stary=None, vynutit=None):
+    """Měna, kurz a země DPH nabídky; vrací (polozky, texty, údaje do sloupců nabídky).
+    vynutit = {"mena": …, "kurz": … | None} – ruční volba u konceptu (drží se i při novém připravení nabídky);
+    jinak podle pravidla nabidky_sk a země stavby, kurz ČNB ke dni přípravy + přirážka."""
+    from . import pravidla
+    if vynutit is None and stary is not None and stary.get("kurz_rucne"):
+        vynutit = {"mena": stary.get("mena") or "CZK", "kurz": stary.get("kurz")}
+    if vynutit is not None:
+        mena = vynutit["mena"]
+    else:
+        mena = "EUR" if pravidla.plati("nabidky_sk") and zeme_poptavky(p, z) == "SK" else "CZK"
+    rucne = vynutit is not None
+    if mena != "EUR":
+        return polozky, texty, {"mena": "CZK", "zeme_dph": "CZ", "kurz": None, "kurz_cnb": None, "kurz_den": None,
+                                "kurz_prirazka": None, "kurz_rucne": rucne}
+    sazba = int(pravidla.hodnota("nabidky_sk", "sazba_dph") or 23)
+    if rucne and vynutit.get("kurz"):
+        kurz, cnb, prir, den = Decimal(str(vynutit["kurz"])), None, None, None
+    else:
+        kurz, cnb, prir = kurz_eur(conn)
+        den = dt.date.today()
+    texty = dict(texty, dph=_dph_text_sk(sazba))
+    return na_eur(polozky, kurz, sazba), texty, {"mena": "EUR", "zeme_dph": "SK", "kurz": kurz, "kurz_cnb": cnb,
+                                                  "kurz_den": den, "kurz_prirazka": prir, "kurz_rucne": rucne}
+
+
+def zmen_menu(conn, kdo, cislo, mena, kurz=None):
+    """Ruční přepnutí měny / kurzu konceptu nabídky – položky se přepočtou znovu z kalkulace."""
+    from . import kalkulace as kk, poptavky as pp
+    if mena not in MENY:
+        raise HTTPException(status_code=400, detail="Neznámá měna.")
+    n = nabidka(conn, cislo)
+    if n["stav"] != "koncept":
+        raise HTTPException(status_code=409, detail="Odeslanou nabídku už nejde měnit – připravte novou.")
+    if kurz not in (None, ""):
+        try:
+            kurz = Decimal(str(kurz).replace(",", ".").replace(" ", ""))
+        except Exception:                                  # noqa: BLE001
+            raise HTTPException(status_code=400, detail="Kurz zadejte jako číslo (Kč za 1 €), např. 25,40.")
+        if not Decimal("10") <= kurz <= Decimal("50"):
+            raise HTTPException(status_code=400, detail="Kurz musí být mezi 10 a 50 Kč za 1 €.")
+    else:
+        kurz = None
+    p = pp.poptavka(conn, n["poptavka_cislo"])
+    k = kk.kalkulace(conn, p, n["verze"])
+    cf, polozky, vystup, z, _ = _podklady(conn, p, k)
+    texty = dict(n["texty"])
+    if mena == "CZK":                                      # zpět česká DPH a její text podle výrobku
+        texty["dph"] = nt.GENERATORY[p["produkt"]](cf, polozky, vystup).get("dph", texty.get("dph", ""))
+    polozky, texty, m = _mena_nabidky(conn, p, z, polozky, texty, vynutit={"mena": mena, "kurz": kurz})
+    bez, s = _soucty(polozky)
+    conn.execute("UPDATE nabidka SET polozky = %s, texty = %s, bez_dph = %s, s_dph = %s, mena = %s, zeme_dph = %s, "
+                 "kurz = %s, kurz_cnb = %s, kurz_den = %s, kurz_prirazka = %s, kurz_rucne = %s, zmeneno = now() "
+                 "WHERE id = %s", (Jsonb(polozky), Jsonb(texty), bez, s, m["mena"], m["zeme_dph"], m["kurz"],
+                                   m["kurz_cnb"], m["kurz_den"], m["kurz_prirazka"], m["kurz_rucne"], n["id"]))
+    audit.zapis(conn, kdo, "nabidka", cislo, "zmena", {"mena": n.get("mena"), "kurz": str(n.get("kurz") or "")},
+                {"mena": m["mena"], "kurz": str(m["kurz"] or "")})
+    return m
+
+
 # --- nabídka -----------------------------------------------------------------------------------------------------
 
 def priprav(conn, u, p, k, s_ai=True):
@@ -202,24 +321,31 @@ def over_pripravu(conn, p, k):
 
 
 def _uloz_pripravu(conn, u, p, k, platnost_do, texty, polozky, ai_stav):
-    bez, s = _soucty(polozky)
     from . import poptavky as pp
-    nazev = f"{pp.PRODUKTY.get(p['produkt'], p['produkt'])} – {pp.zakaznik(conn, p['zakaznik_id'])['nazev']}"
+    z = pp.zakaznik(conn, p["zakaznik_id"])
+    nazev = f"{pp.PRODUKTY.get(p['produkt'], p['produkt'])} – {z['nazev']}"
     zpracoval = p.get("obchodnik") or u["email"]
     stary = conn.execute("SELECT * FROM nabidka WHERE kalkulace_id = %s AND stav = 'koncept' ORDER BY id DESC LIMIT 1",
                          (k["id"],)).fetchone()
+    polozky, texty, m = _mena_nabidky(conn, p, z, polozky, texty, stary)
+    bez, s = _soucty(polozky)
+    mena_sql = ("mena = %s, zeme_dph = %s, kurz = %s, kurz_cnb = %s, kurz_den = %s, kurz_prirazka = %s, kurz_rucne = %s",
+                (m["mena"], m["zeme_dph"], m["kurz"], m["kurz_cnb"], m["kurz_den"], m["kurz_prirazka"], m["kurz_rucne"]))
     if stary:
         conn.execute("UPDATE nabidka SET texty = %s, polozky = %s, bez_dph = %s, s_dph = %s, platnost_od = current_date, "
-                     "platnost_do = %s, ai_stav = %s, zpracoval = %s, nazev = %s, zmeneno = now() WHERE id = %s",
-                     (Jsonb(texty), Jsonb(polozky), bez, s, platnost_do, ai_stav, zpracoval, nazev, stary["id"]))
+                     "platnost_do = %s, ai_stav = %s, zpracoval = %s, nazev = %s, zmeneno = now(), " + mena_sql[0]
+                     + " WHERE id = %s", (Jsonb(texty), Jsonb(polozky), bez, s, platnost_do, ai_stav, zpracoval, nazev,
+                                          *mena_sql[1], stary["id"]))
         audit.zapis(conn, u["email"], "nabidka", stary["cislo"], "pregenerovani", None, {"ai": ai_stav})
         return stary["cislo"]
     cislo = _cislo(conn)
+    jazyk = "sk" if m["mena"] == "EUR" else (u.get("jazyk") or "cs")
     conn.execute("INSERT INTO nabidka (cislo, poptavka_id, kalkulace_id, verze, produkt, nazev, platnost_do, texty, "
-                 "polozky, bez_dph, s_dph, zpracoval, ai_stav, vytvoril, jazyk) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, "
-                 "%s, %s, %s, %s, %s, %s)", (cislo, p["id"], k["id"], k["verze"], p["produkt"], nazev, platnost_do,
-                                             Jsonb(texty), Jsonb(polozky), bez, s, zpracoval, ai_stav, u["email"],
-                                             u.get("jazyk") or "cs"))
+                 "polozky, bez_dph, s_dph, zpracoval, ai_stav, vytvoril, jazyk, mena, zeme_dph, kurz, kurz_cnb, kurz_den, "
+                 "kurz_prirazka, kurz_rucne) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                 "%s, %s, %s, %s, %s)", (cislo, p["id"], k["id"], k["verze"], p["produkt"], nazev, platnost_do,
+                                         Jsonb(texty), Jsonb(polozky), bez, s, zpracoval, ai_stav, u["email"], jazyk,
+                                         *mena_sql[1]))
     audit.zapis(conn, u["email"], "nabidka", cislo, "zalozeni", None, {"poptavka": p["cislo"], "verze": k["verze"]})
     return cislo
 
@@ -357,7 +483,7 @@ def data_sablony(conn, n):
         "companyName": z["nazev"], "companyStreet": ulice, "companyZipCode": psc, "companyCity": mesto,
         "companyTel1": (kontakt or {}).get("telefon") or z.get("telefon") or "",
         "companyEmail": (kontakt or {}).get("email") or z.get("email") or "",
-        "offerStatus": STAVY.get(n["stav"], n["stav"]), "currency": "Kč",
+        "offerStatus": STAVY.get(n["stav"], n["stav"]), "currency": MENY.get(n.get("mena") or "CZK", "Kč"),
         "items": radky, "hasVatBreakdown": len(sazby) > 0,
         "vatBreakdown": [{"VatBreakdownTaxRate": nt._txt(k), "VatBreakdownTotalPrice": _kc(v[0]), "VatBreakdownTax": _kc(v[1])}
                          for k, v in sorted(sazby.items(), key=lambda i: float(i[0]))],

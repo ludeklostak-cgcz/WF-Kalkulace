@@ -18,7 +18,7 @@
     <td>{{ PRODUKTY.get(n.produkt, n.produkt) }}</td><td><a href="/poptavky/{{ n.poptavka_cislo }}">{{ n.poptavka_cislo }}</a></td><td>V{{ n.verze }}</td>
     <td data-hodnota="{{ STAVY[n.stav] }}"><span class="stitek {{ {'koncept': 'warn', 'odeslana': 'modra', 'prijata': 'ok'}.get(n.stav, 'sedy') }}">{{ STAVY[n.stav] }}</span></td>
     <td data-hodnota="{{ n.platnost_do }}" class="{{ 'cervene' if n.stav == 'odeslana' and n.platnost_do < dnes }}">{{ n.platnost_do | datum }}</td>
-    {% if ceny %}<td class="cislo" data-hodnota="{{ n.bez_dph }}">{{ n.bez_dph | penize }}</td><td class="cislo" data-hodnota="{{ n.s_dph }}">{{ n.s_dph | penize }}</td>{% endif %}
+    {% if ceny %}<td class="cislo" data-hodnota="{{ n.bez_dph }}">{{ n.bez_dph | penize }}{% if n.mena == 'EUR' %} €{% endif %}</td><td class="cislo" data-hodnota="{{ n.s_dph }}">{{ n.s_dph | penize }}{% if n.mena == 'EUR' %} €{% endif %}</td>{% endif %}
     <td>{{ n.zpracoval | jmeno }}</td><td data-hodnota="{{ n.vytvoreno }}">{{ n.vytvoreno.astimezone(PRAHA).strftime('%d. %m. %Y') }}</td></tr>
   {% else %}<tr><td colspan="11" class="napoveda">Zatím žádná nabídka – připravíte ji tlačítkem „Připravit nabídku“ u schválené kalkulace.</td></tr>{% endfor %}
 </table></div>

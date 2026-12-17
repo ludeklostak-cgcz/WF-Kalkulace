@@ -220,8 +220,8 @@ def historie(conn, druh, r):
 
 
 # --- souvislosti ----------------------------------------------------------------------------------------------
-def _kc(x):
-    return f"{round(float(x)):,} Kč".replace(",", " ") if x is not None else ""
+def _kc(x, mena="CZK"):
+    return f"{round(float(x)):,} {'€' if mena == 'EUR' else 'Kč'}".replace(",", " ") if x is not None else ""
 
 
 def _skupina(nazev, ikona, druh, radky, text, url, popis=lambda r: ""):
@@ -260,9 +260,9 @@ def _sk_kalkulace(conn, pid, cislo, krome=None):
 
 def _sk_nabidky(conn, kde, arg):
     from .nabidky import STAVY
-    radky = conn.execute(f"SELECT cislo, stav, bez_dph FROM nabidka WHERE {kde} ORDER BY id DESC LIMIT 20", arg).fetchall()
+    radky = conn.execute(f"SELECT cislo, stav, bez_dph, mena FROM nabidka WHERE {kde} ORDER BY id DESC LIMIT 20", arg).fetchall()
     return _skupina("Nabídky", "faktura", "nabidka", radky, lambda x: x["cislo"], lambda x: f"/nabidky/{x['cislo']}",
-                    lambda x: f"{STAVY.get(x['stav'], x['stav'])} · {_kc(x['bez_dph'])}")
+                    lambda x: f"{STAVY.get(x['stav'], x['stav'])} · {_kc(x['bez_dph'], x.get('mena'))}")
 
 
 def _sk_zakazky(conn, kde, arg):

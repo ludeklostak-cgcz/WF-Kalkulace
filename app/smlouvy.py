@@ -367,6 +367,7 @@ def _udaje_zakazky(conn, zakazka_id):
         "termin_dokonceni": (termin.split("\n")[0][:300] if termin else
                              (f"do {_d(z['termin_expedice'])}" if z.get("termin_expedice") else "v termínu dohodnutém dle nabídky")),
         "cena_bez_dph": _kc(bez), "sazba_dph": f"{sazba:g}", "dph": _kc(s_dph - bez), "cena_s_dph": _kc(s_dph),
+        "mena": (n.get("mena") if n else None) or "CZK",
         "platebni_podminky": (texty.get("platby") or "").strip() or
         "- 50 % ceny jako záloha při uzavření smlouvy,\n- 50 % ceny po předání díla.",
         "splatnost_dni": "14",
@@ -651,7 +652,10 @@ class _Udaje(dict):
 def vypln(text, udaje):
     """Doplní {klic}; neznámý / prázdný údaj → tečky k ručnímu vyplnění."""
     d = _Udaje({k: v for k, v in udaje.items() if str(v or "").strip()})
-    return re.sub(r"\{([a-zA-Z0-9_]+)\}", lambda m: str(d[m.group(1)]), text)
+    text = re.sub(r"\{([a-zA-Z0-9_]+)\}", lambda m: str(d[m.group(1)]), text)
+    if udaje.get("mena") == "EUR":                         # nabídka pro Slovensko: částky v eurech
+        text = re.sub(r"(\d|…)\s*Kč\b", r"\1 €", text).replace("(Kč)", "(€)")
+    return text
 
 
 def prilohy_zapnute(s):

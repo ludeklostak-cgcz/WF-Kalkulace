@@ -63,7 +63,7 @@ def detail(request: Request, cislo: str, zprava: str = "", u=Depends(auth.pravo(
         _over(u, n["poptavka_cislo"])
         jine = [x for x in nb.k_poptavce(conn, n["poptavka_id"]) if x["id"] != n["id"]]
     from . import ai
-    return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, ZALOZKY_NAB=nb.ZALOZKY, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY,
+    return _stranka(request, "nabidka.html", u, n=n, jine=jine, POLE=nb.POLE, ZALOZKY_NAB=nb.ZALOZKY, STAVY=nb.STAVY, PRODUKTY=pp.PRODUKTY, MENY=nb.MENY,
                     zprava=zprava, muze=prava.smi(u, "kalkulace", "zapis"), muze_tisk=prava.zvlastni(u, "tisk"),
                     muze_odeslat=prava.zvlastni(u, "odeslani_nabidky"), ai_zapnuto=ai.zapnuto())
 
@@ -105,6 +105,19 @@ async def nabidka_jazyk(request: Request, cislo: str, u=Depends(auth.pravo("kalk
             raise HTTPException(status_code=409, detail="Odeslanou nabídku už nejde měnit.")
         nb.nastav_jazyk(conn, u["email"], cislo, str(f.get("jazyk") or ""))
     return _zpet(f"/nabidky/{cislo}", "Jazyk dokumentu změněn")
+
+
+@router.post("/nabidky/{cislo}/mena")
+async def nabidka_mena(request: Request, cislo: str, u=Depends(auth.pravo("kalkulace", "zapis"))):
+    """Ruční měna a kurz konceptu nabídky (CZK s českou DPH / EUR se slovenskou DPH)."""
+    f = await _form(request)
+    with db.spojeni() as conn:
+        n = nb.nabidka(conn, cislo)
+        _over(u, n["poptavka_cislo"])
+        m = nb.zmen_menu(conn, u["email"], cislo, str(f.get("mena") or "CZK"), f.get("kurz"))
+    if m["mena"] == "EUR":
+        return _zpet(f"/nabidky/{cislo}", f"Ceny přepočteny na eura kurzem {str(m['kurz']).replace('.', ',')} Kč/€")
+    return _zpet(f"/nabidky/{cislo}", "Ceny vráceny do korun s českou DPH")
 
 
 @router.post("/nabidky/{cislo}")

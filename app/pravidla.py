@@ -112,6 +112,20 @@ PRAVIDLA = [
      "kde": "Nabídky – po odeslání klientovi.", "vypinatelne": True,
      "parametry": [{"klic": "pracovnich_dnu", "nazev": "Termín úkolu", "typ": "cislo", "vychozi": 5, "min": 1,
                     "max": 30, "jednotka": "prac. dny"}]},
+    {"kod": "nabidky_sk", "oblast": "obchod", "stav": "plati",
+     "nazev": "Nabídky pro Slovensko (EUR)",
+     "popis": "Když je místo stavby na Slovensku (slovenské PSČ 0xx xx, 8xx xx, 9xx xx nebo „Slovensko“ v adrese), "
+              "případně – bez místa stavby – sídlo klienta na Slovensku (i DIČ SK), připraví se nabídka v eurech, se "
+              "slovenskou DPH a ve slovenštině. Ceny z kalkulace (v Kč) se přepočtou kurzem ČNB ke dni přípravy "
+              "navýšeným o přirážku na kurzové riziko a ceny položek se zaokrouhlí na celá eura. Kurz se v nabídce "
+              "zafixuje; měnu a kurz jde u konceptu nabídky změnit ručně. Vypnutím pravidla budou všechny nabídky v Kč.",
+     "kde": "Nabídky – příprava nabídky ze schválené kalkulace, záložka Položky a ceny (Měna a DPH); smlouva "
+            "převezme měnu z nabídky.",
+     "vypinatelne": True,
+     "parametry": [{"klic": "prirazka_kurzu", "nazev": "Přirážka ke kurzu ČNB", "typ": "cislo", "vychozi": 2,
+                    "min": 0, "max": 20, "jednotka": "%"},
+                   {"klic": "sazba_dph", "nazev": "Sazba DPH na Slovensku", "typ": "cislo", "vychozi": 23,
+                    "min": 0, "max": 30, "jednotka": "%"}]},
     {"kod": "brana_zalohy", "oblast": "zakazky", "stav": "plati",
      "nazev": "Brána zálohy",
      "popis": "Dokud není uhrazená zálohová faktura (z iDokladu přes Make nebo ručně), nejde zakázku posunout "

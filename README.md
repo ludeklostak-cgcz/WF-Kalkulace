@@ -347,6 +347,11 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.18.0: NABÍDKY PRO SLOVENSKO V EUR (migrace 060, pravidlo `nabidky_sk`): země podle místa stavby (PSČ 0xx/8xx/9xx,
+  „Slovensko“), bez něj podle sídla / DIČ SK → nabídka EUR, DPH 23 % (parametr), jazyk sk; kurz ČNB ke dni přípravy
+  + přirážka (výchozí 2 %) zafixovaný v nabídce (`kurz`, `kurz_cnb`, `kurz_den`, `kurz_prirazka`), ceny položek na celá
+  eura (pod 100 € na centy). U konceptu ruční měna / kurz (`POST /nabidky/{č}/mena`, přepočet z kalkulace, ruční volba
+  drží i při novém připravení). Word `{currency}` = €, smlouva převezme `mena` (částky „Kč“ → „€“ ve `vypln`).
 - 1.17.2: CRIBIS – malý semafor (zelený / žlutý / červený) vedle Indexu CRIBIS u poslední lustrace; čte se
   `CompanyIdentification/Semafor` a `SemaforGroup` (skupina propojených firem v bublině), u starších lustrací z uložené
   odpovědi CRIF.
