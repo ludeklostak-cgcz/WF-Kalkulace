@@ -253,6 +253,7 @@ def lustrace(ico, zeme="CZ"):
         "pravni_forma": _t(ident, "LegalForm") or _t(rep, ".//LegalForm"),
         "vznik": _t(ident, "DateOfCreation") or _t(rep, ".//DateOfCreation"),
         "zanik": _t(ident, "DateOfDissolution") or _t(rep, ".//DateOfDissolution"),
+        "semafor": _int(_t(ident, "Semafor")), "semafor_skupina": _int(_t(ident, "SemaforGroup")),
         "index10": index10, "rating": stupen[0] if stupen else "",
         "index_popis": stupen[1] if stupen else "", "riziko": stupen[2] if stupen else "",
         "index_hvezdy": _t(rating, "IndexCribisLevel"),
@@ -519,7 +520,10 @@ def lustruj_firmu(conn, kdo, firma_id, automaticky=False):
 
 
 def historie(conn, firma_id, limit=10):
-    return conn.execute("SELECT id, kdy, kdo, automaticky, stav, index10, rating, riziko, chyba, vysledek "
+    # semafor_xml: lustrace z doby před čtením semaforu (1.17.2) – semafor z uložené odpovědi CRIF
+    return conn.execute("SELECT id, kdy, kdo, automaticky, stav, index10, rating, riziko, chyba, vysledek, "
+                        "substring(xml from '<(?:[A-Za-z0-9]+:)?Semafor>([0-9])<') AS semafor_xml, "
+                        "substring(xml from '<(?:[A-Za-z0-9]+:)?SemaforGroup>([0-9])<') AS semafor_skupina_xml "
                         "FROM cribis_lustrace WHERE zakaznik_id = %s ORDER BY id DESC LIMIT %s",
                         (firma_id, limit)).fetchall()
 

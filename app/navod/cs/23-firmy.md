@@ -34,7 +34,8 @@ Administrátor může osobu nebo firmu **anonymizovat** (hromadná akce *GDPR*).
 Na kartě firmy v záložce **Kredit a platby** je tlačítko **Lustrovat v CRIBIS** (jen se zvláštním právem kreditu
 a jen u firmy s IČO). Lustrace běží na pozadí (hodiny nahoře) a zapíše do karty:
 
-- **Index CRIBIS** (A1 = minimální riziko … E = velmi vysoké riziko) a z něj **riziko** nízké / střední / vysoké,
+- **Index CRIBIS** (A1 = minimální riziko … E = velmi vysoké riziko) a z něj **riziko** nízké / střední / vysoké;
+  vedle indexu malý **semafor CRIBIS** (zelený / žlutý / červený podle negativních informací),
 - finanční situaci, pravděpodobnost selhání a úvěrovou kapacitu,
 - **negativní informace** – exekuce, insolvence, nespolehlivý plátce DPH, dluhy… (aktuální i historické),
 - datum ověření; poslední výsledek je pod formulářem, negativní informace v rozbalovací roletce (nahoře počet

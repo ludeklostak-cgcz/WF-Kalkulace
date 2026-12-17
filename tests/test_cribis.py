@@ -11,7 +11,7 @@ MIKRO = """<?xml version="1.0" encoding="utf-8"?>
 <Data><GetGlobalMicroReportOutput xmlns="urn:crif-cribiscz-GetGlobalMicroReport:2015-10-21">
 <CompanyGlobalMicroReport>
  <CompanyIdentification><Name>Holubec stavby s.r.o.</Name><Ico>27835511</Ico><VATID>CZ27835511</VATID>
-  <LegalForm>Společnost s ručením omezeným</LegalForm><DateOfCreation>2008-03-12</DateOfCreation>
+  <LegalForm>Společnost s ručením omezeným</LegalForm><DateOfCreation>2008-03-12</DateOfCreation><Semafor>2</Semafor><SemaforGroup>1</SemaforGroup>
   <Address><Street>Hlavní</Street><StreetNumber>12</StreetNumber><Zip>79501</Zip><City>Rýmařov</City></Address>
  </CompanyIdentification>
  <CompanyRatingCalculationResponse><IndexCribisLevel>2</IndexCribisLevel><IndexCribis10Level>{index}</IndexCribis10Level>
@@ -119,6 +119,13 @@ def test_lustrace_z_karty_firmy(admin, sluzba):
     assert "Poslední lustrace CRIBIS" in t and "120 EX 1234/26" in t and "Nespolehlivý plátce DPH" in t
     assert '<details class="negativni-info">' in t and "Negativní informace (2)" in t   # zavřená roletka
     assert "02. 05. 2026" in t and "2026-05-02" not in t and "ukončené" in t
+    assert 'class="semafor" title="Semafor CRIBIS: žlutý · skupina propojených firem: zelený"' in t
+    assert 's-warn sviti' in t
+    with db.spojeni() as conn:                                 # starší lustrace bez semaforu ve výsledku → z XML
+        conn.execute("UPDATE cribis_lustrace SET vysledek = vysledek - 'semafor' - 'semafor_skupina' WHERE zakaznik_id = %s",
+                     (fid,))
+    t = admin.get(f"/firmy/{fid}?tab=kredit").text
+    assert 'title="Semafor CRIBIS: žlutý · skupina propojených firem: zelený"' in t
     t = admin.get("/nastaveni/cribis?overit=1").text
     assert "Kreditní účet" in t and ">480<" in t and "Holubec stavby" in t and "CPP-TEST" in t
     # chyba (došel kredit) se ukáže v hodinách a zapíše do historie

@@ -1272,3 +1272,10 @@ details.negativni-info{border:1px solid var(--line);border-radius:8px;padding:8p
 details.negativni-info>summary{cursor:pointer}
 details.negativni-info[open]>summary{margin-bottom:8px}
 details.negativni-info td.nezalomit{white-space:nowrap}
+/* CRIBIS: malý semafor vedle Indexu CRIBIS (svítí aktivní světlo) */
+.index-a-semafor{display:flex;align-items:center;gap:10px}
+.semafor{display:inline-flex;flex-direction:column;gap:2px;padding:3px;background:#2b3440;border-radius:5px;vertical-align:middle}
+.semafor i{display:block;width:7px;height:7px;border-radius:50%;opacity:.3}
+.semafor i.s-bad{background:#e5484d}.semafor i.s-warn{background:#f5a524}.semafor i.s-ok{background:#30a46c}
+.semafor i.sviti{opacity:1;box-shadow:0 0 4px currentColor}
+.semafor i.s-bad.sviti{color:#e5484d}.semafor i.s-warn.sviti{color:#f5a524}.semafor i.s-ok.sviti{color:#30a46c}

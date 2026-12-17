@@ -328,7 +328,13 @@
   <h2>Poslední lustrace CRIBIS <span class="napoveda">· {{ posl.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }} · {{ 'automaticky' if posl.automaticky else posl.kdo | jmeno }}{% if v.report %} · {{ v.report }}{% endif %}</span></h2>
   {% if v.bez_ratingu %}<p class="napoveda" style="color:var(--warn)">CRIBIS vrátil jen základní údaje bez Indexu CRIBIS a negativních informací – účet nemá kredit na zkrácený ani plný report. Firma se proto nepočítá jako prověřená.</p>{% endif %}
   <div class="moduly cisla">
-    <div class="modul"><div class="napoveda">Index CRIBIS</div><strong class="cribis-index riziko-{{ v.riziko or 'nic' }}">{{ v.rating or '–' }}</strong><div class="napoveda">{{ v.index_popis }}</div></div>
+    {% set sem = v.semafor if (v.semafor is defined and v.semafor is not none) else (posl.semafor_xml | int if posl.semafor_xml else none) %}
+    {% set sem_sk = v.semafor_skupina if (v.semafor_skupina is defined and v.semafor_skupina is not none) else (posl.semafor_skupina_xml | int if posl.semafor_skupina_xml else none) %}
+    <div class="modul"><div class="napoveda">Index CRIBIS</div>
+      <div class="index-a-semafor"><strong class="cribis-index riziko-{{ v.riziko or 'nic' }}">{{ v.rating or '–' }}</strong>
+      {% if sem in cribis_semafor %}<span class="semafor" title="Semafor CRIBIS: {{ cribis_semafor[sem][0] }}{% if sem_sk in cribis_semafor %} · skupina propojených firem: {{ cribis_semafor[sem_sk][0] }}{% endif %}">
+        <i class="s-bad{{ ' sviti' if sem == 3 }}"></i><i class="s-warn{{ ' sviti' if sem == 2 }}"></i><i class="s-ok{{ ' sviti' if sem == 1 }}"></i></span>{% endif %}</div>
+      <div class="napoveda">{{ v.index_popis }}{% if sem in cribis_semafor %} · semafor {{ cribis_semafor[sem][0] }}{% endif %}</div></div>
     <div class="modul"><div class="napoveda">Finanční situace</div><strong>{{ v.financni_situace or '–' }}</strong></div>
     <div class="modul"><div class="napoveda">Pravděpodobnost selhání</div><strong>{{ (v.pd | cislo(2)) ~ ' ' ~ (v.pd_jednotka or '%') if v.pd is not none else '–' }}</strong></div>
     <div class="modul"><div class="napoveda">Úvěrová kapacita</div><strong>{{ ((v.uverova_kapacita * 1000) | cislo(0)) ~ ' ' ~ (v.kapacita_mena or 'Kč') if v.uverova_kapacita is not none else '–' }}</strong></div>
