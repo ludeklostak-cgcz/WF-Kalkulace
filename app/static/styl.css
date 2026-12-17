@@ -1233,3 +1233,13 @@ display:flex;align-items:center;justify-content:center;border:1px solid var(--li
 .cribis-index{font-size:22px}.cribis-index.riziko-nizke{color:var(--ok)}.cribis-index.riziko-stredni{color:var(--warn)}.cribis-index.riziko-vysoke{color:var(--bad)}
 /* zamčená pole vypadají všude stejně (číslo, telefon, poznámka i výběr) */
 input:disabled,textarea:disabled,select:disabled{background:#eef2f6;color:var(--quiet)}
+/* Nápověda CRIBIS na kartě firmy (tlačítko s rozbalovací legendou) */
+details.napoveda-cribis{margin:12px 0}
+details.napoveda-cribis>summary{list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.napoveda-cribis>summary::-webkit-details-marker{display:none}
+details.napoveda-cribis[open]>summary{margin-bottom:10px}
+.cribis-stupen.riziko-nizke{color:var(--ok)}.cribis-stupen.riziko-stredni{color:var(--warn)}.cribis-stupen.riziko-vysoke{color:var(--bad)}
+details.napoveda-cribis table.tabulka-napoveda{display:table;width:100%}
+details.napoveda-cribis .nezalomit{white-space:nowrap}
+details.napoveda-cribis table.tabulka-napoveda th:first-child,details.napoveda-cribis table.tabulka-napoveda td:first-child{width:1%;white-space:nowrap;padding-right:14px}
+details.napoveda-cribis table.tabulka-napoveda th{white-space:nowrap}

@@ -108,6 +108,8 @@ def firma_karta(request: Request, fid: int, tab: str = "zaklad", zprava: str = "
         ctx["interval_kontroly"] = interval
         from . import cribis
         ctx["cribis_zapnuto"] = cribis.zapnuto()
+        ctx["cribis_stupne"] = cribis.INDEX10
+        ctx["cribis_financni"] = cribis.FINANCNI
         ctx["cribis_historie"] = cribis.historie(conn, fid) if _muze_kredit(u) or prava.smi(u, "zakaznici", "cteni") else []
         if prava.smi(u, "faktury", "cteni"):
             from . import faktury

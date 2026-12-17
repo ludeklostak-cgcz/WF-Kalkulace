@@ -353,6 +353,44 @@
 {% elif cribis_historie %}{% set h = cribis_historie[0] %}
 <p class="napoveda">Poslední pokus o lustraci CRIBIS {{ h.kdy.astimezone(PRAHA).strftime('%d. %m. %Y %H:%M') }}: {% if h.stav == 'nenalezeno' %}subjekt nenalezen{% else %}{{ h.chyba }}{% endif %}.</p>
 {% endif %}
+{% if cribis_stupne %}
+<details class="napoveda-cribis">
+  <summary class="btn sedy maly">{{ ikona('kredit', 14) }} Nápověda CRIBIS</summary>
+  <div class="karta">
+    <h2>Co znamenají údaje z CRIBIS</h2>
+    <div class="dva-sloupce">
+      <div>
+        <div class="nadpis-maly">Index CRIBIS a rating</div>
+        <p class="napoveda">Index CRIBIS (pole „CRIBIS index“) je číslo <span class="nezalomit">1–10</span>, rating (pole „Rating“) je totéž vyjádřené písmenem.
+          Čím vyšší číslo a čím blíž k A, tím spolehlivější firma.</p>
+        <table class="seznam tabulka-napoveda" data-mrizka="ne">
+          
+          <thead><tr><th class="cislo">Index</th><th>Rating</th><th>Význam</th><th>Riziko</th></tr></thead>
+          <tbody>{% for i, s in cribis_stupne | dictsort(reverse=true) %}<tr>
+            <td class="cislo">{{ i if i else '0' }}</td><td><strong class="riziko-{{ s[2] or 'nic' }} cribis-stupen">{{ s[0] }}</strong></td>
+            <td>{{ s[1] }}</td><td>{{ RIZIKO[s[2]] if s[2] else '–' }}</td></tr>{% endfor %}</tbody>
+        </table>
+        <p class="napoveda">Aktuální negativní informace zvedne riziko aspoň na střední, zaniklá firma má riziko vysoké.</p>
+      </div>
+      <div>
+        <div class="nadpis-maly">Finanční situace</div>
+        <table class="seznam tabulka-napoveda" data-mrizka="ne">
+          
+          <thead><tr><th class="cislo">Stupeň</th><th>Význam</th></tr></thead>
+          <tbody>{% for k, n in cribis_financni | dictsort %}<tr><td class="cislo">{{ k }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody>
+        </table>
+        <div class="nadpis-maly" style="margin-top:14px">Další údaje</div>
+        <ul class="napoveda">
+          <li><strong>Pravděpodobnost selhání</strong> – odhad CRIBIS, s jakou pravděpodobností firma přestane plnit své závazky (v&nbsp;%).</li>
+          <li><strong>Úvěrová kapacita</strong> – doporučená výše obchodního úvěru (prodeje na fakturu), kterou firmě lze bezpečně poskytnout.</li>
+          <li><strong>Negativní informace</strong> – exekuce, insolvence, nespolehlivý plátce DPH, dluhy na pojistném a daních; „aktuální“ stále trvají, „historické“ už skončily.</li>
+          <li><strong>Bez hodnocení (–)</strong> – CRIBIS nemá dost údajů nebo je firma v likvidaci či zanikla; posuďte ručně.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</details>
+{% endif %}
 {% if faktury_firmy is defined and faktury_firmy is not none %}
 <div class="karta tabulka"><h2>{{ ikona('faktura', 18) }} Faktury z iDokladu</h2>
   {% if faktury_firmy %}<table class="seznam" data-mrizka-lista>

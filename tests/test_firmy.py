@@ -140,6 +140,7 @@ def test_kredit_pravo_a_kontrola_cribis(admin, obchod):  # noqa: F811
     t = obchod.get(f"/firmy/{zid}?tab=kredit").text
     assert "zvláštním právem" in t and 'name="cribis_lustrovat"' in t
     assert "nebyla prověřena" not in t                                  # bez zaškrtnuté Lustrace se termín nehlídá
+    assert "Nápověda CRIBIS" in t and "minimální riziko" in t and "velmi stabilní" in t
     with db.spojeni() as conn:
         assert firmy.firma(conn, zid)["cribis_lustrovat"] is False      # výchozí: nezaškrtnuto
     assert admin.post(f"/firmy/{zid}/kredit", data=data).status_code == 200

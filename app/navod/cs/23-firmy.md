@@ -45,5 +45,9 @@ kredit CRIBIS.
 Pod nadpisem je volba **Lustrace – automatické prověřování v CRIBIS**. Všechny firmy ji mají
 na začátku **vypnutou**: automaticky se prověřují (a termín další kontroly se hlídá) jen firmy, u kterých ji někdo
 ručně zaškrtne a uloží tlačítkem *Uložit kredit a podmínky*. Ruční lustrace tlačítkem funguje u každé firmy.
+
+Pod kartou je tlačítko **Nápověda CRIBIS** – rozbalí legendu: co znamená Index CRIBIS (10 … 1) a rating (A1 … E),
+jak se z nich určuje riziko, stupně finanční situace a vysvětlení pravděpodobnosti selhání, úvěrové kapacity
+a negativních informací.
 Automatickou lustraci zařazených firem po termínu kontroly zapnete v **Správa → Pravidla → Pravidelná kontrola
 firem (CRIBIS)** (s denním stropem); stav napojení a zbývající kredit ukazuje **Správa → CRIBIS (lustrace firem)**.
