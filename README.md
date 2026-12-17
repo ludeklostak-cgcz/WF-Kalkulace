@@ -347,6 +347,8 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.19.1: prohra vypne klientovi automatickou lustraci CRIBIS (`cribis_lustrovat`), když nemá jinou otevřenou
+  poptávku, nabídku ani rozběhnutou zakázku (`prohra.ma_jine_obchody`), zápis do auditu a do hlášky.
 - 1.19.0: VÝHRA 👍 / PROHRA 👎 u nabídky (i u kalkulace výrobku bez šablony; makro `_prohra.html`). Prohra
   (`POST /poptavky/{č}/prohra`, `app/prohra.py`, migrace 062): důvod z výběru + poznámka (nepovinné), poptávka →
   Prohráno, nabídky → odmítnuté / koncepty zrušené, otevřené úkoly a události poptávky a nabídek → zrušené

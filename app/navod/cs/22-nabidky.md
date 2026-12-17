@@ -23,6 +23,8 @@ Nabídka **NWF-RR-NNNN** je dokument pro klienta (Word a PDF) ze **schválené**
    nezajímavého** dostane firma štítek „nezajímavý“, přepne se na neaktivní a u jeho další poptávky se ukáže
    upozornění. Volba je předvyplněná, jen když klient nemá jinou otevřenou poptávku ani zakázku. Označení zrušíte
    na kartě firmy tlačítkem **Zrušit označení**; nezajímavé firmy najdete v seznamu firem volbou *jen nezajímaví*.
+   Když klient nemá jinou otevřenou poptávku, nabídku ani rozběhnutou zakázku, prohra mu zároveň **vypne automatickou
+   lustraci CRIBIS** (volba Lustrace v Kredit a platby), aby se zbytečně nečerpal kredit.
 
 !!! auto "Aplikace udělá sama"
     - Do Word nabídky doplní **údaje firmy** z Nastavení → Firma (patička, kontakty, e-mail pro reklamace)

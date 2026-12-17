@@ -219,17 +219,20 @@ def test_vyhra_prohra_tlacitka_a_prohra(klient, admin, technik, prijem_zapnuty):
                          "'admin@comfort-group.cz', 'test') RETURNING id").fetchone()["id"]
         conn.execute("INSERT INTO aktivita_vazba (aktivita_id, typ, zaznam_id, nazev) VALUES (%s, 'nabidka', %s, %s)",
                      (a, c, c))
+        conn.execute("UPDATE zakaznik SET cribis_lustrovat = true WHERE id = %s", (p["zakaznik_id"],))
     t = admin.get(f"/nabidky/{c}").text
     assert f"/nabidky/{c}/prijato" in t and "Zapsat prohru" in t and 'name="nezajimavy" value="1" checked' in t
     r = admin.post(f"/poptavky/{cislo}/prohra", data={"duvod": "cena", "poznamka": "levnější konkurence",
                                                        "nezajimavy": "1", "zpet": f"/nabidky/{c}"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith(f"/nabidky/{c}?zprava=Prohra")
+    assert "lustrace%20CRIBIS%20vypnuta" in r.headers["location"]
     with db.spojeni() as conn:
         assert conn.execute("SELECT stav FROM poptavka WHERE id = %s", (p["id"],)).fetchone()["stav"] == "prohrano"
         assert conn.execute("SELECT stav FROM nabidka WHERE cislo = %s", (c,)).fetchone()["stav"] == "odmitnuta"
         assert conn.execute("SELECT stav FROM aktivita WHERE id = %s", (a,)).fetchone()["stav"] == "zruseno"
         z = conn.execute("SELECT * FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
     assert z["nezajimavy"] and not z["aktivni"] and "Cena – levnější konkurence" in z["nezajimavy_duvod"]
+    assert not z["cribis_lustrovat"]
     t = admin.get(f"/poptavky/{cislo}").text
     assert "Klient je označený jako nezajímavý" in t and "Prohra" in t and "levnější konkurence" in t
     assert "nezajímavý" in admin.get(f"/firmy/{z['id']}").text
@@ -239,3 +242,17 @@ def test_vyhra_prohra_tlacitka_a_prohra(klient, admin, technik, prijem_zapnuty):
     with db.spojeni() as conn:
         z = conn.execute("SELECT * FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
     assert not z["nezajimavy"] and z["aktivni"]
+
+
+def test_prohra_necha_lustraci_kdyz_ma_jine_obchody(klient, admin, technik, prijem_zapnuty):  # noqa: F811
+    cislo = _poptavka_z_formulare(klient)
+    with db.spojeni() as conn:
+        p = conn.execute("SELECT * FROM poptavka WHERE cislo = %s", (cislo,)).fetchone()
+        conn.execute("UPDATE zakaznik SET cribis_lustrovat = true WHERE id = %s", (p["zakaznik_id"],))
+        conn.execute("INSERT INTO poptavka (cislo, zakaznik_id, produkt, zdroj, stav, vytvoril) VALUES ('P-26-0999', %s, 'krov', 'rucne', "
+                     "'v_reseni', 'test')", (p["zakaznik_id"],))
+    r = admin.post(f"/poptavky/{cislo}/prohra", data={"duvod": "termin"}, follow_redirects=False)
+    assert "CRIBIS" not in r.headers["location"]
+    with db.spojeni() as conn:
+        assert conn.execute("SELECT cribis_lustrovat FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()[
+            "cribis_lustrovat"]

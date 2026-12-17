@@ -116,6 +116,8 @@ async def poptavka_prohra(request: Request, cislo: str, u=Depends(auth.zvlastni(
     casti = [f"nabídky uzavřeny: {v['nabidky']}", f"zrušené úkoly: {v['ukoly']}"]
     if v["nezajimavy"]:
         casti.append("klient označen jako nezajímavý")
+    if v["cribis_vypnuto"]:
+        casti.append("lustrace CRIBIS vypnuta")
     return _zpet(cil, "Prohra zapsána – poptávka prohraná (" + ", ".join(casti) + ")")
 
 

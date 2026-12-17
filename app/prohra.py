@@ -2,7 +2,8 @@
 
 Prohra uzavře vše, co s poptávkou souvisí: poptávka → Prohráno (s důvodem), nabídky → odmítnuté (koncepty zrušené),
 otevřené úkoly a události poptávky a jejích nabídek se zruší; volitelně se klient označí jako nezajímavý
-(štítek, firma neaktivní, upozornění u nové poptávky). Výhra je dosavadní „Klient přijal“.
+(štítek, firma neaktivní, upozornění u nové poptávky). Když klient nemá jiné otevřené obchody, vypne se mu
+automatická lustrace CRIBIS (volba Lustrace na kartě firmy). Výhra je dosavadní „Klient přijal“.
 """
 from fastapi import HTTPException
 
@@ -20,13 +21,16 @@ DUVODY = {
 
 
 def ma_jine_obchody(conn, zakaznik_id, poptavka_id):
-    """Má klient jinou otevřenou poptávku nebo zakázku? (pak se nezajímavý nepředvyplňuje)"""
+    """Má klient jinou otevřenou poptávku, nabídku nebo rozběhnutou zakázku? (pak se nezajímavý nepředvyplňuje
+    a lustrace CRIBIS se nevypíná)"""
     from .poptavky import OTEVRENE
     r = conn.execute(
         "SELECT (SELECT count(*) FROM poptavka WHERE zakaznik_id = %(z)s AND id <> %(p)s AND stav = ANY(%(o)s) "
         "AND smazano IS NULL AND archivovano IS NULL) "
         "+ (SELECT count(*) FROM zakazka zk JOIN poptavka p ON p.id = zk.poptavka_id WHERE p.zakaznik_id = %(z)s "
-        "AND zk.stav NOT IN ('uzavreno', 'storno', 'dokonceno')) AS n",
+        "AND zk.stav NOT IN ('uzavreno', 'storno', 'dokonceno')) "
+        "+ (SELECT count(*) FROM nabidka n JOIN poptavka p ON p.id = n.poptavka_id WHERE p.zakaznik_id = %(z)s "
+        "AND p.id <> %(p)s AND n.stav IN ('koncept', 'odeslana')) AS n",
         {"z": zakaznik_id, "p": poptavka_id, "o": list(OTEVRENE)}).fetchone()
     return r["n"] > 0
 
@@ -66,7 +70,14 @@ def prohra(conn, kdo, cislo, duvod, poznamka="", nezajimavy=False):
                     {"stav": "zruseno", "duvod": f"prohra {p['cislo']}"})
     if nezajimavy:
         oznac_nezajimavy(conn, kdo, p["zakaznik_id"], f"Prohra {p['cislo']}" + (f": {text}" if text else ""))
-    return {"nabidky": len(nab), "ukoly": len(ukoly), "nezajimavy": bool(nezajimavy)}
+    cribis_vypnuto = False
+    z = conn.execute("SELECT cribis_lustrovat FROM zakaznik WHERE id = %s", (p["zakaznik_id"],)).fetchone()
+    if z and z["cribis_lustrovat"] and not ma_jine_obchody(conn, p["zakaznik_id"], p["id"]):
+        conn.execute("UPDATE zakaznik SET cribis_lustrovat = false, zmeneno = now() WHERE id = %s", (p["zakaznik_id"],))
+        audit.zapis(conn, kdo, "zakaznik", p["zakaznik_id"], "zmena", {"cribis_lustrovat": True},
+                    {"cribis_lustrovat": False, "duvod": f"prohra {p['cislo']} – klient nemá jiné obchody"})
+        cribis_vypnuto = True
+    return {"nabidky": len(nab), "ukoly": len(ukoly), "nezajimavy": bool(nezajimavy), "cribis_vypnuto": cribis_vypnuto}
 
 
 def oznac_nezajimavy(conn, kdo, zakaznik_id, duvod):
