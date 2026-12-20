@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-<title>{% block titulek %}Portál čet{% endblock %} – WOOD FORTE</title>
+<title>{% block titulek %}Portál čet{% endblock %} | WOOD FORTE | Comfort group</title>
+<link rel="icon" href="/static/logo_wf.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
 <script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}fotky.js?v={{ VERZE }}" defer></script>
 </head>
@@ -12,7 +15,7 @@
 {% from "_ikony.html" import ikona %}
 <header>
   <div class="lista">
-    <a class="logo" href="/portal"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>Portál čet</small></span></a>
+    <a class="logo" href="/portal"><img src="/static/logo_wf.svg" alt="WF" class="logo-znak logo-wf"><span>WOOD FORTE <small>Portál čet</small></span></a>
     {% if ceta %}
     <div class="lista-vpravo portal-ceta">
       <span class="portal-jmeno">{{ ikona('montaz', 16) }} {{ ceta.nazev }}</span>

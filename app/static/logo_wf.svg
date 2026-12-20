@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>WOOD FORTE</title>
+  <rect width="64" height="64" rx="14" fill="#0f70b7"/>
+  <rect x="9" y="49" width="46" height="4" rx="2" fill="#12a19b"/>
+  <path d="M8.5 15.5 L15.2 42.5 L21.6 23.5 L28 42.5 L34.7 15.5" fill="none" stroke="#fff" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M42.5 42.5 V15.5 H56 M42.5 28.8 H53" fill="none" stroke="#fff" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

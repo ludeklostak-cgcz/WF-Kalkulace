@@ -347,6 +347,10 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   statický výpočet (Word) uloží k přílohám (druh Statika, zdroj „ze Statiky“ → Disk 02 Projektová dokumentace).
   Panel Souvislosti: skupina Statický posudek. Tajemství `wfk-statika-api-key` a `wfk-statika-podpis` (nasazení je
   připojí samo, jakmile existují); adresa `STATIKA_URL` (výchozí https://statika.comfort-group.cz).
+- 1.19.2: titulek „CRM WOOD FORTE | Comfort group“ (stránka | CRM WOOD FORTE | Comfort group), značka WF
+  (`static/logo_wf.svg`) v hlavičce, na přihlášení a v portálu čet, favicon (SVG, PNG 32, `/favicon.ico`,
+  apple-touch-icon); robots.txt navíc úplně zakazuje roboty AI a archivy (GPTBot, ClaudeBot, CCBot, Google-Extended…),
+  X-Robots-Tag i `notranslate`.
 - 1.19.1: prohra vypne klientovi automatickou lustraci CRIBIS (`cribis_lustrovat`), když nemá jinou otevřenou
   poptávku, nabídku ani rozběhnutou zakázku (`prohra.ma_jine_obchody`), zápis do auditu a do hlášky.
 - 1.19.0: VÝHRA 👍 / PROHRA 👎 u nabídky (i u kalkulace výrobku bez šablony; makro `_prohra.html`). Prohra

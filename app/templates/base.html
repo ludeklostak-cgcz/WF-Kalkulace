@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-<title>{% block titulek %}ERP systém{% endblock %} – WOOD FORTE</title>
+{% set _t %}{% block titulek %}CRM WOOD FORTE{% endblock %}{% endset %}{% set _t = _t | trim %}<title>{% if _t and _t != 'CRM WOOD FORTE' %}{{ _t }} | {% endif %}CRM WOOD FORTE | Comfort group</title>
+<link rel="icon" href="/static/logo_wf.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
 <script>try{if(localStorage.getItem('wf-bok-sbaleny'))document.documentElement.classList.add('bok-sbaleny')}catch(e){}</script>
 <script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}fotky.js?v={{ VERZE }}" defer></script>
@@ -25,7 +28,7 @@
     <button type="button" class="menu-tlacitko" aria-label="Menu" aria-controls="hlavni-menu" aria-expanded="false"
             onclick="wfMenu()">{{ ikona('menu', 22) }}</button>
     {% endif %}
-    <a class="logo" href="/"><img src="/static/logo_cg.png" alt="" class="logo-znak"><span>WOOD FORTE <small>ERP systém</small></span></a>
+    <a class="logo" href="/"><img src="/static/logo_wf.svg" alt="WF" class="logo-znak logo-wf"><span>CRM WOOD FORTE <small>Comfort group</small></span></a>
     {% if u %}
     <div class="lista-vpravo">
       {% if STR is defined and STR %}
@@ -183,7 +186,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-href]')
   {% elif _modul %}{% set _dite = (_modul.deti or []) | selectattr('aktivni') | list | first %}
     {% if _dite and _dite.url.split('?')[0] != cesta and _dite.text != _titul and _dite.url != _modul.url %}{{ _sep }}<a href="{{ _dite.url }}">{{ _dite.text }}</a>{% endif %}
   {% endif %}
-  {% if _titul and _titul != 'ERP systém' %}{{ _sep }}<span class="aktualni" aria-current="page">{{ _titul }}</span>{% endif %}
+  {% if _titul and _titul != 'CRM WOOD FORTE' %}{{ _sep }}<span class="aktualni" aria-current="page">{{ _titul }}</span>{% endif %}
 </nav>
 {% endif %}
 {% block obsah %}{% endblock %}
@@ -235,7 +238,7 @@ window.wfPanel = (function () {
 </script>
 {% endif %}
 </main>
-<footer>© 2026 Comfort group s.r.o. · WOOD FORTE ERP systém · verze {{ VERZE }}</footer>
+<footer>© 2026 Comfort group s.r.o. · CRM WOOD FORTE · verze {{ VERZE }}</footer>
 {% if u and u.role %}
 <div class="navod-f1" id="navod-f1" hidden role="dialog" aria-modal="true" aria-labelledby="navod-f1-nazev">
   <div class="navod-f1-zavoj" data-zavrit></div>

@@ -192,16 +192,27 @@ async def bezpecnostni_hlavicky(request: Request, call_next):
     odpoved.headers.setdefault("X-Frame-Options", "DENY")
     odpoved.headers.setdefault("X-Content-Type-Options", "nosniff")
     odpoved.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    odpoved.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet, noimageindex"   # intranet nikdy do vyhledávačů
+    odpoved.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate"   # intranet nikdy do vyhledávačů
     return odpoved
 
 
-ROBOTS = (                                    # vyhledávač smí jen na úvod a přihlášení, aby tam viděl „noindex“
-    "User-agent: *\n"
-    "Allow: /$\n"
-    "Allow: /prihlaseni$\n"
-    "Disallow: /\n"
-)
+# Roboti AI a archivy nesmí nikam; vyhledávač jen na úvod a přihlášení, aby tam viděl „noindex“ (bez přístupu by
+# adresu mohl zaindexovat z odkazu jinde). Každá odpověď navíc nese X-Robots-Tag noindex.
+_ROBOTI_AI = ("GPTBot", "ChatGPT-User", "OAI-SearchBot", "CCBot", "ClaudeBot", "anthropic-ai", "Claude-Web",
+              "Google-Extended", "PerplexityBot", "Bytespider", "Amazonbot", "Applebot-Extended", "meta-externalagent",
+              "FacebookBot", "Diffbot", "ImagesiftBot", "Omgilibot", "cohere-ai", "ia_archiver", "archive.org_bot")
+ROBOTS = ("".join(f"User-agent: {r}\n" for r in _ROBOTI_AI) + "Disallow: /\n\n"
+          "User-agent: *\n"
+          "Allow: /$\n"
+          "Allow: /prihlaseni$\n"
+          "Disallow: /\n")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    from fastapi.responses import FileResponse
+    return FileResponse(Path(__file__).parent / "static" / "favicon.ico", media_type="image/x-icon",
+                        headers={"Cache-Control": "public, max-age=604800"})
 
 
 @app.get("/robots.txt", include_in_schema=False)

@@ -127,11 +127,11 @@ def posli_odkaz(conn, kdo, email, ucel, zaklad):
     osloveni = f"Dobrý den{', ' + u['jmeno'] if u and u['jmeno'] else ''},"
     if ucel == "pozvanka":
         predmet = "Přístup do WOOD FORTE ERP – nastavte si heslo"
-        uvod = "administrátor vám založil účet v ERP systému WOOD FORTE. Heslo si nastavíte na tomto odkazu:"
+        uvod = "administrátor vám založil účet v CRM WOOD FORTE. Heslo si nastavíte na tomto odkazu:"
         platnost = "Odkaz platí 72 hodin a jde použít jen jednou."
     else:
         predmet = "WOOD FORTE ERP – obnova hesla"
-        uvod = "požádali jste o nové heslo do ERP systému WOOD FORTE. Nastavíte ho na tomto odkazu:"
+        uvod = "požádali jste o nové heslo do CRM WOOD FORTE. Nastavíte ho na tomto odkazu:"
         platnost = "Odkaz platí 1 hodinu a jde použít jen jednou. Pokud jste o obnovu nežádali, zprávu ignorujte."
     text = f"{osloveni}\n\n{uvod}\n{url}\n\n{platnost}\nPřihlašovací jméno je váš e-mail: {email}\n\nWOOD FORTE"
     html = (f"<div style='font-family:Arial,sans-serif;font-size:15px;color:#1d2733'><p>{osloveni}</p><p>{uvod}</p>"
