@@ -168,6 +168,7 @@ MENU = [
          ("Střediska", "/strediska", ("sprava", "cteni")),
          ("Číselníky kategorií", "/kategorie", ("kategorie", "uprava")),
          ("Nastavení", "/nastaveni", ("sprava", "cteni")),
+         ("Vzhled aplikace", "/nastaveni/vzhled", ("sprava", "cteni")),
          ("Pravidla", "/nastaveni/pravidla", ("sprava", "cteni")),
          ("Šablony sestav", "/nastaveni/sestavy", ("sprava", "cteni")),
          ("Šablony nabídek", "/nastaveni/nabidky", ("sprava", "cteni")),
