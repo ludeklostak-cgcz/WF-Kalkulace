@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulek %}Vzhled aplikace{% endblock %}
+{% block obsah %}
+<h1>Vzhled aplikace</h1>
+<p class="podnadpis pomoc">Barvy ploch, velikost a barva nadpisů, popisků polí a písma v mřížkách pro celou aplikaci a všechny uživatele.
+  Změny se hned ukazují v náhledu vpravo i na této stránce; pro ostatní platí po uložení (do půl minuty).
+  Prázdné pole nebo „Vrátit výchozí“ = původní vzhled.</p>
+{% if zprava %}<p class="hlaska">{{ zprava }}</p>{% endif %}
+{% if chyby %}<div class="hlaska chyba"><strong>Neuloženo:</strong><ul>{% for c in chyby %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="vzhled-rozlozeni">
+<form method="post" action="/nastaveni/vzhled" class="karta" id="vzhled-formular">
+  <fieldset {% if not muze_upravit %}disabled{% endif %} style="border:0;padding:0;margin:0;min-width:0">
+  {% for sk in vzhled.SKUPINY %}
+    <h2>{{ sk }}</h2>
+    <div class="vzhled-pole">
+    {% for k, (vych, popis, skup, druh) in vzhled.POLE.items() if skup == sk %}
+      <label for="v-{{ k }}">{{ popis }}{% if k in ulozene %} <span class="stitek">změněno</span>{% endif %}</label>
+      {% if druh == 'barva' %}
+        <span class="barva"><input type="color" value="{{ hodnoty[k] }}" data-barva-pro="v-{{ k }}" aria-label="{{ popis }} – výběr barvy">
+          <input type="text" id="v-{{ k }}" name="{{ k }}" value="{{ ulozene.get(k, '') }}" placeholder="{{ vych }}"
+                 data-promenna="--v-{{ k | replace('_', '-') }}" data-vychozi="{{ vych }}" data-druh="barva"></span>
+      {% elif druh == 'tloustka' %}
+        <select id="v-{{ k }}" name="{{ k }}" data-promenna="--v-{{ k | replace('_', '-') }}" data-vychozi="{{ vych }}" data-druh="tloustka">
+          <option value="">výchozí ({{ dict(vzhled.TLOUSTKY)[vych] }})</option>
+          {% for t, n in vzhled.TLOUSTKY %}<option value="{{ t }}" {% if ulozene.get(k) == t %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
+      {% else %}
+        <input type="text" inputmode="decimal" id="v-{{ k }}" name="{{ k }}" value="{{ ulozene.get(k, '') }}" placeholder="{{ vych }}"
+               data-promenna="--v-{{ k | replace('_', '-') }}" data-vychozi="{{ vych }}" data-druh="px">
+      {% endif %}
+    {% endfor %}
+    </div>
+  {% endfor %}
+  </fieldset>
+  {% if muze_upravit %}<p class="tlacitka-formulare"><button class="btn ulozit">Uložit pro všechny</button>
+    <button class="btn sedy" name="vychozi" value="1" onclick="return confirm('Vrátit celý vzhled na výchozí hodnoty?')">Vrátit výchozí</button></p>{% endif %}
+</form>
+<div class="vzhled-nahled-obal">
+  <p class="napoveda" style="margin:0 0 6px">Náhled</p>
+  <div class="vzhled-nahled">
+    <h1 style="margin-top:0">Nadpis stránky</h1>
+    <div class="karta">
+      <h2>Nadpis formuláře</h2>
+      <div class="mrizka">
+        <div><label for="n-1">Popisek pole</label><input type="text" id="n-1" value="Text v poli"></div>
+        <div><label for="n-2">Další pole</label><select id="n-2"><option>Výběr</option></select></div>
+        <div class="oddil-nadpis">Nadpis sekce formuláře</div>
+        <div class="cela"><label for="n-3">Poznámka</label><input type="text" id="n-3" value=""></div>
+      </div>
+    </div>
+    <div class="tabulka"><table class="seznam" data-mrizka="ne">
+      <tr><th>Položka</th><th>Jednotka</th><th class="cislo">Množství</th><th class="cislo">Cena</th></tr>
+      <tr><td>Krov – sedlová střecha</td><td>m²</td><td class="cislo">142,6</td><td class="cislo">312 400 Kč</td></tr>
+      <tr><td>Pergola 4 × 3 m</td><td>ks</td><td class="cislo">1</td><td class="cislo">158 900 Kč</td></tr>
+      <tr><td>Schodiště dubové</td><td>ks</td><td class="cislo">1</td><td class="cislo">244 100 Kč</td></tr>
+      <tr><td>Doprava a montáž</td><td>km</td><td class="cislo">86</td><td class="cislo">4 200 Kč</td></tr>
+    </table></div>
+  </div>
+</div>
+</div>
+<script src="/static/vzhled.js?v={{ VERZE }}" defer></script>
+{% endblock %}

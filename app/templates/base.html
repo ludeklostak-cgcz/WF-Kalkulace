@@ -9,6 +9,7 @@
 <link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/styl.css?v={{ VERZE }}">
+{% set _vzhled = VZHLED_CSS() %}{% if _vzhled %}<style id="vzhled-nastaveni">{{ _vzhled }}</style>{% endif %}
 <script>try{if(localStorage.getItem('wf-bok-sbaleny'))document.documentElement.classList.add('bok-sbaleny')}catch(e){}</script>
 <script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}fotky.js?v={{ VERZE }}" defer></script>
 <script src="{{ '/static/' if JAZYK == 'cs' else '/js/' ~ JAZYK ~ '/' }}ciselnik.js?v={{ VERZE }}" defer></script>

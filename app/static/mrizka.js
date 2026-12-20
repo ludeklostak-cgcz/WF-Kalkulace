@@ -4,7 +4,8 @@
                <th data-skryty>               sloupec je ve výchozím stavu skrytý (uživatel ho může zapnout)
                <th data-razeni="ne">          sloupec nejde řadit / filtrovat (např. akce)
                <td data-hodnota="…">          hodnota pro řazení a filtr místo textu buňky
-   Skryté sloupce a řazení si pamatuje prohlížeč (localStorage) pro danou stránku a tabulku. */
+   Šířku sloupce jde změnit tažením za pravý okraj záhlaví (dvojklik = původní).
+   Skryté sloupce, šířky a řazení si pamatuje prohlížeč (localStorage) pro danou stránku a tabulku. */
 (function () {
   const KOLATOR = new Intl.Collator('cs', {numeric: true, sensitivity: 'base'});
   const MAX_VOLEB = 15;
@@ -149,7 +150,8 @@
     const menu = lista.querySelector('.mrizka-sloupce:not(.mrizka-export) .mrizka-menu');
     menu.innerHTML = nazvy.map((t, i) => !hlavy[i].textContent.trim() ? '' :      // výběr řádků apod. – vždy vidět
       `<label class="zaskrt"><input type="checkbox" value="${i}" ${skryte.has(i) ? '' : 'checked'}> ${t.replace(/</g, '&lt;')}</label>`).join('') +
-      '<button type="button" class="odkaz" data-akce="vychozi">Výchozí sloupce</button>';
+      '<button type="button" class="odkaz" data-akce="vychozi">Výchozí sloupce a šířky</button>' +
+      '<p class="napoveda">Šířku sloupce změníte tažením za pravý okraj jeho záhlaví.</p>';
 
     // --- řádek filtrů (pod záhlavím)
     const rf = document.createElement('tr');
@@ -194,6 +196,42 @@
       h.addEventListener('click', e => { if (!e.target.closest('a,button,input,select,label')) prepni(); });
       h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); prepni(); } });
     });
+
+    // --- záhlaví: šířka sloupců (táhnout za pravý okraj, dvojklik = výchozí); pamatuje si prohlížeč
+    const klicSirek = klic + ':sirky';
+    const sirky = ulozene(klicSirek);
+    const nastavSirku = (h, px) => { ['width', 'minWidth', 'maxWidth'].forEach(v => { h.style[v] = px ? px + 'px' : ''; }); };
+    const pevne = () => tab.classList.toggle('mrizka-pevne', Object.keys(sirky).length > 0);
+    hlavy.forEach((h, i) => {
+      if (h.classList.contains('vyber')) return;
+      h.classList.add('mrizka-sirka');
+      const u = document.createElement('span');
+      u.className = 'mrizka-uchyt';
+      u.title = 'Táhnutím změníte šířku sloupce, dvojklikem vrátíte původní';
+      h.appendChild(u);
+      if (sirky[i]) nastavSirku(h, sirky[i]);
+      u.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const x0 = e.clientX, w0 = h.getBoundingClientRect().width;
+        u.classList.add('tahne');
+        try { u.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+        const pohyb = ev => { nastavSirku(h, Math.max(40, Math.round(w0 + ev.clientX - x0))); sirky[i] = parseInt(h.style.width, 10); pevne(); };
+        const konec = () => {
+          u.classList.remove('tahne');
+          u.removeEventListener('pointermove', pohyb);
+          u.removeEventListener('pointerup', konec);
+          u.removeEventListener('pointercancel', konec);
+          uloz(klicSirek, sirky);
+        };
+        u.addEventListener('pointermove', pohyb);
+        u.addEventListener('pointerup', konec);
+        u.addEventListener('pointercancel', konec);
+      });
+      u.addEventListener('click', e => e.stopPropagation());       // neřadit
+      u.addEventListener('dblclick', e => { e.stopPropagation(); delete sirky[i]; nastavSirku(h, 0); pevne(); uloz(klicSirek, sirky); });
+    });
+    pevne();
 
     function prekreslit() {
       // sloupce
@@ -309,6 +347,10 @@
         vyber();
       } else if (a === 'vychozi') {
         skryte = new Set(vychoziSkryte);
+        Object.keys(sirky).forEach(k => { delete sirky[k]; });
+        hlavy.forEach(h => nastavSirku(h, 0));
+        pevne();
+        uloz(klicSirek, sirky);
         menu.querySelectorAll('input').forEach(c => { c.checked = !skryte.has(+c.value); });
         uloz(klic, {skryte: [...skryte], razeni, strana: naStranku});
         prekreslit();

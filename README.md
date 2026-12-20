@@ -459,6 +459,16 @@ Specifikace a architektura: dokument „WOOD FORTE – kalkulační aplikace (sp
   poptávku/zakázku/firmu). Pravidlo `ozvat_se_po_nabidce` (Platí, 5 prac. dnů): po odeslání nabídky úkol vlastníkovi
   poptávky navázaný na nabídku, firmu a osobu (`kalkulace.ukol_ozvat_se`).
 
+## Vzhled a jeho nastavení (v1.20.0, převzato z CRM DEV Stavby 0.36)
+- Pozadí stránky je bílé, světle šedě jsou podbarvené jen formuláře, karty a panely. Vstupní pole zůstávají bílá s výraznějším rámečkem.
+- Mřížky (`table.seznam`) mají šedé záhlaví, každý druhý řádek podbarvený, menší písmo (13 px) a výraznější linky.
+- Šířku sloupce mřížky jde změnit tažením za pravý okraj záhlaví, dvojklikem se vrátí. Spolu se skrytými sloupci
+  (tlačítko Sloupce) si ji pamatuje prohlížeč pro danou stránku; „Výchozí sloupce a šířky“ vrátí obojí.
+- **Správa → Vzhled aplikace** (`/nastaveni/vzhled`, právo správa): barvy ploch, velikost a barva nadpisu stránky,
+  nadpisu formuláře, nadpisu sekce, popisků polí, písmo a barvy mřížek. Náhled se mění hned při psaní; po uložení platí
+  pro všechny (do 30 s na všech instancích). Hodnoty jsou v `nastaveni` pod klíčem `vzhled`, do stránek (i portálu čet)
+  se vkládají jako proměnné CSS `--v-…` (`app/vzhled.py`, stejné názvy ve všech aplikacích Comfort group), výchozí hodnoty má `styl.css`.
+
 ## Vzhled (v0.43.0)
 
 - **Tlačítka**: Uložit / Založit / Přidat / Schválit zeleně (`btn ulozit`), Smazat / Odebrat / Vyřadit červeně

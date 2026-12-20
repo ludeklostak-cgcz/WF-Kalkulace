@@ -40,6 +40,8 @@ def cista_databaze(monkeypatch):
     monkeypatch.setattr(_nb, "PREDGENEROVAT", False)            # PDF nabídek jen na požádání (LibreOffice ve vlákně)
     monkeypatch.setattr(pozadi, "SYNCHRONNE", True)              # úlohy na pozadí proběhnou hned v požadavku
     pravidla.vymaz_cache()
+    from app import vzhled
+    vzhled._CACHE.update(cas=0.0, hodnoty=None)        # cache vzhledu nesmí přežít smazanou databázi
     yield
     db.zavri()
 

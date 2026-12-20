@@ -1300,3 +1300,60 @@ details.prohra-vysuv[open]>summary{background:var(--bad);color:#fff}
 @media (max-width:700px){details.prohra-vysuv .vysuv{left:0;right:auto}}
 details.prohra-vysuv .vysuv .zaskrt{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-weight:400}
 details.prohra-vysuv .vysuv input[type=checkbox]{flex:0 0 auto;width:auto}
+
+/* 1.20: vzhled podle Luďka (převzato z CRM DEV Stavby 0.36) – pozadí stránky bílé, podbarvené jen formuláře, karty a panely; bílá pole, výraznější linky,
+   střídavě podbarvené řádky mřížek s menším písmem. Všechny hodnoty jsou proměnné --v-…, které jde změnit
+   ve Správa → Vzhled aplikace (app/vzhled.py vloží :root{…} za tento soubor). Výchozí hodnoty = app/vzhled.py POLE. */
+:root{--v-pozadi-stranky:#ffffff;--v-pozadi-formulare:#eef2f6;--v-pozadi-vnorene:#f8fafc;--v-ramecek-formulare:#cfd8e2;
+--v-pozadi-pole:#ffffff;--v-ramecek-pole:#b9c4d0;--v-linka:#cdd6e0;
+--v-h1-velikost:24px;--v-h1-barva:#1d2733;--v-h2-velikost:17px;--v-h2-barva:#1d2733;--v-oddil-velikost:12px;--v-oddil-barva:#5d6b7b;
+--v-label-velikost:14px;--v-label-barva:#1d2733;--v-label-tloustka:600;--v-pole-velikost:15px;
+--v-mrizka-pismo:13px;--v-mrizka-zahlavi-pismo:12px;--v-mrizka-zahlavi:#dbe2ea;--v-mrizka-zahlavi-barva:#44515f;
+--v-zebra:#eef2f6;--v-radek-najeti:#dfeaf5;--v-mrizka-linka:#d9e0e8}
+:root{--line:var(--v-linka);--line-tm:#a9b6c4}
+body{background:var(--v-pozadi-stranky)}
+/* plochy */
+.karta,.modul,section.panel{background:var(--v-pozadi-formulare);border-color:var(--v-ramecek-formulare)}
+.karta .karta,section.panel .karta,.karta .modul{background:var(--v-pozadi-vnorene)}
+/* nadpisy */
+h1{font-size:var(--v-h1-velikost);color:var(--v-h1-barva)}
+.hlavicka-poptavky h1{font-size:calc(var(--v-h1-velikost) + 2px)}
+h2,.karta h2{font-size:var(--v-h2-velikost);color:var(--v-h2-barva)}
+.oddil-nadpis,.mrizka>.oddil-nadpis{font-size:var(--v-oddil-velikost);color:var(--v-oddil-barva)}
+/* popisky a pole */
+label{font-size:var(--v-label-velikost);color:var(--v-label-barva);font-weight:var(--v-label-tloustka)}
+.volby label,label.zaskrt,label.volba-parametru{font-weight:400}
+input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],input[type=number],
+input[type=search],input[type=date],input[type=datetime-local],input[type=file],select,textarea{
+background:var(--v-pozadi-pole);border-color:var(--v-ramecek-pole);font-size:var(--v-pole-velikost)}
+input:disabled,select:disabled,textarea:disabled,fieldset:disabled input,fieldset:disabled select{background:#eef1f5;border-color:#d3dbe4}
+hr{border:0;border-top:1px solid var(--line)}
+/* tabulky a mřížky: bílé řádky, každý druhý podbarvený, zřetelné linky, menší písmo */
+table.seznam,.karta table,.tabulka table{background:#fff}
+td{border-bottom-color:var(--v-mrizka-linka)}
+table.seznam td,.tabulka table td{font-size:var(--v-mrizka-pismo)}
+table.seznam td input,table.seznam td select,.tabulka table td input,.tabulka table td select{font-size:var(--v-mrizka-pismo)}
+.karta table thead th,.karta table tr:first-child>th,table.seznam tr:first-child>th,.tabulka tr:first-child>th{
+background:var(--v-mrizka-zahlavi);border-bottom:1px solid var(--line-tm);color:var(--v-mrizka-zahlavi-barva);font-size:var(--v-mrizka-zahlavi-pismo)}
+table.seznam tbody tr:nth-child(even)>td,.karta table tbody tr:nth-child(even)>td,.tabulka table tbody tr:nth-child(even)>td{
+background:var(--v-zebra)}
+table.seznam tbody tr:hover>td,.karta table tbody tr:hover>td,.tabulka table tbody tr:hover>td{background:var(--v-radek-najeti)}
+tr.vybrany>td,tr.vybrany:hover>td{background:var(--accent-soft)!important}
+table.udaje,table.udaje td,table.udaje th{background:transparent!important}
+/* roztahování sloupců (static/mrizka.js): úchyt na pravém okraji záhlaví, dvojklik vrátí šířku */
+th.mrizka-sirka{position:relative}
+.mrizka-uchyt{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+.mrizka-uchyt:hover,.mrizka-uchyt.tahne{background:var(--accent);opacity:.45}
+table.mrizka-pevne td{overflow:hidden;overflow-wrap:anywhere}
+/* záložky: vybraná záložka splývá s podbarveným panelem pod ní */
+.zalozky button[aria-selected=true]{background:var(--v-pozadi-formulare);border-color:var(--v-ramecek-formulare)}
+/* Správa → Vzhled aplikace */
+.vzhled-nahled{border:1px dashed var(--line-tm);border-radius:10px;padding:14px;background:var(--v-pozadi-stranky)}
+.vzhled-pole{display:grid;grid-template-columns:1fr 150px;gap:6px 12px;align-items:center}
+.vzhled-pole label{margin:0}
+.vzhled-pole .barva{display:flex;gap:6px;align-items:center}
+.vzhled-pole input[type=color]{width:40px;height:34px;padding:2px;border:1px solid var(--v-ramecek-pole);border-radius:6px;background:#fff}
+.vzhled-pole input[type=text]{height:34px;max-width:100px}
+.vzhled-rozlozeni{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.vzhled-nahled-obal{position:sticky;top:12px}
+@media(max-width:900px){.vzhled-rozlozeni{grid-template-columns:1fr}.vzhled-nahled-obal{position:static}.vzhled-pole{grid-template-columns:1fr}}

@@ -28,7 +28,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import VERZE, ai_web, prijem_web, audit, auth, b2b_web, cenik, chat_web, prilohy_web, ciselniky_web, db, formaty, kalkulace_web, nastaveni, poptavky, poptavky_web, uzivatele
-from . import asistent, pozadi, kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, preklady, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
+from . import asistent, vzhled, pozadi, kategorie_web, mapy, menu, napoveda, souvislosti, upozorneni, vlastnik, preklady, nakup_web, aktivity_web, firmy_web, komunikace_web, hromadne, hromadne_web, faktury_web, logistika_web, nabidky_web, smlouvy_web, sestavy, sestavy_web, produkty_web, prava, prava_web, pravidla_web, sklad_web, strediska, strediska_web, vyroba_web
 from .engine import produkty
 from .role import ROLE, moduly_pro, nazev
 
@@ -132,7 +132,7 @@ sablony.env.globals.update(AKCE={"zalozeni": "založení", "zmena": "změna", "p
                            TABULKY=cenik.TABULKY, ma_roli=auth.ma_roli, smi=prava.smi, zvlastni=prava.zvlastni, hromadne=hromadne.atributy, sestavy_pro=sestavy.pro_sablonu,
                            PRODUKTY=poptavky.PRODUKTY, ZDROJE=poptavky.ZDROJE, STAVY=poptavky.STAVY,
                            GENITIV=produkty.GENITIV, PRODUKTY_S_IKONOU=IKONY_PRODUKTU,
-                           MAPY_ZAPNUTO=mapy.zapnuto,
+                           MAPY_ZAPNUTO=mapy.zapnuto, VZHLED_CSS=vzhled.css,
                            MENU=menu.menu, NAPOVEDA=napoveda.zapnuta, MA_PANEL=souvislosti.ma_panel, JAZYKY=preklady.JAZYKY, JAZYK='cs', SKRYTA_UPOZORNENI=upozorneni.skryta, STAV_PANELU=souvislosti.stav_panelu, POZADI=pozadi.pro_listu, CLAUDE_VSUDE=asistent.ma_chat, now_praha=lambda: datetime.datetime.now(ZoneInfo("Europe/Prague")),
                            klic_text=lambda tab, z: " · ".join(str(z[k]) for k in tab.klic))
 
@@ -168,6 +168,8 @@ from . import m365_web  # noqa: E402
 app.include_router(m365_web.router)
 from . import navod_web  # noqa: E402
 app.include_router(navod_web.router)
+from . import vzhled_web  # noqa: E402
+app.include_router(vzhled_web.router)
 from . import preklady_web  # noqa: E402
 app.include_router(preklady_web.router)
 from . import montaze_web, portal_web, vyhodnoceni_web  # noqa: E402
