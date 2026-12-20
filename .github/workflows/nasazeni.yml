@@ -134,5 +134,5 @@ jobs:
           URL="https://${SERVICE}-${{ vars.GCP_PROJECT_NUMBER }}.${REGION}.run.app"
           echo "Aplikace běží na: $URL"
           curl -fsS "$URL/zdravi"; echo
-          curl -fsS "$URL/prihlaseni" | grep -q "WOOD FORTE – ERP systém"
+          curl -fsS "$URL/prihlaseni" | grep -q "CRM WOOD FORTE"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = "303"
